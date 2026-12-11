@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -31,8 +30,49 @@ import {
 import { api } from '../../lib/api';
 import { formatDate, cn } from '../../lib/utils';
 
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const fullWidthStyles = `
+  :where(main, [role="main"]):has(.faculty-wizard-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .faculty-wizard-page {
+    padding-block-start: 0.5rem;
+    container: faculty-page / inline-size;
+    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+  }
+
+`;
+
+const muted = 'text-slate-600 dark:text-slate-400';
+
 const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-white/[0.025]';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 
 const STATUS = {
   submitted: {
@@ -458,7 +498,7 @@ function ProjectCard({ project }) {
 
             <Link
               to={`/faculty/reviews/${project.id}`}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500"
             >
               Open project review
               <ArrowUpRight size={15} />
@@ -538,22 +578,29 @@ export default function FacultyDashboard() {
   }, [projects, search, statusFilter]);
 
   return (
-    <div className="w-full space-y-9 pb-8 sm:space-y-10">
-      <section id="overview" className="scroll-mt-6">
+    <div className="faculty-wizard-page w-full min-w-0 space-y-5 pb-8">
+      <style>{fullWidthStyles}</style>
+      <header className={cn(card, 'mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={36} />
+            <div className="text-sm font-semibold leading-tight text-slate-950 dark:text-white">
+              ProjectHub
+              <span className={cn('block text-xs font-normal', muted)}>Faculty workspace</span>
+            </div>
+          </div>
+          <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 sm:block" />
+          <nav aria-label="Breadcrumb" className="min-w-0">
+            <ol className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <li aria-current="page" className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+                <GraduationCap size={15} aria-hidden="true" className="shrink-0" />
+                <span className="break-words">Dashboard</span>
+              </li>
+            </ol>
+          </nav>
+        </header>
+      <section id="overview" className="scroll-mt-24">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
-              <Link
-                to="/faculty"
-                className="inline-flex items-center gap-2 transition hover:text-neutral-900 dark:hover:text-white"
-              >
-                <GraduationCap size={17} />
-                Faculty workspace
-              </Link>
-              <span className="text-neutral-300 dark:text-neutral-600">/</span>
-              <span className="text-neutral-900 dark:text-white">Dashboard</span>
-            </div>
-
             <h1 className="text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-4xl">
               Review dashboard
             </h1>
@@ -570,7 +617,7 @@ export default function FacultyDashboard() {
                 refetchGroups();
               }}
               disabled={isFetching}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.025] dark:text-neutral-200 dark:hover:bg-white/[0.06]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.025] dark:text-neutral-200 dark:hover:bg-white/[0.06]"
             >
               <RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />
               Refresh
@@ -578,7 +625,7 @@ export default function FacultyDashboard() {
 
             <Link
               to="/faculty/groups/new"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-neutral-900 px-4 text-sm font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500"
             >
               <FolderPlus size={16} />
               New group
@@ -588,7 +635,15 @@ export default function FacultyDashboard() {
         </div>
       </section>
 
-      <section id="statistics" className="scroll-mt-6 space-y-4">
+      <nav aria-label="Page sections" className={cn(card, 'flex flex-wrap gap-2 p-3')}>
+        {[['statistics', 'Statistics', FileText],['review-queue', 'Review queue', GraduationCap],['submission-overview', 'Submission overview', CalendarDays],['submission-groups', 'Groups', FolderPlus]].map(([id, label, Icon]) => (
+          <a key={id} href={`#${id}`} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-white/10 dark:text-slate-200 dark:hover:bg-indigo-500/15">
+            <Icon size={15} aria-hidden="true" className="text-indigo-500" /> {label}
+          </a>
+        ))}
+      </nav>
+
+      <section id="statistics" className="scroll-mt-24 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             title="Total submissions"
@@ -621,7 +676,7 @@ export default function FacultyDashboard() {
         </div>
       </section>
 
-      <section id="review-queue" className="scroll-mt-6 space-y-4">
+      <section id="review-queue" className="scroll-mt-24 space-y-4">
         <SectionHeading
           title="Review queue"
           description="Search submissions, filter by status, and open projects for review."
@@ -630,7 +685,7 @@ export default function FacultyDashboard() {
               type="button"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.025] dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.025] dark:text-neutral-300 dark:hover:bg-white/[0.06]"
             >
               <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
               Refresh list
@@ -652,7 +707,7 @@ export default function FacultyDashboard() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search projects, students, technologies..."
                   aria-label="Search projects"
-                  className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-violet-300 focus:ring-2 focus:ring-violet-500/10 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-violet-400/40"
+                  className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-violet-300 focus:ring-2 focus:ring-violet-500/10 dark:border-white/10 dark:bg-indigo-600 dark:text-white dark:focus:border-violet-400/40"
                 />
               </div>
 
@@ -728,7 +783,7 @@ export default function FacultyDashboard() {
                 <button
                   type="button"
                   onClick={() => refetch()}
-                  className="rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-white dark:text-neutral-900"
+                  className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white dark:bg-indigo-600 dark:text-white"
                 >
                   Try again
                 </button>
@@ -768,7 +823,7 @@ export default function FacultyDashboard() {
         </div>
       </section>
 
-      <section id="submission-overview" className="scroll-mt-6 space-y-4">
+      <section id="submission-overview" className="scroll-mt-24 space-y-4">
         <SectionHeading
           title="Submission progress"
           description="A quick summary of approved projects and current workflow."
@@ -809,7 +864,7 @@ export default function FacultyDashboard() {
         </div>
       </section>
 
-      <section id="submission-groups" className="scroll-mt-6 space-y-4">
+      <section id="submission-groups" className="scroll-mt-24 space-y-4">
         <SectionHeading
           title="Submission groups"
           description="Groups available to your faculty account."
@@ -855,7 +910,7 @@ export default function FacultyDashboard() {
               action={
                 <Link
                   to="/faculty/groups/new"
-                  className="inline-flex items-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-white dark:text-neutral-900"
+                  className="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white dark:bg-indigo-600 dark:text-white"
                 >
                   <FolderPlus size={15} />
                   Create group

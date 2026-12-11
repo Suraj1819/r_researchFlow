@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -30,18 +29,58 @@ import {
   CircleCheck,
   CircleAlert,
   CalendarClock,
-  Layers3,
   UserRound,
   SlidersHorizontal,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { formatDate, cn } from '../../lib/utils';
 
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const fullWidthStyles = `
+  :where(main, [role="main"]):has(.faculty-wizard-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .faculty-wizard-page {
+    padding-block-start: 0.5rem;
+    container: faculty-page / inline-size;
+    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+  }
+
+`;
+
+const muted = 'text-slate-600 dark:text-slate-400';
+
 const card =
-  'rounded-2xl border border-neutral-200/90 bg-white dark:border-white/10 dark:bg-neutral-950';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 
 const input =
-  'mt-1.5 min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30 dark:focus:ring-white/[0.04]';
+  'mt-1.5 min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30 dark:focus:ring-white/[0.04]';
 
 function IconTile({ icon: Icon, tone = 'blue', size = 'normal' }) {
   const tones = {
@@ -128,7 +167,7 @@ function EmptyState({ hasFilters, onClear }) {
         <button
           type="button"
           onClick={onClear}
-          className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl border border-neutral-200 px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
+          className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-full border border-neutral-200 px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
         >
           <X size={15} />
           Clear filters
@@ -136,7 +175,7 @@ function EmptyState({ hasFilters, onClear }) {
       ) : (
         <Link
           to="/faculty/groups/new"
-          className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+          className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-full bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-700 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500"
         >
           <FolderPlus size={16} />
           Create first group
@@ -404,31 +443,32 @@ export default function GroupsPage() {
   }).length;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-8 pb-8">
+    <div className="faculty-wizard-page w-full min-w-0 space-y-5 pb-8">
+      <style>{fullWidthStyles}</style>
       <section>
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-4 flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400"
-        >
-          <GraduationCap size={17} className="shrink-0" />
-          <Link
-            to="/faculty"
-            className="transition hover:text-neutral-900 dark:hover:text-white"
-          >
-            Faculty workspace
-          </Link>
-          <ChevronRight size={14} className="text-neutral-400" />
-          <span className="font-medium text-neutral-800 dark:text-neutral-200">
-            Submission groups
-          </span>
-        </nav>
+        <header className={cn(card, 'mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={36} />
+            <div className="text-sm font-semibold leading-tight text-slate-950 dark:text-white">
+              ProjectHub
+              <span className={cn('block text-xs font-normal', muted)}>Faculty workspace</span>
+            </div>
+          </div>
+          <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 sm:block" />
+          <nav aria-label="Breadcrumb" className="min-w-0">
+            <ol className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <li><Link to="/faculty" className="rounded-lg px-2 py-1 text-slate-600 hover:text-indigo-700 dark:text-slate-300">Faculty</Link></li><li aria-hidden="true"><ChevronRight size={14} className="text-slate-400" /></li>
+              <li aria-current="page" className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+                <FolderPlus size={15} aria-hidden="true" className="shrink-0" />
+                <span className="break-words">Submission groups</span>
+              </li>
+            </ol>
+          </nav>
+        </header>
 
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            <div className="mb-2 inline-flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-              <Layers3 size={14} />
-              ACADEMIC PROJECT MANAGEMENT
-            </div>
+
             <h1 className="text-3xl font-semibold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
               Submission groups
             </h1>
@@ -443,7 +483,7 @@ export default function GroupsPage() {
               type="button"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
             >
               <RefreshCw
                 size={15}
@@ -454,7 +494,7 @@ export default function GroupsPage() {
 
             <Link
               to="/faculty/groups/new"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500"
             >
               <FolderPlus size={16} />
               New group
@@ -463,6 +503,14 @@ export default function GroupsPage() {
           </div>
         </div>
       </section>
+
+      <nav aria-label="Page sections" className={cn(card, 'flex flex-wrap gap-2 p-3')}>
+        {[['group-filters', 'Find a group', Search],['group-list', 'Browse groups', FolderPlus]].map(([id, label, Icon]) => (
+          <a key={id} href={`#${id}`} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-white/10 dark:text-slate-200 dark:hover:bg-indigo-500/15">
+            <Icon size={15} aria-hidden="true" className="text-indigo-500" /> {label}
+          </a>
+        ))}
+      </nav>
 
       {deleteError && (
         <div
@@ -506,7 +554,7 @@ export default function GroupsPage() {
         />
       </section>
 
-      <section className={cn(card, 'p-4 sm:p-5')}>
+      <section id="group-filters" className={cn(card, 'scroll-mt-24 p-4 sm:p-5')}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2.5">
             <IconTile icon={SlidersHorizontal} tone="neutral" size="small" />
@@ -544,7 +592,7 @@ export default function GroupsPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search groups, coordinators..."
               aria-label="Search submission groups"
-              className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:ring-white/[0.04]"
+              className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-indigo-600 dark:text-white dark:focus:ring-white/[0.04]"
             />
           </div>
 
@@ -552,7 +600,7 @@ export default function GroupsPage() {
             value={yearFilter}
             onChange={(event) => setYearFilter(event.target.value)}
             aria-label="Filter by academic year"
-            className="min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none transition focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300"
+            className="min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none transition focus:border-indigo-500 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300"
           >
             <option value="all">All academic years</option>
             {academicYears.map((year) => (
@@ -566,7 +614,7 @@ export default function GroupsPage() {
             value={branchFilter}
             onChange={(event) => setBranchFilter(event.target.value)}
             aria-label="Filter by branch"
-            className="min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none transition focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300"
+            className="min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none transition focus:border-indigo-500 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300"
           >
             <option value="all">All branches</option>
             {branches.map((branch) => (
@@ -583,19 +631,19 @@ export default function GroupsPage() {
               Active filters:
             </span>
             {search.trim() && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
                 <Search size={12} />
                 {search.trim()}
               </span>
             )}
             {yearFilter !== 'all' && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
                 <CalendarDays size={12} />
                 {yearFilter}
               </span>
             )}
             {branchFilter !== 'all' && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
                 <GraduationCap size={12} />
                 {branchFilter}
               </span>
@@ -604,7 +652,7 @@ export default function GroupsPage() {
         )}
       </section>
 
-      <section className="space-y-4">
+      <section id="group-list" className="scroll-mt-24 space-y-4">
         <SectionHeading
           title="All groups"
           description={
@@ -656,7 +704,7 @@ export default function GroupsPage() {
             <button
               type="button"
               onClick={() => refetch()}
-              className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white dark:bg-white dark:text-neutral-900"
+              className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-full bg-indigo-600 px-4 text-sm font-medium text-white dark:bg-indigo-600 dark:text-white"
             >
               <RefreshCw size={15} />
               Try again
@@ -704,19 +752,19 @@ export default function GroupsPage() {
 
                     <div className="mt-4 flex flex-wrap gap-2">
                       {group.academic_year && (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
                           <GraduationCap size={13} />
                           {group.academic_year}
                         </span>
                       )}
                       {group.session_year && (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
                           <CalendarDays size={13} />
                           {group.session_year}
                         </span>
                       )}
                       {group.semester && (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300">
                           <BookOpen size={13} />
                           Semester {group.semester}
                         </span>
@@ -802,7 +850,7 @@ export default function GroupsPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(group)}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
                       >
                         <Edit3 size={13} />
                         Edit
@@ -813,7 +861,7 @@ export default function GroupsPage() {
                           setDeleteError('');
                           setDeleteTarget(group);
                         }}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:border-red-400/20 dark:bg-neutral-950 dark:text-red-300 dark:hover:bg-red-500/10"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-red-200 bg-white px-3 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:border-red-400/20 dark:bg-neutral-950 dark:text-red-300 dark:hover:bg-red-500/10"
                       >
                         <Trash2 size={13} />
                         Delete
@@ -1051,7 +1099,7 @@ export default function GroupsPage() {
                 <button
                   type="submit"
                   disabled={updateMutation.isPending}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-indigo-600 px-5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500"
                 >
                   {updateMutation.isPending ? (
                     <Loader2 size={15} className="animate-spin" />
@@ -1121,7 +1169,7 @@ export default function GroupsPage() {
                 type="button"
                 onClick={() => deleteMutation.mutate(deleteTarget.id)}
                 disabled={deleteMutation.isPending}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-red-600 px-4 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {deleteMutation.isPending && (
                   <Loader2 size={15} className="animate-spin" />

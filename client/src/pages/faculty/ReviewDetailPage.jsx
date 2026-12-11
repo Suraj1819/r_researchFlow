@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +9,7 @@ import {
   BadgeCheck,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ClipboardCheck,
   ClipboardList,
   Clock,
@@ -45,14 +45,56 @@ import Button from '../../components/ui/Button';
 import { formatDate, cn } from '../../lib/utils';
 import MarkdownText from '../../components/MarkdownText';
 
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const fullWidthStyles = `
+  :where(main, [role="main"]):has(.faculty-project-review),
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-project-review),
+  :where(div, section, article):has(> .faculty-project-review) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-project-review),
+  :where(div, section, article):has(> .faculty-project-review) {
+    padding-block-start: 0 !important;
+  }
+
+  .faculty-project-review {
+    padding-block-start: 0.5rem;
+    container: faculty-review / inline-size;
+    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+  }
+
+`;
+ 
+const secondaryButton =
+  'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-neutral-900 dark:text-slate-200 dark:hover:bg-neutral-800';
+
 const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-white/[0.04]';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 
 const muted = 'text-neutral-500 dark:text-neutral-400';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
@@ -96,8 +138,8 @@ function getProjectReviewState(p) {
 function ReviewStatePill({ state, size = 'md' }) {
   const base =
     size === 'sm'
-      ? 'inline-flex min-h-9 select-none items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold shadow-sm'
-      : 'inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold shadow-sm';
+      ? 'inline-flex min-h-9 select-none items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold shadow-sm'
+      : 'inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold shadow-sm';
 
   const iconSize = size === 'sm' ? 13 : 16;
 
@@ -292,7 +334,7 @@ function StatCard({ label, value, icon: Icon, tone, detail }) {
 
 function InfoItem({ label, value, icon: Icon, tone = 'slate' }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-neutral-200 bg-neutral-50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
       <dt className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
         {Icon ? (
           <span
@@ -322,7 +364,7 @@ function ResourceLink({ href, children, icon: Icon }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-900 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+      className="inline-flex min-h-9 items-center gap-2 rounded-full border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-900 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
     >
       {Icon && <Icon size={14} />}
       {children}
@@ -351,7 +393,7 @@ function EmptySection({ icon: Icon, title, description }) {
 
 function ErrorMessage({ message, onRetry }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-500/20 dark:bg-red-500/[0.06] sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-500/20 dark:bg-red-500/[0.06] sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-2 text-sm text-red-700 dark:text-red-300">
         <AlertCircle size={17} className="mt-0.5 shrink-0" />
         <span>{message}</span>
@@ -743,7 +785,7 @@ export default function ReviewDetailPage() {
           <button
             type="button"
             onClick={() => refetchProject()}
-            className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-medium dark:border-white/10"
+            className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-medium dark:border-white/10"
           >
             <RefreshCw size={15} />
             Retry
@@ -762,98 +804,55 @@ export default function ReviewDetailPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-8 sm:space-y-6">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400"
-      >
-        <Link
-          to={DASHBOARD_PATH}
-          className="inline-flex items-center gap-1.5 transition hover:text-neutral-900 dark:hover:text-white"
-        >
-          <GraduationCap size={15} />
-          Faculty workspace
+    <div className="faculty-project-review w-full min-w-0 space-y-5 pb-8">
+      <style>{fullWidthStyles}</style>
+      <header className={cn(card, 'flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
+        <Link to={DASHBOARD_PATH} className="inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <BrandMark size={36} />
+          <span>
+            <span className="block text-sm font-semibold leading-tight text-slate-950 dark:text-white">ProjectHub</span>
+            <span className={cn('block text-xs', muted)}>Faculty workspace</span>
+          </span>
         </Link>
-
-        <span aria-hidden="true">/</span>
-
-        <Link
-          to={DASHBOARD_PATH}
-          className="transition hover:text-neutral-900 dark:hover:text-white"
-        >
-          Reviews
-        </Link>
-
-        <span aria-hidden="true">/</span>
-
-        <span className="max-w-[180px] truncate text-neutral-800 dark:text-neutral-200">
-          {p.project_code || 'Project details'}
-        </span>
-      </nav>
-
-      <Link
-        to={DASHBOARD_PATH}
-        className={cn(
-          'inline-flex items-center gap-2 text-sm transition hover:text-neutral-900 dark:hover:text-white',
-          muted,
-        )}
-      >
-        <ArrowLeft size={16} />
-        Back to review queue
-      </Link>
-
-      <section className="rounded-2xl border border-neutral-200 bg-gradient-to-r from-violet-50 via-white to-sky-50 px-4 py-4 dark:border-white/10 dark:from-violet-500/[0.08] dark:via-white/[0.03] dark:to-sky-500/[0.08] sm:px-5 sm:py-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-300">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-violet-700 ring-1 ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/20">
-                <FolderKanban size={15} />
+        <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 lg:block" />
+        <nav aria-label="Breadcrumb" className="order-last min-w-0 basis-full lg:order-none lg:flex-1 lg:basis-auto">
+          <ol className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 sm:text-sm">
+            <li className="shrink-0">
+              <Link to={DASHBOARD_PATH} className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-2 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-indigo-300">
+                <ClipboardList size={15} aria-hidden="true" /> Reviews
+              </Link>
+            </li>
+            <li className="flex min-w-0 items-center gap-1.5">
+              <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-slate-400" />
+              <span aria-current="page" className="inline-flex min-w-0 items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 py-2 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+                <FolderKanban size={15} aria-hidden="true" className="shrink-0" />
+                <span className="truncate">{p.project_code || 'Project review'}</span>
               </span>
-              Faculty workspace
-            </div>
-
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
-              Project Review
-            </h1>
-
-            <p className={cn('mt-1 max-w-2xl text-sm leading-6', muted)}>
-              Review the proposal, inspect supporting files, assess the rubric
-              and submit feedback.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={projectFetching}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08] sm:self-center"
-            title="Refresh project, files, reviews and rubrics"
-          >
-            <RefreshCw
-              size={15}
-              className={projectFetching ? 'animate-spin' : ''}
-            />
-            {projectFetching ? 'Refreshing...' : 'Refresh'}
-          </button>
-        </div>
-      </section>
+            </li>
+          </ol>
+        </nav>
+        <button type="button" onClick={handleRefresh} disabled={projectFetching} aria-busy={projectFetching} className={cn(secondaryButton, 'ml-auto sm:min-h-12')}>
+          <RefreshCw size={17} aria-hidden="true" className={projectFetching ? 'motion-safe:animate-spin' : ''} />
+          {projectFetching ? 'Refreshing…' : 'Refresh'}
+        </button>
+      </header>
 
       <section className={cn(card, 'overflow-hidden')}>
         <div className="border-b border-neutral-200 p-4 dark:border-white/10 sm:p-5">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="flex min-w-0 items-start gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                 <FolderOpen size={23} strokeWidth={1.8} />
               </div>
 
               <div className="min-w-0">
                 <p className={cn('mb-1 text-xs font-medium uppercase tracking-wider', muted)}>
-                  Project details
+                  Project review
                 </p>
 
-                <h2 className="break-words text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
+                <h1 className="break-words text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
                   {p.title || 'Untitled project'}
-                </h2>
+                </h1>
 
                 <p className={cn('mt-2 text-sm leading-6', muted)}>
                   {p.team?.name || p.team_name || 'Team'}{' '}
@@ -879,17 +878,12 @@ export default function ReviewDetailPage() {
                   )}
                 </div>
 
-                <p className={cn('mt-3 max-w-3xl text-sm leading-6', muted)}>
-                  {p.short_description
-                    ? 'Review the submitted proposal, supporting materials and evaluation criteria below.'
-                    : 'Review the submitted project details, supporting materials and evaluation criteria below.'}
-                </p>
               </div>
             </div>
 
             <Link
               to={DASHBOARD_PATH}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08]"
+              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-2xl border border-neutral-200 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08]"
             >
               <ArrowLeft size={15} />
               Dashboard
@@ -897,40 +891,14 @@ export default function ReviewDetailPage() {
           </div>
         </div>
 
-        <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
-          <InfoItem
-            icon={Clock}
-            tone="amber"
-            label="Submitted at"
-            value={p.submitted_at ? formatDate(p.submitted_at) : '—'}
-          />
-
-          <InfoItem
-            icon={MessageSquare}
-            tone="sky"
-            label="Reviews recorded"
-            value={`${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`}
-          />
-
-          <InfoItem
-            icon={FileText}
-            tone="orange"
-            label="Attachments"
-            value={
-              filesLoading
-                ? 'Loading...'
-                : `${files.length} ${files.length === 1 ? 'file' : 'files'}`
-            }
-          />
-        </div>
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard
-          label="Current status"
-          value={(p.status || 'unknown').replaceAll('_', ' ')}
-          icon={ShieldCheck}
-          tone={TONES.sky}
+          label="Submitted at"
+          value={p.submitted_at ? formatDate(p.submitted_at) : '—'}
+          icon={Clock}
+          tone={TONES.amber}
         />
 
         <StatCard
@@ -958,7 +926,23 @@ export default function ReviewDetailPage() {
         />
       </section>
 
-      <section className="space-y-4">
+      <nav aria-label="On this review" className={cn(card, 'flex flex-wrap gap-2 p-3')}>
+        {[
+          { id: 'review-overview', label: 'Overview', icon: FolderKanban, tone: 'violet' },
+          { id: 'review-files', label: 'Files', icon: FileText, tone: 'orange' },
+          { id: 'review-history', label: 'Review history', icon: Clock3, tone: 'amber' },
+          { id: 'review-decision', label: canReview ? 'Score and decision' : 'Review status', icon: ClipboardCheck, tone: 'emerald' },
+        ].map(({ id, label, icon: Icon, tone }) => (
+          <a key={id} href={`#${id}`} className={cn(secondaryButton, 'pl-2.5')}>
+            <span className={cn('grid h-7 w-7 place-items-center rounded-lg', TONES[tone])}>
+              <Icon size={15} aria-hidden="true" />
+            </span>
+            {label}
+          </a>
+        ))}
+      </nav>
+
+      <section id="review-overview" className="scroll-mt-28 space-y-4">
         <SectionHeading
           icon={FolderKanban}
           title="Project overview"
@@ -1057,7 +1041,7 @@ export default function ReviewDetailPage() {
         </div>
       </section>
 
-      <section className="space-y-4">
+      <section id="review-files" className="scroll-mt-28 space-y-4">
         <SectionHeading
           icon={FileText}
           title="Project files"
@@ -1069,7 +1053,7 @@ export default function ReviewDetailPage() {
               type="button"
               onClick={() => refetchFiles()}
               disabled={filesLoading}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
+              className="inline-flex min-h-9 items-center gap-2 rounded-full border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
             >
               <RefreshCw size={13} className={filesLoading ? 'animate-spin' : ''} />
               Refresh files
@@ -1156,7 +1140,7 @@ export default function ReviewDetailPage() {
                       type="button"
                       onClick={() => handleDownload(file)}
                       disabled={Boolean(downloadingId)}
-                      className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-700 transition hover:bg-white disabled:opacity-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+                      className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-2xl border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-700 transition hover:bg-white disabled:opacity-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
                     >
                       {downloadingId === file.id ? (
                         <Loader2 size={15} className="animate-spin" />
@@ -1174,7 +1158,7 @@ export default function ReviewDetailPage() {
         </div>
       </section>
 
-      <section className="space-y-4">
+      <section id="review-history" className="scroll-mt-28 space-y-4">
         <SectionHeading
           icon={Clock3}
           title="Review history"
@@ -1188,7 +1172,7 @@ export default function ReviewDetailPage() {
                   type="button"
                   onClick={expandAllReviews}
                   disabled={expandedReviewIds.size === reviews.length}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.08]"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.08]"
                 >
                   <ChevronDown size={13} className="text-violet-600 dark:text-violet-400" />
                   Expand all
@@ -1198,7 +1182,7 @@ export default function ReviewDetailPage() {
                   type="button"
                   onClick={collapseAllReviews}
                   disabled={expandedReviewIds.size === 0}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.08]"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.08]"
                 >
                   <ChevronDown size={13} className="rotate-180 text-violet-600 dark:text-violet-400" />
                   Collapse all
@@ -1287,7 +1271,7 @@ export default function ReviewDetailPage() {
 
                         {review.scores &&
                           Object.keys(review.scores).length > 0 && (
-                            <div className="rounded-xl border border-neutral-200 p-3 dark:border-white/10">
+                            <div className="rounded-2xl border border-neutral-200 p-3 dark:border-white/10">
                               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                                 Rubric scores
                               </p>
@@ -1318,7 +1302,7 @@ export default function ReviewDetailPage() {
                         )}
 
                         {review.requested_changes && (
-                          <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-500/20 dark:bg-orange-500/[0.06]">
+                          <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-500/20 dark:bg-orange-500/[0.06]">
                             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-orange-700 dark:text-orange-300">
                               Requested changes
                             </p>
@@ -1334,7 +1318,7 @@ export default function ReviewDetailPage() {
                             Object.keys(review.scores).length === 0) &&
                           !review.overall_comment &&
                           !review.requested_changes && (
-                            <p className="rounded-xl border border-dashed border-neutral-200 p-4 text-sm text-neutral-500 dark:border-white/10 dark:text-neutral-400">
+                            <p className="rounded-2xl border border-dashed border-neutral-200 p-4 text-sm text-neutral-500 dark:border-white/10 dark:text-neutral-400">
                               No additional feedback was recorded for this review.
                             </p>
                           )}
@@ -1349,7 +1333,7 @@ export default function ReviewDetailPage() {
       </section>
 
       {canReview ? (
-        <section className="space-y-4">
+        <section id="review-decision" className="scroll-mt-28 space-y-4">
           <SectionHeading
             icon={ClipboardCheck}
             title="Submit your review"
@@ -1399,7 +1383,7 @@ export default function ReviewDetailPage() {
                   {criteria.map((criterion) => (
                     <div
                       key={criterion.key}
-                      className="overflow-hidden rounded-xl border border-neutral-200 dark:border-white/10"
+                      className="overflow-hidden rounded-2xl border border-neutral-200 dark:border-white/10"
                     >
                       <div className="flex items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
                         <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', TONES.sky)}>
@@ -1441,7 +1425,7 @@ export default function ReviewDetailPage() {
                               )
                             }
                             placeholder="Score"
-                            className="min-h-10 w-24 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30"
+                            className="min-h-10 w-24 rounded-2xl border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-indigo-400"
                           />
 
                           <span className="text-xs text-neutral-400">
@@ -1469,10 +1453,25 @@ export default function ReviewDetailPage() {
                         {' '}/ {maxTotal}
                       </span>
                     </p>
+                    {maxTotal > 0 && (
+                      <div
+                        role="meter"
+                        aria-label="Rubric score"
+                        aria-valuemin={0}
+                        aria-valuemax={maxTotal}
+                        aria-valuenow={Math.min(maxTotal, Math.max(0, scoredTotal))}
+                        className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
+                      >
+                        <div
+                          className="h-full rounded-full bg-indigo-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-indigo-400"
+                          style={{ width: `${Math.min(100, Math.max(0, scoredTotal / maxTotal * 100))}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
-                <div className="mt-4 rounded-xl border border-dashed border-neutral-200 p-4 text-sm text-neutral-500 dark:border-white/10 dark:text-neutral-400">
+                <div className="mt-4 rounded-2xl border border-dashed border-neutral-200 p-4 text-sm text-neutral-500 dark:border-white/10 dark:text-neutral-400">
                   No evaluation criteria are available. You can still submit a
                   decision with written feedback.
                 </div>
@@ -1531,7 +1530,7 @@ export default function ReviewDetailPage() {
                       onClick={() => setDecision(option.value)}
                       aria-pressed={selected}
                       className={cn(
-                        'rounded-xl border p-4 text-left transition',
+                        'rounded-2xl border p-4 text-left transition',
                         selected
                           ? option.active
                           : 'border-neutral-200 hover:border-neutral-300 dark:border-white/10 dark:hover:border-white/20',
@@ -1546,7 +1545,7 @@ export default function ReviewDetailPage() {
                           className={cn(
                             'h-4 w-4 rounded-full border',
                             selected
-                              ? 'border-neutral-900 bg-neutral-900 ring-2 ring-neutral-900 ring-offset-2 dark:border-white dark:bg-white dark:ring-white dark:ring-offset-neutral-900'
+                              ? 'border-indigo-600 bg-indigo-600 ring-2 ring-indigo-500 ring-offset-2 dark:border-indigo-400 dark:bg-indigo-400 dark:ring-indigo-400 dark:ring-offset-neutral-900'
                               : 'border-neutral-300 dark:border-neutral-600',
                           )}
                         />
@@ -1588,7 +1587,7 @@ export default function ReviewDetailPage() {
                 maxLength={5000}
                 placeholder="Summarise the strengths, issues and recommendations..."
                 rows={4}
-                className="w-full resize-y rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30"
+                className="w-full resize-y rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-indigo-400"
               />
 
               <p className="mt-1 text-right text-xs text-neutral-400">
@@ -1612,7 +1611,7 @@ export default function ReviewDetailPage() {
                     placeholder="List the specific improvements required before resubmission..."
                     rows={4}
                     required
-                    className="w-full resize-y rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30"
+                    className="w-full resize-y rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-indigo-400"
                   />
 
                   <p className="mt-1 text-right text-xs text-neutral-400">
@@ -1630,6 +1629,7 @@ export default function ReviewDetailPage() {
 
               <Button
                 type="submit"
+                className="min-h-11 rounded-full bg-indigo-600 px-5 text-white hover:bg-indigo-700 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500"
                 loading={submitMutation.isPending}
                 disabled={
                   submitMutation.isPending ||
@@ -1651,7 +1651,7 @@ export default function ReviewDetailPage() {
           </form>
         </section>
       ) : (
-        <section className={cn(card, 'flex items-start gap-4 p-5 sm:p-6')}>
+        <section id="review-decision" className={cn(card, 'scroll-mt-28 flex items-start gap-4 p-5 sm:p-6')}>
           <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', TONES.emerald)}>
             <CheckCircle2 size={21} strokeWidth={1.8} />
           </div>

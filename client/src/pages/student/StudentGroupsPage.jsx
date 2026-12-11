@@ -11,6 +11,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Home,
   CircleDot,
   Clock3,
   Copy,
@@ -36,19 +37,83 @@ import { cn, formatDate } from '../../lib/utils';
    Styles (neutral cards, coloured icons) — matches Projects page
 ------------------------------------------------------- */
 
+const layoutStyles = `
+  :where(main, [role="main"]):has(.student-groups),
+  :where(main, [role="main"]) :where(div, section, article):has(.student-groups),
+  :where(div, section, article):has(> .student-groups) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.student-groups),
+  :where(div, section, article):has(> .student-groups) {
+    padding-block-start: 0 !important;
+  }
+
+  .student-groups {
+    padding-block-start: 0.5rem;
+    inline-size: 100%;
+    max-inline-size: none;
+    box-sizing: border-box;
+    container: student-groups / inline-size;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .student-groups .groups-card { border-radius: 28px; }
+  .student-groups .groups-panel { border-radius: 24px; }
+  .student-groups .groups-option { border-radius: 20px; }
+  .student-groups .groups-control { border-radius: 16px; }
+  .student-groups .groups-icon { border-radius: 14px; }
+  .groups-grid, .groups-stats { grid-template-columns: minmax(0, 1fr); }
+
+  @container student-groups (min-width: 35rem) {
+    .groups-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .groups-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container student-groups (min-width: 64rem) {
+    .groups-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+`;
+
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+  'groups-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+const muted = 'text-slate-600 dark:text-neutral-400';
 
-const iconBox = 'flex shrink-0 items-center justify-center rounded-xl';
+const iconBox = 'groups-icon inline-flex shrink-0 items-center justify-center';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
 };
@@ -58,19 +123,52 @@ const ICON = {
   emerald: 'text-emerald-600 dark:text-emerald-300',
   amber: 'text-amber-600 dark:text-amber-300',
   orange: 'text-orange-600 dark:text-orange-300',
-  violet: 'text-violet-600 dark:text-violet-300',
+  violet: 'text-indigo-600 dark:text-indigo-300',
   red: 'text-red-600 dark:text-red-300',
   neutral: 'text-neutral-500 dark:text-neutral-400',
 };
 
 const primaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 groups-control bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 groups-control border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const fieldClass =
-  'min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/40 dark:focus:ring-white/10';
+  'groups-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
+
+function ProgressRing({ percent, size = 64, stroke = 6 }) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-label="Groups completed or submitted" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400"
+        />
+      </svg>
+      <span
+        className={cn(
+          'absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-slate-950 dark:text-white',
+          size < 48 ? 'text-[10px]' : 'text-sm',
+        )}
+      >
+        {percent}%
+      </span>
+    </div>
+  );
+}
 
 /* -------------------------------------------------------
    Status helpers
@@ -436,7 +534,7 @@ function GroupCard({ group }) {
     <article
       className={cn(
         card,
-        'group flex min-w-0 h-full flex-col p-5 transition hover:border-neutral-300 dark:hover:border-white/20',
+        'group flex min-w-0 h-full flex-col p-4 transition-colors hover:border-indigo-200 dark:hover:border-indigo-400/25 sm:p-5',
       )}
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
@@ -459,7 +557,7 @@ function GroupCard({ group }) {
         )}
       </div>
 
-      <div className="mt-5 space-y-3 border-t border-neutral-100 pt-4 dark:border-white/[0.06]">
+      <div className="groups-panel mt-5 space-y-3 border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03] sm:p-4">
         {projectTitle && (
           <div className="flex min-w-0 items-start gap-2.5 text-sm">
             <FolderKanban size={15} className={cn('mt-0.5 shrink-0', ICON.violet)} />
@@ -635,16 +733,51 @@ function EmptyState({ filtered, onClear }) {
   );
 }
 
+function PageBreadcrumb() {
+  return (
+    <header className={cn(card, 'groups-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+      <BrandMark size={32} className="sm:h-9 sm:w-9" />
+      <div className="hidden min-w-0 md:block">
+        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+        <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
+      </div>
+
+      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+            <Home aria-hidden="true" size={14} className="text-slate-400" />
+            <span>Workspace</span>
+          </li>
+          <li className="inline-flex min-w-0 items-center gap-1">
+            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+            <span
+              aria-current="page"
+              className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+            >
+              <UsersRound aria-hidden="true" size={14} className="shrink-0" />
+              <span>My Groups</span>
+            </span>
+          </li>
+        </ol>
+      </nav>
+    </header>
+  );
+}
+
 function GroupSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 sm:space-y-8">
+    <div className="student-groups w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{layoutStyles}</style>
+      <PageBreadcrumb />
       <div className="space-y-2">
         <div className="h-4 w-36 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
         <div className="h-9 w-48 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
         <div className="h-4 w-72 max-w-full animate-pulse rounded bg-neutral-100 dark:bg-white/[0.06]" />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+      <div className="groups-stats grid gap-3 sm:gap-4">
         {[1, 2, 3].map((item) => (
           <div
             key={item}
@@ -655,7 +788,7 @@ function GroupSkeleton() {
 
       <div className={cn(card, 'h-40 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="groups-grid grid gap-4">
         {[1, 2, 3].map((item) => (
           <div
             key={item}
@@ -750,24 +883,22 @@ export default function StudentGroupsPage() {
   const dash = Boolean(isError);
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 sm:space-y-8">
-      {/* Header */}
-      <section>
-        <div className={cn('mb-3 flex flex-wrap items-center gap-2 text-sm', muted)}>
-          <UsersRound size={16} className={ICON.violet} />
-          <span>Student workspace</span>
-          <ChevronRight size={14} />
-          <span className="text-neutral-800 dark:text-neutral-200">My Groups</span>
-        </div>
+    <div className="student-groups w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{layoutStyles}</style>
+      <PageBreadcrumb />
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
-              My Groups
-            </h1>
-            <p className={cn('mt-2 max-w-2xl text-sm leading-6', muted)}>
-              View your assigned groups, supervisors, members and project deadlines.
-            </p>
+      <section className={cn(card, 'p-4 sm:p-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+            <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14', TONES.violet)}>
+              <UsersRound aria-hidden="true" size={23} strokeWidth={1.8} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">My Groups</h1>
+              <p className={cn('mt-1 max-w-2xl text-sm leading-6', muted)}>
+                View your assigned groups, supervisors, members and project deadlines.
+              </p>
+            </div>
           </div>
 
           <button
@@ -809,7 +940,7 @@ export default function StudentGroupsPage() {
       )}
 
       {/* Stats */}
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+      <section className="groups-stats grid gap-3 sm:gap-4">
         <StatCard
           label="Total groups"
           value={dash ? '—' : stats.total}
@@ -832,6 +963,18 @@ export default function StudentGroupsPage() {
           tone="emerald"
         />
       </section>
+
+      {!dash && stats.total > 0 && (
+        <section aria-label="Group completion" className={cn(card, 'flex items-center gap-4 p-4 sm:p-5')}>
+          <ProgressRing percent={Math.round((stats.completed / stats.total) * 100)} size={56} stroke={5} />
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-slate-950 dark:text-white">Group completion</h2>
+            <p className={cn('mt-1 text-sm', muted)}>
+              {stats.completed} of {stats.total} groups completed or submitted
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* Filters */}
       <section className={cn(card, 'space-y-4 p-4 sm:p-5')}>
@@ -900,9 +1043,9 @@ export default function StudentGroupsPage() {
                   onClick={() => setFilter(option.value)}
                   aria-pressed={selected}
                   className={cn(
-                    'inline-flex min-h-11 whitespace-nowrap items-center rounded-xl px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 sm:text-sm',
+                    'groups-control inline-flex min-h-11 whitespace-nowrap items-center px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 sm:text-sm',
                     selected
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
+                      ? 'bg-indigo-50 font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/25'
                       : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]',
                   )}
                 >
@@ -942,7 +1085,7 @@ export default function StudentGroupsPage() {
         {!isError && filteredGroups.length === 0 ? (
           <EmptyState filtered={hasFilters} onClear={clearFilters} />
         ) : !isError ? (
-          <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="groups-grid grid min-w-0 gap-4">
             {filteredGroups.map((group, index) => (
               <GroupCard key={getGroupId(group) ?? index} group={group} />
             ))}

@@ -46,14 +46,53 @@ const PAGE_SIZE = 10;
 
 /* ────────────────────────── STYLES ────────────────────────── */
 
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const fullWidthStyles = `
+  :where(main, [role="main"]):has(.faculty-wizard-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .faculty-wizard-page {
+    padding-block-start: 0.5rem;
+    container: faculty-page / inline-size;
+    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+  }
+
+`;
+
 const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 const muted = 'text-neutral-500 dark:text-neutral-400';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100 dark:hover:bg-white/[0.08]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100 dark:hover:bg-white/[0.08]';
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-indigo-500';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
@@ -134,7 +173,7 @@ function StatusBadge({ status }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold',
         statusStyles[normalized] || statusStyles.draft,
       )}
     >
@@ -341,7 +380,7 @@ function ResourceLink({ href, label, icon: Icon = Globe }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex max-w-full items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm font-medium text-neutral-700 shadow-sm transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08]"
+      className="inline-flex max-w-full items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-2.5 text-sm font-medium text-neutral-700 shadow-sm transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08]"
     >
       <Icon size={15} className="shrink-0 text-neutral-500" />
       <span className="truncate">{label}</span>
@@ -402,7 +441,7 @@ function AutoRefreshToggle({ enabled, onToggle, remaining }) {
       onClick={onToggle}
       title={enabled ? `Auto-refresh every ${AUTO_REFRESH_INTERVAL}s — click to turn off` : `Turn on auto-refresh every ${AUTO_REFRESH_INTERVAL}s`}
       className={cn(
-        'inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
         enabled
           ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20'
           : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.08]',
@@ -1067,7 +1106,7 @@ function ResubmissionPanel({ submission, groupId, data }) {
               <button
                 type="button"
                 onClick={() => setDecision('approved')}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
                 <CheckCircle2 size={16} />
                 Approve
@@ -1075,7 +1114,7 @@ function ResubmissionPanel({ submission, groupId, data }) {
               <button
                 type="button"
                 onClick={() => setDecision('rejected')}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-500/30 dark:bg-transparent dark:text-red-300 dark:hover:bg-red-500/10"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-500/30 dark:bg-transparent dark:text-red-300 dark:hover:bg-red-500/10"
               >
                 <XCircle size={16} />
                 Reject
@@ -1113,7 +1152,7 @@ function ResubmissionPanel({ submission, groupId, data }) {
                     rows={3}
                     required
                     placeholder="Explain why the request is rejected..."
-                    className="w-full resize-y rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm leading-6 text-neutral-900 outline-none focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className="w-full resize-y rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm leading-6 text-neutral-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-indigo-600 dark:text-white"
                   />
                   <p className={cn('mt-1 text-right text-xs', muted)}>{feedback.length}/2000</p>
                 </div>
@@ -1128,7 +1167,7 @@ function ResubmissionPanel({ submission, groupId, data }) {
                   type="submit"
                   disabled={reviewMutation.isPending || (decision === 'rejected' && !feedback.trim())}
                   className={cn(
-                    'inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60',
+                    'inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60',
                     decision === 'approved' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700',
                   )}
                 >
@@ -1239,20 +1278,29 @@ function SubmissionDetailView({ submission, groupId, groupName, onBack }) {
   const ext = getFileExtension(d.presentation.name);
 
   return (
-    <div className="w-full min-w-0 space-y-6 pb-8">
+    <div className="faculty-wizard-page w-full min-w-0 space-y-5 pb-8">
+      <style>{fullWidthStyles}</style>
       {/* Breadcrumb + title */}
       <section>
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
-          <Link to="/faculty/groups" className="transition hover:text-neutral-900 dark:hover:text-white">
-            All groups
-          </Link>
-          <ChevronRight size={14} />
-          <button type="button" onClick={onBack} className="transition hover:text-neutral-900 dark:hover:text-white">
-            {groupName}
-          </button>
-          <ChevronRight size={14} />
-          <span className="text-neutral-800 dark:text-neutral-200">Submission</span>
-        </div>
+        <header className={cn(card, 'mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={36} />
+            <div className="text-sm font-semibold leading-tight text-slate-950 dark:text-white">
+              ProjectHub
+              <span className={cn('block text-xs font-normal', muted)}>Faculty workspace</span>
+            </div>
+          </div>
+          <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 sm:block" />
+          <nav aria-label="Breadcrumb" className="min-w-0">
+            <ol className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <li><button type="button" onClick={onBack} className="rounded-lg px-2 py-1 text-slate-600 hover:text-indigo-700 dark:text-slate-300">{groupName}</button></li><li aria-hidden="true"><ChevronRight size={14} /></li>
+              <li aria-current="page" className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+                <FileText size={15} aria-hidden="true" className="shrink-0" />
+                <span className="break-words">Submission</span>
+              </li>
+            </ol>
+          </nav>
+        </header>
 
         <button
           type="button"
@@ -1713,7 +1761,7 @@ function SubmissionCard({ submission, groupId, index }) {
     >
       <button type="button" onClick={openDetail} className="flex min-w-0 flex-1 flex-col p-5 text-left">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-sm font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-50 text-sm font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
             {String(index).padStart(2, '0')}
           </span>
           <div className="min-w-0 flex-1">
@@ -1759,19 +1807,19 @@ function SubmissionCard({ submission, groupId, index }) {
               </span>
             ) : null}
             {d.resubState === 'pending' ? (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
                 <MessageSquare size={12} />
                 Resubmission request
               </span>
             ) : null}
             {d.resubState === 'approved' ? (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
                 <Hourglass size={12} />
                 Waiting for resubmission
               </span>
             ) : null}
             {d.presentation.name || d.presentation.url ? (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:bg-white/[0.06] dark:text-neutral-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:bg-white/[0.06] dark:text-neutral-300">
                 <FileText size={12} />
                 PPT
               </span>
@@ -1780,7 +1828,7 @@ function SubmissionCard({ submission, groupId, index }) {
         </div>
 
         <div className="mt-5 flex-1 border-t border-neutral-100 pt-4 dark:border-white/[0.06]">
-          <div className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition group-hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:group-hover:bg-neutral-200">
+          <div className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 text-sm font-medium text-white transition group-hover:bg-indigo-700 dark:bg-indigo-600 dark:text-white dark:group-hover:bg-neutral-200">
             View submission
             <ArrowUpRight size={16} />
           </div>
@@ -1973,27 +2021,28 @@ export default function GroupDetailPage() {
   }
 
   return (
-    <div className="w-full min-w-0 space-y-8 pb-8">
+    <div className="faculty-wizard-page w-full min-w-0 space-y-5 pb-8">
+      <style>{fullWidthStyles}</style>
       {/* Header — breadcrumb synced with FacultyDashboard */}
       <section>
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
-          <Link
-            to="/faculty"
-            className="inline-flex items-center gap-2 transition hover:text-neutral-900 dark:hover:text-white"
-          >
-            <GraduationCap size={17} />
-            Faculty workspace
-          </Link>
-          <span className="text-neutral-300 dark:text-neutral-600">/</span>
-          <Link
-            to="/faculty/groups"
-            className="transition hover:text-neutral-900 dark:hover:text-white"
-          >
-            Submission groups
-          </Link>
-          <span className="text-neutral-300 dark:text-neutral-600">/</span>
-          <span className="text-neutral-900 dark:text-white">Group</span>
-        </div>
+        <header className={cn(card, 'mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={36} />
+            <div className="text-sm font-semibold leading-tight text-slate-950 dark:text-white">
+              ProjectHub
+              <span className={cn('block text-xs font-normal', muted)}>Faculty workspace</span>
+            </div>
+          </div>
+          <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 sm:block" />
+          <nav aria-label="Breadcrumb" className="min-w-0">
+            <ol className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <li aria-current="page" className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+                <FileText size={15} aria-hidden="true" className="shrink-0" />
+                <span className="break-words">Group details</span>
+              </li>
+            </ol>
+          </nav>
+        </header>
 
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
@@ -2068,6 +2117,18 @@ export default function GroupDetailPage() {
         <SummaryCard icon={Search} label="Matching results" value={filteredSubmissions.length} hint="Based on current filters" tone="blue" />
       </section>
 
+      <section className={cn(card, 'p-4 sm:p-5')}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="inline-flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
+            <CheckCircle2 size={17} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" /> Approval progress
+          </span>
+          <span className={cn('tabular-nums', muted)}>{approvedSubmissions} of {submissions.length} approved</span>
+        </div>
+        <div role="progressbar" aria-label="Approved submissions" aria-valuemin={0} aria-valuemax={Math.max(1, submissions.length)} aria-valuenow={approvedSubmissions} className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+          <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${submissions.length ? approvedSubmissions / submissions.length * 100 : 0}%` }} />
+        </div>
+      </section>
+
       {/* Filters + export */}
       <section className={cn(card, 'space-y-4 p-4 sm:p-5')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2108,7 +2169,7 @@ export default function GroupDetailPage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search project, student, team or roll number..."
               aria-label="Search submissions"
-              className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-10 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30"
+              className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-10 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-indigo-500 dark:border-white/10 dark:bg-indigo-600 dark:text-white dark:focus:border-white/30"
             />
             {search ? (
               <button
@@ -2125,7 +2186,7 @@ export default function GroupDetailPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-200 sm:w-48"
+            className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-200 sm:w-48"
             aria-label="Filter submissions by status"
           >
             <option value="all">All statuses</option>

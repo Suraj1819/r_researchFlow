@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Home,
   Clock,
   ClipboardList,
   FileText,
@@ -47,24 +48,103 @@ import { api } from '../../lib/api';
 import { formatDate, cn } from '../../lib/utils';
 
 /* -------------------------------------------------------
-   Shared styles (neutral only, no coloured borders)
+   Dashboard styles
 ------------------------------------------------------- */
 
-const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-white/[0.04]';
+const dashboardStyles = `
+  :where(main, [role="main"]):has(.student-dashboard),
+  :where(main, [role="main"]) :where(div, section, article):has(.student-dashboard),
+  :where(div, section, article):has(> .student-dashboard) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+  :where(main, [role="main"]) :where(div, section, article):has(.student-dashboard),
+  :where(div, section, article):has(> .student-dashboard) {
+    padding-block-start: 0 !important;
+  }
+
+  .student-dashboard {
+    padding-block-start: 0.5rem;
+    box-sizing: border-box;
+    container: student-dashboard / inline-size;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @container student-dashboard (min-width: 20rem) {
+    .dashboard-insights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container student-dashboard (min-width: 46rem) {
+    .dashboard-insights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  @container student-dashboard (min-width: 68rem) {
+    .dashboard-insights { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+
+  @container student-dashboard (max-width: 28rem) {
+    .dashboard-week-day { border-radius: 9px; padding-block: 0.4rem; }
+    .dashboard-week-day span:first-child { font-size: 0.5625rem; }
+  }
+
+  .dashboard-panel { border-radius: 24px; }
+
+  .dashboard-metrics { grid-template-columns: minmax(0, 1fr); }
+
+  @container student-dashboard (min-width: 27rem) {
+    .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container student-dashboard (min-width: 62rem) {
+    .dashboard-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+`;
+
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const card =
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
+
+const muted = 'text-slate-600 dark:text-neutral-400';
 
 const heading = 'font-semibold tracking-tight text-neutral-900 dark:text-white';
 
-const iconBox = 'flex shrink-0 items-center justify-center rounded-xl';
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
 
 /* Coloured icon backgrounds (cards and borders stay neutral) */
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
 };
@@ -72,15 +152,15 @@ const TONES = {
 /* Coloured plain icons (no background) */
 const ICON = {
   sky: 'text-sky-600 dark:text-sky-300',
-  violet: 'text-violet-600 dark:text-violet-300',
+  violet: 'text-indigo-600 dark:text-indigo-300',
   amber: 'text-amber-600 dark:text-amber-300',
 };
 
 const primaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:pointer-events-none disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:pointer-events-none disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-200 dark:hover:bg-white/[0.07]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const linkAction =
   'inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 transition hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white';
@@ -268,17 +348,20 @@ function playBeep() {
    Reusable components
 ------------------------------------------------------- */
 
-function SectionCard({ title, description, action, children, className = '' }) {
+function SectionCard({ title, description, action, children, className = '', icon: Icon, tone = 'violet' }) {
   return (
     <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
-      <div className="flex items-start justify-between gap-3 border-b border-neutral-100 px-4 py-3.5 dark:border-white/[0.07] sm:px-5">
-        <div className="min-w-0">
-          <h2 className={cn('text-[15px]', heading)}>{title}</h2>
-          {description ? (
-            <p className={cn('mt-0.5 text-xs leading-5 sm:text-[13px] sm:leading-5', muted)}>
-              {description}
-            </p>
-          ) : null}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 px-4 py-3.5 dark:border-white/[0.07] sm:px-5">
+        <div className="flex min-w-0 items-start gap-3">
+          {Icon && (
+            <span className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
+              <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h2 className={cn('text-base', heading)}>{title}</h2>
+            {description && <p className={cn('mt-0.5 text-xs leading-5 sm:text-[13px]', muted)}>{description}</p>}
+          </div>
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
@@ -308,12 +391,45 @@ function StatCard({ label, value, description, icon: Icon, tone = 'neutral' }) {
   );
 }
 
-function ProgressBar({ value, label, barClass = 'bg-sky-500 dark:bg-sky-400' }) {
+function ProgressRing({ percent, size = 64, stroke = 6 }) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-label="Focus score out of 100" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400"
+        />
+      </svg>
+      <span
+        className={cn(
+          'absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-slate-950 dark:text-white',
+          size < 48 ? 'text-[10px]' : 'text-sm',
+        )}
+      >
+        {percent}%
+      </span>
+    </div>
+  );
+}
+
+function ProgressBar({ value, label, barClass = 'bg-indigo-600 dark:bg-indigo-400' }) {
   const progress = Math.min(100, Math.max(0, Number(value) || 0));
 
   return (
     <div
-      className="h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/[0.08]"
+      className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
       role="progressbar"
       aria-label={label || 'Progress'}
       aria-valuenow={progress}
@@ -321,7 +437,7 @@ function ProgressBar({ value, label, barClass = 'bg-sky-500 dark:bg-sky-400' }) 
       aria-valuemax={100}
     >
       <div
-        className={cn('h-full rounded-full transition-all duration-500', barClass)}
+        className={cn('h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none', barClass)}
         style={{ width: `${progress}%` }}
       />
     </div>
@@ -339,7 +455,7 @@ function StatusPill({ status }) {
 function EmptyState({ icon: Icon = FolderOpen, title, description, action, tone = 'neutral' }) {
   return (
     <div className="flex flex-col items-center justify-center py-8 text-center">
-      <div className={cn(iconBox, 'h-12 w-12 rounded-2xl', TONES[tone])}>
+      <div className={cn(iconBox, 'h-12 w-12 rounded-[24px]', TONES[tone])}>
         <Icon size={21} />
       </div>
       <h3 className={cn('mt-3 text-sm', heading)}>{title}</h3>
@@ -352,7 +468,7 @@ function EmptyState({ icon: Icon = FolderOpen, title, description, action, tone 
 function LoadingState() {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="dashboard-metrics grid gap-3 sm:gap-4">
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className={cn(card, 'h-28 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
         ))}
@@ -394,7 +510,7 @@ function QuickAction({ to, icon: Icon, title, description, badge, tone = 'neutra
   return (
     <Link
       to={to}
-      className="group flex min-w-0 items-center gap-3 rounded-xl border border-neutral-200 p-3 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:hover:bg-white/[0.04]"
+      className="group flex min-w-0 items-center gap-3 rounded-[20px] border border-neutral-200 p-3 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:hover:bg-white/[0.04]"
     >
       <div className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
         <Icon size={18} />
@@ -406,7 +522,7 @@ function QuickAction({ to, icon: Icon, title, description, badge, tone = 'neutra
       </div>
 
       {badge > 0 && (
-        <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-900">
+        <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-900">
           {badge}
         </span>
       )}
@@ -419,6 +535,87 @@ function QuickAction({ to, icon: Icon, title, description, badge, tone = 'neutra
 /* -------------------------------------------------------
    Live clock
 ------------------------------------------------------- */
+
+function WorkspaceInsights({ items }) {
+  return (
+    <section className={cn(card, 'p-3 sm:p-5')} aria-label="Workspace insights">
+      <div className="mb-3 flex items-center gap-2.5 sm:mb-4">
+        <span className={cn(iconBox, 'h-8 w-8 sm:h-10 sm:w-10', TONES.violet)}>
+          <Activity aria-hidden="true" size={17} />
+        </span>
+        <h2 className={cn('text-sm sm:text-base', heading)}>Workspace insights</h2>
+      </div>
+      <div className="dashboard-insights grid gap-2 sm:gap-3">
+        {items.map(({ label, value, detail, progress, icon: Icon, tone, to }) => {
+          const content = (
+            <>
+              <dt className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:gap-2 sm:text-sm">
+                <span className={cn(iconBox, 'h-6 w-6 rounded-[9px] sm:h-8 sm:w-8 sm:rounded-[11px]', TONES[tone])}>
+                  <Icon aria-hidden="true" size={14} />
+                </span>
+                <span className="min-w-0 flex-1 leading-4">{label}</span>
+                {to && <ArrowRight aria-hidden="true" size={12} className="shrink-0 text-slate-400" />}
+              </dt>
+              <dd className={cn('mt-1.5 break-words text-sm tabular-nums leading-snug sm:mt-2 sm:text-base', heading)}>
+                {value}
+              </dd>
+              {detail && <dd className={cn('mt-1 text-xs leading-4', muted)}>{detail}</dd>}
+              {progress !== undefined && (
+                <dd className="mt-2"><ProgressBar value={progress} label={label} /></dd>
+              )}
+            </>
+          );
+
+          return (
+            <div key={label} className="min-w-0 rounded-[20px] border border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-white/[0.04]">
+              {to ? (
+                <Link
+                  to={to}
+                  className="block h-full rounded-[20px] p-2.5 transition-colors hover:bg-indigo-50/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-indigo-500/10 sm:p-3.5"
+                >
+                  <dl>{content}</dl>
+                </Link>
+              ) : <dl className="p-2.5 sm:p-3.5">{content}</dl>}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function DashboardBreadcrumb() {
+  return (
+    <header className={cn(card, 'dashboard-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+      <BrandMark size={32} className="sm:h-9 sm:w-9" />
+      <div className="hidden min-w-0 md:block">
+        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+        <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
+      </div>
+
+      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+            <Home aria-hidden="true" size={14} className="text-slate-400" />
+            <span>Workspace</span>
+          </li>
+          <li className="inline-flex min-w-0 items-center gap-1">
+            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+            <span
+              aria-current="page"
+              className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+            >
+              <LayoutDashboard aria-hidden="true" size={14} className="shrink-0" />
+              <span>Dashboard</span>
+            </span>
+          </li>
+        </ol>
+      </nav>
+    </header>
+  );
+}
 
 function LiveClock() {
   const [now, setNow] = useState(() => new Date());
@@ -442,20 +639,35 @@ function LiveClock() {
     year: 'numeric',
   }).format(now);
 
-  return (
-    <div className="flex items-center gap-4">
-      <div className={cn(iconBox, 'h-12 w-12 rounded-2xl', TONES.sky)}>
-        <Clock size={21} />
-      </div>
+  const second = now.getSeconds();
+  const minute = now.getMinutes() + second / 60;
+  const hour = (now.getHours() % 12) + minute / 60;
 
+  return (
+    <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="h-[5.5rem] w-[5.5rem] shrink-0 sm:h-24 sm:w-24">
+        <circle cx="50" cy="50" r="47" className="fill-white stroke-slate-200 dark:fill-neutral-900 dark:stroke-white/15" strokeWidth="2" />
+        {Array.from({ length: 12 }, (_, index) => (
+          <line
+            key={index}
+            x1="50" y1="10" x2="50" y2={index % 3 === 0 ? 16 : 13}
+            transform={`rotate(${index * 30} 50 50)`}
+            className={index % 3 === 0 ? 'stroke-indigo-500 dark:stroke-indigo-400' : 'stroke-slate-400 dark:stroke-neutral-500'}
+            strokeWidth={index % 3 === 0 ? 2 : 1.5}
+            strokeLinecap="round"
+          />
+        ))}
+        <line x1="50" y1="54" x2="50" y2="29" transform={`rotate(${hour * 30} 50 50)`} className="stroke-slate-900 dark:stroke-white" strokeWidth="4" strokeLinecap="round" />
+        <line x1="50" y1="55" x2="50" y2="19" transform={`rotate(${minute * 6} 50 50)`} className="stroke-slate-700 dark:stroke-neutral-200" strokeWidth="2.75" strokeLinecap="round" />
+        <line x1="50" y1="60" x2="50" y2="16" transform={`rotate(${second * 6} 50 50)`} className="stroke-indigo-600 dark:stroke-indigo-400" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="50" cy="50" r="3" className="fill-indigo-600 dark:fill-indigo-400" />
+      </svg>
       <div className="min-w-0">
-        <p
-          className="text-3xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-white"
-          aria-live="off"
-        >
+        <p className={cn('text-xs font-medium', muted)}>Local time</p>
+        <time dateTime={now.toISOString()} className="mt-1 block text-xl font-semibold tabular-nums tracking-tight text-slate-950 dark:text-white sm:text-2xl">
           {time}
-        </p>
-        <p className={cn('mt-0.5 text-sm', muted)}>{date}</p>
+        </time>
+        <p className={cn('mt-1 text-xs leading-5 sm:text-sm', muted)}>{date}</p>
       </div>
     </div>
   );
@@ -534,10 +746,10 @@ function TimerCard() {
 
   const elapsedPercent = duration > 0 ? ((duration - remaining) / duration) * 100 : 0;
   const inputClass =
-    'h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-center text-sm font-medium tabular-nums text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-white';
+    'h-10 w-full rounded-[20px] border border-neutral-200 bg-white px-3 text-center text-sm font-medium tabular-nums text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-white';
 
   return (
-    <SectionCard title="Timer" description="Set a countdown for focused work.">
+    <SectionCard title="Timer" icon={TimerIcon} tone="violet" description="Set a countdown for focused work.">
       <div className="flex flex-col items-center">
         <div className="flex items-center gap-2">
           <TimerIcon size={16} className={ICON.sky} />
@@ -580,9 +792,9 @@ function TimerCard() {
                 type="button"
                 onClick={() => applyDuration(preset * 60)}
                 className={cn(
-                  'rounded-lg border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300',
+                  'rounded-[14px] border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300',
                   duration === preset * 60
-                    ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-100'
                     : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]',
                 )}
               >
@@ -678,11 +890,11 @@ function CalendarCard({ events }) {
   };
 
   const navButton =
-    'flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+    'flex h-9 w-9 items-center justify-center rounded-[14px] border border-neutral-200 text-neutral-600 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]';
 
   return (
     <SectionCard
-      title="Calendar"
+      title="Calendar" icon={CalendarDays} tone="sky"
       description="Deadlines are marked with a dot."
       action={
         <div className="flex items-center gap-2">
@@ -720,9 +932,9 @@ function CalendarCard({ events }) {
               aria-label={`${date.toDateString()}${count ? `, ${count} deadline${count === 1 ? '' : 's'}` : ''}`}
               aria-pressed={isSelected}
               className={cn(
-                'relative flex aspect-square min-h-9 flex-col items-center justify-center rounded-lg text-sm tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300',
+                'relative flex aspect-square min-h-9 flex-col items-center justify-center rounded-[14px] text-sm tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300',
                 isToday
-                  ? 'bg-neutral-900 font-semibold text-white dark:bg-white dark:text-neutral-900'
+                  ? 'bg-indigo-50 font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/25 dark:text-indigo-100 dark:ring-indigo-400/30'
                   : isSelected
                     ? 'bg-neutral-100 font-semibold text-neutral-900 dark:bg-white/[0.1] dark:text-white'
                     : inMonth
@@ -735,7 +947,7 @@ function CalendarCard({ events }) {
                 <span
                   className={cn(
                     'absolute bottom-1.5 h-1 w-1 rounded-full',
-                    isToday ? 'bg-white dark:bg-neutral-900' : 'bg-neutral-900 dark:bg-white',
+                    'bg-indigo-600 dark:bg-indigo-300',
                   )}
                 />
               )}
@@ -754,7 +966,7 @@ function CalendarCard({ events }) {
             {selectedEvents.map((event, index) => (
               <li
                 key={`${event.kind}-${event.title}-${index}`}
-                className="flex items-center gap-3 rounded-xl border border-neutral-200 px-3 py-2 dark:border-white/10"
+                className="flex items-center gap-3 rounded-[20px] border border-neutral-200 px-3 py-2 dark:border-white/10"
               >
                 <div className={cn(iconBox, 'h-8 w-8', event.kind === 'project' ? TONES.violet : TONES.amber)}>
                   {event.kind === 'project' ? <FolderKanban size={15} /> : <ClipboardList size={15} />}
@@ -780,7 +992,7 @@ function CalendarCard({ events }) {
 
 function NextDeadlineCard({ item }) {
   return (
-    <SectionCard title="Next deadline" description="The closest upcoming due date.">
+    <SectionCard title="Next deadline" icon={Flag} tone="amber" description="The closest upcoming due date.">
       {item ? (
         <div className="flex items-start gap-3">
           <div className={cn(iconBox, 'h-10 w-10', TONES.amber)}>
@@ -871,7 +1083,7 @@ function ProjectCard({ project }) {
   const projectId = project?.id || project?.project_id;
 
   return (
-    <article className="flex min-w-0 flex-col rounded-xl border border-neutral-200 p-4 dark:border-white/10">
+    <article className="flex min-w-0 flex-col rounded-[20px] border border-neutral-200 p-4 dark:border-white/10">
       <div className="flex items-start gap-3">
         <div className={cn(iconBox, 'h-10 w-10', TONES.violet)}>
           <FolderKanban size={18} />
@@ -966,7 +1178,7 @@ function ActivityRow({ notification, isLast }) {
       <div className={cn(iconBox, 'relative h-9 w-9', TONES.sky)}>
         <Bell size={16} />
         {isUnread && (
-          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-neutral-900 dark:border-neutral-900 dark:bg-white" />
+          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-indigo-600 dark:border-neutral-900 dark:bg-white" />
         )}
       </div>
 
@@ -993,7 +1205,7 @@ function InvitationRow({ invitation }) {
     invitation?.inviter?.full_name || invitation?.sender?.full_name || invitation?.invited_by_name || '';
 
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-neutral-200 p-3 dark:border-white/10">
+    <div className="flex items-start gap-3 rounded-[20px] border border-neutral-200 p-3 dark:border-white/10">
       <div className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
         <Users size={16} />
       </div>
@@ -1012,13 +1224,13 @@ function InvitationRow({ invitation }) {
 
 function SpotlightMetric({ label, value, sub, icon: Icon, tone = 'neutral' }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-neutral-200/80 bg-neutral-50/80 px-3.5 py-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+    <div className="flex min-w-0 items-center gap-3 rounded-[20px] border border-neutral-200/80 bg-neutral-50/80 px-3.5 py-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
       <div className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
         <Icon size={16} strokeWidth={1.75} />
       </div>
       <div className="min-w-0">
         <p className={cn('text-[11px] font-medium uppercase tracking-wide', muted)}>{label}</p>
-        <p className="truncate text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">
+        <p className="text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">
           {value}
           {sub ? <span className={cn('ml-1.5 text-xs font-normal', muted)}>{sub}</span> : null}
         </p>
@@ -1210,7 +1422,8 @@ export default function Dashboard() {
   const displayName = String(profile?.full_name || profile?.name || profile?.username || 'Student');
   const firstName = displayName.trim().split(/\s+/)[0] || 'Student';
   const branch = profile?.branch || profile?.department || profile?.course || '';
-  const academicYear = profile?.academic_year || profile?.session_year || profile?.academic_session || '';
+  const academicYear = profile?.academic_year || '';
+  const sessionYear = profile?.session_year || profile?.academic_session || '';
   const profileEmail =
     profile?.email ||
     profileQuery.data?.email ||
@@ -1220,10 +1433,12 @@ export default function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8">
+      <div className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+        <style>{dashboardStyles}</style>
+        <DashboardBreadcrumb />
         <div>
           <div className="h-4 w-36 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
-          <div className="mt-4 h-9 w-72 max-w-full animate-pulse rounded-lg bg-neutral-200 dark:bg-white/10" />
+          <div className="mt-4 h-9 w-72 max-w-full animate-pulse rounded-[14px] bg-neutral-200 dark:bg-white/10" />
         </div>
         <LoadingState />
       </div>
@@ -1232,7 +1447,9 @@ export default function Dashboard() {
 
   if (dashboardError && projects.length === 0 && tasks.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] space-y-5 pb-8">
+      <div className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+        <style>{dashboardStyles}</style>
+        <DashboardBreadcrumb />
         <div>
           <p className={cn('text-sm', muted)}>Student workspace</p>
           <h1 className={cn('mt-2 text-3xl', heading)}>Dashboard</h1>
@@ -1242,22 +1459,86 @@ export default function Dashboard() {
     );
   }
 
+  const projectDataReady = projectsQuery.isSuccess;
+  const taskDataReady = tasksQuery.isSuccess;
+  const deadlineDataReady = projectDataReady && taskDataReady;
+  const busiestDay = weekStrip.reduce((busiest, day) => day.count > busiest.count ? day : busiest, weekStrip[0]);
+  const oldestOverdue = sortByDateAscending(
+    openDeadlines.filter((item) => daysFromToday(item.deadline) < 0),
+    (item) => item.deadline,
+  )[0];
+  const leadProject = activeProjects.reduce(
+    (best, project) => !best || getProgress(project) > getProgress(best) ? project : best,
+    null,
+  );
+  const leadId = leadProject?.id || leadProject?.project_id;
+  const readRate = notifications.length
+    ? Math.round(((notifications.length - unreadNotifications.length) / notifications.length) * 100)
+    : null;
+
+  const insightItems = [
+    {
+      label: 'Due today', value: deadlineDataReady ? weekStrip[0].count : 'Unavailable',
+      icon: CalendarDays, tone: 'sky',
+    },
+    {
+      label: 'Overdue tasks', value: taskDataReady ? openDeadlines.filter((item) => item.kind === 'task' && daysFromToday(item.deadline) < 0).length : 'Unavailable',
+      icon: AlertCircle, tone: 'red', to: '/app/tasks',
+    },
+    {
+      label: 'Tasks without dates', value: taskDataReady ? pendingTasks.filter((task) => !toDate(getTaskDeadline(task))).length : 'Unavailable',
+      icon: ClipboardList, tone: 'amber', to: '/app/tasks',
+    },
+    {
+      label: 'Project drafts', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'draft').length : 'Unavailable',
+      icon: FileText, tone: 'sky', to: '/app/projects',
+    },
+    {
+      label: 'Under review', value: projectDataReady ? projects.filter((project) => ['under review', 'in review'].includes(getProjectStatus(project))).length : 'Unavailable',
+      icon: Clock, tone: 'violet', to: '/app/projects',
+    },
+    {
+      label: 'Awaiting members', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'awaiting members').length : 'Unavailable',
+      icon: Users, tone: 'amber', to: '/app/projects',
+    },
+    {
+      label: 'Notifications read',
+      value: !notificationsQuery.isSuccess ? 'Unavailable' : readRate === null ? 'No notifications' : `${readRate}%`,
+      progress: notificationsQuery.isSuccess ? readRate ?? undefined : undefined,
+      icon: Bell, tone: 'violet', to: '/app/notifications',
+    },
+    {
+      label: 'Busiest day',
+      value: !deadlineDataReady ? 'Unavailable' : busiestDay.count ? `${busiestDay.label} ${busiestDay.dayNum}` : 'No deadlines',
+      detail: deadlineDataReady && busiestDay.count ? `${busiestDay.count} due` : null,
+      icon: Activity, tone: 'sky',
+    },
+    {
+      label: 'Oldest overdue',
+      value: !deadlineDataReady ? 'Unavailable' : oldestOverdue?.title || 'None',
+      detail: deadlineDataReady && oldestOverdue ? formatDate(oldestOverdue.deadline) : null,
+      icon: Flag, tone: 'red',
+    },
+    {
+      label: 'Furthest along',
+      value: !projectDataReady ? 'Unavailable' : leadProject ? getProjectTitle(leadProject) : 'No active projects',
+      progress: projectDataReady && leadProject ? getProgress(leadProject) : undefined,
+      detail: projectDataReady && leadProject ? `${getProgress(leadProject)}% complete` : null,
+      icon: TrendingUp, tone: 'emerald', to: leadId ? `/app/projects/${leadId}` : undefined,
+    },
+  ];
+
   const chip =
-    'inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:text-neutral-300';
+    'inline-flex items-center gap-1.5 rounded-[14px] border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:text-neutral-300';
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] space-y-5 pb-10 sm:space-y-6">
-      {/* Header */}
-      <section className="space-y-4">
+    <main className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{dashboardStyles}</style>
+      <DashboardBreadcrumb />
+
+      <section className={cn(card, 'space-y-4 p-4 sm:p-6')}>
         <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <div className={cn('mb-3 flex flex-wrap items-center gap-2 text-sm', muted)}>
-              <LayoutDashboard size={16} className={ICON.violet} />
-              <span>Student workspace</span>
-              <span>/</span>
-              <span className="text-neutral-800 dark:text-neutral-200">Dashboard</span>
-            </div>
-
             <div className="flex items-center gap-3">
               <div className="group relative shrink-0">
                 <Link
@@ -1281,7 +1562,7 @@ export default function Dashboard() {
                 {/* Hover profile preview */}
                 <div
                   className={cn(
-                    'pointer-events-none absolute left-0 top-full z-40 mt-2.5 w-[288px] origin-top-left',
+                    'pointer-events-none absolute left-0 top-full z-40 mt-2.5 w-[min(288px,calc(100vw_-_4rem))] origin-top-left',
                     'translate-y-1 scale-[0.98] opacity-0 transition duration-200 ease-out',
                     'group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100',
                     'group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:scale-100 group-focus-within:opacity-100',
@@ -1289,7 +1570,7 @@ export default function Dashboard() {
                 >
                   <div
                     className={cn(
-                      'overflow-hidden rounded-2xl border border-neutral-200/90 bg-white',
+                      'overflow-hidden rounded-[24px] border border-neutral-200/90 bg-white',
                       'shadow-[0_20px_50px_-20px_rgba(0,0,0,0.25)]',
                       'dark:border-white/10 dark:bg-neutral-950 dark:shadow-black/50',
                     )}
@@ -1317,7 +1598,7 @@ export default function Dashboard() {
                           <p className="truncate text-[15px] font-semibold tracking-tight text-neutral-900 dark:text-white">
                             {displayName}
                           </p>
-                          <p className="mt-0.5 inline-flex items-center gap-1 truncate text-xs capitalize text-violet-600 dark:text-violet-300">
+                          <p className="mt-0.5 inline-flex items-center gap-1 truncate text-xs capitalize text-indigo-600 dark:text-indigo-300">
                             <UserRound size={12} />
                             {profile?.role || 'Student'}
                           </p>
@@ -1330,7 +1611,7 @@ export default function Dashboard() {
                         </p>
                       ) : null}
 
-                      <div className="mt-2.5 space-y-1.5 rounded-xl border border-neutral-100 bg-neutral-50/80 p-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                      <div className="mt-2.5 space-y-1.5 rounded-[20px] border border-neutral-100 bg-neutral-50/80 p-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]">
                         {profileEmail ? (
                           <div className="flex items-center gap-2 text-[11px]">
                             <span className={cn(iconBox, 'h-7 w-7', TONES.sky)}>
@@ -1367,6 +1648,17 @@ export default function Dashboard() {
                               <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
                                 {academicYear}
                               </p>
+                            </div>
+                          </div>
+                        ) : null}
+                        {sessionYear ? (
+                          <div className="flex items-center gap-2 text-[11px]">
+                            <span className={cn(iconBox, 'h-7 w-7', TONES.sky)}>
+                              <CalendarDays size={13} aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Session</p>
+                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">{sessionYear}</p>
                             </div>
                           </div>
                         ) : null}
@@ -1469,6 +1761,7 @@ export default function Dashboard() {
                         {!profileEmail &&
                         !branch &&
                         !academicYear &&
+                        !sessionYear &&
                         !profile?.semester &&
                         !profile?.registration_number &&
                         !profile?.roll_number &&
@@ -1484,14 +1777,14 @@ export default function Dashboard() {
                       <div className="mt-3 grid grid-cols-2 gap-2">
                         <Link
                           to="/app/profile"
-                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-neutral-900 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[20px] bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600"
                         >
                           <UserRound size={14} />
                           Profile
                         </Link>
                         <Link
                           to="/app/settings"
-                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.07]"
+                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[20px] border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.07]"
                         >
                           <Settings size={14} />
                           Settings
@@ -1503,7 +1796,7 @@ export default function Dashboard() {
               </div>
 
               <div className="min-w-0">
-                <h1 className="break-words text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
+                <h1 className="break-words text-xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
                   {getGreeting()}, {firstName}
                 </h1>
                 <p className={cn('mt-1 text-sm leading-6', muted)}>
@@ -1516,15 +1809,16 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {(branch || academicYear) && (
+            {(branch || academicYear || sessionYear) && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {branch && <span className={chip}><GraduationCap size={13} className={ICON.violet} />{branch}</span>}
                 {academicYear && <span className={chip}><CalendarDays size={13} className={ICON.sky} />{academicYear}</span>}
+                {sessionYear && <span className={chip}><CalendarDays size={13} aria-hidden="true" className={ICON.sky} />Session {sessionYear}</span>}
               </div>
             )}
           </div>
 
-          <div className={cn(card, 'px-5 py-4')}>
+          <div className="w-fit max-w-full rounded-[20px] border border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
             <LiveClock />
           </div>
         </div>
@@ -1577,7 +1871,7 @@ export default function Dashboard() {
       </section>
 
       {/* Snapshot metrics */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="dashboard-metrics grid gap-3">
         <SpotlightMetric label="Focus" value={focusScore} sub="/ 100" icon={TrendingUp} tone="violet" />
         <SpotlightMetric label="Active" value={activeProjects.length} sub="projects" icon={FolderKanban} tone="sky" />
         <SpotlightMetric label="Open tasks" value={pendingTasks.length} icon={ClipboardList} tone="amber" />
@@ -1590,7 +1884,7 @@ export default function Dashboard() {
       </section>
 
       {/* Stats */}
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <section className="dashboard-metrics grid gap-3 sm:gap-4">
         <StatCard
           label="Total projects"
           value={projects.length}
@@ -1629,30 +1923,43 @@ export default function Dashboard() {
         />
       </section>
 
+      <WorkspaceInsights items={insightItems} />
+
       {/* Focus + week strip */}
       <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
-        <article className={cn(card, 'flex min-w-0 flex-col justify-between p-5')}>
+        <article className={cn(card, 'flex min-w-0 flex-col justify-between p-3 sm:p-5')}>
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className={cn('text-sm', muted)}>Focus score</p>
-              <p className="mt-2 text-4xl font-semibold tracking-tight tabular-nums text-neutral-900 dark:text-white">
-                {focusScore}
-              </p>
+            <div className="min-w-0">
+              <span className={cn(iconBox, 'mb-2 h-9 w-9', TONES.violet)}>
+                <TrendingUp aria-hidden="true" size={17} />
+              </span>
+              <h2 className={cn('text-base', heading)}>Focus score</h2>
             </div>
-            <div className={cn(iconBox, 'h-11 w-11', TONES.violet)}>
-              <TrendingUp size={20} />
-            </div>
+            <ProgressRing percent={focusScore} size={64} stroke={5} />
           </div>
           <p className={cn('mt-4 text-xs leading-5', muted)}>
             Based on project progress, task completion and overdue items.
           </p>
-          <div className="mt-4">
-            <ProgressBar value={focusScore} label="Focus score" barClass="bg-violet-500 dark:bg-violet-400" />
+          <div className="mt-4 space-y-3">
+            <div>
+              <div className="mb-1.5 flex justify-between gap-2 text-xs">
+                <span className={muted}>Average project progress</span>
+                <span className={cn('tabular-nums', heading)}>{overallProgress}%</span>
+              </div>
+              <ProgressBar value={overallProgress} label="Average project progress" />
+            </div>
+            <div>
+              <div className="mb-1.5 flex justify-between gap-2 text-xs">
+                <span className={muted}>Task completion</span>
+                <span className={cn('tabular-nums', heading)}>{taskCompletionRate}%</span>
+              </div>
+              <ProgressBar value={taskCompletionRate} label="Task completion" />
+            </div>
           </div>
         </article>
 
-        <article className={cn(card, 'min-w-0 p-5')}>
-          <div className="flex items-center justify-between gap-3">
+        <article className={cn(card, 'min-w-0 p-3 sm:p-5')}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className={cn('text-base', heading)}>This week</h2>
               <p className={cn('mt-0.5 text-xs', muted)}>Open deadlines by day</p>
@@ -1662,14 +1969,14 @@ export default function Dashboard() {
               <ArrowRight size={14} />
             </Link>
           </div>
-          <div className="mt-4 grid grid-cols-7 gap-2">
+          <div className="mt-4 grid grid-cols-7 gap-1 sm:gap-2">
             {weekStrip.map((day) => (
               <div
                 key={day.key}
                 className={cn(
-                  'flex flex-col items-center rounded-xl border px-1 py-2.5 text-center',
+                  'dashboard-week-day flex min-w-0 flex-col items-center rounded-[14px] border px-0.5 py-2.5 text-center',
                   day.isToday
-                    ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-100'
                     : 'border-neutral-200 dark:border-white/10',
                 )}
               >
@@ -1682,15 +1989,26 @@ export default function Dashboard() {
                     'mt-1.5 h-1.5 w-1.5 rounded-full',
                     day.count > 0
                       ? day.isToday
-                        ? 'bg-white dark:bg-neutral-900'
+                        ? 'bg-indigo-600 dark:bg-indigo-300'
                         : 'bg-amber-500'
                       : day.isToday
-                        ? 'bg-white/40 dark:bg-neutral-900/40'
+                        ? 'bg-indigo-200 dark:bg-indigo-400/25'
                         : 'bg-neutral-200 dark:bg-white/10',
                   )}
                 />
               </div>
             ))}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', TONES.violet)}>
+              <CalendarDays aria-hidden="true" size={13} />
+              {dueThisWeek} due in the next 7 days
+            </span>
+            {overdueCount > 0 && (
+              <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', TONES.red)}>
+                <AlertCircle aria-hidden="true" size={13} /> {overdueCount} overdue
+              </span>
+            )}
           </div>
         </article>
       </section>
@@ -1703,7 +2021,7 @@ export default function Dashboard() {
         <div className="space-y-5 lg:col-span-2 xl:col-span-1">
           <NextDeadlineCard item={nextDeadline} />
 
-          <SectionCard title="Research overview" description="Progress across your work.">
+          <SectionCard title="Research overview" icon={BookOpen} tone="violet" description="Progress across your work.">
             <div className="space-y-4">
               <div>
                 <div className="mb-2 flex items-center justify-between text-sm">
@@ -1729,15 +2047,15 @@ export default function Dashboard() {
 
       {/* Status breakdowns */}
       <section className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
-        <SectionCard title="Project status" description="Where your projects stand.">
+        <SectionCard title="Project status" icon={FolderKanban} tone="sky" description="Where your projects stand.">
           <Breakdown items={projectBreakdown} total={projects.length} emptyLabel="Create a project to see its status here." />
         </SectionCard>
 
-        <SectionCard title="Task status" description="How your tasks are distributed.">
+        <SectionCard title="Task status" icon={ClipboardList} tone="amber" description="How your tasks are distributed.">
           <Breakdown items={taskBreakdown} total={tasks.length} emptyLabel="Tasks assigned to you will show up here." />
         </SectionCard>
 
-        <SectionCard title="Completion snapshot" description="Overall delivery health.">
+        <SectionCard title="Completion snapshot" icon={CheckCircle2} tone="emerald" description="Overall delivery health.">
           <div className="space-y-5">
             <div>
               <div className="mb-2 flex items-center justify-between gap-2 text-sm">
@@ -1761,13 +2079,13 @@ export default function Dashboard() {
               <ProgressBar value={taskCompletionRate} label="Tasks completed" barClass="bg-emerald-500 dark:bg-emerald-400" />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-neutral-50 p-3 dark:bg-white/[0.04]">
+              <div className="rounded-[20px] bg-neutral-50 p-3 dark:bg-white/[0.04]">
                 <p className={cn('text-[11px]', muted)}>Overdue</p>
                 <p className="mt-1 text-lg font-semibold tabular-nums text-neutral-900 dark:text-white">
                   {overdueCount}
                 </p>
               </div>
-              <div className="rounded-xl bg-neutral-50 p-3 dark:bg-white/[0.04]">
+              <div className="rounded-[20px] bg-neutral-50 p-3 dark:bg-white/[0.04]">
                 <p className={cn('text-[11px]', muted)}>Due in 7 days</p>
                 <p className="mt-1 text-lg font-semibold tabular-nums text-neutral-900 dark:text-white">
                   {dueThisWeek}
@@ -1779,9 +2097,9 @@ export default function Dashboard() {
       </section>
 
       {/* Projects + tasks */}
-      <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.85fr)]">
+      <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,0.85fr)]">
         <SectionCard
-          title="Recent projects"
+          title="Recent projects" icon={FolderOpen} tone="sky"
           description="Your latest project activity."
           action={<Link to="/app/projects" className={linkAction}>View all<ArrowRight size={15} /></Link>}
         >
@@ -1803,7 +2121,7 @@ export default function Dashboard() {
         </SectionCard>
 
         <SectionCard
-          title="Upcoming tasks"
+          title="Upcoming tasks" icon={ClipboardList} tone="amber"
           description="Outstanding work and deadlines."
           action={<Link to="/app/submissions" className={linkAction}>View all<ArrowRight size={15} /></Link>}
         >
@@ -1822,7 +2140,7 @@ export default function Dashboard() {
       {/* Activity, invitations, quick actions */}
       <section className="grid min-w-0 gap-5 lg:grid-cols-2 xl:grid-cols-3">
         <SectionCard
-          title="Recent activity"
+          title="Recent activity" icon={Activity} tone="violet"
           description="Latest updates from your workspace."
           action={<Link to="/app/notifications" className={linkAction}>View all<ArrowRight size={15} /></Link>}
         >
@@ -1842,7 +2160,7 @@ export default function Dashboard() {
         </SectionCard>
 
         <SectionCard
-          title="Team invitations"
+          title="Team invitations" icon={Users} tone="emerald"
           description="Requests to collaborate on projects."
           action={<Link to="/app/invitations" className={linkAction}>View all<ArrowRight size={15} /></Link>}
         >
@@ -1861,7 +2179,7 @@ export default function Dashboard() {
           )}
         </SectionCard>
 
-        <SectionCard title="Quick actions" description="Go directly to your workspace." className="lg:col-span-2 xl:col-span-1">
+        <SectionCard title="Quick actions" icon={Plus} tone="violet" description="Go directly to your workspace." className="lg:col-span-2 xl:col-span-1">
           <div className="grid gap-3">
             <QuickAction to="/app/projects" icon={FolderOpen} title="My projects" description="View projects and track progress" tone="sky" />
             <QuickAction to="/app/submissions" icon={FileText} title="Submissions" description="Manage your submitted work" badge={pendingTasks.length} tone="amber" />
@@ -1873,14 +2191,14 @@ export default function Dashboard() {
 
       {/* Guidance + more shortcuts */}
       <section className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <SectionCard title="Suggested next steps" description="Priorities based on your current workload.">
+        <SectionCard title="Suggested next steps" icon={Lightbulb} tone="amber" description="Priorities based on your current workload.">
           <div className="space-y-3">
             {tips.map((tip) => {
               const TipIcon = tip.icon;
               return (
                 <div
                   key={tip.title}
-                  className="flex gap-3 rounded-xl border border-neutral-200 p-3.5 dark:border-white/10"
+                  className="flex gap-3 rounded-[20px] border border-neutral-200 p-3.5 dark:border-white/10"
                 >
                   <div className={cn(iconBox, 'h-10 w-10', TONES[tip.tone])}>
                     <TipIcon size={18} />
@@ -1895,7 +2213,7 @@ export default function Dashboard() {
           </div>
         </SectionCard>
 
-        <SectionCard title="Workspace links" description="Jump to the rest of your tools.">
+        <SectionCard title="Workspace links" icon={ExternalLink} tone="sky" description="Jump to the rest of your tools.">
           <div className="grid gap-3 sm:grid-cols-2">
             <QuickAction to="/app/groups" icon={Users} title="My groups" description="Submission groups you belong to" tone="emerald" />
             <QuickAction to="/app/ideas" icon={Lightbulb} title="Ideas library" description="Browse project ideas" tone="amber" />

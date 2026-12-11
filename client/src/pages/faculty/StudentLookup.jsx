@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -26,8 +25,47 @@ import {
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const fullWidthStyles = `
+  :where(main, [role="main"]):has(.faculty-wizard-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .faculty-wizard-page {
+    padding-block-start: 0.5rem;
+    container: faculty-page / inline-size;
+    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+  }
+
+`;
+
 const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 
 const muted = 'text-neutral-500 dark:text-neutral-400';
 
@@ -58,13 +96,13 @@ const ICON = {
 };
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
 
 const inputClass =
-  'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white/40 dark:focus:ring-white/10';
+  'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white/40 dark:focus:ring-white/10';
 
 const labelClass =
   'mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300';
@@ -539,16 +577,27 @@ export default function StudentLookup() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 sm:space-y-8">
+    <div className="faculty-wizard-page w-full min-w-0 space-y-5 pb-8">
+      <style>{fullWidthStyles}</style>
       <section>
-        <div className={cn('mb-3 flex flex-wrap items-center gap-2 text-sm', muted)}>
-          <UserRound size={16} className={ICON.violet} />
-          <span>Faculty workspace</span>
-          <ChevronRight size={14} />
-          <span className="text-neutral-800 dark:text-neutral-200">
-            Student Lookup
-          </span>
-        </div>
+        <header className={cn(card, 'mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={36} />
+            <div className="text-sm font-semibold leading-tight text-slate-950 dark:text-white">
+              ProjectHub
+              <span className={cn('block text-xs font-normal', muted)}>Faculty workspace</span>
+            </div>
+          </div>
+          <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 sm:block" />
+          <nav aria-label="Breadcrumb" className="min-w-0">
+            <ol className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <li aria-current="page" className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+                <Search size={15} aria-hidden="true" className="shrink-0" />
+                <span className="break-words">Student lookup</span>
+              </li>
+            </ol>
+          </nav>
+        </header>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
@@ -562,15 +611,20 @@ export default function StudentLookup() {
             </p>
           </div>
 
-          {student && (
-            <button
+          {!loading && student && (
+            <div className="flex flex-wrap gap-2">
+              <a href="#student-lookup-result" className={secondaryButton}>
+                <UserRound size={15} aria-hidden="true" /> View result
+              </a>
+              <button
               type="button"
               onClick={handleReset}
               className={secondaryButton}
             >
               <RefreshCw size={15} />
-              New search
-            </button>
+                New search
+              </button>
+            </div>
           )}
         </div>
       </section>
@@ -678,7 +732,7 @@ export default function StudentLookup() {
 
       {!loading && student && (
         <>
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+          <div id="student-lookup-result" role="status" className="flex scroll-mt-24 items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
             <CheckCircle2 size={17} />
             <span>Student found. Displaying available profile information.</span>
           </div>

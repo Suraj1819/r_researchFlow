@@ -18,6 +18,7 @@ import {
   Info,
   RotateCcw,
   ChevronRight,
+  Home,
   FolderOpen,
   FileCode2,
   Clock3,
@@ -38,16 +39,75 @@ import { cn, formatDate } from '../../lib/utils';
    Styles (neutral cards, coloured icons) — matches Projects page
 ------------------------------------------------------- */
 
+const layoutStyles = `
+  :where(main, [role="main"]):has(.join-project-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.join-project-page),
+  :where(div, section, article):has(> .join-project-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.join-project-page),
+  :where(div, section, article):has(> .join-project-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .join-project-page {
+    padding-block-start: 0.5rem;
+    inline-size: 100%;
+    max-inline-size: none;
+    box-sizing: border-box;
+    container: join-project / inline-size;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .join-project-card { border-radius: 28px; }
+  .join-project-panel { border-radius: 24px; }
+  .join-project-option { border-radius: 20px; }
+  .join-project-control { border-radius: 16px; }
+  .join-project-icon:where(:not([class*="rounded-"])) { border-radius: 14px; }
+
+  .join-project-layout { grid-template-columns: minmax(0, 1fr); }
+  @container join-project (min-width: 59rem) {
+    .join-project-layout { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  }
+`;
+
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+  'join-project-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+const muted = 'text-slate-600 dark:text-neutral-400';
 
-const iconBox = 'flex shrink-0 items-center justify-center rounded-xl';
+const iconBox = 'join-project-icon inline-flex shrink-0 items-center justify-center';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
@@ -58,7 +118,7 @@ const TONES = {
 
 const ICON = {
   sky: 'text-sky-600 dark:text-sky-300',
-  violet: 'text-violet-600 dark:text-violet-300',
+  violet: 'text-indigo-600 dark:text-indigo-300',
   emerald: 'text-emerald-600 dark:text-emerald-300',
   amber: 'text-amber-600 dark:text-amber-300',
   orange: 'text-orange-600 dark:text-orange-300',
@@ -68,13 +128,13 @@ const ICON = {
 };
 
 const primaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 join-project-control bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 join-project-control border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const fieldClass =
-  'min-h-12 w-full rounded-xl border border-neutral-200 bg-white py-3 pl-10 pr-4 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white/40 dark:focus:ring-white/10';
+  'join-project-option min-h-11 w-full min-w-0 border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:text-sm';
 
 /* Pick the right tone for a member based on role */
 function getMemberTone(role) {
@@ -432,7 +492,7 @@ function ProjectPreviewCard({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 divide-x divide-neutral-200 border-b border-neutral-100 dark:divide-white/10 dark:border-white/[0.06]">
+      <div className="grid grid-cols-2 divide-x divide-slate-200 border-b border-neutral-100 dark:divide-white/10 dark:border-white/[0.06]">
         <MetaItem
           icon={Users}
           label="Team members"
@@ -497,7 +557,7 @@ function ProjectPreviewCard({
               )}
             </div>
           ) : (
-            <div className="mt-3 rounded-xl border border-dashed border-neutral-200 p-4 dark:border-white/10">
+            <div className="mt-3 join-project-option border border-dashed border-neutral-200 p-4 dark:border-white/10">
               <div className="flex items-start gap-3">
                 <Users size={18} className={cn('mt-0.5 shrink-0', ICON.neutral)} />
                 <p className={cn('text-sm leading-5', muted)}>
@@ -509,7 +569,7 @@ function ProjectPreviewCard({
         </div>
 
         {leader && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/20 dark:bg-amber-500/[0.06]">
+          <div className="join-project-option border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/20 dark:bg-amber-500/[0.06]">
             <div className="flex items-center gap-3">
               <Avatar name={leader.name} src={leader.avatar} size="sm" />
               <div className="min-w-0 flex-1">
@@ -526,7 +586,7 @@ function ProjectPreviewCard({
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-neutral-200 p-3 dark:border-white/10">
+          <div className="join-project-option border border-neutral-200 p-3 dark:border-white/10">
             <div className={cn('flex items-center gap-2 text-xs', muted)}>
               <span className={cn(iconBox, 'h-6 w-6', TONES.violet)}>
                 <Layers size={13} />
@@ -537,7 +597,7 @@ function ProjectPreviewCard({
               {stageLabel}
             </p>
           </div>
-          <div className="rounded-xl border border-neutral-200 p-3 dark:border-white/10">
+          <div className="join-project-option border border-neutral-200 p-3 dark:border-white/10">
             <div className={cn('flex items-center gap-2 text-xs', muted)}>
               <span className={cn(iconBox, 'h-6 w-6', TONES.amber)}>
                 <CalendarCheck size={13} />
@@ -551,7 +611,7 @@ function ProjectPreviewCard({
         </div>
 
         {isAlreadyMember ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/[0.08]">
+          <div className="join-project-option border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/[0.08]">
             <div className="flex items-start gap-3">
               <CheckCircle2
                 size={19}
@@ -845,32 +905,59 @@ export default function JoinProjectPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 sm:space-y-8">
-      {/* Header */}
-      <section>
-        <div className={cn('mb-3 flex flex-wrap items-center gap-2 text-sm', muted)}>
-          <GraduationCap size={20} className={ICON.violet} />
-          
-          <span>Student workspace</span>
-           <ChevronRight size={14} />
-          <span className={cn(iconBox, 'h-6 w-6 shrink-0 rounded-md', TONES.sky)}>
-            <Hash size={19} />
-          </span>
-         
-          <span className="text-neutral-800 dark:text-neutral-200">
-            Join a project
-          </span>
+    <div className="join-project-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{layoutStyles}</style>
+      <header className={cn(card, 'join-project-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+        <BrandMark size={32} className="sm:h-9 sm:w-9" />
+        <div className="hidden min-w-0 md:block">
+          <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+          <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
         </div>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
-              Join a Project
-            </h1>
-            <p className={cn('mt-2 max-w-2xl text-sm leading-6', muted)}>
-              Enter your Project ID to verify project details, review the team,
-              and join your project workspace.
-            </p>
+        <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+            <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+              <Home aria-hidden="true" size={14} className="text-slate-400" />
+              <span>Workspace</span>
+            </li>
+            <li className="inline-flex items-center gap-1">
+              <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+              <Link
+                to="/app/projects"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 transition-colors hover:bg-slate-100 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-white/10 dark:hover:text-indigo-300"
+              >
+                <FolderOpen aria-hidden="true" size={14} />
+                <span>Projects</span>
+              </Link>
+            </li>
+            <li className="inline-flex min-w-0 items-center gap-1">
+              <ChevronRight aria-hidden="true" size={14} className="shrink-0 text-slate-400" />
+              <span
+                aria-current="page"
+                className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+              >
+                <Hash aria-hidden="true" size={14} className="shrink-0" />
+                <span>Join a project</span>
+              </span>
+            </li>
+          </ol>
+        </nav>
+      </header>
+
+      <section className={cn(card, 'p-4 sm:p-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+            <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14 sm:rounded-[20px]', TONES.violet)}>
+              <UserPlus aria-hidden="true" size={23} strokeWidth={1.8} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">Join a Project</h1>
+              <p className={cn('mt-1 max-w-2xl text-sm leading-6', muted)}>
+                Enter your Project ID to review the project and its team before joining.
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -887,7 +974,7 @@ export default function JoinProjectPage() {
         </div>
       </section>
 
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="join-project-layout grid min-w-0 items-start gap-4 sm:gap-5">
         {/* Lookup form */}
         <section className={cn(card, 'min-w-0 overflow-hidden')}>
           <div className="border-b border-neutral-100 p-5 dark:border-white/[0.06] sm:p-6">
@@ -935,7 +1022,7 @@ export default function JoinProjectPage() {
                 </div>
 
                 {lookupError && (
-                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-500/20 dark:bg-red-500/[0.08]">
+                  <div className="mt-3 flex items-start gap-2 join-project-option border border-red-200 bg-red-50 p-3 dark:border-red-500/20 dark:bg-red-500/[0.08]">
                     <AlertCircle
                       size={17}
                       className="mt-0.5 shrink-0 text-red-600 dark:text-red-400"
@@ -979,7 +1066,7 @@ export default function JoinProjectPage() {
               </div>
             </form>
 
-            <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="join-project-panel border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
               <div className="flex items-start gap-3">
                 <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}>
                   <Info size={16} />

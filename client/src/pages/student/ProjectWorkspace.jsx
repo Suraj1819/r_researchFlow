@@ -1,14 +1,15 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   ArrowLeft, Loader2, RefreshCw, FolderKanban, LayoutDashboard, CheckSquare, Users, Code2, FileText, Link2, Activity,
-  Plus, Upload, Download, Trash2, Search, CalendarDays, Flag, AlertTriangle, CheckCircle2, Clock,
+  Plus, Copy, Upload, Download, Trash2, Search, CalendarDays, Flag, AlertTriangle, CheckCircle2, Clock,
   TrendingUp, Target, ExternalLink, ChevronDown, ChevronRight, AlertCircle, UserCircle, BookOpen,
   Github, PencilLine, Rocket, Eye, Layers, UserPlus, X, File as FileIcon, Image as ImageIcon,
   FileArchive, FileVideo, FileSpreadsheet, ListChecks, Zap,
   GraduationCap,
+  Home,
   GrabIcon,
   House,
   TreePalm,
@@ -21,19 +22,129 @@ import { cn, formatDate } from '../../lib/utils';
 
 /* ───────────────────────── CONFIG ───────────────────────── */
 
-const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+const workspaceStyles = `
+  :where(main, [role="main"]):has(.project-workspace),
+  :where(main, [role="main"]) :where(div, section, article):has(.project-workspace),
+  :where(div, section, article):has(> .project-workspace) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.project-workspace),
+  :where(div, section, article):has(> .project-workspace) {
+    padding-block-start: 0 !important;
+  }
+
+  .project-workspace {
+    padding-block-start: 0.5rem;
+    box-sizing: border-box;
+    container: workspace / inline-size;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .workspace-layout,
+  .workspace-metrics { grid-template-columns: minmax(0, 1fr); }
+
+  @container workspace (min-width: 24rem) {
+    .workspace-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container workspace (min-width: 48rem) {
+    .workspace-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .workspace-sidebar { display: none; }
+  .workspace-content { container: workspace-content / inline-size; }
+  .workspace-task-composer,
+  .workspace-task-filters,
+  .workspace-tech,
+  .workspace-overview,
+  .workspace-board,
+  .workspace-link-form { grid-template-columns: minmax(0, 1fr); }
+
+  .workspace-task-title,
+  .workspace-task-search { grid-column: 1 / -1; }
+
+  @container workspace-content (min-width: 28rem) {
+    .workspace-task-composer,
+    .workspace-task-filters,
+    .workspace-tech { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container workspace-content (min-width: 48rem) {
+    .workspace-overview { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+    .workspace-tech { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .workspace-task-composer { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; }
+    .workspace-task-composer:not(.has-assignment) { grid-template-columns: minmax(0, 1fr) auto; }
+    .workspace-task-filters { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); }
+    .workspace-task-title,
+    .workspace-task-search { grid-column: auto; }
+  }
+
+  @container workspace-content (min-width: 32rem) {
+    .workspace-link-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container workspace-content (min-width: 62rem) {
+    .workspace-link-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(7rem, 0.75fr) minmax(0, 1fr) auto; }
+  }
+
+  @container workspace (min-width: 60rem) {
+    .workspace-layout { grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr); }
+    .workspace-sidebar { display: block; }
+    .workspace-mobile-nav { display: none; }
+  }
+
+  @container workspace-content (min-width: 34rem) {
+    .workspace-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container workspace-content (min-width: 65rem) {
+    .workspace-board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+`;
+
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const cardRadius = 'rounded-[28px] sm:rounded-[32px]';
+const insetCardRadius = 'rounded-[24px] sm:rounded-[28px]';
+const card = cn(
+  cardRadius,
+  'min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.04]',
+);
 const focus =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral-950';
-const soft = 'text-neutral-500 dark:text-neutral-400';
-const muted = 'text-neutral-500 dark:text-neutral-400';
-const iconBox = 'flex shrink-0 items-center justify-center rounded-xl';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-indigo-400 dark:focus-visible:ring-offset-neutral-950';
+const muted = 'text-slate-600 dark:text-neutral-400';
+const soft = muted;
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-xl';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
@@ -43,16 +154,24 @@ const ICON = {
   sky: 'text-sky-600 dark:text-sky-300',
   emerald: 'text-emerald-600 dark:text-emerald-300',
   amber: 'text-amber-600 dark:text-amber-300',
-  violet: 'text-violet-600 dark:text-violet-300',
+  violet: 'text-indigo-600 dark:text-indigo-300',
   orange: 'text-orange-600 dark:text-orange-300',
   red: 'text-red-600 dark:text-red-300',
   neutral: 'text-neutral-500 dark:text-neutral-400',
 };
 
-const primaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
-const secondaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+const buttonBase =
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full border text-sm font-semibold transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50';
+const primaryButton = cn(
+  buttonBase, focus,
+  'min-h-11 border-transparent bg-indigo-600 px-4 text-white shadow-sm enabled:hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-600 dark:enabled:hover:bg-indigo-700',
+);
+const neutralButton =
+  'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100 dark:border-white/15 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800';
+const selectedButton =
+  'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-950 dark:text-indigo-200';
+const secondaryButton = cn(buttonBase, focus, neutralButton, 'min-h-10 px-3.5');
+const iconButton = cn(buttonBase, focus, neutralButton, 'h-9 w-9');
 
 /* Primary navigation (like Achievements "Library") */
 const PRIMARY_NAV = [
@@ -153,7 +272,7 @@ function Avatar({ name, src, size = 28 }) {
 function EmptyState({ icon: Icon, title, hint, tone = 'neutral' }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
-      <div className={cn(iconBox, 'h-12 w-12 rounded-2xl', TONES[tone])}>
+      <div className={cn(iconBox, 'h-12 w-12 rounded-[24px]', TONES[tone])}>
         <Icon size={22} />
       </div>
       <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">{title}</p>
@@ -162,11 +281,115 @@ function EmptyState({ icon: Icon, title, hint, tone = 'neutral' }) {
   );
 }
 
-function ProgressBar({ value }) {
+const TASK_STATUS_STYLE = {
+  todo: { fill: 'bg-amber-400', stroke: 'stroke-amber-400', tone: 'amber', icon: ListChecks },
+  in_progress: { fill: 'bg-sky-500', stroke: 'stroke-sky-500', tone: 'sky', icon: Clock },
+  blocked: { fill: 'bg-red-500', stroke: 'stroke-red-500', tone: 'red', icon: AlertCircle },
+  completed: { fill: 'bg-emerald-500', stroke: 'stroke-emerald-500', tone: 'emerald', icon: CheckCircle2 },
+};
+
+function getTaskStatusSegments(tasks) {
+  return KANBAN.map(({ id, label }) => ({
+    id, label,
+    count: tasks.filter((task) => task.status === id).length,
+    ...TASK_STATUS_STYLE[id],
+  }));
+}
+
+function TaskStatusRing({ tasks, percent }) {
+  const [hoveredId, setHoveredId] = useState(null);
+  const [focusedId, setFocusedId] = useState(null);
+  const segments = getTaskStatusSegments(tasks).filter(({ count }) => count > 0);
+  const total = segments.reduce((sum, { count }) => sum + count, 0);
+  const active = segments.find(({ id }) => id === (hoveredId ?? focusedId));
+  const share = (count) => Math.round((count / total) * 100);
+  const circumference = 2 * Math.PI * 41;
+  const arcs = segments.reduce((items, segment) => {
+    const previous = items.at(-1);
+    const offset = previous ? previous.offset + previous.length : 0;
+    return [...items, { ...segment, offset, length: (segment.count / total) * circumference }];
+  }, []);
+
+  return (
+    <figure className="flex min-w-32 shrink-0 items-center gap-3 sm:flex-col sm:gap-1.5">
+      <div className="relative h-24 w-24 shrink-0">
+        <svg viewBox="0 0 96 96" className="h-full w-full -rotate-90" aria-label="Task status distribution">
+          <circle cx="48" cy="48" r="41" fill="none" strokeWidth="7" className="stroke-slate-200 dark:stroke-white/10" />
+          {arcs.map(({ id, label, count, offset, length, stroke }) => {
+            const gap = arcs.length > 1 ? Math.min(3, length / 3) : 0;
+            return (
+              <circle
+                key={id}
+                cx="48"
+                cy="48"
+                r="41"
+                fill="none"
+                role="img"
+                tabIndex={0}
+                aria-label={`${label}: ${count} ${count === 1 ? 'task' : 'tasks'}, ${share(count)} percent`}
+                strokeWidth={active?.id === id ? 10 : 7}
+                strokeDasharray={`${length - gap} ${circumference}`}
+                strokeDashoffset={-offset - gap / 2}
+                onPointerEnter={() => setHoveredId(id)}
+                onPointerLeave={() => setHoveredId(null)}
+                onFocus={() => setFocusedId(id)}
+                onBlur={() => setFocusedId(null)}
+                className={cn(stroke, 'transition-[stroke-width,opacity] duration-200 motion-reduce:transition-none', active && active.id !== id && 'opacity-[0.45]')}
+              />
+            );
+          })}
+        </svg>
+        <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm font-semibold tabular-nums text-slate-950 dark:text-white">
+          {active ? share(active.count) : percent}%
+        </span>
+      </div>
+      <figcaption className="grid min-w-28 text-xs sm:text-center">
+        <span className={cn('col-start-1 row-start-1 self-center font-medium transition-opacity duration-200 motion-reduce:transition-none', muted, active && 'opacity-0')}>
+          Tasks complete
+        </span>
+        <span aria-hidden="true" className={cn('col-start-1 row-start-1 rounded-xl px-2 py-1 font-medium transition-opacity duration-200 motion-reduce:transition-none', active ? TONES[active.tone] : 'opacity-0')}>
+          {active ? `${active.label} · ${active.count}` : '\u00a0'}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function TaskStatusBar({ tasks, showLegend = false }) {
+  const segments = getTaskStatusSegments(tasks);
+  const total = segments.reduce((sum, segment) => sum + segment.count, 0);
+
+  return (
+    <div>
+      <div
+        role="img"
+        aria-label={total ? segments.map(({ label, count }) => `${label}: ${count}`).join(', ') : 'No tasks to show'}
+        className="flex h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
+      >
+        {segments.filter(({ count }) => count > 0).map(({ id, count, fill }) => (
+          <span key={id} aria-hidden="true" className={fill} style={{ flex: count }} />
+        ))}
+      </div>
+      {showLegend && (
+        <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+          {segments.map(({ id, label, count, fill }) => (
+            <li key={id} className={cn('flex items-center gap-2 text-xs', muted)}>
+              <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full', fill)} />
+              {label}
+              <span className="ml-auto font-semibold tabular-nums">{count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ProgressBar({ value, label = 'Project progress' }) {
   const v = Math.min(100, Math.max(0, Number(value) || 0));
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/[0.08]">
-      <div className="h-full rounded-full bg-neutral-900 transition-all dark:bg-white" style={{ width: `${v}%` }} />
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+      <div className="h-full rounded-full bg-indigo-600 transition-[width] motion-reduce:transition-none dark:bg-indigo-400" style={{ width: `${v}%` }} />
     </div>
   );
 }
@@ -182,22 +405,17 @@ function SidebarNavItem({ item, active, onClick, count, mobile }) {
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex shrink-0 items-center gap-2.5 text-left text-sm transition-colors',
-        mobile ? 'rounded-full border px-3.5 py-1.5 text-xs font-medium' : 'w-full rounded-xl px-3 py-2',
+        'flex shrink-0 items-center gap-2.5 text-left text-sm',
+        mobile ? 'min-h-10 rounded-full px-3.5 text-xs' : 'min-h-10 w-full rounded-full px-3 py-2',
+        'border transition-colors motion-reduce:transition-none',
+        active ? cn(selectedButton, 'font-semibold') : mobile ? neutralButton : 'border-transparent text-slate-600 hover:bg-slate-50 dark:text-neutral-400 dark:hover:bg-white/5',
         focus,
-        active
-          ? mobile
-            ? 'border-neutral-300 bg-neutral-100 font-medium text-neutral-900 dark:border-white/20 dark:bg-white/10 dark:text-white'
-            : 'bg-neutral-100 font-medium text-neutral-900 dark:bg-white/10 dark:text-white'
-          : mobile
-            ? 'border-neutral-200 bg-white dark:border-white/10 dark:bg-white/5'
-            : 'text-neutral-600 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-white/5'
       )}
     >
       {mobile ? (
         <Icon size={13} className={cn('shrink-0', ICON[tone])} />
       ) : (
-        <span className={cn(iconBox, 'h-7 w-7 rounded-lg', TONES[tone])}>
+        <span className={cn(iconBox, 'h-7 w-7 rounded-[14px]', TONES[tone])}>
           <Icon size={14} />
         </span>
       )}
@@ -233,7 +451,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
     <nav aria-label="Workspace navigation" className="flex flex-col gap-0.5">
       <p className="flex items-center gap-2 px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
         <span className={cn(iconBox, 'h-5 w-5 rounded-md', TONES.sky)}><LayoutDashboard size={11} /></span>
-        Library
+        Workspace
       </p>
       {PRIMARY_NAV.map((item) => (
         <SidebarNavItem
@@ -247,7 +465,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
       <div className="my-2 h-px bg-neutral-200 dark:bg-white/10" />
       <p className="flex items-center gap-2 px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
         <span className={cn(iconBox, 'h-5 w-5 rounded-md', TONES.violet)}><Layers size={11} /></span>
-        Project
+        Project resources
       </p>
       {VAULT_NAV.map((item) => (
         <SidebarNavItem
@@ -306,6 +524,13 @@ export default function ProjectWorkspace() {
   const [assignMenuTaskId, setAssignMenuTaskId] = useState(null);
   const [focusedColumn, setFocusedColumn] = useState('all'); // all | todo | in_progress | blocked | completed
   const [refreshing, setRefreshing] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(null);
+
+  useEffect(() => {
+    if (!copiedCode) return;
+    const timeout = window.setTimeout(() => setCopiedCode(null), 2200);
+    return () => window.clearTimeout(timeout);
+  }, [copiedCode]);
 
   // Files / Links
   const [fileSearch, setFileSearch] = useState('');
@@ -474,6 +699,7 @@ export default function ProjectWorkspace() {
   /* Derived */
   const p = projectRes?.project;
   const progress = progressRes?.progress;
+  const codeCopied = Boolean(p?.project_code && copiedCode === p.project_code);
   const allTasks = tasksRes?.tasks || [];
   const members = useMemo(
     () => (p?.members || []).filter((m) => m.membership_status === 'active'),
@@ -567,7 +793,7 @@ export default function ProjectWorkspace() {
         <p className="mt-1 text-sm text-neutral-500">You may no longer have access.</p>
         <Link
           to="/app/projects"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl border border-neutral-200 px-4 py-2 text-sm font-medium hover:bg-neutral-50 dark:border-white/10"
+          className="mt-5 inline-flex items-center gap-2 rounded-[20px] border border-neutral-200 px-4 py-2 text-sm font-medium hover:bg-neutral-50 dark:border-white/10"
         >
           <ArrowLeft size={16} /> Back to projects
         </Link>
@@ -578,19 +804,34 @@ export default function ProjectWorkspace() {
   /* ───────────────────────── RENDER ───────────────────────── */
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8">
-      {/* Breadcrumb + refresh */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex min-w-0 items-center gap-1.5 text-sm text-neutral-500 dark:text-neutral-400">
-          <GraduationCap size={16} className={ICON.violet} />
-          <Link to="/app/projects" className="hover:text-neutral-800 dark:hover:text-neutral-200">
-            Projects
-          </Link>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 -rotate-90" />
-          {/* <span className={cn(iconBox, 'h-6 w-6 shrink-0 rounded-md', TONES.violet)}>
-            <FolderKanban size={12} />
-          </span> */}
-          <span className="truncate font-medium text-neutral-800 dark:text-neutral-200">{p.title}</span>
+    <div className="project-workspace w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{workspaceStyles}</style>
+      <div className={cn(card, 'flex flex-wrap items-center gap-2.5 px-3 py-2.5 shadow-sm sm:gap-3 sm:px-4')}>
+        <BrandMark size={32} className="sm:h-9 sm:w-9" />
+        <div className="hidden min-w-0 md:block">
+          <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+          <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
+        </div>
+        <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 basis-40">
+          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+            <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+              <Home aria-hidden="true" size={14} className="text-slate-400" /> Workspace
+            </li>
+            <li className="inline-flex items-center gap-1">
+              <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+              <Link to="/app/projects" className={cn('inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 hover:bg-slate-100 hover:text-indigo-700 dark:hover:bg-white/10 dark:hover:text-indigo-300', focus)}>
+                <FolderKanban aria-hidden="true" size={14} /> Projects
+              </Link>
+            </li>
+            <li className="flex min-w-0 max-w-full items-center gap-1">
+              <ChevronRight aria-hidden="true" size={14} className="shrink-0 text-slate-400" />
+              <span aria-current="page" className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-2 font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20">
+                <FileText aria-hidden="true" size={14} className="shrink-0" />
+                <span className="truncate" title={p.title}>{p.title}</span>
+              </span>
+            </li>
+          </ol>
         </nav>
         <button
           type="button"
@@ -630,32 +871,34 @@ export default function ProjectWorkspace() {
               setRefreshing(false);
             }
           }}
-          className={cn(secondaryButton, 'min-h-9 shrink-0 px-3 text-xs')}
+          aria-busy={refreshing}
+          className={cn(buttonBase, focus, neutralButton, 'ml-auto min-h-11 min-w-[7rem] rounded-full px-4 shadow-sm sm:min-h-12 sm:min-w-[8rem] sm:px-5')}
         >
-          <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-          {refreshing ? 'Refreshing…' : 'Refresh'}
+          <RefreshCw size={17} aria-hidden="true" className={refreshing ? 'motion-safe:animate-spin' : ''} />
+          <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
         </button>
       </div>
 
-      {/* Header (unchanged) */}
+      {/* Project header */}
       <section className={cn(card, 'overflow-hidden')}>
         <div className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <Link
               to="/app/projects"
-              className="mt-1 flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
+              aria-label="Back to projects"
+              className={cn(iconButton, 'mt-1')}
             >
               <ArrowLeft size={16} />
             </Link>
             {/* Project icon — left of title */}
-            <div className={cn(iconBox, 'mt-0.5 h-11 w-11 shrink-0', TONES.violet)}>
-              <FolderKanban size={20} />
+            <div className={cn(iconBox, 'mt-0.5 h-11 w-11 bg-indigo-600 text-white sm:h-14 sm:w-14 sm:rounded-[16px]')}>
+              <Layers aria-hidden="true" size={24} strokeWidth={1.8} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-2xl">
-                  {p.title}
-                </h1>
+              <h1 className="min-w-0 break-words text-xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
+                {p.title}
+              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium', health.className)}>
                   <span className={cn('h-1.5 w-1.5 rounded-full', health.dot)} />
                   {health.label}
@@ -667,7 +910,7 @@ export default function ProjectWorkspace() {
                   </span>
                 )}
               </div>
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-500 dark:text-neutral-400">
+              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 dark:text-neutral-400">
                 <span className="font-mono text-xs">{p.project_code}</span>
                 <span>·</span>
                 <span className="capitalize">{p.status?.replaceAll('_', ' ')}</span>
@@ -683,7 +926,7 @@ export default function ProjectWorkspace() {
                 )}
               </p>
               {p.short_description && (
-                <p className="mt-2 line-clamp-2 max-w-3xl text-sm text-neutral-600 dark:text-neutral-300">
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-neutral-300">
                   {p.short_description}
                 </p>
               )}
@@ -693,7 +936,7 @@ export default function ProjectWorkspace() {
             {['draft', 'awaiting_members', 'changes_requested'].includes(p.status) && (
               <Link
                 to={`/app/projects/${p.id}/setup`}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-neutral-200 px-3.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
+                className={secondaryButton}
               >
                 <PencilLine size={15} /> Edit setup
               </Link>
@@ -702,7 +945,7 @@ export default function ProjectWorkspace() {
         </div>
 
         {/* Meta strip */}
-        <div className="grid grid-cols-2 divide-x divide-neutral-100 border-t border-neutral-100 dark:divide-white/[0.06] dark:border-white/[0.06] sm:grid-cols-4">
+        <div className="workspace-metrics grid gap-3 border-y border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.02] sm:px-6">
           {[
             { icon: Users, label: 'Members', value: members.length, hint: `${members.filter((m) => m.team_role === 'leader').length} leader`, tone: 'emerald' },
             { icon: CheckSquare, label: 'Tasks', value: allTasks.length || progress?.total_tasks || 0, hint: `${progress?.completed_tasks || 0} done`, tone: 'sky' },
@@ -716,14 +959,14 @@ export default function ProjectWorkspace() {
               valueTone: daysLeft !== null && daysLeft < 0 ? 'text-red-600' : daysLeft !== null && daysLeft <= 7 ? 'text-amber-600' : '',
             },
           ].map((item) => (
-            <div key={item.label} className="px-4 py-3.5">
-              <div className={cn('flex items-center gap-2 text-xs font-medium uppercase tracking-wide', muted)}>
-                <span className={cn(iconBox, 'h-6 w-6 rounded-md', TONES[item.tone])}>
-                  <item.icon size={13} />
+            <div key={item.label} className={cn(insetCardRadius, 'min-w-0 border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-neutral-900 sm:p-4')}>
+              <div className={cn('flex items-center gap-2 text-sm font-medium', muted)}>
+                <span className={cn(iconBox, 'h-8 w-8 rounded-[10px]', TONES[item.tone])}>
+                  <item.icon aria-hidden="true" size={16} strokeWidth={1.8} />
                 </span>
                 {item.label}
               </div>
-              <p className={cn('mt-2 text-lg font-semibold text-neutral-900 dark:text-white', item.valueTone)}>{item.value}</p>
+              <p className={cn('mt-2 text-xl font-semibold tracking-tight tabular-nums text-slate-950 dark:text-white', item.valueTone)}>{item.value}</p>
               <p className={cn('mt-0.5 text-xs', muted)}>{item.hint}</p>
             </div>
           ))}
@@ -733,7 +976,7 @@ export default function ProjectWorkspace() {
         <div className="border-t border-neutral-100 px-5 py-4 dark:border-white/[0.06] sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className={cn(iconBox, 'h-7 w-7 rounded-lg', TONES.violet)}>
+              <span className={cn(iconBox, 'h-7 w-7 rounded-[14px]', TONES.violet)}>
                 <TrendingUp size={14} />
               </span>
               <div>
@@ -752,20 +995,8 @@ export default function ProjectWorkspace() {
               {progress?.task_progress ?? 0}%
             </span>
           </div>
-          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/[0.08]">
-            <div
-              className={cn(
-                'h-full rounded-full transition-all duration-500',
-                (progress?.task_progress ?? 0) >= 80
-                  ? 'bg-emerald-500'
-                  : (progress?.task_progress ?? 0) >= 40
-                    ? 'bg-sky-500'
-                    : (progress?.task_progress ?? 0) > 0
-                      ? 'bg-amber-500'
-                      : 'bg-neutral-300 dark:bg-white/20',
-              )}
-              style={{ width: `${Math.min(100, Math.max(0, progress?.task_progress ?? 0))}%` }}
-            />
+          <div className="mt-3">
+            <TaskStatusBar tasks={allTasks} showLegend />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
@@ -776,7 +1007,7 @@ export default function ProjectWorkspace() {
             ].map((s) => (
               <div
                 key={s.label}
-                className="flex items-center gap-2 rounded-xl border border-neutral-100 bg-neutral-50/80 px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]"
+                className="flex items-center gap-2 rounded-[24px] border border-neutral-100 bg-neutral-50/80 px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]"
               >
                 <span className={cn('h-1.5 w-1.5 rounded-full', 
                   s.tone === 'sky' ? 'bg-sky-500' :
@@ -795,9 +1026,9 @@ export default function ProjectWorkspace() {
       </section>
 
       {/* ── Two-column layout: sticky sidebar (Achievements style) + content ── */}
-      <div className="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8">
+      <div className="workspace-layout grid gap-5">
         {/* LEFT SIDEBAR — copied from Achievements */}
-        <aside className="hidden lg:block">
+        <aside className="workspace-sidebar min-w-0">
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] space-y-5 overflow-y-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className={cn(card, 'p-3')}>
               <WorkspaceSidebar
@@ -814,9 +1045,9 @@ export default function ProjectWorkspace() {
         </aside>
 
         {/* RIGHT CONTENT */}
-        <main className="min-w-0 space-y-5">
-          {/* Mobile section nav (Achievements style pills) */}
-          <div className="lg:hidden">
+        <div className="workspace-content min-w-0 space-y-5">
+          {/* Compact workspace navigation */}
+          <div className="workspace-mobile-nav">
             <WorkspaceSidebar
               mobile
               activeTab={tab}
@@ -828,19 +1059,16 @@ export default function ProjectWorkspace() {
           {/* ═══════════════ OVERVIEW ═══════════════ */}
           {tab === 'overview' && (
             <div className="space-y-5">
-              <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+              <div className="workspace-overview grid gap-4 sm:gap-5">
                 <section className={cn(card, 'p-5 sm:p-6')}>
                   <div className="mb-4 flex items-center gap-2">
-                    <TrendingUp size={16} className="text-neutral-400" />
-                    <h2 className="text-sm font-semibold text-neutral-900 dark:text-white">Overall progress</h2>
+                    <span className={cn(iconBox, 'h-9 w-9 rounded-xl', TONES.violet)}>
+                      <TrendingUp size={17} aria-hidden="true" />
+                    </span>
+                    <h2 className="text-base font-semibold text-slate-950 dark:text-white">Completion breakdown</h2>
                   </div>
                   <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                    <div className="flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50 dark:border-white/10 dark:bg-white/[0.03]">
-                      <p className="text-3xl font-semibold text-neutral-900 dark:text-white">
-                        {progress?.task_progress ?? 0}%
-                      </p>
-                      <p className="mt-1 text-xs text-neutral-500">Complete</p>
-                    </div>
+                    <TaskStatusRing tasks={allTasks} percent={progress?.task_progress ?? 0} />
                     <div className="min-w-0 flex-1 space-y-4">
                       <div>
                         <div className="mb-1.5 flex justify-between text-sm">
@@ -849,7 +1077,7 @@ export default function ProjectWorkspace() {
                             {progress?.completed_tasks || 0}/{progress?.total_tasks || allTasks.length}
                           </span>
                         </div>
-                        <ProgressBar value={progress?.task_progress ?? 0} />
+                        <TaskStatusBar tasks={allTasks} showLegend />
                       </div>
                       {progress?.total_milestones > 0 && (
                         <div>
@@ -860,6 +1088,7 @@ export default function ProjectWorkspace() {
                             </span>
                           </div>
                           <ProgressBar
+                            label="Milestone completion"
                             value={
                               progress.total_milestones
                                 ? (progress.completed_milestones / progress.total_milestones) * 100
@@ -873,25 +1102,30 @@ export default function ProjectWorkspace() {
                 </section>
 
                 <section className={cn(card, 'p-5 sm:p-6')}>
-                  <h2 className="mb-4 text-sm font-semibold text-neutral-900 dark:text-white">Quick insights</h2>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between rounded-xl bg-neutral-50 px-3.5 py-2.5 dark:bg-white/[0.03]">
-                      <span className="text-sm text-neutral-600 dark:text-neutral-300">Open tasks</span>
-                      <span className="font-semibold">{openTasks.length}</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded-xl bg-red-50 px-3.5 py-2.5 dark:bg-red-500/10">
-                      <span className="text-sm text-red-700 dark:text-red-300">Overdue</span>
-                      <span className="font-semibold text-red-700 dark:text-red-300">{overdueTasks.length}</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded-xl bg-amber-50 px-3.5 py-2.5 dark:bg-amber-500/10">
-                      <span className="text-sm text-amber-700 dark:text-amber-300">Unassigned</span>
-                      <span className="font-semibold text-amber-700 dark:text-amber-300">{unassignedTasks.length}</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded-xl bg-neutral-50 px-3.5 py-2.5 dark:bg-white/[0.03]">
-                      <span className="text-sm text-neutral-600 dark:text-neutral-300">Team size</span>
-                      <span className="font-semibold">{members.length}</span>
-                    </div>
+                  <div className="mb-4 flex items-center gap-3">
+                    <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
+                      <Activity aria-hidden="true" size={17} strokeWidth={1.8} />
+                    </span>
+                    <h2 className="text-base font-semibold text-slate-950 dark:text-white">Quick insights</h2>
                   </div>
+                  <dl className="divide-y divide-slate-100 dark:divide-white/10">
+                    {[
+                      { label: 'Open tasks', value: openTasks.length, icon: CheckSquare, tone: 'sky' },
+                      { label: 'Overdue', value: overdueTasks.length, icon: Clock, tone: overdueTasks.length ? 'red' : 'neutral' },
+                      { label: 'Unassigned', value: unassignedTasks.length, icon: UserPlus, tone: unassignedTasks.length ? 'amber' : 'neutral' },
+                      { label: 'Team size', value: members.length, icon: Users, tone: 'violet' },
+                    ].map(({ label, value, icon: Icon, tone }) => (
+                      <div key={label} className="flex items-center justify-between gap-3 py-2.5">
+                        <dt className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-neutral-200">
+                          <span className={cn(iconBox, 'h-8 w-8 rounded-[10px]', TONES[tone])}>
+                            <Icon aria-hidden="true" size={15} strokeWidth={1.8} />
+                          </span>
+                          {label}
+                        </dt>
+                        <dd className="text-sm font-semibold tabular-nums text-slate-950 dark:text-white">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </section>
               </div>
 
@@ -901,7 +1135,7 @@ export default function ProjectWorkspace() {
                   {KANBAN.map((col) => {
                     const count = allTasks.filter((t) => t.status === col.id).length;
                     return (
-                      <div key={col.id} className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-4 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                      <div key={col.id} className="rounded-[24px] border border-neutral-100 bg-neutral-50/70 p-4 dark:border-white/[0.06] dark:bg-white/[0.03]">
                         <div className="flex items-center gap-2">
                           <span className={cn('h-2 w-2 rounded-full', col.accent)} />
                           <span className="text-xs font-medium text-neutral-500">{col.label}</span>
@@ -919,11 +1153,11 @@ export default function ProjectWorkspace() {
           {tab === 'tasks' && (
             <div className="space-y-5">
               <section className={cn(card, 'p-4 sm:p-5')}>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                  <div className="min-w-0 flex-1">
-                    <label className="mb-1.5 block text-xs font-medium text-neutral-500">Task title</label>
-                    <input
-                      className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                <div className={cn('workspace-task-composer grid items-end gap-3', isLeader && 'has-assignment')}>
+                  <div className="workspace-task-title min-w-0">
+                    <label htmlFor="workspace-task-title" className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Task title</label>
+                    <input id="workspace-task-title"
+                      className="w-full rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
                       placeholder="What needs to be done?"
                       value={newTaskTitle}
                       onChange={(e) => setNewTaskTitle(e.target.value)}
@@ -931,10 +1165,10 @@ export default function ProjectWorkspace() {
                   </div>
                   {isLeader && (
                     <>
-                      <div className="w-full sm:w-44">
-                        <label className="mb-1.5 block text-xs font-medium text-neutral-500">Assign to</label>
-                        <select
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                      <div className="min-w-0">
+                        <label htmlFor="workspace-task-assignee" className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Assign to</label>
+                        <select id="workspace-task-assignee"
+                          className="w-full rounded-[20px] border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
                           value={newTaskAssignee}
                           onChange={(e) => setNewTaskAssignee(e.target.value)}
                         >
@@ -946,10 +1180,10 @@ export default function ProjectWorkspace() {
                           ))}
                         </select>
                       </div>
-                      <div className="w-full sm:w-36">
-                        <label className="mb-1.5 block text-xs font-medium text-neutral-500">Priority</label>
-                        <select
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                      <div className="min-w-0">
+                        <label htmlFor="workspace-task-priority" className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Priority</label>
+                        <select id="workspace-task-priority"
+                          className="w-full rounded-[20px] border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
                           value={newTaskPriority}
                           onChange={(e) => setNewTaskPriority(e.target.value)}
                         >
@@ -971,7 +1205,7 @@ export default function ProjectWorkspace() {
                         assigned_to: newTaskAssignee || undefined,
                       })
                     }
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 dark:bg-white dark:text-neutral-900"
+                    className={cn(primaryButton, 'min-h-11 whitespace-nowrap')}
                   >
                     {createTaskMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
                     {isLeader && newTaskAssignee ? 'Create & assign' : 'Create task'}
@@ -979,53 +1213,59 @@ export default function ProjectWorkspace() {
                 </div>
               </section>
 
-              <section className={cn(card, 'flex flex-wrap items-center gap-3 p-3.5')}>
-                <div className="relative min-w-[200px] flex-1">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                  <input
-                    className="w-full rounded-xl border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm outline-none dark:border-white/10 dark:bg-neutral-900 dark:text-white"
-                    placeholder="Search tasks…"
-                    value={taskSearch}
-                    onChange={(e) => setTaskSearch(e.target.value)}
-                  />
+              <section aria-label="Task filters" className={cn(card, 'p-3.5 sm:p-4')}>
+                <div className="workspace-task-filters grid items-center gap-2.5">
+                  <div className="workspace-task-search relative min-w-0">
+                    <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                    <input
+                      className="w-full rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                      placeholder="Search tasks…"
+                      aria-label="Search tasks"
+                      value={taskSearch}
+                      onChange={(e) => setTaskSearch(e.target.value)}
+                    />
+                  </div>
+                  <select
+                    className="w-full min-w-0 min-h-10 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    aria-label="Filter by priority"
+                    value={priorityFilter}
+                    onChange={(e) => setPriorityFilter(e.target.value)}
+                  >
+                    <option value="all">All priorities</option>
+                    <option value="urgent">Urgent</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                  <select
+                    className="w-full min-w-0 min-h-10 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    aria-label="Filter by assignee"
+                    value={assigneeFilter}
+                    onChange={(e) => setAssigneeFilter(e.target.value)}
+                  >
+                    <option value="all">Anyone</option>
+                    <option value="unassigned">Unassigned</option>
+                    {members.map((m) => (
+                      <option key={m.student_id} value={m.student_id}>
+                        {m.student?.full_name || 'Member'}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    className="w-full min-w-0 min-h-10 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    aria-label="Filter by status"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                  >
+                    <option value="all">All statuses</option>
+                    {KANBAN.map((c) => (
+                      <option key={c.id} value={c.id}>{c.label}</option>
+                    ))}
+                  </select>
                 </div>
-                <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
-                  value={priorityFilter}
-                  onChange={(e) => setPriorityFilter(e.target.value)}
-                >
-                  <option value="all">All priorities</option>
-                  <option value="urgent">Urgent</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
-                <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
-                  value={assigneeFilter}
-                  onChange={(e) => setAssigneeFilter(e.target.value)}
-                >
-                  <option value="all">Anyone</option>
-                  <option value="unassigned">Unassigned</option>
-                  {members.map((m) => (
-                    <option key={m.student_id} value={m.student_id}>
-                      {m.student?.full_name || 'Member'}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  <option value="all">All statuses</option>
-                  {KANBAN.map((c) => (
-                    <option key={c.id} value={c.id}>{c.label}</option>
-                  ))}
-                </select>
-                <span className="ml-auto text-xs text-neutral-400">
-                  {filteredTasks.length} of {allTasks.length}
-                </span>
+                <p className={cn('mt-3 text-xs tabular-nums', muted)} aria-live="polite">
+                  {filteredTasks.length} of {allTasks.length} tasks
+                </p>
               </section>
 
               {/* Status navigation buttons */}
@@ -1033,11 +1273,10 @@ export default function ProjectWorkspace() {
                 <button
                   type="button"
                   onClick={() => setFocusedColumn('all')}
+                  aria-pressed={focusedColumn === 'all'}
                   className={cn(
-                    'inline-flex min-h-9 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition',
-                    focusedColumn === 'all'
-                      ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
-                      : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]',
+                    buttonBase, focus, 'min-h-9 px-3.5 text-xs',
+                    focusedColumn === 'all' ? selectedButton : neutralButton,
                   )}
                 >
                   All
@@ -1055,18 +1294,17 @@ export default function ProjectWorkspace() {
                       key={col.id}
                       type="button"
                       onClick={() => setFocusedColumn(col.id)}
+                      aria-pressed={focusedColumn === col.id}
                       className={cn(
-                        'inline-flex min-h-9 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition',
-                        focusedColumn === col.id
-                          ? cn('border-transparent text-neutral-900 dark:text-white', TONES[col.tone])
-                          : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]',
+                        buttonBase, focus, 'min-h-9 px-3.5 text-xs',
+                        focusedColumn === col.id ? selectedButton : neutralButton,
                       )}
                     >
                       <span className={cn('h-2 w-2 rounded-full', col.accent)} />
                       {col.label}
                       <span className={cn(
                         'rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums',
-                        focusedColumn === col.id ? 'bg-black/10 dark:bg-white/15' : 'bg-neutral-100 dark:bg-white/10',
+                        focusedColumn === col.id ? 'bg-indigo-100 text-indigo-800 dark:bg-white/10 dark:text-indigo-200' : 'bg-neutral-100 dark:bg-white/10',
                       )}>
                         {n}
                       </span>
@@ -1079,7 +1317,7 @@ export default function ProjectWorkspace() {
                 className={cn(
                   'grid gap-4',
                   focusedColumn === 'all'
-                    ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
+                    ? 'workspace-board'
                     : 'grid-cols-1',
                 )}
               >
@@ -1097,7 +1335,7 @@ export default function ProjectWorkspace() {
                     <div
                       key={col.id}
                       className={cn(
-                        'flex min-h-[300px] flex-col overflow-hidden rounded-2xl border bg-white shadow-sm dark:bg-neutral-900/50',
+                        cardRadius, 'flex min-h-[300px] min-w-0 flex-col border bg-white shadow-sm dark:bg-neutral-900/50',
                         col.id === 'todo' && 'border-neutral-200 dark:border-white/10',
                         col.id === 'in_progress' && 'border-sky-200/80 dark:border-sky-500/25',
                         col.id === 'blocked' && 'border-orange-200/80 dark:border-orange-500/25',
@@ -1105,9 +1343,9 @@ export default function ProjectWorkspace() {
                       )}
                     >
                       {/* Column header — unique colour per status */}
-                      <div className={cn('flex items-center justify-between border-b px-3.5 py-3', headerTone)}>
+                      <div className={cn('flex items-center justify-between rounded-t-[27px] sm:rounded-t-[31px] border-b px-3.5 py-3', headerTone)}>
                         <div className="flex items-center gap-2.5">
-                          <span className={cn(iconBox, 'h-8 w-8 rounded-xl shadow-sm', TONES[col.tone])}>
+                          <span className={cn(iconBox, 'h-8 w-8 rounded-[20px] shadow-sm', TONES[col.tone])}>
                             {col.id === 'todo' && <ListChecks size={15} />}
                             {col.id === 'in_progress' && <Clock size={15} />}
                             {col.id === 'blocked' && <AlertTriangle size={15} />}
@@ -1133,10 +1371,14 @@ export default function ProjectWorkspace() {
                         {colTasks.map((t) => {
                           const pr = PRIORITY[t.priority] || PRIORITY.medium;
                           const due = relativeDue(t.due_date);
+                          const pendingUpdate = updateTaskMutation.isPending && updateTaskMutation.variables?.taskId === t.id
+                            ? updateTaskMutation.variables.data
+                            : null;
+                          const assigning = pendingUpdate && 'assigned_to' in pendingUpdate;
                           return (
                             <div
                               key={t.id}
-                              className="group rounded-xl border border-neutral-200 bg-white p-3.5 shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-white/[0.04]"
+                              className={cn(insetCardRadius, 'group border border-neutral-200 bg-white p-3.5 shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-white/[0.04]')}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <p className="text-sm font-medium leading-snug text-neutral-900 dark:text-white">
@@ -1174,18 +1416,21 @@ export default function ProjectWorkspace() {
                                     <button
                                       type="button"
                                       onClick={() => setAssignMenuTaskId((id) => (id === t.id ? null : t.id))}
-                                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-neutral-500 hover:bg-neutral-100 dark:hover:bg-white/[0.06]"
+                                      disabled={updateTaskMutation.isPending}
+                                      aria-expanded={assignMenuTaskId === t.id}
+                                      aria-busy={Boolean(assigning)}
+                                      className={cn(buttonBase, focus, neutralButton, 'min-h-9 px-2.5 text-xs')}
                                     >
-                                      <UserPlus size={12} />
-                                      {t.assignee ? 'Reassign' : 'Assign'}
+                                      {assigning ? <Loader2 size={14} className="motion-safe:animate-spin" /> : <UserPlus size={14} />}
+                                      {assigning ? 'Assigning…' : t.assignee ? 'Reassign' : 'Assign'}
                                     </button>
                                     {assignMenuTaskId === t.id && (
-                                      <div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-neutral-900">
+                                      <div className="absolute right-0 z-20 mt-1 w-52 rounded-[20px] border border-neutral-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-neutral-900">
                                         <div className="mb-1 flex items-center justify-between px-2 py-1">
                                           <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
                                             Assign to
                                           </span>
-                                          <button type="button" onClick={() => setAssignMenuTaskId(null)}>
+                                          <button type="button" aria-label="Close assignment options" className={cn(iconButton, 'h-7 w-7')} onClick={() => setAssignMenuTaskId(null)}>
                                             <X size={12} className="text-neutral-400" />
                                           </button>
                                         </div>
@@ -1194,10 +1439,14 @@ export default function ProjectWorkspace() {
                                           onClick={() =>
                                             updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: null } })
                                           }
-                                          className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-neutral-100 dark:hover:bg-white/[0.05]"
+                                          disabled={updateTaskMutation.isPending}
+                                          className={cn(buttonBase, focus, 'min-h-9 w-full justify-start border-transparent px-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-white/10')}
                                         >
                                           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-200 text-[10px] dark:bg-white/10">—</span>
                                           Unassigned
+                                          {assigning && pendingUpdate.assigned_to === null && (
+                                            <Loader2 size={14} className="ml-auto motion-safe:animate-spin" aria-hidden="true" />
+                                          )}
                                         </button>
                                         {members.map((m) => (
                                           <button
@@ -1209,11 +1458,14 @@ export default function ProjectWorkspace() {
                                                 data: { assigned_to: m.student_id },
                                               })
                                             }
-                                            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-neutral-100 dark:hover:bg-white/[0.05]"
+                                            disabled={updateTaskMutation.isPending}
+                                            className={cn(buttonBase, focus, 'min-h-9 w-full justify-start border-transparent px-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-white/10')}
                                           >
                                             <Avatar name={m.student?.full_name} src={m.student?.avatar_url} size={20} />
                                             <span className="truncate">{m.student?.full_name || 'Member'}</span>
-                                            {t.assignee?.id === m.student_id && (
+                                            {assigning && pendingUpdate.assigned_to === m.student_id ? (
+                                              <Loader2 size={14} className="ml-auto motion-safe:animate-spin" aria-hidden="true" />
+                                            ) : t.assignee?.id === m.student_id && (
                                               <CheckCircle2 size={12} className="ml-auto text-emerald-500" />
                                             )}
                                           </button>
@@ -1224,27 +1476,35 @@ export default function ProjectWorkspace() {
                                 )}
                               </div>
                               {col.id !== 'completed' && (
-                                <div className="mt-2 flex flex-wrap gap-1 opacity-0 transition group-hover:opacity-100">
-                                  {KANBAN.filter((c) => c.id !== col.id).map((c) => (
-                                    <button
-                                      key={c.id}
-                                      type="button"
-                                      onClick={() =>
-                                        updateTaskMutation.mutate({ taskId: t.id, data: { status: c.id } })
-                                      }
-                                      className="rounded-md px-1.5 py-0.5 text-[10px] font-medium text-neutral-500 hover:bg-neutral-100 dark:hover:bg-white/[0.06]"
-                                    >
-                                      → {c.label}
-                                    </button>
-                                  ))}
+                                <div className="mt-3 flex flex-wrap gap-1.5">
+                                  {KANBAN.filter((status) => status.id !== col.id).map((status) => {
+                                    const { icon: StatusIcon, tone } = TASK_STATUS_STYLE[status.id];
+                                    const moving = pendingUpdate?.status === status.id;
+                                    return (
+                                      <button
+                                        key={status.id}
+                                        type="button"
+                                        aria-label={`Move to ${status.label}`}
+                                        aria-busy={moving}
+                                        disabled={updateTaskMutation.isPending}
+                                        onClick={() =>
+                                          updateTaskMutation.mutate({ taskId: t.id, data: { status: status.id } })
+                                        }
+                                        className={cn(buttonBase, focus, TONES[tone], 'min-h-8 border-transparent px-2.5 text-xs enabled:hover:border-current')}
+                                      >
+                                        {moving ? <Loader2 size={13} className="motion-safe:animate-spin" /> : <StatusIcon size={13} />}
+                                        {status.label}
+                                      </button>
+                                    );
+                                  })}
                                 </div>
                               )}
                             </div>
                           );
                         })}
                         {colTasks.length === 0 && (
-                          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-200 bg-neutral-50/50 px-3 py-8 dark:border-white/10 dark:bg-white/[0.02]">
-                            <span className={cn(iconBox, 'h-9 w-9 rounded-xl', TONES[col.tone])}>
+                          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-neutral-200 bg-neutral-50/50 px-3 py-8 dark:border-white/10 dark:bg-white/[0.02]">
+                            <span className={cn(iconBox, 'h-9 w-9 rounded-[20px]', TONES[col.tone])}>
                               {col.id === 'todo' && <ListChecks size={16} />}
                               {col.id === 'in_progress' && <Clock size={16} />}
                               {col.id === 'blocked' && <AlertTriangle size={16} />}
@@ -1280,13 +1540,18 @@ export default function ProjectWorkspace() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(p.project_code);
-                      toast.success('Code copied');
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(p.project_code);
+                        setCopiedCode(p.project_code);
+                      } catch {
+                        toast.error('Could not copy code. Select and copy it manually.');
+                      }
                     }}
-                    className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-sm font-medium hover:bg-neutral-50 dark:border-white/10 dark:bg-neutral-900"
+                    className={cn(secondaryButton, 'min-w-[8rem]', codeCopied && TONES.emerald)}
                   >
-                    Copy code
+                    {codeCopied ? <CheckCircle2 size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                    <span aria-live="polite">{codeCopied ? 'Copied' : 'Copy code'}</span>
                   </button>
                 </section>
               )}
@@ -1305,7 +1570,7 @@ export default function ProjectWorkspace() {
                           className={cn(
                             'mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium capitalize',
                             m.team_role === 'leader'
-                              ? 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300'
+                              ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200'
                               : 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300'
                           )}
                         >
@@ -1314,15 +1579,15 @@ export default function ProjectWorkspace() {
                       </div>
                     </div>
                     <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-xl bg-neutral-50 py-2 dark:bg-white/[0.03]">
+                      <div className="rounded-[20px] bg-neutral-50 py-2 dark:bg-white/[0.03]">
                         <p className="text-sm font-bold">{total}</p>
                         <p className="text-[10px] uppercase text-neutral-500">Total</p>
                       </div>
-                      <div className="rounded-xl bg-sky-50 py-2 dark:bg-sky-500/10">
+                      <div className="rounded-[20px] bg-sky-50 py-2 dark:bg-sky-500/10">
                         <p className="text-sm font-bold text-sky-700 dark:text-sky-300">{inProgress}</p>
                         <p className="text-[10px] uppercase text-sky-600">Active</p>
                       </div>
-                      <div className="rounded-xl bg-emerald-50 py-2 dark:bg-emerald-500/10">
+                      <div className="rounded-[20px] bg-emerald-50 py-2 dark:bg-emerald-500/10">
                         <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">{done}</p>
                         <p className="text-[10px] uppercase text-emerald-600">Done</p>
                       </div>
@@ -1352,13 +1617,12 @@ export default function ProjectWorkspace() {
                   />
                 </section>
               ) : (
-                <div className="flex flex-wrap gap-2">
+                <ul className="workspace-tech grid gap-3">
                   {(p.technologies || []).map((t) => (
-                    <span
-                      key={t.id}
-                      className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3.5 py-1.5 text-sm dark:border-white/10 dark:bg-white/[0.03]"
-                    >
-                      <Code2 size={14} className="text-neutral-500" />
+                    <li key={t.id} className={cn(card, 'flex min-w-0 flex-wrap items-center gap-3 p-4 text-sm sm:p-5')}>
+                      <span className={cn(iconBox, 'h-9 w-9 shrink-0 rounded-xl', TONES.violet)}>
+                        <Code2 size={17} aria-hidden="true" />
+                      </span>
                       <span className="font-medium text-neutral-800 dark:text-neutral-200">
                         {t.technology?.name || 'Unknown'}
                       </span>
@@ -1367,9 +1631,9 @@ export default function ProjectWorkspace() {
                           {t.usage_status}
                         </span>
                       )}
-                    </span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
           )}
@@ -1378,15 +1642,16 @@ export default function ProjectWorkspace() {
           {tab === 'files' && (
             <div className="space-y-4">
               <section className={cn(card, 'flex flex-wrap items-center gap-3 p-3.5')}>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900">
+                <label className={cn(primaryButton, 'relative cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2', uploading ? 'cursor-not-allowed opacity-50' : 'hover:bg-indigo-700')}>
                   <Upload size={15} />
                   {uploading ? 'Uploading…' : 'Upload file'}
-                  <input type="file" className="hidden" onChange={handleFileUpload} disabled={uploading} />
+                  <input type="file" className="sr-only" onChange={handleFileUpload} disabled={uploading} />
                 </label>
-                <div className="relative min-w-[180px] flex-1">
+                <div className="relative min-w-0 basis-full sm:flex-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
                   <input
-                    className="w-full rounded-xl border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm outline-none dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className="w-full rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    aria-label="Search project files"
                     placeholder="Search files…"
                     value={fileSearch}
                     onChange={(e) => setFileSearch(e.target.value)}
@@ -1412,7 +1677,7 @@ export default function ProjectWorkspace() {
                             className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-neutral-50 dark:hover:bg-white/[0.03]"
                           >
                             <div className="flex min-w-0 items-center gap-3">
-                              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500 dark:bg-white/[0.06]">
+                              <span className="flex h-10 w-10 items-center justify-center rounded-[20px] bg-neutral-100 text-neutral-500 dark:bg-white/[0.06]">
                                 <Icon size={18} />
                               </span>
                               <div className="min-w-0">
@@ -1429,14 +1694,16 @@ export default function ProjectWorkspace() {
                               <button
                                 type="button"
                                 onClick={() => handleDownload(f.id)}
-                                className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-white/[0.06]"
+                                aria-label="Download file"
+                                className={iconButton}
                               >
                                 <Download size={16} />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteFile(f.id)}
-                                className="rounded-lg p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
+                                aria-label="Delete file"
+                                className={cn(iconButton, 'border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-950')}
                               >
                                 <Trash2 size={16} />
                               </button>
@@ -1456,22 +1723,30 @@ export default function ProjectWorkspace() {
           {tab === 'links' && (
             <div className="space-y-4">
               <section className={cn(card, 'p-5')}>
-                <h3 className="mb-4 text-sm font-semibold text-neutral-900 dark:text-white">Add a new link</h3>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="mb-4 flex items-center gap-3">
+                  <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
+                    <Link2 aria-hidden="true" size={17} />
+                  </span>
+                  <h2 className="text-base font-semibold text-slate-950 dark:text-white">Add a project link</h2>
+                </div>
+                <div className="workspace-link-form grid gap-3">
                   <input
-                    className="rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm outline-none dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className="rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    aria-label="Link label"
                     placeholder="Label"
                     value={newLink.label}
                     onChange={(e) => setNewLink({ ...newLink, label: e.target.value })}
                   />
                   <input
-                    className="rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm outline-none dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className="rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    aria-label="Link URL"
                     placeholder="https://…"
                     value={newLink.url}
                     onChange={(e) => setNewLink({ ...newLink, url: e.target.value })}
                   />
                   <select
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className="rounded-[20px] border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    aria-label="Link type"
                     value={newLink.link_type}
                     onChange={(e) => setNewLink({ ...newLink, link_type: e.target.value })}
                   >
@@ -1480,7 +1755,8 @@ export default function ProjectWorkspace() {
                     ))}
                   </select>
                   <input
-                    className="rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm outline-none dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className="rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    aria-label="Link description"
                     placeholder="Description (optional)"
                     value={newLink.description}
                     onChange={(e) => setNewLink({ ...newLink, description: e.target.value })}
@@ -1489,7 +1765,7 @@ export default function ProjectWorkspace() {
                     type="button"
                     onClick={handleAddLink}
                     disabled={!newLink.label || !newLink.url}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 dark:bg-white dark:text-neutral-900"
+                    className={primaryButton}
                   >
                     <Plus size={15} /> Add link
                   </button>
@@ -1513,7 +1789,7 @@ export default function ProjectWorkspace() {
                         rel="noopener noreferrer"
                         className={cn(card, 'flex items-start gap-3 p-4 transition hover:border-neutral-300 dark:hover:border-white/20')}
                       >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-white/10 dark:bg-white/[0.05]">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[20px] border border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-white/10 dark:bg-white/[0.05]">
                           <Icon size={18} />
                         </span>
                         <div className="min-w-0 flex-1">
@@ -1542,12 +1818,12 @@ export default function ProjectWorkspace() {
                   hint="Updates to tasks, files, members and reviews will appear here."
                 />
               ) : (
-                <div className="space-y-4">
+                <ul className="divide-y divide-slate-100 dark:divide-white/10">
                   {(activityRes?.activity || []).map((a) => (
-                    <div key={a.id} className="flex gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 dark:bg-white/[0.06]">
-                        <Activity size={14} />
-                      </div>
+                    <li key={a.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                      <span className={cn(iconBox, 'h-9 w-9 shrink-0 rounded-xl', TONES.sky)}>
+                        <Activity size={16} aria-hidden="true" />
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-neutral-700 dark:text-neutral-200">
                           <span className="font-semibold">{a.actor?.full_name || 'Someone'}</span>{' '}
@@ -1560,13 +1836,13 @@ export default function ProjectWorkspace() {
                         </p>
                         <p className="mt-0.5 text-xs text-neutral-400">{formatDate(a.created_at)}</p>
                       </div>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </section>
           )}
-        </main>
+        </div>
       </div>
     </div>
   );

@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -17,6 +16,7 @@ import {
   CheckCircle2,
   X,
   ChevronRight,
+  Home,
   ExternalLink,
   Search,
   Filter,
@@ -35,13 +35,111 @@ import { cn, formatDate } from '../../lib/utils';
    Styles — same as Notifications page
 ------------------------------------------------------- */
 
-const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+const layoutStyles = `
+  :where(main, [role="main"]):has(.invitations-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.invitations-page),
+  :where(div, section, article):has(> .invitations-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+  :where(main, [role="main"]) :where(div, section, article):has(.invitations-page),
+  :where(div, section, article):has(> .invitations-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .invitations-page {
+    padding-block-start: 0.5rem;
+    inline-size: 100%;
+    max-inline-size: none;
+    box-sizing: border-box;
+    container: invitations / inline-size;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .invitations-card { border-radius: 28px; }
+  .invitations-panel { border-radius: 24px; }
+  .invitations-option { border-radius: 20px; }
+  .invitations-control { border-radius: 16px; }
+  .invitations-icon { border-radius: 14px; }
+
+  .invitations-stats { grid-template-columns: minmax(0, 1fr); }
+  @container invitations (min-width: 24rem) {
+    .invitations-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container invitations (min-width: 62rem) {
+    .invitations-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+`;
+
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const inputClass =
+  'invitations-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
+
+function ProgressRing({ percent, size = 64, stroke = 6 }) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-label="Invitations responded to" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400"
+        />
+      </svg>
+      <span
+        className={cn(
+          'absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-slate-950 dark:text-white',
+          size < 48 ? 'text-[10px]' : 'text-sm',
+        )}
+      >
+        {percent}%
+      </span>
+    </div>
+  );
+}
+
+const card =
+  'invitations-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
+
+const muted = 'text-slate-600 dark:text-neutral-400';
 
 const iconBox =
-  'flex shrink-0 items-center justify-center rounded-xl';
+  'invitations-icon inline-flex shrink-0 items-center justify-center';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
@@ -52,7 +150,7 @@ const TONES = {
   orange:
     'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   violet:
-    'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   neutral:
     'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
@@ -63,16 +161,16 @@ const ICON = {
   emerald: 'text-emerald-600 dark:text-emerald-300',
   amber: 'text-amber-600 dark:text-amber-300',
   orange: 'text-orange-600 dark:text-orange-300',
-  violet: 'text-violet-600 dark:text-violet-300',
+  violet: 'text-indigo-600 dark:text-indigo-300',
   red: 'text-red-600 dark:text-red-300',
   neutral: 'text-neutral-500 dark:text-neutral-400',
 };
 
 const primaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 invitations-control bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 invitations-control border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 /* -------------------------------------------------------
    Helpers
@@ -274,23 +372,48 @@ export default function InvitationsPage() {
     acceptMutation.isPending || declineMutation.isPending;
 
   const hasError = Boolean(error);
+  const respondedCount = counts.accepted + counts.declined;
+  const responsePercent = counts.all ? Math.round((respondedCount / counts.all) * 100) : 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 sm:space-y-8">
-      {/* Header */}
-
-      <section>
-        <div className={cn('mb-3 flex flex-wrap items-center gap-2 text-sm', muted)}>
-          <Mail size={16} className={ICON.violet} />
-          <span>Student workspace</span>
-          <ChevronRight size={14} />
-          <span className="text-neutral-800 dark:text-neutral-200">
-            Invitations
-          </span>
+    <div className="invitations-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{layoutStyles}</style>
+      <header className={cn(card, 'invitations-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+        <BrandMark size={32} className="sm:h-9 sm:w-9" />
+        <div className="hidden min-w-0 md:block">
+          <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+          <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
         </div>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
+        <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+            <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+              <Home aria-hidden="true" size={14} className="text-slate-400" />
+              <span>Workspace</span>
+            </li>
+            <li className="inline-flex min-w-0 items-center gap-1">
+              <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+              <span
+                aria-current="page"
+                className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+              >
+                <Mail aria-hidden="true" size={14} className="shrink-0" />
+                <span>Invitations</span>
+              </span>
+            </li>
+          </ol>
+        </nav>
+      </header>
+
+      <section className={cn(card, 'p-4 sm:p-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+            <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14', TONES.violet)}>
+              <Mail aria-hidden="true" size={23} strokeWidth={1.8} />
+            </span>
+            <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
                 Invitations
@@ -305,9 +428,9 @@ export default function InvitationsPage() {
             </div>
 
             <p className={cn('mt-2 max-w-2xl text-sm leading-6', muted)}>
-              Review project invitations, discover who invited you, and manage
-              your team collaboration requests.
+              Review project invitations and respond to requests to join a team.
             </p>
+            </div>
           </div>
 
           <button
@@ -327,7 +450,7 @@ export default function InvitationsPage() {
 
       {/* Statistics */}
 
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <section className="invitations-stats grid gap-3 sm:gap-4">
         <StatCard
           label="Total invitations"
           value={isLoading || hasError ? '—' : counts.all}
@@ -361,6 +484,18 @@ export default function InvitationsPage() {
         />
       </section>
 
+      {!isLoading && !hasError && counts.all > 0 && (
+        <section aria-label="Invitation responses" className={cn(card, 'flex items-center gap-4 p-4 sm:p-5')}>
+          <ProgressRing percent={responsePercent} size={56} stroke={5} />
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-slate-950 dark:text-white">Invitation responses</h2>
+            <p className={cn('mt-1 text-sm', muted)}>
+              {respondedCount} of {counts.all} invitations accepted or declined
+            </p>
+          </div>
+        </section>
+      )}
+
       {/* Main invitation section */}
 
       <section className={cn(card, 'overflow-hidden')}>
@@ -393,7 +528,8 @@ export default function InvitationsPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search projects, people..."
-                className="min-h-10 w-full rounded-xl border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200 dark:border-white/10 dark:bg-neutral-950 dark:text-white dark:focus:border-white/20 dark:focus:ring-white/10"
+                aria-label="Search invitations"
+                className={cn(inputClass, 'pl-9 sm:pl-9')}
               />
             </div>
           </div>
@@ -411,10 +547,11 @@ export default function InvitationsPage() {
                   key={filter.value}
                   type="button"
                   onClick={() => setActiveFilter(filter.value)}
+                  aria-pressed={selected}
                   className={cn(
-                    'inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition sm:text-sm',
+                    'inline-flex min-h-9 items-center gap-2 invitations-control border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:text-sm',
                     selected
-                      ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
+                      ? 'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200'
                       : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]',
                   )}
                 >
@@ -424,7 +561,7 @@ export default function InvitationsPage() {
                     className={cn(
                       'rounded-md px-1.5 py-0.5 text-[10px] font-semibold sm:text-xs',
                       selected
-                        ? 'bg-white/15 text-white dark:bg-neutral-900/10 dark:text-neutral-900'
+                        ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-400/20 dark:text-indigo-200'
                         : 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300',
                     )}
                   >
@@ -654,7 +791,7 @@ export default function InvitationsPage() {
                       {/* Message */}
 
                       {invitation.message && (
-                        <div className="mt-4 rounded-xl border border-neutral-200 bg-neutral-50/80 p-3.5 dark:border-white/10 dark:bg-white/[0.025] sm:p-4">
+                        <div className="mt-4 invitations-option border border-slate-200 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-white/[0.025] sm:p-4">
                           <div className="flex items-center gap-2">
                             <MessageSquareText
                               size={15}
@@ -702,7 +839,7 @@ export default function InvitationsPage() {
                             type="button"
                             disabled={isResponding}
                             onClick={() => acceptMutation.mutate(invitation.id)}
-                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                            className={primaryButton}
                           >
                             {isAccepting ? (
                               <Loader2 size={15} className="animate-spin" />
@@ -716,7 +853,7 @@ export default function InvitationsPage() {
                             type="button"
                             disabled={isResponding}
                             onClick={() => declineMutation.mutate(invitation.id)}
-                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]"
+                            className={secondaryButton}
                           >
                             {isDeclining ? (
                               <Loader2 size={15} className="animate-spin" />

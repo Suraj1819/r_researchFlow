@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Download,
   ExternalLink,
@@ -45,8 +46,52 @@ import { formatDate, cn } from '../../lib/utils';
    Design system — same as other pages
 ------------------------------------------------------- */
 
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const fullWidthStyles = `
+  :where(main, [role="main"]):has(.faculty-submission-detail),
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-submission-detail),
+  :where(div, section, article):has(> .faculty-submission-detail) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-submission-detail),
+  :where(div, section, article):has(> .faculty-submission-detail) {
+    padding-block-start: 0 !important;
+  }
+
+  .faculty-submission-detail {
+    padding-block-start: 0.5rem;
+    container: faculty-submission / inline-size;
+    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+  }
+
+  .faculty-submission-grid { grid-template-columns: minmax(0, 1fr); }
+
+  @container faculty-submission (min-width: 58rem) {
+    .faculty-submission-grid { grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr); }
+  }
+`;
+
 const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 
 const muted = 'text-neutral-500 dark:text-neutral-400';
 
@@ -56,7 +101,7 @@ const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
@@ -73,10 +118,10 @@ const ICON = {
 };
 
 const secondaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100 dark:hover:bg-white/[0.08]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 border border-neutral-200 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100 dark:hover:bg-white/[0.08]';
 
 const primaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors enabled:hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-600 dark:enabled:hover:bg-indigo-500';
 
 const statusStyles = {
   submitted:
@@ -190,7 +235,7 @@ function DetailBlock({ label, value, icon: Icon, tone = 'neutral' }) {
         ) : null}
         {label}
       </div>
-      <div className="rounded-xl border border-neutral-200 bg-neutral-50/80 px-3.5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="rounded-2xl border border-neutral-200 bg-neutral-50/80 px-3.5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
         <p className="whitespace-pre-wrap break-words text-sm leading-6 text-neutral-800 dark:text-neutral-200">
           {value}
         </p>
@@ -206,7 +251,7 @@ function ResourceLink({ href, label, icon: Icon = ExternalLink, tone = 'sky' }) 
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex max-w-full items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm font-medium text-neutral-700 shadow-sm transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08]"
+      className="inline-flex max-w-full items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm font-medium text-neutral-700 shadow-sm transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08]"
     >
       <span className={cn(iconBox, 'h-7 w-7 rounded-lg', TONES[tone])}>
         <Icon size={14} />
@@ -413,7 +458,7 @@ function ResubmissionPanel({ submission, groupId }) {
   return (
     <div
       className={cn(
-        'rounded-xl border p-4',
+        'rounded-2xl border p-4',
         isPending
           ? 'border-amber-200 bg-amber-50/70 dark:border-amber-500/20 dark:bg-amber-500/5'
           : isApproved
@@ -522,7 +567,7 @@ function ResubmissionPanel({ submission, groupId }) {
                     rows={3}
                     required
                     placeholder="Explain what needs to be corrected..."
-                    className="w-full resize-y rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-950 dark:text-white"
+                    className="w-full resize-y rounded-2xl border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-950 dark:text-white"
                   />
                 </div>
               ) : (
@@ -732,51 +777,55 @@ export default function GroupSubmissionDetailPage() {
   const studentSemester = student.semester || submission.semester || '';
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-      {/* Breadcrumb — same size as FacultyDashboard */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
-          <Link
-            to="/faculty"
-            className="inline-flex items-center gap-2 transition hover:text-neutral-900 dark:hover:text-white"
-          >
-            <GraduationCap size={17} />
-            Faculty workspace
-          </Link>
-          <span className="text-neutral-300 dark:text-neutral-600">/</span>
-          <Link
-            to="/faculty/groups"
-            className="transition hover:text-neutral-900 dark:hover:text-white"
-          >
-            Submission groups
-          </Link>
-          <span className="text-neutral-300 dark:text-neutral-600">/</span>
-          <Link
-            to={`/faculty/groups/${groupId}`}
-            className="max-w-[10rem] truncate transition hover:text-neutral-900 dark:hover:text-white sm:max-w-xs"
-          >
-            {groupName}
-          </Link>
-          <span className="text-neutral-300 dark:text-neutral-600">/</span>
-          <span className="text-neutral-900 dark:text-white">Submission</span>
+    <div className="faculty-submission-detail w-full min-w-0 space-y-5 pb-8">
+      <style>{fullWidthStyles}</style>
+      <header className={cn(card, 'flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
+        <Link to="/faculty" className="inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <BrandMark size={36} />
+          <span>
+            <span className="block text-sm font-semibold leading-tight text-slate-950 dark:text-white">ProjectHub</span>
+            <span className={cn('block text-xs', muted)}>Faculty workspace</span>
+          </span>
+        </Link>
+        <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 lg:block" />
+        <nav aria-label="Breadcrumb" className="order-last min-w-0 basis-full lg:order-none lg:flex-1 lg:basis-auto">
+          <ol className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 sm:text-sm">
+            <li>
+              <Link to="/faculty/groups" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-indigo-300">
+                <FolderKanban size={15} aria-hidden="true" /> Submission groups
+              </Link>
+            </li>
+            <li className="flex min-w-0 items-center gap-1.5">
+              <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-slate-400" />
+              <Link to={`/faculty/groups/${groupId}`} title={groupName} className="max-w-[9rem] truncate rounded-lg px-1.5 py-1 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-indigo-300 sm:max-w-[14rem]">
+                {groupName}
+              </Link>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <ChevronRight size={14} aria-hidden="true" className="text-slate-400" />
+              <span aria-current="page" className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 py-2 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+                <FileText size={15} aria-hidden="true" /> Submission
+              </span>
+            </li>
+          </ol>
         </nav>
         <button
           type="button"
           disabled={refreshing}
           onClick={handleRefresh}
-          className={cn(secondaryButton, 'min-h-11 gap-2 px-4 text-sm font-semibold')}
+          aria-busy={refreshing}
+          className={cn(secondaryButton, 'ml-auto shrink-0 px-4 sm:min-h-12 sm:px-5')}
         >
-          <RefreshCw size={17} className={refreshing ? 'animate-spin' : ''} />
+          <RefreshCw size={17} aria-hidden="true" className={refreshing ? 'motion-safe:animate-spin' : ''} />
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
-      </div>
+      </header>
 
       <div>
         <Link
           to={`/faculty/groups/${groupId}`}
           className={cn(
-            'inline-flex items-center gap-2 text-sm transition hover:text-neutral-900 dark:hover:text-white',
-            muted,
+            secondaryButton,
           )}
         >
           <ArrowLeft size={16} />
@@ -811,7 +860,7 @@ export default function GroupSubmissionDetailPage() {
         </div>
 
         {/* Meta strip */}
-        <div className="grid grid-cols-2 divide-x divide-neutral-100 border-b border-neutral-100 dark:divide-white/[0.06] dark:border-white/[0.06] sm:grid-cols-4">
+        <div className="grid gap-2.5 bg-slate-50 p-3 sm:grid-cols-2 sm:p-5 xl:grid-cols-4 dark:bg-white/[0.02]">
           {[
             {
               icon: Clock,
@@ -843,20 +892,35 @@ export default function GroupSubmissionDetailPage() {
               tone: 'violet',
             },
           ].map((item) => (
-            <div key={item.label} className="px-4 py-3.5">
+            <div key={item.label} className="min-w-0 rounded-[22px] border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-neutral-900">
               <div className={cn('flex items-center gap-2 text-xs font-medium uppercase tracking-wide', muted)}>
                 <span className={cn(iconBox, 'h-6 w-6 rounded-md', TONES[item.tone])}>
                   <item.icon size={12} />
                 </span>
                 {item.label}
               </div>
-              <p className="mt-2 truncate text-sm font-semibold text-neutral-900 dark:text-white">
+              <p className="mt-2 break-words text-sm font-semibold text-neutral-900 dark:text-white">
                 {item.value}
               </p>
             </div>
           ))}
         </div>
       </section>
+
+      <nav aria-label="On this submission" className={cn(card, 'flex flex-wrap gap-2 p-3')}>
+        {[
+          { id: 'submission-student', label: 'Student', icon: UserRound, tone: 'sky' },
+          { id: 'submission-team', label: 'Team', icon: Users, tone: 'emerald' },
+          { id: 'submission-project', label: 'Project details', icon: FolderKanban, tone: 'violet' },
+          ...((presentation.name || presentation.url) ? [{ id: 'submission-presentation', label: 'Presentation', icon: FileText, tone: 'amber' }] : []),
+          { id: 'submission-status', label: 'Review status', icon: ShieldCheck, tone: 'violet' },
+        ].map(({ id, label, icon: Icon, tone }) => (
+          <a key={id} href={`#${id}`} className={cn(secondaryButton, 'min-h-10 pl-2.5')}>
+            <span className={cn(iconBox, 'h-6 w-6', TONES[tone])}><Icon size={14} aria-hidden="true" /></span>
+            {label}
+          </a>
+        ))}
+      </nav>
 
       {/* Resubmission */}
       {submission.resubmission_status &&
@@ -867,359 +931,365 @@ export default function GroupSubmissionDetailPage() {
       ) : null}
 
       {/* 01 Student profile card */}
-      <section className={cn(card, 'p-5 sm:p-6')}>
-        <SectionHeading
-          icon={UserRound}
-          title="Submitted by"
-          description="Primary student who submitted this project."
-          number="01"
-          tone="sky"
-        />
-        <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-          <div className="flex items-start gap-3">
-            <div className={cn(iconBox, 'h-12 w-12 rounded-2xl', TONES.sky)}>
-              <UserRound size={22} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
-                {getStudentName(submission)}
-              </h3>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {studentReg ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Hash size={14} className={ICON.neutral} />
-                    <span className={muted}>Reg</span>
-                    <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                      {studentReg}
-                    </span>
+      <div className="faculty-submission-grid grid items-start gap-5">
+        <div className="min-w-0 space-y-5">
+          <section id="submission-student" className={cn(card, 'scroll-mt-28 p-5 sm:p-6')}>
+            <SectionHeading
+              icon={UserRound}
+              title="Submitted by"
+              description="Primary student who submitted this project."
+              number="01"
+              tone="sky"
+            />
+            <div className="rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+              <div className="flex items-start gap-3">
+                <div className={cn(iconBox, 'h-12 w-12 rounded-2xl', TONES.sky)}>
+                  <UserRound size={22} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
+                    {getStudentName(submission)}
+                  </h3>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {studentReg ? (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Hash size={14} className={ICON.neutral} />
+                        <span className={muted}>Reg</span>
+                        <span className="font-medium text-neutral-800 dark:text-neutral-200">
+                          {studentReg}
+                        </span>
+                      </div>
+                    ) : null}
+                    {studentEmail ? (
+                      <div className="flex min-w-0 items-center gap-2 text-sm">
+                        <Mail size={14} className={ICON.sky} />
+                        <span className="truncate font-medium text-neutral-800 dark:text-neutral-200">
+                          {studentEmail}
+                        </span>
+                      </div>
+                    ) : null}
+                    {(submission.phone || student.phone) ? (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Phone size={14} className={ICON.emerald} />
+                        <span className="font-medium text-neutral-800 dark:text-neutral-200">
+                          {submission.phone || student.phone}
+                        </span>
+                      </div>
+                    ) : null}
+                    {studentBranch ? (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Building2 size={14} className={ICON.violet} />
+                        <span className="font-medium text-neutral-800 dark:text-neutral-200">
+                          {studentBranch}
+                        </span>
+                      </div>
+                    ) : null}
+                    {studentSemester ? (
+                      <div className="flex items-center gap-2 text-sm">
+                        <GraduationCap size={14} className={ICON.amber} />
+                        <span className="font-medium text-neutral-800 dark:text-neutral-200">
+                          Semester {studentSemester}
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
-                {studentEmail ? (
-                  <div className="flex min-w-0 items-center gap-2 text-sm">
-                    <Mail size={14} className={ICON.sky} />
-                    <span className="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                      {studentEmail}
-                    </span>
-                  </div>
-                ) : null}
-                {(submission.phone || student.phone) ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Phone size={14} className={ICON.emerald} />
-                    <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                      {submission.phone || student.phone}
-                    </span>
-                  </div>
-                ) : null}
-                {studentBranch ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Building2 size={14} className={ICON.violet} />
-                    <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                      {studentBranch}
-                    </span>
-                  </div>
-                ) : null}
-                {studentSemester ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <GraduationCap size={14} className={ICON.amber} />
-                    <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                      Semester {studentSemester}
-                    </span>
-                  </div>
-                ) : null}
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* 02 Team */}
-      <section className={cn(card, 'p-5 sm:p-6')}>
-        <SectionHeading
-          icon={Users}
-          title="Team information"
-          description="Team name and member details from the submission form."
-          number="02"
-          tone="emerald"
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <InfoItem
-            icon={Users}
-            label="Team name"
-            value={submission.team_name || '—'}
-            tone="emerald"
-          />
-          <InfoItem
-            icon={UserRound}
-            label="Submitted by"
-            value={getStudentName(submission)}
-            tone="sky"
-          />
-        </div>
-
-        {members.length > 0 ? (
-          <div className="mt-6 space-y-3">
-            <div className="flex items-center justify-between border-b border-neutral-100 pb-2 dark:border-white/[0.06]">
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">
-                Team members
-              </h3>
-              <span
-                className={cn(
-                  'inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-xs font-bold',
-                  TONES.emerald,
-                )}
-              >
-                {members.length}
-              </span>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {members.map((member, index) => {
-                const name =
-                  typeof member === 'string'
-                    ? member
-                    : member.full_name ||
-                      member.name ||
-                      `Member ${index + 1}`;
-                const reg =
-                  typeof member === 'object'
-                    ? member.registration_no || member.registration_number || ''
-                    : '';
-                const roll =
-                  typeof member === 'object'
-                    ? member.roll_no || member.roll_number || ''
-                    : '';
-                const email = typeof member === 'object' ? member.email || '' : '';
-                const phone = typeof member === 'object' ? member.phone || '' : '';
-                const branch =
-                  typeof member === 'object' ? member.branch || '' : '';
-                const semester =
-                  typeof member === 'object' ? member.semester || '' : '';
-                const role = typeof member === 'object' ? member.role || '' : '';
-
-                return (
-                  <div
-                    key={member.id || member.student_id || `${name}-${index}`}
-                    className="rounded-xl border border-neutral-200 p-4 dark:border-white/10"
-                  >
-                    <div className="mb-3 flex items-center gap-3">
-                      <div className={cn(iconBox, 'h-9 w-9', TONES.emerald)}>
-                        <UserRound size={16} />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
-                          {name}
-                        </h4>
-                        <p className={cn('text-xs', muted)}>
-                          {role || `Member ${index + 1}`}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="grid gap-2 text-sm sm:grid-cols-2">
-                      {reg ? (
-                        <div>
-                          <p className={cn('text-xs', muted)}>Registration</p>
-                          <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
-                            {reg}
-                          </p>
-                        </div>
-                      ) : null}
-                      {roll ? (
-                        <div>
-                          <p className={cn('text-xs', muted)}>Roll</p>
-                          <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
-                            {roll}
-                          </p>
-                        </div>
-                      ) : null}
-                      {email ? (
-                        <div className="sm:col-span-2">
-                          <p className={cn('text-xs', muted)}>Email</p>
-                          <p className="mt-0.5 break-all font-medium text-neutral-800 dark:text-neutral-200">
-                            {email}
-                          </p>
-                        </div>
-                      ) : null}
-                      {phone ? (
-                        <div>
-                          <p className={cn('text-xs', muted)}>Phone</p>
-                          <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
-                            {phone}
-                          </p>
-                        </div>
-                      ) : null}
-                      {branch ? (
-                        <div>
-                          <p className={cn('text-xs', muted)}>Branch</p>
-                          <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
-                            {branch}
-                          </p>
-                        </div>
-                      ) : null}
-                      {semester ? (
-                        <div>
-                          <p className={cn('text-xs', muted)}>Semester</p>
-                          <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
-                            {semester}
-                          </p>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="mt-5 rounded-xl border border-dashed border-neutral-200 p-6 text-center dark:border-white/10">
-            <div className={cn(iconBox, 'mx-auto h-10 w-10', TONES.neutral)}>
-              <Users size={18} />
-            </div>
-            <p className={cn('mt-2 text-sm', muted)}>
-              No team member details were included in this submission.
-            </p>
-          </div>
-        )}
-      </section>
-
-      {/* 03 Project overview */}
-      <section className={cn(card, 'p-5 sm:p-6')}>
-        <SectionHeading
-          icon={FolderKanban}
-          title="Project overview"
-          description="Title, domain, problem, objectives and approach."
-          number="03"
-          tone="violet"
-        />
-        <div className="space-y-4">
-          <DetailBlock
-            label="Project title"
-            value={projectTitle}
-            icon={FolderKanban}
-            tone="violet"
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <DetailBlock label="Project domain" value={domain} icon={Layers} tone="sky" />
-            <DetailBlock label="Project type" value={projectType} icon={ListChecks} tone="emerald" />
-            <DetailBlock label="Start date" value={startDate} icon={CalendarDays} tone="amber" />
-            <DetailBlock label="Technology stack" value={technologies} icon={BookOpen} tone="violet" />
-          </div>
-          <DetailBlock label="Project summary" value={summaryText} icon={FileText} tone="neutral" />
-          <DetailBlock label="Problem statement" value={problem} icon={Target} tone="orange" />
-          <DetailBlock label="Objectives" value={objectives} icon={Lightbulb} tone="amber" />
-          <DetailBlock label="Methodology" value={methodology} icon={ListChecks} tone="sky" />
-          <DetailBlock label="Expected outcome" value={expected} icon={CheckCircle2} tone="emerald" />
-        </div>
-      </section>
-
-      {(facultyName || department) && (
-        <section className={cn(card, 'p-5 sm:p-6')}>
-          <SectionHeading
-            icon={GraduationCap}
-            title="Faculty and department"
-            number="04"
-            tone="amber"
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <DetailBlock
-              label="Faculty supervisor"
-              value={facultyName}
-              icon={GraduationCap}
-              tone="amber"
+          {/* 02 Team */}
+          <section id="submission-team" className={cn(card, 'scroll-mt-28 p-5 sm:p-6')}>
+            <SectionHeading
+              icon={Users}
+              title="Team information"
+              description="Team name and member details from the submission form."
+              number="02"
+              tone="emerald"
             />
-            <DetailBlock
-              label="Department"
-              value={department}
-              icon={Building2}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <InfoItem
+                icon={Users}
+                label="Team name"
+                value={submission.team_name || '—'}
+                tone="emerald"
+              />
+              <InfoItem
+                icon={UserRound}
+                label="Submitted by"
+                value={getStudentName(submission)}
+                tone="sky"
+              />
+            </div>
+
+            {members.length > 0 ? (
+              <div className="mt-6 space-y-3">
+                <div className="flex items-center justify-between border-b border-neutral-100 pb-2 dark:border-white/[0.06]">
+                  <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">
+                    Team members
+                  </h3>
+                  <span
+                    className={cn(
+                      'inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-xs font-bold',
+                      TONES.emerald,
+                    )}
+                  >
+                    {members.length}
+                  </span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {members.map((member, index) => {
+                    const name =
+                      typeof member === 'string'
+                        ? member
+                        : member.full_name ||
+                          member.name ||
+                          `Member ${index + 1}`;
+                    const reg =
+                      typeof member === 'object'
+                        ? member.registration_no || member.registration_number || ''
+                        : '';
+                    const roll =
+                      typeof member === 'object'
+                        ? member.roll_no || member.roll_number || ''
+                        : '';
+                    const email = typeof member === 'object' ? member.email || '' : '';
+                    const phone = typeof member === 'object' ? member.phone || '' : '';
+                    const branch =
+                      typeof member === 'object' ? member.branch || '' : '';
+                    const semester =
+                      typeof member === 'object' ? member.semester || '' : '';
+                    const role = typeof member === 'object' ? member.role || '' : '';
+
+                    return (
+                      <div
+                        key={member.id || member.student_id || `${name}-${index}`}
+                        className="rounded-2xl border border-neutral-200 p-4 dark:border-white/10"
+                      >
+                        <div className="mb-3 flex items-center gap-3">
+                          <div className={cn(iconBox, 'h-9 w-9', TONES.emerald)}>
+                            <UserRound size={16} />
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
+                              {name}
+                            </h4>
+                            <p className={cn('text-xs', muted)}>
+                              {role || `Member ${index + 1}`}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="grid gap-2 text-sm sm:grid-cols-2">
+                          {reg ? (
+                            <div>
+                              <p className={cn('text-xs', muted)}>Registration</p>
+                              <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
+                                {reg}
+                              </p>
+                            </div>
+                          ) : null}
+                          {roll ? (
+                            <div>
+                              <p className={cn('text-xs', muted)}>Roll</p>
+                              <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
+                                {roll}
+                              </p>
+                            </div>
+                          ) : null}
+                          {email ? (
+                            <div className="sm:col-span-2">
+                              <p className={cn('text-xs', muted)}>Email</p>
+                              <p className="mt-0.5 break-all font-medium text-neutral-800 dark:text-neutral-200">
+                                {email}
+                              </p>
+                            </div>
+                          ) : null}
+                          {phone ? (
+                            <div>
+                              <p className={cn('text-xs', muted)}>Phone</p>
+                              <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
+                                {phone}
+                              </p>
+                            </div>
+                          ) : null}
+                          {branch ? (
+                            <div>
+                              <p className={cn('text-xs', muted)}>Branch</p>
+                              <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
+                                {branch}
+                              </p>
+                            </div>
+                          ) : null}
+                          {semester ? (
+                            <div>
+                              <p className={cn('text-xs', muted)}>Semester</p>
+                              <p className="mt-0.5 font-medium text-neutral-800 dark:text-neutral-200">
+                                {semester}
+                              </p>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-5 rounded-2xl border border-dashed border-neutral-200 p-6 text-center dark:border-white/10">
+                <div className={cn(iconBox, 'mx-auto h-10 w-10', TONES.neutral)}>
+                  <Users size={18} />
+                </div>
+                <p className={cn('mt-2 text-sm', muted)}>
+                  No team member details were included in this submission.
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* 03 Project overview */}
+          <section id="submission-project" className={cn(card, 'scroll-mt-28 p-5 sm:p-6')}>
+            <SectionHeading
+              icon={FolderKanban}
+              title="Project overview"
+              description="Title, domain, problem, objectives and approach."
+              number="03"
               tone="violet"
             />
-          </div>
-        </section>
-      )}
+            <div className="space-y-4">
+              <DetailBlock
+                label="Project title"
+                value={projectTitle}
+                icon={FolderKanban}
+                tone="violet"
+              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <DetailBlock label="Project domain" value={domain} icon={Layers} tone="sky" />
+                <DetailBlock label="Project type" value={projectType} icon={ListChecks} tone="emerald" />
+                <DetailBlock label="Start date" value={startDate} icon={CalendarDays} tone="amber" />
+                <DetailBlock label="Technology stack" value={technologies} icon={BookOpen} tone="violet" />
+              </div>
+              <DetailBlock label="Project summary" value={summaryText} icon={FileText} tone="neutral" />
+              <DetailBlock label="Problem statement" value={problem} icon={Target} tone="orange" />
+              <DetailBlock label="Objectives" value={objectives} icon={Lightbulb} tone="amber" />
+              <DetailBlock label="Methodology" value={methodology} icon={ListChecks} tone="sky" />
+              <DetailBlock label="Expected outcome" value={expected} icon={CheckCircle2} tone="emerald" />
+            </div>
+          </section>
 
-      {(github || demo || linkedin || docs) && (
-        <section className={cn(card, 'p-5 sm:p-6')}>
-          <SectionHeading icon={Globe} title="Project links" number="05" tone="sky" />
-          <div className="flex flex-wrap gap-2">
-            <ResourceLink href={github} label="GitHub" icon={Github} tone="neutral" />
-            <ResourceLink href={demo} label="Live demo" icon={Globe} tone="sky" />
-            <ResourceLink href={linkedin} label="LinkedIn" icon={Linkedin} tone="sky" />
-            <ResourceLink href={docs} label="Documentation" icon={FileText} tone="violet" />
-          </div>
-        </section>
-      )}
+        </div>
+        <aside aria-label="Submission resources and review" className="faculty-submission-sidebar min-w-0 space-y-5">
+          <section id="submission-status" className={cn(card, 'scroll-mt-28 p-5 sm:p-6')}>
+            <SectionHeading
+              icon={ShieldCheck}
+              title="Submission status"
+              number="07"
+              tone="emerald"
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <StatusBadge status={status} />
+              {submission.updated_at ? (
+                <span className={cn('text-sm', muted)}>
+                  Updated {formatDate(submission.updated_at)}
+                </span>
+              ) : null}
+            </div>
+            {projectId ? (
+              <div className="mt-4">
+                <Link
+                  to={`/faculty/reviews/${projectId}`}
+                  className={cn(primaryButton, 'inline-flex')}
+                >
+                  Open project review
+                  <ArrowUpRight size={15} />
+                </Link>
+              </div>
+            ) : null}
+          </section>
+          {(facultyName || department) && (
+            <section className={cn(card, 'p-5 sm:p-6')}>
+              <SectionHeading
+                icon={GraduationCap}
+                title="Faculty and department"
+                number="04"
+                tone="amber"
+              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <DetailBlock
+                  label="Faculty supervisor"
+                  value={facultyName}
+                  icon={GraduationCap}
+                  tone="amber"
+                />
+                <DetailBlock
+                  label="Department"
+                  value={department}
+                  icon={Building2}
+                  tone="violet"
+                />
+              </div>
+            </section>
+          )}
 
-      {(presentation.name || presentation.url) && (
-        <section className={cn(card, 'p-5 sm:p-6')}>
-          <SectionHeading
-            icon={FileText}
-            title="Project presentation"
-            description="File uploaded by the student."
-            number="06"
-            tone="orange"
-          />
-          <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 p-4 dark:border-white/15 dark:bg-white/[0.02]">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-start gap-3">
-                <div className={cn(iconBox, 'h-11 w-11', TONES.orange)}>
-                  <FileText size={20} />
-                </div>
-                <div className="min-w-0">
-                  <p className="break-words text-sm font-semibold text-neutral-900 dark:text-white">
-                    {presentation.name || 'Presentation file'}
-                  </p>
-                  <p className={cn('mt-1 text-xs', muted)}>PDF, PPT or PPTX</p>
-                  <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                    <CheckCircle2 size={13} />
-                    Available
-                  </p>
+          {(github || demo || linkedin || docs) && (
+            <section className={cn(card, 'p-5 sm:p-6')}>
+              <SectionHeading icon={Globe} title="Project links" number="05" tone="sky" />
+              <div className="flex flex-wrap gap-2">
+                <ResourceLink href={github} label="GitHub" icon={Github} tone="neutral" />
+                <ResourceLink href={demo} label="Live demo" icon={Globe} tone="sky" />
+                <ResourceLink href={linkedin} label="LinkedIn" icon={Linkedin} tone="sky" />
+                <ResourceLink href={docs} label="Documentation" icon={FileText} tone="violet" />
+              </div>
+            </section>
+          )}
+
+          {(presentation.name || presentation.url) && (
+            <section id="submission-presentation" className={cn(card, 'scroll-mt-28 p-5 sm:p-6')}>
+              <SectionHeading
+                icon={FileText}
+                title="Project presentation"
+                description="File uploaded by the student."
+                number="06"
+                tone="orange"
+              />
+              <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50/70 p-4 dark:border-white/15 dark:bg-white/[0.02]">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className={cn(iconBox, 'h-11 w-11', TONES.orange)}>
+                      <FileText size={20} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-neutral-900 dark:text-white">
+                        {presentation.name || 'Presentation file'}
+                      </p>
+                      <p className={cn('mt-1 text-xs', muted)}>PDF, PPT or PPTX</p>
+                      <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                        <CheckCircle2 size={13} />
+                        Available
+                      </p>
+                    </div>
+                  </div>
+                  {presentation.url ? (
+                    <a
+                      href={presentation.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={cn(secondaryButton, 'shrink-0')}
+                    >
+                      <Download size={15} />
+                      Open / Download
+                    </a>
+                  ) : (
+                    <span className={cn('text-xs', muted)}>
+                      Download URL not returned by API
+                    </span>
+                  )}
                 </div>
               </div>
-              {presentation.url ? (
-                <a
-                  href={presentation.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={cn(secondaryButton, 'shrink-0')}
-                >
-                  <Download size={15} />
-                  Open / Download
-                </a>
-              ) : (
-                <span className={cn('text-xs', muted)}>
-                  Download URL not returned by API
-                </span>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
+            </section>
+          )}
 
-      <section className={cn(card, 'p-5 sm:p-6')}>
-        <SectionHeading
-          icon={ShieldCheck}
-          title="Submission status"
-          number="07"
-          tone="emerald"
-        />
-        <div className="flex flex-wrap items-center gap-3">
-          <StatusBadge status={status} />
-          {submission.updated_at ? (
-            <span className={cn('text-sm', muted)}>
-              Updated {formatDate(submission.updated_at)}
-            </span>
-          ) : null}
-        </div>
-        {projectId ? (
-          <div className="mt-4">
-            <Link
-              to={`/faculty/reviews/${projectId}`}
-              className={cn(primaryButton, 'inline-flex')}
-            >
-              Open project review
-              <ArrowUpRight size={15} />
-            </Link>
-          </div>
-        ) : null}
-      </section>
-    </main>
+        </aside>
+      </div>
+    </div>
   );
 }

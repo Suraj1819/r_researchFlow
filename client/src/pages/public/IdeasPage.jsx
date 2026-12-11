@@ -7,6 +7,7 @@ import {
   ArrowRight,
   BookOpen,
   ChevronRight,
+  Home,
   Code2,
   Filter,
   FolderKanban,
@@ -29,10 +30,71 @@ import { cn } from '../../lib/utils';
    Styles (neutral cards, coloured icons)
 ------------------------------------------------------- */
 
-const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+const layoutStyles = `
+  :where(main, [role="main"]):has(.ideas-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.ideas-page),
+  :where(div, section, article):has(> .ideas-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+  :where(main, [role="main"]) :where(div, section, article):has(.ideas-page),
+  :where(div, section, article):has(> .ideas-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .ideas-page {
+    padding-block-start: 0.5rem;
+    box-sizing: border-box;
+    container: ideas-page / inline-size;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-panel { border-radius: 24px; }
+
+  .ideas-grid, .ideas-stats, .ideas-filters { grid-template-columns: minmax(0, 1fr); }
+  @container ideas-page (min-width: 25rem) {
+    .ideas-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container ideas-page (min-width: 44rem) {
+    .ideas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ideas-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr) minmax(0, 0.6fr); }
+  }
+  @container ideas-page (min-width: 64rem) {
+    .ideas-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ideas-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+`;
+
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const card =
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
+
+const muted = 'text-slate-600 dark:text-neutral-400';
 
 const iconBox = 'flex shrink-0 items-center justify-center rounded-xl';
 
@@ -40,7 +102,7 @@ const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
 };
@@ -53,13 +115,13 @@ const ICON = {
 };
 
 const primaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const fieldClass =
-  'min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/40 dark:focus:ring-white/10';
+  'rounded-[20px] min-h-11 w-full min-w-0 border border-slate-300 bg-white py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:text-sm';
 
 /* -------------------------------------------------------
    Helpers
@@ -137,7 +199,7 @@ function SummaryCard({ label, value, hint, icon: Icon, tone }) {
 function IdeaSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="ideas-stats grid gap-4">
         {[1, 2, 3, 4].map((item) => (
           <div key={item} className={cn(card, 'h-32 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
         ))}
@@ -145,7 +207,7 @@ function IdeaSkeleton() {
 
       <div className={cn(card, 'h-36 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="ideas-grid grid gap-4">
         {[1, 2, 3, 4, 5, 6].map((item) => (
           <div key={item} className={cn(card, 'h-64 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
         ))}
@@ -278,6 +340,39 @@ const DIFFICULTY_FILTERS = [
   { value: 'advanced', label: 'Advanced' },
 ];
 
+function PageBreadcrumb() {
+  return (
+    <header className={cn(card, 'dashboard-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+      <BrandMark size={32} className="sm:h-9 sm:w-9" />
+      <div className="hidden min-w-0 md:block">
+        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+        <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
+      </div>
+
+      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+            <Home aria-hidden="true" size={14} className="text-slate-400" />
+            <span>Workspace</span>
+          </li>
+          <li className="inline-flex min-w-0 items-center gap-1">
+            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+            <span
+              aria-current="page"
+              className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+            >
+              <Lightbulb aria-hidden="true" size={14} className="shrink-0" />
+              <span>Project ideas</span>
+            </span>
+          </li>
+        </ol>
+      </nav>
+    </header>
+  );
+}
+
 export default function IdeasPage() {
   const navigate = useNavigate();
   const auth = useAuth();
@@ -386,16 +481,10 @@ export default function IdeasPage() {
   const dash = isLoading || isError;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 sm:space-y-8">
-      {/* Header */}
-      <section>
-        <div className={cn('mb-3 flex flex-wrap items-center gap-2 text-sm', muted)}>
-          <Lightbulb size={20} className={ICON.amber} />
-          <span>Ideas Library</span>
-          <ChevronRight size={14} />
-          <span className="text-neutral-800 dark:text-neutral-200">Project ideas</span>
-        </div>
-
+    <div className="ideas-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{layoutStyles}</style>
+      <PageBreadcrumb />
+      <section className={cn(card, 'p-4 sm:p-6')}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
@@ -421,7 +510,7 @@ export default function IdeasPage() {
       </section>
 
       {/* Summary */}
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <section className="ideas-stats grid gap-3 sm:gap-4">
         <SummaryCard label="Total ideas" value={dash ? '—' : stats.total} hint="Available project topics" icon={Lightbulb} tone="violet" />
         <SummaryCard label="Easy ideas" value={dash ? '—' : stats.easy} hint="A good starting point" icon={Sparkles} tone="emerald" />
         <SummaryCard label="Intermediate" value={dash ? '—' : stats.medium} hint="Build practical skills" icon={Code2} tone="sky" />
@@ -479,7 +568,7 @@ export default function IdeasPage() {
           )}
         </div>
 
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_200px_180px]">
+        <div className="ideas-filters grid gap-3">
           <div className="relative">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sky-500" />
             <input
@@ -487,14 +576,15 @@ export default function IdeasPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search title, description, category or technology..."
-              className={cn(fieldClass, 'pl-9')}
+              aria-label="Search project ideas"
+              className={cn(fieldClass, 'pl-10 pr-4')}
             />
           </div>
 
           <select
             value={categoryFilter}
             onChange={(event) => setCategoryFilter(event.target.value)}
-            className={fieldClass}
+            className={cn(fieldClass, 'px-3.5')}
             aria-label="Filter by category"
           >
             <option value="all">All categories</option>
@@ -506,7 +596,7 @@ export default function IdeasPage() {
           <select
             value={sort}
             onChange={(event) => setSort(event.target.value)}
-            className={fieldClass}
+            className={cn(fieldClass, 'px-3.5')}
             aria-label="Sort ideas"
           >
             <option value="default">Default order</option>
@@ -531,7 +621,7 @@ export default function IdeasPage() {
               className={cn(
                 'min-h-9 rounded-xl px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400',
                 difficultyFilter === item.value
-                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
+                  ? 'bg-indigo-50 font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/30'
                   : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]',
               )}
             >
@@ -562,7 +652,7 @@ export default function IdeasPage() {
         ) : isError ? null : filteredIdeas.length === 0 ? (
           <EmptyState filtered={hasFilters} onClear={clearFilters} />
         ) : (
-          <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="ideas-grid grid min-w-0 gap-4">
             {filteredIdeas.map((idea, index) => (
               <IdeaCard
                 key={idea.id ?? idea.slug ?? `${idea.title || idea.name}-${index}`}

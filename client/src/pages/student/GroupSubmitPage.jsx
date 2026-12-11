@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -15,6 +15,9 @@ import {
   CheckCircle2,
   CircleCheck,
   CheckSquare,
+  ChevronRight,
+  Home,
+  ChevronDown,
   Clock3,
   Eye,
   FileCheck2,
@@ -49,29 +52,92 @@ import { toast } from 'sonner';
 import { api } from '../../lib/api';
 import { cn, formatDate } from '../../lib/utils';
 
-const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-white/[0.04]';
+const layoutStyles = `
+  :where(main, [role="main"]):has(.group-submission),
+  :where(main, [role="main"]) :where(div, section, article):has(.group-submission),
+  :where(div, section, article):has(> .group-submission) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+  :where(main, [role="main"]) :where(div, section, article):has(.group-submission),
+  :where(div, section, article):has(> .group-submission) {
+    padding-block-start: 0 !important;
+  }
+
+  .group-submission {
+    padding-block-start: 0.5rem;
+    inline-size: 100%;
+    max-inline-size: none;
+    box-sizing: border-box;
+    container: group-submission / inline-size;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .submission-card { border-radius: 28px; }
+  .submission-panel { border-radius: 24px; }
+  .submission-option { border-radius: 20px; }
+  .submission-control { border-radius: 16px; }
+  .submission-icon { border-radius: 14px; }
+  .submission-progress-grid { grid-template-columns: minmax(0, 1fr); }
+
+  @container group-submission (min-width: 32rem) {
+    .submission-progress-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container group-submission (min-width: 64rem) {
+    .submission-progress-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+`;
+
+const BRAND = {
+  name: 'Research Flow',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const card =
+  'submission-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
+
+const muted = 'text-slate-600 dark:text-neutral-400';
 
 const input =
-  'min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30';
+  'submission-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
 
 const label =
   'mb-2 block text-sm font-medium text-neutral-700 dark:text-neutral-300';
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 submission-control bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100 dark:hover:bg-white/[0.08]';
+  'inline-flex min-h-11 items-center justify-center gap-2 submission-control border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const dangerButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/30 dark:bg-transparent dark:text-red-300 dark:hover:bg-red-500/10';
+  'inline-flex min-h-11 items-center justify-center gap-2 submission-control border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/30 dark:bg-transparent dark:text-red-300 dark:hover:bg-red-500/10';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
@@ -600,7 +666,7 @@ function SectionHeading({ icon: Icon, title, description, number, action, tone =
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
-        <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', TONES[tone] || TONES.slate)}>
+        <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center submission-icon', TONES[tone] || TONES.slate)}>
           <Icon size={19} />
         </div>
 
@@ -642,6 +708,176 @@ function Field({ label: fieldLabel, required, children, hint }) {
       {children}
 
       {hint && <p className={`mt-1.5 text-xs leading-5 ${muted}`}>{hint}</p>}
+    </div>
+  );
+}
+
+const memberRoleOptions = [
+  { value: '', label: 'Select role' },
+  ...[
+    'Team Leader',
+    'Frontend Developer',
+    'Backend Developer',
+    'Developer',
+    'Designer',
+    'Designer / Researcher',
+    'Researcher',
+    'Tester',
+    'Member',
+  ].map((role) => ({ value: role, label: role })),
+];
+
+function MemberRoleSelect({ value, onChange, disabled, memberNumber }) {
+  const id = useId();
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [placement, setPlacement] = useState({ above: false, height: 272 });
+  const expanded = open && !disabled;
+  const selectedIndex = memberRoleOptions.findIndex((role) => role.value === (value || ''));
+
+  useEffect(() => {
+    if (!expanded) return;
+
+    function closeOutside(event) {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    }
+
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [expanded]);
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  useEffect(() => {
+    const menu = menuRef.current;
+    const option = menu?.children[activeIndex];
+    if (!expanded || !option) return;
+
+    // Scroll the menu itself while keeping the form in place.
+    const offset = option.offsetTop;
+    if (offset < menu.scrollTop) {
+      menu.scrollTop = offset;
+    } else if (offset + option.offsetHeight > menu.scrollTop + menu.clientHeight) {
+      menu.scrollTop = offset + option.offsetHeight - menu.clientHeight;
+    }
+  }, [activeIndex, expanded]);
+
+  function openMenu(fallbackIndex = 0) {
+    const rect = triggerRef.current.getBoundingClientRect();
+    const below = window.innerHeight - rect.bottom - 16;
+    const above = rootRef.current.getBoundingClientRect().top - 16;
+    const opensAbove = below < 272 && above > below;
+    setPlacement({ above: opensAbove, height: Math.max(72, Math.min(272, opensAbove ? above : below)) });
+    setActiveIndex(selectedIndex < 0 ? fallbackIndex : selectedIndex);
+    setOpen(true);
+  }
+
+  function selectRole(index) {
+    onChange(memberRoleOptions[index].value);
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  function handleKeyDown(event) {
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        event.preventDefault();
+        const direction = event.key === 'ArrowDown' ? 1 : -1;
+        if (!expanded) {
+          openMenu(direction === 1 ? 0 : memberRoleOptions.length - 1);
+        } else {
+          setActiveIndex((index) => Math.min(memberRoleOptions.length - 1, Math.max(0, index + direction)));
+        }
+        break;
+      }
+      case 'Home':
+      case 'End':
+        if (!expanded) break;
+        event.preventDefault();
+        setActiveIndex(event.key === 'Home' ? 0 : memberRoleOptions.length - 1);
+        break;
+      case 'Enter':
+      case ' ':
+        if (!expanded) break;
+        event.preventDefault();
+        selectRole(activeIndex);
+        break;
+      case 'Escape':
+        if (!expanded) break;
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        break;
+      default:
+        break;
+    }
+  }
+
+  return (
+    <div ref={rootRef} className="relative min-w-0">
+      <label htmlFor={id} id={`${id}-label`} className={label}>
+        Project role<span className="sr-only"> for member {memberNumber}</span>
+      </label>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        role="combobox"
+        aria-labelledby={`${id}-label ${id}-value`}
+        aria-expanded={expanded}
+        aria-controls={expanded ? `${id}-options` : undefined}
+        aria-activedescendant={expanded ? `${id}-option-${activeIndex}` : undefined}
+        disabled={disabled}
+        onKeyDown={handleKeyDown}
+        onBlur={() => setOpen(false)}
+        onClick={() => expanded ? setOpen(false) : openMenu()}
+        className={cn(input, 'flex items-center justify-between gap-3 text-left', expanded && 'border-indigo-500 ring-4 ring-indigo-500/15')}
+      >
+        <span id={`${id}-value`} className={cn('min-w-0 break-words', !value && muted)}>{value || 'Select role'}</span>
+        <ChevronDown aria-hidden="true" size={17} className={cn('shrink-0 text-slate-500 transition-transform motion-reduce:transition-none dark:text-neutral-300', expanded && 'rotate-180')} />
+      </button>
+
+      {expanded && (
+        <ul
+          ref={menuRef}
+          id={`${id}-options`}
+          role="listbox"
+          aria-labelledby={`${id}-label`}
+          style={{ maxHeight: placement.height }}
+          className={cn(
+            'submission-option absolute z-40 w-full overflow-y-auto overscroll-contain border border-slate-200 bg-white p-1.5 shadow-lg dark:border-white/15 dark:bg-neutral-900',
+            placement.above ? 'bottom-full mb-2' : 'top-full mt-2',
+          )}
+        >
+          {memberRoleOptions.map((role, index) => (
+            <li
+              key={role.value}
+              id={`${id}-option-${index}`}
+              role="option"
+              aria-selected={index === selectedIndex}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseMove={() => setActiveIndex(index)}
+              onClick={() => selectRole(index)}
+              className={cn(
+                'flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm leading-5 text-slate-700 dark:text-neutral-200',
+                index === selectedIndex
+                  ? 'bg-indigo-50 font-semibold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200'
+                  : index === activeIndex && 'bg-slate-100 dark:bg-white/10',
+                index === activeIndex && 'ring-1 ring-inset ring-indigo-200 dark:ring-indigo-400/40',
+              )}
+            >
+              {role.label}
+              {index === selectedIndex && <CheckCircle2 aria-hidden="true" size={16} className="shrink-0 text-indigo-600 dark:text-indigo-300" />}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -697,7 +933,7 @@ function StatusBadge({ status }) {
 function InfoItem({ icon: Icon, label: itemLabel, value, tone = 'slate' }) {
   return (
     <div className="flex min-w-0 items-start gap-3">
-      <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', TONES[tone] || TONES.slate)}>
+      <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center submission-icon', TONES[tone] || TONES.slate)}>
         <Icon size={17} />
       </div>
 
@@ -713,10 +949,10 @@ function InfoItem({ icon: Icon, label: itemLabel, value, tone = 'slate' }) {
 
 function ProgressCard({ icon: Icon, title, description, complete, tone = 'sky' }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-xl border border-neutral-200 p-4 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.03]">
+    <div className="flex min-w-0 items-start gap-3 submission-option border border-slate-200 p-4 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.03]">
       <div
         className={cn(
-          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+          'flex h-10 w-10 shrink-0 items-center justify-center submission-icon',
           complete
             ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
             : TONES[tone] || TONES.slate,
@@ -750,7 +986,7 @@ function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral'
       <button
         type="button"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-neutral-900/40 backdrop-blur-sm dark:bg-black/60"
+        className="absolute inset-0 cursor-default bg-neutral-900/40 dark:bg-black/60"
         aria-label="Close dialog"
       />
       <div
@@ -762,7 +998,7 @@ function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral'
           {Icon && (
             <div
               className={cn(
-                'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
+                'flex h-11 w-11 shrink-0 items-center justify-center submission-icon',
                 toneClass[tone],
               )}
             >
@@ -795,37 +1031,118 @@ function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral'
   );
 }
 
-function ProgressBar({ percent, done, total }) {
-  const tone =
-    percent === 100
-      ? 'bg-emerald-500'
-      : percent >= 60
-        ? 'bg-sky-500'
-        : percent >= 30
-          ? 'bg-amber-500'
-          : 'bg-neutral-400';
+function ProgressRing({ percent, size = 64, stroke = 6 }) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
 
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between text-xs">
-        <span className={`font-medium ${muted}`}>Submission progress</span>
-        <span className="font-semibold text-neutral-900 tabular-nums dark:text-white">
-          {done}/{total} · {percent}%
-        </span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
-        <div
-          className={cn('h-full rounded-full transition-all duration-500', tone)}
-          style={{ width: `${percent}%` }}
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400"
         />
+      </svg>
+      <span
+        className={cn(
+          'absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-slate-950 dark:text-white',
+          size < 48 ? 'text-[10px]' : 'text-sm',
+        )}
+      >
+        {percent}%
+      </span>
+    </div>
+  );
+}
+
+function ProgressBar({ percent, done, total }) {
+  const progress = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
+
+  return (
+    <div className="submission-panel flex items-center gap-3 border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03] sm:gap-4 sm:p-4">
+      <div aria-hidden="true">
+        <ProgressRing percent={progress} size={56} stroke={5} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
+          <span className="font-semibold text-slate-950 dark:text-white">Submission progress</span>
+          <span className={cn('tabular-nums', muted)}>{done} of {total} requirements ready</span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Submission progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
+        >
+          <div
+            className="h-full rounded-full bg-indigo-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-indigo-400"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
       </div>
     </div>
   );
 }
 
+function PageBreadcrumb() {
+  return (
+    <header className={cn(card, 'submission-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+      <BrandMark size={32} className="sm:h-9 sm:w-9" />
+      <div className="hidden min-w-0 md:block">
+        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+        <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
+      </div>
+
+      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+            <Home aria-hidden="true" size={14} className="text-slate-400" />
+            <span>Workspace</span>
+          </li>
+          <li className="inline-flex items-center gap-1">
+            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+            <Link
+              to="/app/groups"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 transition-colors hover:bg-slate-100 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-white/10 dark:hover:text-indigo-300"
+            >
+              <Users aria-hidden="true" size={14} />
+              <span>My Groups</span>
+            </Link>
+          </li>
+          <li className="inline-flex min-w-0 items-center gap-1">
+            <ChevronRight aria-hidden="true" size={14} className="shrink-0 text-slate-400" />
+            <span
+              aria-current="page"
+              className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+            >
+              <CheckSquare aria-hidden="true" size={14} className="shrink-0" />
+              <span>Project Submission</span>
+            </span>
+          </li>
+        </ol>
+      </nav>
+    </header>
+  );
+}
+
 function LoadingState() {
   return (
-    <div className="space-y-6">
+    <div className="group-submission w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8" aria-busy="true" aria-label="Loading submission">
+      <style>{layoutStyles}</style>
+      <PageBreadcrumb />
       <div className="space-y-3">
         <div className="h-4 w-36 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
         <div className="h-9 w-64 max-w-full animate-pulse rounded-lg bg-neutral-200 dark:bg-white/10" />
@@ -1569,44 +1886,52 @@ export default function GroupSubmitPage() {
 
   if (isError) {
     return (
-      <div className={cn(card, 'mx-auto mt-8 max-w-xl p-8 text-center')}>
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300">
-          <AlertCircle size={24} />
+      <div className="group-submission w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+        <style>{layoutStyles}</style>
+        <PageBreadcrumb />
+        <div className={cn(card, 'mx-auto max-w-xl p-6 text-center sm:p-8')}>
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300">
+            <AlertCircle size={24} />
+          </div>
+          <h1 className="mt-4 font-semibold text-neutral-900 dark:text-white">
+            Unable to load project
+          </h1>
+          <p className={`mt-2 break-words text-sm leading-6 ${muted}`}>
+            {errorMessage(error, 'An error occurred while loading this group.')}
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className={cn(primaryButton, 'mt-5')}
+          >
+            <RefreshCw size={16} />
+            Try again
+          </button>
         </div>
-        <h1 className="mt-4 font-semibold text-neutral-900 dark:text-white">
-          Unable to load project
-        </h1>
-        <p className={`mt-2 break-words text-sm leading-6 ${muted}`}>
-          {errorMessage(error, 'An error occurred while loading this group.')}
-        </p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className={cn(primaryButton, 'mt-5')}
-        >
-          <RefreshCw size={16} />
-          Try again
-        </button>
       </div>
     );
   }
 
   if (!group) {
     return (
-      <div className={cn(card, 'mx-auto mt-8 max-w-xl p-8 text-center')}>
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-          <FolderKanban size={24} />
+      <div className="group-submission w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+        <style>{layoutStyles}</style>
+        <PageBreadcrumb />
+        <div className={cn(card, 'mx-auto max-w-xl p-6 text-center sm:p-8')}>
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+            <FolderKanban size={24} />
+          </div>
+          <h1 className="mt-4 font-semibold text-neutral-900 dark:text-white">
+            Group not found
+          </h1>
+          <p className={`mt-2 text-sm ${muted}`}>
+            This group may have been removed or you may not have access to it.
+          </p>
+          <Link to="/app/groups" className={cn(primaryButton, 'mt-5')}>
+            <ArrowLeft size={16} />
+            Back to My Groups
+          </Link>
         </div>
-        <h1 className="mt-4 font-semibold text-neutral-900 dark:text-white">
-          Group not found
-        </h1>
-        <p className={`mt-2 text-sm ${muted}`}>
-          This group may have been removed or you may not have access to it.
-        </p>
-        <Link to="/app/groups" className={cn(primaryButton, 'mt-5')}>
-          <ArrowLeft size={16} />
-          Back to My Groups
-        </Link>
       </div>
     );
   }
@@ -1615,36 +1940,22 @@ export default function GroupSubmitPage() {
     group.title || group.name || group.group_name || 'Project Group';
 
   return (
-    <div className="w-full min-w-0 space-y-6 pb-8">
-      <section>
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
-          <Link
-            to="/app/groups"
-            className="inline-flex items-center gap-1.5 transition hover:text-neutral-900 dark:hover:text-white"
-          >
-            <ArrowLeft size={15} />
-            My Groups
-          </Link>
-          <span>/</span>
-          <span className="inline-flex items-center gap-1.5 text-neutral-800 dark:text-neutral-200">
-            <CheckSquare size={15} />
-            Project Submission
-          </span>
-        </div>
+    <div className="group-submission w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{layoutStyles}</style>
+      <PageBreadcrumb />
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-              <FolderKanban size={15} className="text-sky-600 dark:text-sky-400" />
-              Student workspace
+      <section className={cn(card, 'p-4 sm:p-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+            <span className={cn('submission-icon flex h-11 w-11 shrink-0 items-center justify-center ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14', TONES.violet)}>
+              <ClipboardList aria-hidden="true" size={23} strokeWidth={1.8} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">Project Submission</h1>
+              <p className={cn('mt-1 max-w-2xl text-sm leading-6', muted)}>
+                Manage your team details, document your project, upload your presentation and track faculty review.
+              </p>
             </div>
-            <h1 className="break-words text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-4xl">
-              Project Submission
-            </h1>
-            <p className={`mt-2 max-w-2xl text-sm leading-6 ${muted}`}>
-              Manage your team details, document your project, upload your
-              presentation and track faculty review.
-            </p>
           </div>
 
           <button
@@ -1752,11 +2063,11 @@ export default function GroupSubmitPage() {
             </p>
           </div>
 
-          <div className="mb-5 rounded-xl border border-neutral-200 p-4 dark:border-white/10">
+          <div className="mb-5">
             <ProgressBar {...progress} />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="submission-progress-grid grid gap-3">
             {progressItems.map((item) => (
               <ProgressCard key={item.title} {...item} />
             ))}
@@ -1769,7 +2080,7 @@ export default function GroupSubmitPage() {
           <div className="flex min-w-0 items-start gap-3">
             <div
               className={cn(
-                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                'flex h-10 w-10 shrink-0 items-center justify-center submission-icon',
                 isAccepted
                   ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
                   : isRejected
@@ -1947,7 +2258,7 @@ export default function GroupSubmitPage() {
           {isLocked && (
             <section className={cn(card, 'p-5 sm:p-6')}>
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center submission-icon bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                   <LockKeyhole size={19} />
                 </div>
                 <div className="min-w-0">
@@ -2030,7 +2341,7 @@ export default function GroupSubmitPage() {
               {form.members.map((member, index) => (
                 <div
                   key={index}
-                  className="rounded-xl border border-neutral-200 p-4 dark:border-white/10 sm:p-5"
+                  className="submission-option border border-slate-200 p-4 dark:border-white/10 sm:p-5"
                 >
                   <div className="mb-4 flex items-center gap-3">
                     <div
@@ -2155,33 +2466,12 @@ export default function GroupSubmitPage() {
                       </select>
                     </Field>
 
-                    <Field label="Project role">
-                      <select
-                        className={input}
-                        value={member.role}
-                        onChange={(event) =>
-                          updateMember(index, 'role', event.target.value)
-                        }
-                        disabled={saving || isLocked}
-                      >
-                        <option value="">Select role</option>
-                        {[
-                          'Team Leader',
-                          'Frontend Developer',
-                          'Backend Developer',
-                          'Developer',
-                          'Designer',
-                          'Designer / Researcher',
-                          'Researcher',
-                          'Tester',
-                          'Member',
-                        ].map((role) => (
-                          <option key={role} value={role}>
-                            {role}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
+                    <MemberRoleSelect
+                      value={member.role}
+                      onChange={(role) => updateMember(index, 'role', role)}
+                      disabled={saving || isLocked}
+                      memberNumber={index + 1}
+                    />
                   </div>
                 </div>
               ))}
@@ -2461,12 +2751,12 @@ export default function GroupSubmitPage() {
               tone="amber"
             />
 
-            <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 p-5 dark:border-white/15 dark:bg-white/[0.02]">
+            <div className="submission-panel border border-dashed border-slate-300 bg-slate-50 p-5 dark:border-white/15 dark:bg-white/[0.02]">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
                   <div
                     className={cn(
-                      'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
+                      'flex h-11 w-11 shrink-0 items-center justify-center submission-icon',
                       pptName ? TONES.emerald : TONES.amber,
                     )}
                   >
@@ -2592,7 +2882,7 @@ export default function GroupSubmitPage() {
               ) : null}
             />
 
-            <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 p-5 dark:border-white/15 dark:bg-white/[0.02]">
+            <div className="submission-panel border border-dashed border-slate-300 bg-slate-50 p-5 dark:border-white/15 dark:bg-white/[0.02]">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-semibold text-neutral-900 dark:text-white">Supporting project files</p>
@@ -2621,9 +2911,9 @@ export default function GroupSubmitPage() {
                   const fileExt = getFileExtension(fileName);
                   const fileSize = file?.size_bytes ?? file?.size ?? file?.file_size;
                   return (
-                    <div key={String(fileId)} className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-3 dark:border-white/10 sm:flex-row sm:items-center">
+                    <div key={String(fileId)} className="flex flex-col gap-3 submission-option border border-slate-200 p-3 dark:border-white/10 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
                           {['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(fileExt) ? <ImageIcon size={18} /> : <File size={18} />}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -2654,7 +2944,7 @@ export default function GroupSubmitPage() {
                 })}
               </div>
             ) : (
-              <div className={`mt-4 rounded-xl border border-neutral-200 px-4 py-8 text-center text-sm ${muted} dark:border-white/10`}>
+              <div className={`mt-4 submission-option border border-slate-200 px-4 py-8 text-center text-sm ${muted} dark:border-white/10`}>
                 <FolderKanban size={24} className="mx-auto mb-2 opacity-60" />
                 No additional project files uploaded yet.
               </div>
@@ -2665,7 +2955,7 @@ export default function GroupSubmitPage() {
             <section className={cn(card, 'overflow-hidden border-red-200 dark:border-red-500/20')}>
               <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center submission-icon bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300">
                     <RotateCcw size={19} />
                   </div>
                   <div className="min-w-0">
@@ -2815,7 +3105,7 @@ export default function GroupSubmitPage() {
 
       {previewFile && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`Preview ${getProjectFileName(previewFile)}`} onMouseDown={(event) => { if (event.target === event.currentTarget) setPreviewFile(null); }}>
-          <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-950">
+          <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden submission-card border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-950">
             <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3 dark:border-white/10 sm:px-5">
               <div className="min-w-0">
                 <h2 className="truncate text-sm font-semibold text-neutral-900 dark:text-white">{getProjectFileName(previewFile)}</h2>

@@ -22,9 +22,11 @@ import {
   Filter,
   CalendarDays,
   GraduationCap,
+  Home,
   FolderOpen,
   X,
   ChevronRight,
+  ChevronDown,
   BriefcaseBusiness,
   Edit3,
   Trash2,
@@ -40,19 +42,95 @@ import { formatDate, cn } from '../../lib/utils';
    Styles (neutral cards, coloured icons)
 ------------------------------------------------------- */
 
+const layoutStyles = `
+  :where(main, [role="main"]):has(.projects-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.projects-page),
+  :where(div, section, article):has(> .projects-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  /* Match the wizard's route-wrapper offset while keeping the app shell spacing. */
+  :where(main, [role="main"]) :where(div, section, article):has(.projects-page),
+  :where(div, section, article):has(> .projects-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .projects-page {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: none;
+    container: projects / inline-size;
+    padding-block-start: 0.5rem;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .projects-card { border-radius: 28px; }
+  .projects-panel { border-radius: 24px; }
+  .projects-option { border-radius: 20px; }
+  .projects-control { border-radius: 16px; }
+
+  .projects-stats, .projects-overview, .projects-grid, .projects-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @container projects (min-width: 25rem) {
+    .projects-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container projects (min-width: 42rem) {
+    .projects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .projects-filters { grid-template-columns: minmax(0, 1fr) minmax(10rem, 12rem) auto; }
+  }
+
+  @container projects (min-width: 61rem) {
+    .projects-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .projects-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container projects (min-width: 70rem) {
+    .projects-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+`;
+
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+  'projects-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+const muted = 'text-slate-600 dark:text-neutral-400';
 
-const iconBox = 'flex shrink-0 items-center justify-center rounded-xl';
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
 };
@@ -62,19 +140,19 @@ const ICON = {
   emerald: 'text-emerald-600 dark:text-emerald-300',
   amber: 'text-amber-600 dark:text-amber-300',
   orange: 'text-orange-600 dark:text-orange-300',
-  violet: 'text-violet-600 dark:text-violet-300',
+  violet: 'text-indigo-600 dark:text-indigo-300',
   red: 'text-red-600 dark:text-red-300',
   neutral: 'text-neutral-500 dark:text-neutral-400',
 };
 
 const primaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 projects-control bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 projects-control border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const fieldClass =
-  'min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/40 dark:focus:ring-white/10';
+  'projects-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
 
 /* -------------------------------------------------------
    Status config
@@ -230,7 +308,7 @@ function CopyId({ code }) {
       type="button"
       onClick={handleCopy}
       title="Copy Project ID"
-      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 font-mono text-xs text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+      className="inline-flex max-w-full items-center gap-1.5 rounded-[14px] border border-neutral-200 px-2.5 py-1.5 font-mono text-xs text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
     >
       <Hash size={12} className={cn('shrink-0', ICON.sky)} />
       <span className="truncate">{code}</span>
@@ -240,6 +318,39 @@ function CopyId({ code }) {
         <Copy size={12} className="shrink-0 text-neutral-400" />
       )}
     </button>
+  );
+}
+
+function ProgressRing({ percent, size = 64, stroke = 6 }) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-label="Share of projects approved" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400"
+        />
+      </svg>
+      <span
+        className={cn(
+          'absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-slate-950 dark:text-white',
+          size < 48 ? 'text-[10px]' : 'text-sm',
+        )}
+      >
+        {percent}%
+      </span>
+    </div>
   );
 }
 
@@ -256,19 +367,25 @@ function StatusOverview({ projects }) {
 
   if (!projects.length) return null;
 
+  const approvedCount = counts.find(({ key }) => key === 'approved')?.count ?? 0;
+  const approvalPercent = Math.round((approvedCount / projects.length) * 100);
+
   return (
     <section className={cn(card, 'p-4 sm:p-5')}>
-      <div className="flex items-center gap-3">
-        <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
-          <Layers size={16} />
-        </span>
-        <div>
-          <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Status overview</h2>
-          <p className={cn('text-sm', muted)}>How your projects are distributed.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
+            <Layers aria-hidden="true" size={16} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-slate-950 dark:text-white">Status overview</h2>
+            <p className={cn('text-sm', muted)}>{approvedCount} of {projects.length} projects approved</p>
+          </div>
         </div>
+        <ProgressRing percent={approvalPercent} size={48} stroke={4} />
       </div>
 
-      <div className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-white/[0.08]">
+      <div className="mt-4 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
         {counts.map(({ key, count }) => (
           <div
             key={key}
@@ -354,7 +471,7 @@ function AttentionList({ projects, onOpenFilter }) {
 function EmptyState({ hasFilters, onClear }) {
   return (
     <div className={cn(card, 'border-dashed px-5 py-14 text-center sm:py-16')}>
-      <div className={cn(iconBox, 'mx-auto h-14 w-14 rounded-2xl', hasFilters ? TONES.sky : TONES.violet)}>
+      <div className={cn(iconBox, 'mx-auto h-14 w-14 rounded-[28px]', hasFilters ? TONES.sky : TONES.violet)}>
         {hasFilters ? <Search size={25} /> : <FolderOpen size={25} />}
       </div>
 
@@ -443,13 +560,14 @@ function ProgressBar({ value }) {
         <span className="font-semibold text-neutral-800 dark:text-neutral-200">{value}%</span>
       </div>
       <div
-        className="h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/[0.08]"
+        className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
         role="progressbar"
+        aria-label="Project progress"
         aria-valuenow={value}
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <div className="h-full rounded-full bg-neutral-900 dark:bg-white" style={{ width: `${value}%` }} />
+        <div className="h-full rounded-full bg-indigo-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-indigo-400" style={{ width: `${value}%` }} />
       </div>
     </div>
   );
@@ -467,7 +585,7 @@ function ActionButtons({ project, onEdit, onDelete, isDeleting }) {
         type="button"
         onClick={() => onDelete(project)}
         disabled={isDeleting}
-        className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-neutral-200 px-3 text-xs font-medium text-neutral-700 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-red-500/10 dark:hover:text-red-300"
+        className="inline-flex min-h-9 items-center gap-2 rounded-[20px] border border-neutral-200 px-3 text-xs font-medium text-neutral-700 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-red-500/10 dark:hover:text-red-300"
       >
         <Trash2 size={14} className={ICON.red} />
         Delete
@@ -482,7 +600,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
   const progress = getProgress(project);
 
   return (
-    <article className={cn(card, 'group flex min-w-0 flex-col p-5 transition hover:border-neutral-300 dark:hover:border-white/20')}>
+    <article className={cn(card, 'projects-panel group flex min-w-0 flex-col p-4 transition hover:border-indigo-200 focus-within:ring-2 focus-within:ring-indigo-500/25 dark:hover:border-indigo-400/30 sm:p-5')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 flex-col focus-visible:outline-none">
         <div className="flex items-start justify-between gap-3">
           <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
@@ -508,7 +626,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
           )}
 
           {project.category?.name && (
-            <span className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:border-white/10 dark:text-neutral-300">
+            <span className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-[14px] border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:border-white/10 dark:text-neutral-300">
               <GraduationCap size={12} className={cn('shrink-0', ICON.amber)} />
               <span className="truncate">{project.category.name}</span>
             </span>
@@ -540,14 +658,14 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
   const updatedAt = project.updated_at || project.created_at;
 
   return (
-    <article className={cn(card, 'flex flex-col gap-4 p-4 transition hover:border-neutral-300 dark:hover:border-white/20 lg:flex-row lg:items-center')}>
+    <article className={cn(card, 'projects-panel flex flex-col gap-4 p-4 transition hover:border-indigo-200 focus-within:ring-2 focus-within:ring-indigo-500/25 dark:hover:border-indigo-400/30 lg:flex-row lg:items-center')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 items-center gap-4 focus-visible:outline-none">
         <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
           <FolderOpen size={20} />
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
+          <h3 className="break-words text-sm font-semibold text-neutral-900 dark:text-white">
             {project.title || 'Untitled project'}
           </h3>
           <p className={cn('mt-0.5 truncate text-xs', muted)}>
@@ -756,24 +874,51 @@ export default function ProjectsPage() {
   const dash = isLoading || Boolean(error);
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 sm:space-y-8">
-      {/* Header */}
-      <section>
-        <div className={cn('mb-3 flex flex-wrap items-center gap-2 text-sm', muted)}>
-          <FolderOpen size={16} className={ICON.violet} />
-          <span>Student workspace</span>
-          <ChevronRight size={14} />
-          <span className="text-neutral-800 dark:text-neutral-200">My projects</span>
+    <div className="projects-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{layoutStyles}</style>
+      <header className={cn(card, 'projects-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+        <BrandMark size={32} className="sm:h-9 sm:w-9" />
+        <div className="hidden min-w-0 md:block">
+          <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+          <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
         </div>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
-              My projects
-            </h1>
-            <p className={cn('mt-2 max-w-2xl text-sm leading-6', muted)}>
-              Manage project workspaces, track submissions and keep your project details organised in one place.
-            </p>
+        <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+            <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+              <Home aria-hidden="true" size={14} className="text-slate-400" />
+              <span>Workspace</span>
+            </li>
+            <li className="inline-flex min-w-0 items-center gap-1">
+              <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+              <span
+                aria-current="page"
+                className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+              >
+                <FolderOpen aria-hidden="true" size={14} className="shrink-0" />
+                <span>Projects</span>
+              </span>
+            </li>
+          </ol>
+        </nav>
+      </header>
+
+      <section className={cn(card, 'p-4 sm:p-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+            <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14 sm:rounded-[20px]', TONES.violet)}>
+              <FolderKanban aria-hidden="true" size={24} strokeWidth={1.8} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
+                My projects
+              </h1>
+              <p className={cn('mt-1 max-w-2xl text-sm leading-6', muted)}>
+                Manage projects, track submissions and review feedback.
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -808,7 +953,7 @@ export default function ProjectsPage() {
       )}
 
       {/* Stats */}
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <section className="projects-stats grid gap-3 sm:gap-4">
         <StatCard label="Total projects" value={dash ? '—' : stats.total} hint="All workspaces" icon={FolderOpen} tone="sky" />
         <StatCard label="Drafts" value={dash ? '—' : stats.draft} hint="Not yet submitted" icon={FileEdit} tone="amber" />
         <StatCard label="In review" value={dash ? '—' : stats.review} hint="Awaiting feedback" icon={Clock3} tone="violet" />
@@ -817,7 +962,7 @@ export default function ProjectsPage() {
 
       {/* Overview + attention */}
       {!dash && projects.length > 0 && (
-        <section className="grid min-w-0 gap-5 lg:grid-cols-2">
+        <section className="projects-overview grid min-w-0 gap-5">
           <StatusOverview projects={projects} />
           <AttentionList projects={projects} onOpenFilter={() => setFilter('active')} />
         </section>
@@ -845,11 +990,12 @@ export default function ProjectsPage() {
           )}
         </div>
 
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_200px_auto]">
+        <div className="projects-filters grid gap-3">
           <div className="relative">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sky-500" />
             <input
               type="search"
+              aria-label="Search projects"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
@@ -860,13 +1006,16 @@ export default function ProjectsPage() {
             />
           </div>
 
-          <select value={sort} onChange={(event) => setSort(event.target.value)} className={fieldClass} aria-label="Sort projects">
-            {SORTS.map((item) => (
-              <option key={item.id} value={item.id}>{item.label}</option>
-            ))}
-          </select>
+          <div className="relative min-w-0">
+            <select value={sort} onChange={(event) => setSort(event.target.value)} className={cn(fieldClass, 'appearance-none pr-9')} aria-label="Sort projects">
+              {SORTS.map((item) => (
+                <option key={item.id} value={item.id}>{item.label}</option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-neutral-400" />
+          </div>
 
-          <div className="flex rounded-xl border border-neutral-200 p-1 dark:border-white/10" role="group" aria-label="Change layout">
+          <div className="flex w-fit rounded-[16px] border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-white/[0.04]" role="group" aria-label="Change layout">
             {[
               { id: 'grid', icon: LayoutGrid, label: 'Grid view' },
               { id: 'list', icon: List, label: 'List view' },
@@ -878,9 +1027,9 @@ export default function ProjectsPage() {
                 aria-pressed={view === id}
                 aria-label={label}
                 className={cn(
-                  'flex h-9 w-10 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400',
+                  'flex h-9 w-10 items-center justify-center rounded-[14px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400',
                   view === id
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
+                    ? 'bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-100 dark:ring-indigo-400/30'
                     : 'text-neutral-500 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-white/[0.05]',
                 )}
               >
@@ -901,9 +1050,9 @@ export default function ProjectsPage() {
               }}
               aria-pressed={filter === item.id}
               className={cn(
-                'inline-flex min-h-9 items-center gap-2 rounded-xl px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400',
+                'inline-flex min-h-9 items-center gap-2 projects-control px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400',
                 filter === item.id
-                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
+                  ? 'bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-100 dark:ring-indigo-400/30'
                   : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]',
               )}
             >
@@ -953,7 +1102,7 @@ export default function ProjectsPage() {
           <>
             <div
               className={cn(
-                view === 'grid' ? 'grid gap-4 md:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3',
+                view === 'grid' ? 'projects-grid grid gap-4' : 'flex flex-col gap-3',
               )}
             >
               {shownProjects.map((project) => {
@@ -988,7 +1137,7 @@ export default function ProjectsPage() {
       {/* Edit modal */}
       {editingProject && (
         <Modal onClose={closeEdit} labelledBy="edit-project-title" align="sheet">
-          <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-neutral-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-neutral-950 sm:rounded-2xl sm:p-6">
+          <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto projects-card border border-neutral-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-neutral-950 sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className={cn(iconBox, 'h-10 w-10', TONES.sky)}>
@@ -1007,7 +1156,7 @@ export default function ProjectsPage() {
                 onClick={closeEdit}
                 disabled={updateMutation.isPending}
                 aria-label="Close edit form"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 transition hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.05]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[20px] border border-neutral-200 transition hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.05]"
               >
                 <X size={17} />
               </button>
@@ -1052,7 +1201,7 @@ export default function ProjectsPage() {
               </div>
 
               {editError && (
-                <div className="flex items-start gap-2 rounded-xl border border-neutral-200 p-3 text-sm text-neutral-700 dark:border-white/10 dark:text-neutral-200">
+                <div className="flex items-start gap-2 rounded-[20px] border border-neutral-200 p-3 text-sm text-neutral-700 dark:border-white/10 dark:text-neutral-200">
                   <AlertCircle size={16} className={cn('mt-0.5 shrink-0', ICON.red)} />
                   <span>{editError}</span>
                 </div>
@@ -1076,7 +1225,7 @@ export default function ProjectsPage() {
       {/* Delete modal */}
       {deleteTarget && (
         <Modal onClose={closeDelete} labelledBy="delete-project-title">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-neutral-950 sm:p-6">
+          <div className="w-full max-w-md projects-card border border-slate-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-neutral-950 sm:p-6">
             <div className={cn(iconBox, 'h-11 w-11', TONES.red)}>
               <Trash2 size={20} />
             </div>
@@ -1092,7 +1241,7 @@ export default function ProjectsPage() {
             </p>
 
             {deleteError && (
-              <div className="mt-3 flex items-start gap-2 rounded-xl border border-neutral-200 p-3 text-sm text-neutral-700 dark:border-white/10 dark:text-neutral-200">
+              <div className="mt-3 flex items-start gap-2 rounded-[20px] border border-neutral-200 p-3 text-sm text-neutral-700 dark:border-white/10 dark:text-neutral-200">
                 <AlertCircle size={16} className={cn('mt-0.5 shrink-0', ICON.red)} />
                 <span>{deleteError}</span>
               </div>
@@ -1107,7 +1256,7 @@ export default function ProjectsPage() {
                 type="button"
                 onClick={() => deleteMutation.mutate(deleteTarget.id)}
                 disabled={deleteMutation.isPending}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-medium text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-60"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[20px] bg-red-600 px-4 text-sm font-medium text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-60"
               >
                 {deleteMutation.isPending && <Loader2 size={15} className="animate-spin" />}
                 Delete project

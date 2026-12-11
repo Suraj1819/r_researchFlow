@@ -51,17 +51,17 @@ import { cn } from '../../lib/utils';
 /* ------------------------------------------------------------------ */
 
 const card =
-  'rounded-2xl border border-neutral-200/90 bg-white dark:border-white/10 dark:bg-neutral-950';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
 
 const primaryBtn =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:focus-visible:ring-offset-neutral-950';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryBtn =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const TONES = {
   blue: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
@@ -81,7 +81,7 @@ function IconTile({ icon: Icon, tone = 'blue', size = 'normal' }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-xl',
+        'inline-flex shrink-0 items-center justify-center rounded-[14px]',
         size === 'small' ? 'h-9 w-9' : 'h-11 w-11',
         TONES[tone] || TONES.blue,
       )}
@@ -94,7 +94,7 @@ function IconTile({ icon: Icon, tone = 'blue', size = 'normal' }) {
 function SectionHeading({ title, description, align = 'left' }) {
   return (
     <div className={cn('max-w-2xl', align === 'center' && 'mx-auto text-center')}>
-      <h2 className="text-3xl font-semibold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
         {title}
       </h2>
       {description ? (
@@ -111,11 +111,11 @@ function Section({ id, children, muted = false }) {
     <section
       id={id}
       className={cn(
-        'scroll-mt-24 border-b border-neutral-200 py-20 dark:border-white/10 sm:py-24',
+        'scroll-mt-24 border-b border-slate-200 py-12 dark:border-white/10 sm:py-20 lg:py-24',
         muted && 'bg-neutral-50 dark:bg-white/[0.02]',
       )}
     >
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">{children}</div>
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-10">{children}</div>
     </section>
   );
 }
@@ -700,7 +700,7 @@ function RoleShowcase() {
             className={cn(
               'inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition',
               id === activeId
-                ? 'bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900'
+                ? 'bg-indigo-50 text-indigo-800 shadow-sm ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/30'
                 : 'text-neutral-600 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-white/[0.05]',
             )}
           >
@@ -712,7 +712,7 @@ function RoleShowcase() {
 
       <div
         role="tabpanel"
-        className={cn(card, 'mt-5 grid gap-8 p-6 sm:p-8 lg:grid-cols-2 lg:gap-12')}
+        className={cn(card, 'mt-5 grid gap-5 p-4 sm:gap-8 sm:p-8 lg:grid-cols-2 lg:gap-12')}
       >
         <div className="min-w-0">
           <IconTile icon={active.icon} tone={active.tone} />
@@ -768,18 +768,18 @@ export default function LandingPage() {
       <main>
         {/* ============== Hero ============== */}
         <section className="relative overflow-hidden border-b border-neutral-200 dark:border-white/10">
-          <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:py-24">
+          <div className="mx-auto grid w-full max-w-7xl items-center gap-7 px-4 py-10 sm:gap-12 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:py-24">
             <div className="min-w-0">
               <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Academic project management
               </div>
 
-              <h1 className="mt-6 text-4xl font-semibold tracking-tight text-neutral-950 sm:text-5xl sm:leading-[1.1] dark:text-white">
+              <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-slate-950 sm:mt-6 sm:text-5xl sm:leading-[1.1] dark:text-white">
                 Plan, collaborate and review academic projects in one place.
               </h1>
 
-              <p className="mt-5 max-w-xl text-base leading-7 text-neutral-600 dark:text-neutral-400 sm:text-lg sm:leading-8">
+              <p className="mt-4 max-w-xl text-sm leading-6 sm:mt-5 sm:leading-7 text-neutral-600 dark:text-neutral-400 sm:text-lg sm:leading-8">
                 ResearchFlow connects milestones, team work, documentation and
                 faculty review — so students, leads and supervisors stay aligned
                 from first draft to final approval.
@@ -917,7 +917,7 @@ export default function LandingPage() {
             description="Projects, submission groups, meetings, messaging and review — connected in one platform."
           />
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-7 grid sm:mt-12 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {modules.map(({ icon, tone, title, description }) => (
               <article
                 key={title}
@@ -945,7 +945,7 @@ export default function LandingPage() {
             description="Structure the work, bring the team together, keep documents in order and move cleanly through faculty review."
           />
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-7 grid sm:mt-12 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {features.map(({ icon, tone, title, description }) => (
               <article
                 key={title}
@@ -1245,7 +1245,7 @@ export default function LandingPage() {
             description="From a single course assignment to a multi-month research collaboration, ResearchFlow adapts to your workflow."
           />
 
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
+          <div className="mt-7 grid sm:mt-12 gap-4 md:grid-cols-3">
             {useCases.map(({ icon, tone, title, description, points }) => (
               <article
                 key={title}
@@ -1287,7 +1287,7 @@ export default function LandingPage() {
             description="Follow a structured process that connects planning, teamwork, documentation and academic evaluation."
           />
 
-          <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="mt-7 grid sm:mt-12 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {steps.map(({ icon, tone, title, description }, index) => (
               <li key={title} className={cn(card, 'flex h-full min-w-0 flex-col p-6')}>
                 <div className="flex items-center justify-between gap-3">
@@ -1314,7 +1314,7 @@ export default function LandingPage() {
             description="Students always know where their work stands, and supervisors always know what needs attention next."
           />
 
-          <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <ol className="mt-7 grid sm:mt-12 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {reviewStages.map((stage, index) => {
               const last = index === reviewStages.length - 1;
               return (
@@ -1420,7 +1420,7 @@ export default function LandingPage() {
             description="Set up takes minutes. Pick your role and follow the path that fits."
           />
 
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
+          <div className="mt-7 grid sm:mt-12 gap-4 md:grid-cols-3">
             {gettingStarted.map(({ icon, tone, role, steps: roleSteps }) => (
               <article
                 key={role}
@@ -1471,7 +1471,7 @@ export default function LandingPage() {
             description="The everyday tools that reduce chasing, searching and guesswork."
           />
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-7 grid sm:mt-12 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {capabilities.map(({ icon, tone, title, description }) => (
               <article
                 key={title}
@@ -1496,7 +1496,7 @@ export default function LandingPage() {
             description="Stop juggling chat apps, shared drives and email threads. Keep everything tied to the project it belongs to."
           />
 
-          <div className="mt-12 grid gap-4 lg:grid-cols-2">
+          <div className="mt-7 grid sm:mt-12 gap-4 lg:grid-cols-2">
             <div className={cn(card, 'flex h-full flex-col p-6 sm:p-8')}>
               <div className="flex items-center gap-3">
                 <IconTile icon={X} tone="red" size="small" />
@@ -1553,7 +1553,7 @@ export default function LandingPage() {
             description="Research work is sensitive. Access is limited to the people you invite, with permissions that match their role."
           />
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-7 grid sm:mt-12 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {security.map(({ icon, tone, title, description }) => (
               <article
                 key={title}
@@ -1574,7 +1574,7 @@ export default function LandingPage() {
         {/* ============== FAQ ============== */}
         <section
           id="faq"
-          className="scroll-mt-24 border-b border-neutral-200 py-20 dark:border-white/10 sm:py-24"
+          className="scroll-mt-24 border-b border-slate-200 py-12 dark:border-white/10 sm:py-20 lg:py-24"
         >
           <div className="mx-auto max-w-3xl px-5 sm:px-8 lg:px-10">
             <SectionHeading
@@ -1596,29 +1596,29 @@ export default function LandingPage() {
         </section>
 
         {/* ============== CTA ============== */}
-        <section className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
-          <div className="mx-auto max-w-7xl rounded-3xl bg-neutral-900 px-6 py-14 text-center text-white dark:bg-white dark:text-neutral-900 sm:px-12 sm:py-16">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 dark:bg-neutral-900/10">
+        <section className="px-4 py-12 sm:px-8 sm:py-24 lg:px-10">
+          <div className="mx-auto max-w-7xl rounded-[28px] border border-indigo-100 bg-indigo-50/70 px-4 py-9 text-center text-slate-950 dark:border-indigo-400/20 dark:bg-indigo-950/45 dark:text-white sm:px-12 sm:py-16">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
               <GraduationCap size={24} strokeWidth={1.8} />
             </span>
             <h2 className="mx-auto mt-6 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
               Give your research a clearer direction.
             </h2>
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-neutral-300 dark:text-neutral-600 sm:text-base">
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-600 dark:text-neutral-300 sm:text-base">
               Organise your work, coordinate your team and keep academic project
               activities connected in one place.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/auth?tab=student-register"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-700"
+                className={primaryBtn}
               >
                 Create an account
                 <ArrowRight size={16} />
               </Link>
               <Link
                 to="/auth?tab=student-login"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-medium text-white transition hover:bg-white/10 dark:border-neutral-900/20 dark:text-neutral-900 dark:hover:bg-neutral-900/10"
+                className={secondaryBtn}
               >
                 Sign in
               </Link>

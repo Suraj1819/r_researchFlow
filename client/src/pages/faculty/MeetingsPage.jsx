@@ -14,7 +14,6 @@ import {
   Clock3,
   FileText,
   GraduationCap,
-  Layers3,
   Loader2,
   MapPin,
   MessageSquare,
@@ -34,25 +33,66 @@ import { cn } from '../../lib/utils';
 
 /* ---------- Shared design tokens (same as Groups page) ---------- */
 
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const fullWidthStyles = `
+  :where(main, [role="main"]):has(.faculty-wizard-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .faculty-wizard-page {
+    padding-block-start: 0.5rem;
+    container: faculty-page / inline-size;
+    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+  }
+
+`;
+
+const muted = 'text-slate-600 dark:text-slate-400';
+
 const card =
-  'rounded-2xl border border-neutral-200/90 bg-white dark:border-white/10 dark:bg-neutral-950';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 
 const input =
-  'mt-1.5 min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30 dark:focus:ring-white/[0.04]';
+  'mt-1.5 min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30 dark:focus:ring-white/[0.04]';
 
 const searchInput =
-  'min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:ring-white/[0.04]';
+  'min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:ring-white/[0.04]';
 
 const labelClass = 'text-sm font-medium text-neutral-700 dark:text-neutral-300';
 
 const primaryBtn =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500';
 
 const secondaryBtn =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.05]';
 
 const smallBtn =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-50 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.06]';
+  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-50 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.06]';
 
 const TABS = [
   { id: 'meetings', label: 'Meetings', icon: CalendarDays },
@@ -576,7 +616,7 @@ function MeetingForm({ onClose, onSubmit, loading }) {
               {selectedStudents.map((student) => (
                 <span
                   key={student.id}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-100 py-1 pl-2.5 pr-1.5 text-xs font-medium text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 py-1 pl-2.5 pr-1.5 text-xs font-medium text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300"
                 >
                   {student.full_name || student.name || 'Student'}
                   <button
@@ -731,7 +771,7 @@ function MessageComposer({ onSend, loading, disabled = false }) {
         type="submit"
         disabled={!message.trim() || loading || disabled}
         aria-label="Send message"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white transition hover:bg-neutral-700 disabled:opacity-40 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-40 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500"
       >
         {loading ? (
           <Loader2 size={17} className="animate-spin" />
@@ -968,16 +1008,16 @@ function MeetingCard({ meeting, onOpen, onStatusChange, updating }) {
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
             <CalendarDays size={13} />
             {formatDate(meeting.meeting_date)}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
             <Clock3 size={13} />
             {formatTime(meeting.start_time)}
             {meeting.end_time && ` – ${formatTime(meeting.end_time)}`}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300">
             {isInPerson ? <MapPin size={13} /> : <Video size={13} />}
             {isInPerson ? 'In person' : 'Online'}
           </span>
@@ -1069,7 +1109,7 @@ function MeetingCard({ meeting, onOpen, onStatusChange, updating }) {
               type="button"
               disabled={updating}
               onClick={() => onStatusChange(meeting, 'cancelled')}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-400/20 dark:bg-neutral-950 dark:text-red-300 dark:hover:bg-red-500/10"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-red-200 bg-white px-3 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-400/20 dark:bg-neutral-950 dark:text-red-300 dark:hover:bg-red-500/10"
             >
               <XCircle size={13} />
               Cancel
@@ -1450,13 +1490,13 @@ function MeetingsTab() {
               Active filters:
             </span>
             {search.trim() && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
                 <Search size={12} />
                 {search.trim()}
               </span>
             )}
             {filter !== 'all' && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1 text-xs capitalize text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs capitalize text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
                 <CalendarClock size={12} />
                 {filter}
               </span>
@@ -2182,31 +2222,47 @@ export default function MeetingsPage() {
   const [activeTab, setActiveTab] = useState('meetings');
   const active = TABS.find((tab) => tab.id === activeTab);
 
+  const handleTabKeys = (event, index) => {
+    const last = TABS.length - 1;
+    const nextIndex = {
+      ArrowRight: (index + 1) % TABS.length,
+      ArrowLeft: (index + last) % TABS.length,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (!Number.isInteger(nextIndex)) return;
+    event.preventDefault();
+    const next = TABS[nextIndex].id;
+    setActiveTab(next);
+    document.getElementById(`faculty-meetings-tab-${next}`)?.focus();
+  };
+
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-8 pb-8">
+    <div className="faculty-wizard-page w-full min-w-0 space-y-5 pb-8">
+      <style>{fullWidthStyles}</style>
       <section>
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-4 flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400"
-        >
-          <GraduationCap size={17} className="shrink-0" />
-          <Link
-            to="/faculty"
-            className="transition hover:text-neutral-900 dark:hover:text-white"
-          >
-            Faculty workspace
-          </Link>
-          <ChevronRight size={14} className="text-neutral-400" />
-          <span className="font-medium text-neutral-800 dark:text-neutral-200">
-            Meetings & supervision
-          </span>
-        </nav>
+        <header className={cn(card, 'mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={36} />
+            <div className="text-sm font-semibold leading-tight text-slate-950 dark:text-white">
+              ProjectHub
+              <span className={cn('block text-xs font-normal', muted)}>Faculty workspace</span>
+            </div>
+          </div>
+          <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 sm:block" />
+          <nav aria-label="Breadcrumb" className="min-w-0">
+            <ol className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <li><Link to="/faculty" className="rounded-lg px-2 py-1 text-slate-600 hover:text-indigo-700 dark:text-slate-300">Faculty</Link></li><li aria-hidden="true"><ChevronRight size={14} className="text-slate-400" /></li>
+              <li aria-current="page" className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+                <CalendarDays size={15} aria-hidden="true" className="shrink-0" />
+                <span className="break-words">Meetings & supervision</span>
+              </li>
+            </ol>
+          </nav>
+        </header>
 
         <div className="max-w-3xl">
-          <div className="mb-2 inline-flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-            <Layers3 size={14} />
-            ACADEMIC PROJECT MANAGEMENT
-          </div>
+
           <h1 className="text-3xl font-semibold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
             Meetings & supervision
           </h1>
@@ -2222,15 +2278,19 @@ export default function MeetingsPage() {
         aria-label="Meetings sections"
         className={cn(card, 'flex gap-1 overflow-x-auto p-1.5')}
       >
-        {TABS.map(({ id, label, icon: Icon }) => (
+        {TABS.map(({ id, label, icon: Icon }, index) => (
           <button
             type="button"
             role="tab"
+            id={`faculty-meetings-tab-${id}`}
+            aria-controls="faculty-meetings-panel"
+            tabIndex={activeTab === id ? 0 : -1}
+            onKeyDown={(event) => handleTabKeys(event, index)}
             aria-selected={activeTab === id}
             key={id}
             onClick={() => setActiveTab(id)}
             className={cn(
-              'inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition sm:flex-1',
+              'inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition sm:flex-1',
               activeTab === id
                 ? 'bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900'
                 : 'text-neutral-600 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-white/[0.05]',
@@ -2242,16 +2302,13 @@ export default function MeetingsPage() {
         ))}
       </div>
 
-      <div key={activeTab} role="tabpanel" aria-label={active?.label}>
+      <div key={activeTab} id="faculty-meetings-panel" role="tabpanel" aria-labelledby={`faculty-meetings-tab-${active?.id}`}>
         {activeTab === 'meetings' && <MeetingsTab />}
         {activeTab === 'messages' && <MessagesTab />}
         {activeTab === 'notes' && <NotesTab />}
       </div>
 
-      <footer className="flex flex-col gap-2 border-t border-neutral-200 pt-4 text-xs text-neutral-400 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-        <span>ResearchFlow · Faculty workspace</span>
-        <span>Academic project management</span>
-      </footer>
+
     </div>
   );
 }

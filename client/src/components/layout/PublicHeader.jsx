@@ -10,7 +10,6 @@ import {
   FileText,
   FolderKanban,
   FolderOpen,
-  GraduationCap,
   HelpCircle,
   LayoutGrid,
   Menu,
@@ -25,6 +24,24 @@ import {
 import { useTheme } from '../../lib/ThemeContext';
 import { cn } from '../../lib/utils';
 
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const features = [
   {
     icon: FolderKanban,
@@ -35,7 +52,7 @@ const features = [
   },
   {
     icon: Users,
-    tone: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+    tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-200',
     title: 'Team collaboration',
     description: 'Invite members with clear, role-aware access.',
     href: '/#features',
@@ -56,7 +73,7 @@ const features = [
   },
   {
     icon: FolderOpen,
-    tone: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+    tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-200',
     title: 'Submission groups',
     description: 'Cohorts by year, branch, semester and deadline.',
     href: '/#groups',
@@ -81,12 +98,12 @@ function FeatureMegaMenu({ open, onClose }) {
 
   return (
     <div
-      className="absolute left-1/2 top-full z-50 w-[min(860px,calc(100vw-1.5rem))] -translate-x-1/2 pt-3"
+      className="absolute inset-x-0 top-full z-50 mx-auto w-full max-w-[860px] pt-2"
       onMouseLeave={onClose}
     >
       <div
         className={cn(
-          'overflow-hidden rounded-2xl border border-neutral-200/90 bg-white',
+          'max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-[24px] border border-slate-200 bg-white',
           'shadow-[0_24px_80px_-20px_rgba(0,0,0,0.22)]',
           'dark:border-white/10 dark:bg-neutral-950 dark:shadow-black/50',
         )}
@@ -98,7 +115,7 @@ function FeatureMegaMenu({ open, onClose }) {
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
                 Platform features
               </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-200">
                 <Sparkles size={11} />
                 All-in-one
               </span>
@@ -112,11 +129,11 @@ function FeatureMegaMenu({ open, onClose }) {
                     key={item.title}
                     href={item.href}
                     onClick={onClose}
-                    className="group flex gap-3 rounded-xl border border-transparent p-3 transition hover:border-neutral-200 hover:bg-neutral-50 dark:hover:border-white/10 dark:hover:bg-white/[0.04]"
+                    className="group flex gap-3 rounded-[16px] border border-transparent p-3 transition hover:border-slate-200 hover:bg-neutral-50 dark:hover:border-white/10 dark:hover:bg-white/[0.04]"
                   >
                     <span
                       className={cn(
-                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition group-hover:scale-[1.03]',
+                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] transition group-hover:scale-[1.03]',
                         item.tone,
                       )}
                     >
@@ -141,9 +158,9 @@ function FeatureMegaMenu({ open, onClose }) {
           </div>
 
           {/* Premium side panel */}
-          <div className="flex flex-col justify-between border-t border-neutral-100 bg-gradient-to-b from-neutral-50 to-white p-5 dark:border-white/[0.06] dark:from-white/[0.04] dark:to-transparent lg:border-l lg:border-t-0">
+          <div className="flex flex-col justify-between border-t border-neutral-100 bg-slate-50 p-5 dark:border-white/[0.06] dark:bg-white/[0.04] lg:border-l lg:border-t-0">
             <div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
+              <span className="flex h-10 w-10 items-center justify-center rounded-[16px] bg-indigo-600 text-white dark:bg-indigo-500 dark:text-white">
                 <MessageSquare size={18} strokeWidth={1.75} />
               </span>
               <p className="mt-4 text-sm font-semibold text-neutral-900 dark:text-white">
@@ -174,7 +191,7 @@ function FeatureMegaMenu({ open, onClose }) {
             <a
               href="/#modules"
               onClick={onClose}
-              className="mt-6 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-neutral-900 px-3 text-xs font-semibold text-white transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              className="mt-6 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[16px] bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600"
             >
               Explore all modules
               <ArrowRight size={13} />
@@ -251,25 +268,27 @@ export default function PublicHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-neutral-200 bg-white/95 backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950/95">
-      <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+    <header className="sticky top-0 z-50 w-full bg-slate-50 px-2 py-2 dark:bg-neutral-950 sm:px-4">
+      <div className="relative mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 rounded-[24px] border border-slate-200 bg-white px-2.5 py-1.5 shadow-sm dark:border-white/10 dark:bg-indigo-600 sm:gap-4 sm:px-4">
         <Link
           to="/"
           onClick={closeMenu}
-          className="flex shrink-0 items-center gap-3"
+          className="flex min-w-0 items-center gap-2 sm:gap-3"
           aria-label="ResearchFlow home"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-            <GraduationCap size={20} strokeWidth={1.75} />
-          </span>
-          <span className="text-lg font-semibold tracking-tight text-neutral-900 dark:text-white">
-            ResearchFlow
+          <BrandMark size={32} className="sm:h-9 sm:w-9" />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold leading-5 tracking-tight text-slate-950 dark:text-white sm:text-base">
+              ResearchFlow
+            </span>
+            <span className="hidden truncate text-xs leading-4 text-slate-600 dark:text-neutral-400 sm:block">
+              Student project workspace
+            </span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="Primary">
           <div
-            className="relative"
             onMouseEnter={openFeatures}
             onMouseLeave={scheduleCloseFeatures}
           >
@@ -279,9 +298,9 @@ export default function PublicHeader() {
               aria-expanded={featuresOpen}
               aria-haspopup="true"
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition',
+                'inline-flex items-center gap-1.5 rounded-[16px] px-3 py-2 text-sm font-medium transition',
                 featuresOpen
-                  ? 'bg-neutral-100 text-neutral-900 dark:bg-white/[0.08] dark:text-white'
+                  ? 'bg-indigo-50 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200'
                   : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white',
               )}
             >
@@ -294,7 +313,7 @@ export default function PublicHeader() {
           {simpleNav.map((item) => {
             const Icon = item.icon;
             const className = cn(
-              'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition',
+              'inline-flex items-center gap-1.5 rounded-[16px] px-3 py-2 text-sm font-medium transition',
               'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900',
               'dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white',
             );
@@ -323,21 +342,21 @@ export default function PublicHeader() {
             onClick={toggleTheme}
             aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
             title={dark ? 'Light mode' : 'Dark mode'}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/[0.06]"
+            className="flex h-10 w-10 items-center justify-center rounded-[16px] border border-slate-200 text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/[0.06]"
           >
             {dark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
 
           <Link
             to="/auth?tab=student-login"
-            className="hidden h-10 items-center justify-center rounded-xl px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 sm:inline-flex dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+            className="hidden h-10 items-center justify-center rounded-[16px] px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 sm:inline-flex dark:text-neutral-300 dark:hover:bg-white/[0.06]"
           >
             Sign in
           </Link>
 
           <Link
             to="/auth?tab=student-register"
-            className="hidden h-10 items-center justify-center gap-1.5 rounded-xl bg-neutral-900 px-3.5 text-sm font-medium text-white transition hover:bg-neutral-700 sm:inline-flex dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+            className="hidden h-10 items-center justify-center gap-1.5 rounded-[16px] bg-indigo-600 px-3.5 text-sm font-medium text-white transition hover:bg-indigo-700 sm:inline-flex dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600"
           >
             Get started
             <ArrowRight size={15} />
@@ -348,7 +367,7 @@ export default function PublicHeader() {
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
             aria-expanded={menuOpen}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 text-neutral-800 lg:hidden dark:border-white/10 dark:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-[16px] border border-slate-200 text-neutral-800 xl:hidden dark:border-white/10 dark:text-white"
           >
             {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
@@ -356,13 +375,13 @@ export default function PublicHeader() {
       </div>
 
       {menuOpen ? (
-        <div className="max-h-[min(80vh,640px)] overflow-y-auto border-t border-neutral-200 bg-white px-5 py-4 lg:hidden dark:border-white/10 dark:bg-neutral-950">
+        <div className="mx-auto mt-2 max-h-[min(75dvh,640px)] max-w-7xl overflow-y-auto rounded-[24px] border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-4 xl:hidden dark:border-white/10 dark:bg-neutral-950">
           <nav className="mx-auto flex max-w-7xl flex-col gap-1" aria-label="Mobile">
             <div className="mb-1 flex items-center justify-between px-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                 Features
               </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-200">
                 <Sparkles size={10} />
                 Premium
               </span>
@@ -375,11 +394,11 @@ export default function PublicHeader() {
                   key={item.title}
                   href={item.href}
                   onClick={closeMenu}
-                  className="flex gap-3 rounded-xl px-3 py-2.5 transition hover:bg-neutral-50 dark:hover:bg-white/[0.06]"
+                  className="flex gap-3 rounded-[16px] px-3 py-2.5 transition hover:bg-neutral-50 dark:hover:bg-white/[0.06]"
                 >
                   <span
                     className={cn(
-                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-[16px]',
                       item.tone,
                     )}
                   >
@@ -402,7 +421,7 @@ export default function PublicHeader() {
             {simpleNav.map((item) => {
               const Icon = item.icon;
               const className =
-                'inline-flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-white/[0.06]';
+                'inline-flex items-center gap-2.5 rounded-[16px] px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-white/[0.06]';
 
               if (item.to) {
                 return (
@@ -436,7 +455,7 @@ export default function PublicHeader() {
             <Link
               to="/auth?tab=student-login"
               onClick={closeMenu}
-              className="inline-flex items-center rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+              className="inline-flex items-center rounded-[16px] px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
             >
               Sign in
             </Link>
@@ -444,7 +463,7 @@ export default function PublicHeader() {
             <Link
               to="/auth?tab=student-register"
               onClick={closeMenu}
-              className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white dark:bg-white dark:text-neutral-900"
+              className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-medium text-white dark:bg-indigo-500 dark:text-white"
             >
               Create account
               <ArrowRight size={15} />

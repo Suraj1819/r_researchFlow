@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   ChevronRight,
+  Home,
   ChevronDown,
   ExternalLink,
   Download,
@@ -74,8 +75,60 @@ import { cn, formatDate } from '../../lib/utils';
 
 // ─── Design tokens ──────────────────────────────────────────────────────────
 
+const layoutStyles = `
+  :where(main, [role="main"]):has(.workspace-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.workspace-page),
+  :where(div, section, article):has(> .workspace-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.workspace-page),
+  :where(div, section, article):has(> .workspace-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .workspace-page {
+    padding-block-start: 0.5rem;
+    box-sizing: border-box;
+    container: workspace-page / inline-size;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-panel { border-radius: 24px; }
+
+  @container workspace-page (max-width: 24rem) {
+    .workspace-metric-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+`;
+
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const card =
-  'rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
 
 const STATUS_STYLE = {
   draft:
@@ -380,7 +433,7 @@ function CopyCode({ code }) {
       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       title="Copy Project ID"
     >
-      <Hash size={12} className="text-slate-400" />
+      <Hash size={12} className="stroke-slate-200 dark:stroke-white/10" />
       {code}
       {ok ? (
         <Check size={12} className="text-emerald-600 dark:text-emerald-400" />
@@ -439,50 +492,32 @@ function formatBytes(bytes) {
 
 // ─── Circular progress gauge (SVG) ──────────────────────────────────────────
 
-function CircularProgress({
-  value,
-  size = 120,
-  stroke = 10,
-  color = '#10b981',
-  label,
-  sublabel,
-}) {
+function CircularProgress({ value, label, sublabel }) {
+  const size = 64;
+  const stroke = 5;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (Math.max(0, Math.min(100, value)) / 100) * circumference;
+  const percent = Math.round(Math.max(0, Math.min(100, Number(value) || 0)));
+
   return (
-    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity={0.1}
-          strokeWidth={stroke}
-          className="text-slate-400"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth={stroke}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          className="transition-all duration-500 ease-out"
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{value}%</span>
-        {label && (
-          <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">{label}</span>
-        )}
-        {sublabel && <span className="text-[10px] text-slate-400">{sublabel}</span>}
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
+      <div className="relative h-16 w-16 shrink-0" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90" aria-hidden="true">
+          <circle cx={32} cy={32} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
+          <circle
+            cx={32} cy={32} r={radius}
+            fill="none"
+            strokeWidth={stroke}
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - percent / 100)}
+            strokeLinecap="round"
+            className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400"
+          />
+        </svg>
+        <span className="absolute inset-0 grid place-items-center text-sm font-semibold tabular-nums text-slate-950 dark:text-white">{percent}%</span>
       </div>
+      <span className="text-xs font-medium leading-4 text-slate-700 dark:text-neutral-200 sm:text-sm">{label}</span>
+      {sublabel && <span className="text-xs tabular-nums text-slate-500 dark:text-neutral-400">{sublabel}</span>}
     </div>
   );
 }
@@ -677,6 +712,46 @@ function ActivityItem({ a, isLast }) {
 
 // ─── Main component ─────────────────────────────────────────────────────────
 
+function PageBreadcrumb({ title = 'Project details' }) {
+  return (
+    <header className={cn(card, 'dashboard-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+      <BrandMark size={32} className="sm:h-9 sm:w-9" />
+      <div className="hidden min-w-0 md:block">
+        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+        <p className={'mt-0.5 text-xs leading-4 text-slate-600 dark:text-neutral-400'}>{BRAND.tagline}</p>
+      </div>
+
+      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+            <Home aria-hidden="true" size={14} className="text-slate-400" />
+            <span>Workspace</span>
+          </li>
+          <li className="inline-flex items-center gap-1">
+            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+            <Link to="/app/projects" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-white/10">
+              <FolderKanban aria-hidden="true" size={14} />
+              Projects
+            </Link>
+          </li>
+          <li className="inline-flex min-w-0 items-center gap-1">
+            <ChevronRight aria-hidden="true" size={14} className="shrink-0 text-slate-400" />
+            <span
+              aria-current="page"
+              className="inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+            >
+              <FolderKanban aria-hidden="true" size={14} className="shrink-0" />
+              <span className="min-w-0 break-words">{title}</span>
+            </span>
+          </li>
+        </ol>
+      </nav>
+    </header>
+  );
+}
+
 export default function ProjectDetailPage() {
   const { projectId } = useParams();
   const navigate = useNavigate();
@@ -801,8 +876,12 @@ export default function ProjectDetailPage() {
   // ─── Loading ──────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+      <div className="workspace-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+        <style>{layoutStyles}</style>
+        <PageBreadcrumb />
+        <div className="flex min-h-[45vh] items-center justify-center" role="status" aria-label="Loading project">
+          <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+        </div>
       </div>
     );
   }
@@ -810,7 +889,9 @@ export default function ProjectDetailPage() {
   // ─── Error ────────────────────────────────────────────────────────────────
   if (error || !p) {
     return (
-      <div className="space-y-4">
+      <div className="workspace-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+        <style>{layoutStyles}</style>
+        <PageBreadcrumb />
         <button
           type="button"
           onClick={() => navigate('/app/projects')}
@@ -828,7 +909,7 @@ export default function ProjectDetailPage() {
           </p>
           <Link
             to="/app/projects"
-            className="mt-5 inline-flex h-10 items-center gap-2 rounded-md bg-slate-900 px-5 text-sm font-semibold text-white dark:bg-white dark:text-slate-900"
+            className="mt-5 inline-flex h-10 items-center gap-2 rounded-[16px] bg-indigo-600 px-5 text-sm font-semibold text-white dark:bg-indigo-500 dark:text-white"
           >
             <ArrowLeft size={14} /> All projects
           </Link>
@@ -843,20 +924,14 @@ export default function ProjectDetailPage() {
   const canSetup = ['draft', 'awaiting_members', 'changes_requested'].includes(p.status);
 
   return (
-    <div className="space-y-6">
-      {/* ─── Breadcrumbs ──────────────────────────────────────────────────── */}
-      <nav className="flex items-center gap-1.5 text-xs text-slate-500">
-        <Link to="/app/projects" className="hover:text-slate-700 dark:hover:text-slate-300">
-          Projects
-        </Link>
-        <ChevronDown className="h-3 w-3 -rotate-90" />
-        <span className="truncate font-medium text-slate-700 dark:text-slate-200">{p.title}</span>
-      </nav>
+    <div className="workspace-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{layoutStyles}</style>
+      <PageBreadcrumb title={p.title || 'Project details'} />
 
       {/* ─── Hero cover ────────────────────────────────────────────────────── */}
       <div className={cn(card, 'overflow-hidden')}>
         {/* Gradient banner */}
-        <div className="relative h-24 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700 dark:from-white dark:via-slate-200 dark:to-slate-300">
+        <div className="relative h-24 bg-gradient-to-r from-indigo-100 via-indigo-50 to-slate-50 dark:from-indigo-950 dark:via-slate-900 dark:to-slate-900">
           <div
             className="absolute inset-0 opacity-30"
             style={{
@@ -864,7 +939,7 @@ export default function ProjectDetailPage() {
                 'radial-gradient(circle at 25% 30%, rgba(255,255,255,0.3) 0, transparent 40%), radial-gradient(circle at 80% 60%, rgba(255,255,255,0.2) 0, transparent 40%)',
             }}
           />
-          <div className="absolute right-4 top-4 flex items-center gap-2">
+          <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-end gap-1.5 sm:inset-x-4 sm:top-4 sm:gap-2">
             <StatusPill status={p.status} />
             <Badge className={hStyle.pill} icon={HealthIcon}>
               {hStyle.label}
@@ -872,13 +947,13 @@ export default function ProjectDetailPage() {
           </div>
         </div>
 
-        <div className="px-6 pb-6">
+        <div className="px-3.5 pb-4 sm:px-6 sm:pb-6">
           <div className="flex flex-wrap items-end justify-between gap-4 -mt-8">
-            <div className="flex items-end gap-4">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-slate-900 text-white shadow-lg dark:border-slate-950 dark:bg-white dark:text-slate-900">
+            <div className="flex min-w-0 items-end gap-2.5 sm:gap-4">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-indigo-600 text-white shadow-sm dark:border-slate-950 dark:bg-indigo-500">
                 <FolderKanban size={28} />
               </span>
-              <div className="pb-1">
+              <div className="min-w-0 pb-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <CopyCode code={p.project_code} />
                   <Badge
@@ -904,7 +979,7 @@ export default function ProjectDetailPage() {
                     </Badge>
                   )}
                 </div>
-                <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                <h1 className="mt-2 break-words text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
                   {p.title}
                 </h1>
               </div>
@@ -914,14 +989,14 @@ export default function ProjectDetailPage() {
             <div className="flex flex-wrap items-center gap-2 pb-1">
               <Link
                 to={`/app/projects/${p.id}`}
-                className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-200 px-4 text-sm font-medium transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="inline-flex h-10 items-center gap-2 rounded-[16px] border border-slate-200 px-4 text-sm font-medium transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
               >
                 <Pencil size={14} /> Open workspace
               </Link>
               {canSetup && (
                 <Link
                   to={`/app/projects/${p.id}/setup`}
-                  className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-200 px-4 text-sm font-medium transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                  className="inline-flex h-10 items-center gap-2 rounded-[16px] border border-slate-200 px-4 text-sm font-medium transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                 >
                   <Sparkles size={14} /> Continue setup
                 </Link>
@@ -931,7 +1006,7 @@ export default function ProjectDetailPage() {
                   type="button"
                   onClick={() => resubmitMutation.mutate()}
                   disabled={resubmitMutation.isPending}
-                  className="inline-flex h-10 items-center gap-2 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+                  className="inline-flex h-10 items-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50 dark:bg-indigo-500 dark:text-white"
                 >
                   {resubmitMutation.isPending ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -1002,40 +1077,29 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* ─── Circular gauges + stat tiles row ────────────────────────────── */}
-      <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
-        {/* Gauges */}
-        <div className={cn(card, 'flex flex-wrap items-center justify-around gap-6 p-6')}>
-          <div className="flex flex-col items-center">
-            <CircularProgress
-              value={progress?.task_progress ?? 0}
-              color={hStyle.ring}
-              label="Tasks"
-              sublabel={`${progress?.completed_tasks ?? 0}/${progress?.total_tasks ?? 0}`}
-            />
+      <div className="grid min-w-0 gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+        <section className={cn(card, 'p-3.5 sm:p-5')} aria-labelledby="project-progress-heading">
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+              <TrendingUp aria-hidden="true" size={17} strokeWidth={1.8} />
+            </span>
+            <h2 id="project-progress-heading" className="text-sm font-semibold text-slate-950 dark:text-white sm:text-base">Project progress</h2>
           </div>
-          {progress?.milestone_progress !== null && progress?.milestone_progress !== undefined && (
-            <div className="flex flex-col items-center">
+          <div className="flex flex-wrap justify-around gap-3 rounded-[24px] border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03] sm:gap-5 sm:p-4">
+            <CircularProgress
+              value={progress?.task_progress ?? (tasks.length ? (completedTasks.length / tasks.length) * 100 : 0)}
+              label="Tasks complete"
+              sublabel={`${progress?.completed_tasks ?? completedTasks.length}/${progress?.total_tasks ?? tasks.length}`}
+            />
+            {progress?.milestone_progress != null && (
               <CircularProgress
                 value={progress.milestone_progress}
-                size={100}
-                stroke={8}
-                color="#6366f1"
                 label="Milestones"
-                sublabel={`${progress.completed_milestones}/${progress.total_milestones}`}
+                sublabel={`${progress.completed_milestones ?? 0}/${progress.total_milestones ?? 0}`}
               />
-            </div>
-          )}
-          <div className="flex flex-col items-center">
-            <CircularProgress
-              value={tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0}
-              size={100}
-              stroke={8}
-              color="#10b981"
-              label="Completion"
-              sublabel={`${completedTasks.length}/${tasks.length}`}
-            />
+            )}
           </div>
-        </div>
+        </section>
 
         {/* Stat tiles */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -1085,7 +1149,7 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* ─── Tabs ──────────────────────────────────────────────────────────── */}
-      <div className="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto border-b border-slate-200 bg-white/80 px-1 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
+      <div className="sticky top-14 z-10 flex gap-1 overflow-x-auto overscroll-x-contain rounded-[18px] border border-slate-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-slate-900 lg:top-0">
         {TABS.map(({ id, label, icon: Icon }) => {
           const count = tabCounts[id];
           return (
@@ -1093,11 +1157,12 @@ export default function ProjectDetailPage() {
               key={id}
               type="button"
               onClick={() => setTab(id)}
+              aria-pressed={tab === id}
               className={cn(
-                'flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors',
+                'flex min-h-10 shrink-0 items-center gap-1.5 rounded-[12px] px-2.5 py-2 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 sm:px-3 sm:text-sm',
                 tab === id
-                  ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                  ? 'bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20'
+                  : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-white/5'
               )}
             >
               <Icon className="h-4 w-4" />
@@ -1107,7 +1172,7 @@ export default function ProjectDetailPage() {
                   className={cn(
                     'ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
                     tab === id
-                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                      ? 'bg-indigo-50 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200'
                       : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                   )}
                 >
@@ -1736,7 +1801,7 @@ export default function ProjectDetailPage() {
         </div>
         <Link
           to={`/app/projects/${p.id}`}
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-slate-900 px-5 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+          className="inline-flex h-10 items-center gap-2 rounded-[16px] bg-indigo-600 px-5 text-sm font-semibold text-white transition hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white"
         >
           <Pencil size={14} /> Open workspace
           <ArrowUpRight size={14} />

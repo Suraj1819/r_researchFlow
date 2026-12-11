@@ -3,24 +3,23 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
-  FolderOpen,
-  Hash,
-  CheckSquare,
+  FolderKanban,
+  KeyRound,
+  ListChecks,
   Bell,
   Lightbulb,
-  User,
+  UserRound,
   Settings,
   LogOut,
   Menu,
   X,
   Moon,
   Sun,
-  Plus,
-  GraduationCap,
+  FilePlus2,
   PanelLeftClose,
   PanelLeftOpen,
   Users,
-  Mail,
+  MailOpen,
 } from 'lucide-react';
 
 import { useAuth } from '../../features/auth/AuthContext';
@@ -28,45 +27,63 @@ import { useTheme } from '../../lib/ThemeContext';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
   emerald:
     'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   violet:
-    'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   orange:
     'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   neutral:
     'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
 };
 
-const ICON = {
-  sky: 'text-sky-600 dark:text-sky-300',
-  emerald: 'text-emerald-600 dark:text-emerald-300',
-  amber: 'text-amber-600 dark:text-amber-300',
-  violet: 'text-violet-600 dark:text-violet-300',
-  orange: 'text-orange-600 dark:text-orange-300',
-  neutral: 'text-neutral-500 dark:text-neutral-400',
-};
+const iconControl =
+  'inline-flex shrink-0 items-center justify-center rounded-[12px] border border-slate-200 bg-white text-slate-600 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:border-indigo-400/30 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-200';
 
 const PRIMARY_NAV = [
   { to: '/app/dashboard', label: 'Overview', icon: LayoutDashboard, tone: 'sky' },
-  { to: '/app/projects', label: 'My Projects', icon: FolderOpen, tone: 'violet' },
+  { to: '/app/projects', label: 'My Projects', icon: FolderKanban, tone: 'violet' },
   { to: '/app/groups', label: 'My Groups', icon: Users, tone: 'emerald' },
-  { to: '/app/projects/new', label: 'New Project', icon: Plus, tone: 'amber' },
-  { to: '/app/projects/join', label: 'Join by ID', icon: Hash, tone: 'sky' },
+  { to: '/app/projects/new', label: 'New Project', icon: FilePlus2, tone: 'violet' },
+  { to: '/app/projects/join', label: 'Join by ID', icon: KeyRound, tone: 'sky' },
 ];
 
 const SECONDARY_NAV = [
   { to: '/app/ideas', label: 'Ideas Library', icon: Lightbulb, tone: 'amber' },
-  { to: '/app/tasks', label: 'My Tasks', icon: CheckSquare, tone: 'emerald' },
-  { to: '/app/invitations', label: 'Invitations', icon: Mail, tone: 'sky' },
+  { to: '/app/tasks', label: 'My Tasks', icon: ListChecks, tone: 'emerald' },
+  { to: '/app/invitations', label: 'Invitations', icon: MailOpen, tone: 'sky' },
   { to: '/app/notifications', label: 'Notifications', icon: Bell, tone: 'orange' },
 ];
 
 const ACCOUNT_NAV = [
-  { to: '/app/profile', label: 'Profile', icon: User, tone: 'violet' },
+  { to: '/app/profile', label: 'Profile', icon: UserRound, tone: 'violet' },
   { to: '/app/settings', label: 'Settings', icon: Settings, tone: 'neutral' },
 ];
 
@@ -128,48 +145,32 @@ function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
                 }
                 className={({ isActive }) =>
                   cn(
-                    'group relative flex items-center rounded-xl text-sm font-medium transition-colors duration-150',
+                    'group relative flex items-center rounded-[16px] text-sm font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500',
                     iconOnly
                       ? 'mx-auto h-10 w-10 justify-center'
                       : 'gap-3 px-2.5 py-2',
                     isActive
-                      ? 'bg-neutral-100 text-neutral-900 dark:bg-white/10 dark:text-white'
+                      ? 'bg-indigo-50 font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20'
                       : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.05] dark:hover:text-white',
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
-                    {!iconOnly ? (
-                      <span
-                        className={cn(
-                          'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition',
-                          TONES[tone],
-                          isActive &&
-                            'ring-1 ring-neutral-200/80 dark:ring-white/15',
-                        )}
-                      >
-                        <Icon size={15} strokeWidth={1.75} />
-                        {showBadge ? (
-                          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white dark:ring-neutral-950">
-                            {unreadCount > 99 ? '99+' : unreadCount}
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : (
-                      <span className="relative flex shrink-0 items-center justify-center">
-                        <Icon
-                          size={18}
-                          strokeWidth={1.75}
-                          className={ICON[tone]}
-                        />
-                        {showBadge ? (
-                          <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white dark:ring-neutral-950">
-                            {unreadCount > 99 ? '99+' : unreadCount}
-                          </span>
-                        ) : null}
-                      </span>
-                    )}
+                    <span className={cn(
+                      'relative inline-flex shrink-0 items-center justify-center rounded-[12px] transition-colors',
+                      iconOnly ? 'h-9 w-9' : 'h-8 w-8',
+                      isActive
+                        ? 'bg-indigo-100 text-indigo-700 ring-1 ring-inset ring-indigo-200/70 dark:bg-indigo-400/20 dark:text-indigo-200 dark:ring-indigo-400/30'
+                        : TONES[tone],
+                    )}>
+                      <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+                      {showBadge && (
+                        <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white dark:ring-neutral-950">
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
+                      )}
+                    </span>
 
                     {!iconOnly ? (
                       <span
@@ -364,21 +365,20 @@ export default function AppLayout() {
       <div className="flex h-full flex-col">
         <div
           className={cn(
-            'flex shrink-0 items-center border-b border-neutral-200 dark:border-white/10',
+            'flex shrink-0 items-center border-b border-slate-200 dark:border-white/10',
             showIconsOnly ? 'flex-col gap-2 px-2 py-3' : 'gap-3 px-3.5 py-3.5',
+            isMobile && 'pr-14',
           )}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-            <GraduationCap size={20} strokeWidth={1.75} />
-          </span>
+          <BrandMark size={36} />
 
           {!showIconsOnly ? (
             <div className="min-w-0 flex-1 overflow-hidden">
               <p className="truncate text-sm font-semibold tracking-tight text-neutral-900 dark:text-white">
-                ResearchFlow
+                {BRAND.name}
               </p>
               <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
-                Student workspace
+                {BRAND.tagline}
               </p>
             </div>
           ) : null}
@@ -388,24 +388,25 @@ export default function AppLayout() {
               type="button"
               onClick={toggleCollapse}
               className={cn(
-                'flex shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 transition hover:bg-neutral-50 hover:text-neutral-800 dark:border-white/10 dark:text-neutral-400 dark:hover:bg-white/[0.05] dark:hover:text-white',
+                iconControl,
                 showIconsOnly ? 'h-8 w-8' : 'h-9 w-9',
               )}
               title={showIconsOnly ? 'Expand sidebar' : 'Minimize sidebar'}
               aria-label={showIconsOnly ? 'Expand sidebar' : 'Minimize sidebar'}
             >
               {showIconsOnly ? (
-                <PanelLeftOpen size={15} />
+                <PanelLeftOpen aria-hidden="true" size={16} strokeWidth={1.8} />
               ) : (
-                <PanelLeftClose size={15} />
+                <PanelLeftClose aria-hidden="true" size={16} strokeWidth={1.8} />
               )}
             </button>
           ) : null}
         </div>
 
         <nav
+          aria-label="Workspace navigation"
           className={cn(
-            'flex-1 py-3',
+            'min-h-0 flex-1 py-3',
             scrollbarClass,
             showIconsOnly ? 'px-1.5' : 'px-2.5',
           )}
@@ -435,7 +436,7 @@ export default function AppLayout() {
 
         <div
           className={cn(
-            'shrink-0 border-t border-neutral-200 dark:border-white/10',
+            'shrink-0 border-t border-slate-200 dark:border-white/10',
             showIconsOnly ? 'space-y-2 p-2' : 'p-3',
           )}
         >
@@ -489,7 +490,7 @@ export default function AppLayout() {
               type="button"
               onClick={toggleTheme}
               className={cn(
-                'flex items-center justify-center rounded-xl border border-neutral-200 transition hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.05]',
+                iconControl,
                 showIconsOnly ? 'h-9 w-9' : 'h-9 flex-1',
               )}
               title={
@@ -498,9 +499,9 @@ export default function AppLayout() {
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? (
-                <Sun size={15} className={ICON.amber} />
+                <Sun aria-hidden="true" size={17} strokeWidth={1.8} />
               ) : (
-                <Moon size={15} className={ICON.violet} />
+                <Moon aria-hidden="true" size={17} strokeWidth={1.8} />
               )}
             </button>
 
@@ -508,13 +509,14 @@ export default function AppLayout() {
               type="button"
               onClick={handleSignOut}
               className={cn(
-                'flex items-center justify-center rounded-xl border border-neutral-200 text-red-600 transition hover:border-red-200 hover:bg-red-50 dark:border-white/10 dark:text-red-400 dark:hover:border-red-500/30 dark:hover:bg-red-500/10',
+                iconControl,
+                'text-rose-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-300 dark:hover:border-rose-400/30 dark:hover:bg-rose-500/10 dark:hover:text-rose-200',
                 showIconsOnly ? 'h-9 w-9' : 'h-9 flex-1',
               )}
               title="Logout"
               aria-label="Logout"
             >
-              <LogOut size={15} />
+              <LogOut aria-hidden="true" size={17} strokeWidth={1.8} />
             </button>
           </div>
         </div>
@@ -523,7 +525,7 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50">
+    <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-neutral-950 dark:text-neutral-50">
       <style>{`
         .rf-scrollbar {
           scrollbar-width: thin;
@@ -545,30 +547,28 @@ export default function AppLayout() {
         .dark .rf-scrollbar:hover::-webkit-scrollbar-thumb { background: #737373; }
       `}</style>
 
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur-md dark:border-white/10 dark:bg-neutral-950/95 lg:hidden">
+      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-3 shadow-sm dark:border-white/10 dark:bg-neutral-950 sm:px-4 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 dark:border-white/10"
+          className={cn(iconControl, 'h-10 w-10')}
           aria-label="Open menu"
         >
-          <Menu size={18} />
+          <Menu aria-hidden="true" size={18} strokeWidth={1.8} />
         </button>
 
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-            <GraduationCap size={16} strokeWidth={1.75} />
-          </span>
+          <BrandMark size={32} />
           <span className="truncate font-semibold tracking-tight">
-            ResearchFlow
+            {BRAND.name}
           </span>
         </div>
 
         <NavLink
           to="/app/projects/new"
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-neutral-900 px-3 text-xs font-medium text-white dark:bg-white dark:text-neutral-900"
+          className="inline-flex h-9 items-center gap-1.5 rounded-[16px] bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
         >
-          <Plus size={14} />
+          <FilePlus2 aria-hidden="true" size={16} strokeWidth={1.8} />
           New
         </NavLink>
       </header>
@@ -577,28 +577,28 @@ export default function AppLayout() {
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
-            className="absolute inset-0 bg-black/40 backdrop-blur-[1px]"
+            className="absolute inset-0 bg-slate-950/40"
             aria-label="Close menu"
             onClick={closeMobile}
           />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(100%,17.5rem)] flex-col border-r border-neutral-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-950">
+          <aside className="absolute inset-y-0 left-0 flex w-[min(100%,17.5rem)] flex-col overflow-hidden rounded-r-[24px] border-r border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-neutral-950">
             <button
               type="button"
               onClick={closeMobile}
-              className="absolute right-3 top-3.5 z-10 flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200 dark:border-white/10"
+              className={cn(iconControl, 'absolute right-3 top-3.5 z-10 h-9 w-9')}
               aria-label="Close menu"
             >
-              <X size={16} />
+              <X aria-hidden="true" size={17} strokeWidth={1.8} />
             </button>
             <SidebarBody isMobile />
           </aside>
         </div>
       ) : null}
 
-      <div className="mx-auto flex max-w-[1600px]">
+      <div className="flex w-full min-w-0">
         <div
           className={cn(
-            'sticky top-0 hidden h-screen shrink-0 lg:flex',
+            'sticky top-0 hidden h-dvh shrink-0 lg:flex',
             isResizing && 'select-none',
           )}
           style={{
@@ -609,7 +609,7 @@ export default function AppLayout() {
           }}
         >
           <aside
-            className="h-full min-w-0 flex-1 overflow-hidden border-r border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-950"
+            className="my-2 ml-2 min-w-0 flex-1 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-neutral-950"
             style={{
               width: desktopWidth,
               transition: isResizing
@@ -654,7 +654,7 @@ export default function AppLayout() {
               className={cn(
                 'absolute inset-y-0 left-1/2 w-px -translate-x-1/2 transition-colors duration-150',
                 'bg-transparent group-hover:bg-neutral-300 dark:group-hover:bg-white/20',
-                isResizing && 'bg-violet-500 dark:bg-violet-400',
+                isResizing && 'bg-indigo-500 dark:bg-indigo-400',
               )}
             />
             <span
@@ -662,7 +662,7 @@ export default function AppLayout() {
                 'absolute left-1/2 top-1/2 h-10 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-150',
                 'bg-neutral-300 opacity-0 group-hover:opacity-100 dark:bg-white/25',
                 isResizing &&
-                  'h-12 bg-violet-500 opacity-100 dark:bg-violet-400',
+                  'h-12 bg-indigo-500 opacity-100 dark:bg-indigo-400',
               )}
             />
           </div>

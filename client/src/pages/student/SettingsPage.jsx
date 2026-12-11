@@ -30,6 +30,7 @@ import {
   LockKeyhole,
   RotateCcw,
   ChevronRight,
+  Home,
   RefreshCw,
 } from 'lucide-react';
 
@@ -42,18 +43,70 @@ import { cn } from '../../lib/utils';
    Styles (neutral cards, coloured icons) — matches Projects page
 ------------------------------------------------------- */
 
+const layoutStyles = `
+  :where(main, [role="main"]):has(.workspace-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.workspace-page),
+  :where(div, section, article):has(> .workspace-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.workspace-page),
+  :where(div, section, article):has(> .workspace-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .workspace-page {
+    padding-block-start: 0.5rem;
+    box-sizing: border-box;
+    container: workspace-page / inline-size;
+    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-panel { border-radius: 24px; }
+
+  @container workspace-page (max-width: 24rem) {
+    .workspace-metric-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+`;
+
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Student project workspace',
+};
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900/60';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+const muted = 'text-slate-600 dark:text-neutral-400';
 
-const iconBox = 'flex shrink-0 items-center justify-center rounded-xl';
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
@@ -70,13 +123,13 @@ const ICON = {
 };
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 text-sm font-semibold text-white transition hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const inputClass =
-  'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-white/40 dark:focus:ring-white/10';
+  'rounded-[20px] min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
 
 const labelClass =
   'mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300';
@@ -180,7 +233,7 @@ function PreferenceToggle({ icon: Icon, title, description, checked, onChange, t
         className={cn(
           'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-neutral-950',
           checked
-            ? 'border-neutral-900 bg-neutral-900 dark:border-white dark:bg-white'
+            ? 'border-indigo-600 bg-indigo-600 dark:border-indigo-500 dark:bg-indigo-500'
             : 'border-neutral-300 bg-neutral-200 dark:border-white/15 dark:bg-white/10',
         )}
       >
@@ -217,7 +270,7 @@ function ThemeOption({ value, currentTheme, onSelect, icon: Icon, title, descrip
           className={cn(
             'flex h-10 w-10 items-center justify-center rounded-xl',
             selected
-              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
+              ? 'bg-indigo-50 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200'
               : TONES.neutral,
           )}
         >
@@ -238,6 +291,41 @@ function ThemeOption({ value, currentTheme, onSelect, icon: Icon, title, descrip
 /* -------------------------------------------------------
    Page
 ------------------------------------------------------- */
+
+function PageBreadcrumb() {
+  return (
+    <header className={cn(card, 'dashboard-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+      <BrandMark size={32} className="sm:h-9 sm:w-9" />
+      <div className="hidden min-w-0 md:block">
+        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
+        <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
+      </div>
+
+      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
+            <Home aria-hidden="true" size={14} className="text-slate-400" />
+            <span>Workspace</span>
+          </li>
+          <li className="inline-flex min-w-0 items-center gap-1">
+            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+            <span
+              aria-current="page"
+              className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+            >
+              <ShieldCheck aria-hidden="true" size={14} className="shrink-0" />
+              <span>Settings</span>
+            </span>
+          </li>
+        </ol>
+      </nav>
+    </header>
+  );
+}
+
+const BRANCH_OPTIONS = ['CSE', 'CSE (IoT)', 'IT', 'ECE', 'EE', 'ME', 'CE', 'Other'];
 
 export default function SettingsPage() {
   const { profile, refreshProfile } = useAuth();
@@ -263,6 +351,8 @@ export default function SettingsPage() {
       roll_number: '',
       academic_year: '',
       semester: '',
+      session_year: '',
+      branch: '',
       github_url: '',
       linkedin_url: '',
       portfolio_url: '',
@@ -278,6 +368,8 @@ export default function SettingsPage() {
       roll_number: profile.roll_number || '',
       academic_year: profile.academic_year || '',
       semester: profile.semester || '',
+      session_year: profile.session_year || '',
+      branch: profile.branch || '',
       github_url: profile.github_url || '',
       linkedin_url: profile.linkedin_url || '',
       portfolio_url: profile.portfolio_url || '',
@@ -338,6 +430,8 @@ export default function SettingsPage() {
         roll_number: values.roll_number.trim(),
         academic_year: values.academic_year,
         semester: values.semester,
+        session_year: values.session_year.trim() || null,
+        branch: values.branch.trim() || null,
         github_url: values.github_url.trim(),
         linkedin_url: values.linkedin_url.trim(),
         portfolio_url: values.portfolio_url.trim(),
@@ -434,16 +528,11 @@ export default function SettingsPage() {
   const email = profile?.email || profile?.user?.email || '';
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 pb-8 sm:space-y-8">
+    <div className="workspace-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <style>{layoutStyles}</style>
       {/* Header */}
-      <section>
-        <div className={cn('mb-3 flex flex-wrap items-center gap-2 text-sm', muted)}>
-          <UserRound size={16} className={ICON.violet} />
-          <span>Student workspace</span>
-          <ChevronRight size={14} />
-          <span className="text-neutral-800 dark:text-neutral-200">Settings</span>
-        </div>
-
+      <PageBreadcrumb />
+      <section className={cn(card, 'p-4 sm:p-6')}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
@@ -532,7 +621,7 @@ export default function SettingsPage() {
                   className={cn(
                     'flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition lg:w-full',
                     active
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
+                      ? 'bg-indigo-50 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200'
                       : 'text-neutral-600 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-white/[0.05]',
                   )}
                 >
@@ -763,6 +852,27 @@ export default function SettingsPage() {
                             <option key={n} value={String(n)}>
                               Semester {n}
                             </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className={labelClass} htmlFor="session_year">Session</label>
+                        <input
+                          id="session_year"
+                          {...register('session_year')}
+                          className={inputClass}
+                          placeholder="e.g. 2026-27"
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass} htmlFor="branch">Branch</label>
+                        <select id="branch" {...register('branch')} className={inputClass}>
+                          <option value="">Select branch</option>
+                          {profile?.branch && !BRANCH_OPTIONS.includes(profile.branch) && (
+                            <option value={profile.branch}>{profile.branch}</option>
+                          )}
+                          {BRANCH_OPTIONS.map((branch) => (
+                            <option key={branch} value={branch}>{branch}</option>
                           ))}
                         </select>
                       </div>
