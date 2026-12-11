@@ -46,6 +46,7 @@ import {
 
 import { api } from '../../lib/api';
 import { formatDate, cn } from '../../lib/utils';
+import { supabase } from '../../lib/supabase';
 
 /* -------------------------------------------------------
    Dashboard styles
@@ -132,6 +133,18 @@ function BrandMark({ size = 40, className }) {
 
 const card =
   'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
+
+const dashboardCardHover =
+  'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
+
+const cardTint = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
+  neutral: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
+};
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
@@ -351,7 +364,7 @@ function playBeep() {
 function SectionCard({ title, description, action, children, className = '', icon: Icon, tone = 'violet' }) {
   return (
     <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 px-4 py-3.5 dark:border-white/[0.07] sm:px-5">
+      <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[tone] || cardTint.neutral)}>
         <div className="flex min-w-0 items-start gap-3">
           {Icon && (
             <span className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
@@ -372,7 +385,7 @@ function SectionCard({ title, description, action, children, className = '', ico
 
 function StatCard({ label, value, description, icon: Icon, tone = 'neutral' }) {
   return (
-    <article className={cn(card, 'min-w-0 p-4 sm:p-5')}>
+    <article className={cn(card, cardTint[tone] || cardTint.neutral, dashboardCardHover, 'min-w-0 p-4 sm:p-5')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={cn('text-sm', muted)}>{label}</p>
@@ -510,7 +523,7 @@ function QuickAction({ to, icon: Icon, title, description, badge, tone = 'neutra
   return (
     <Link
       to={to}
-      className="group flex min-w-0 items-center gap-3 rounded-[20px] border border-neutral-200 p-3 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:hover:bg-white/[0.04]"
+      className={cn(cardTint[tone] || cardTint.neutral, dashboardCardHover, 'group flex min-w-0 items-center gap-3 rounded-[20px] border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500')}
     >
       <div className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
         <Icon size={18} />
@@ -527,7 +540,7 @@ function QuickAction({ to, icon: Icon, title, description, badge, tone = 'neutra
         </span>
       )}
 
-      <ChevronRight size={16} className="shrink-0 text-neutral-400 transition group-hover:translate-x-0.5" />
+      <ChevronRight size={16} className="shrink-0 text-neutral-400 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
     </Link>
   );
 }
@@ -1083,7 +1096,7 @@ function ProjectCard({ project }) {
   const projectId = project?.id || project?.project_id;
 
   return (
-    <article className="flex min-w-0 flex-col rounded-[20px] border border-neutral-200 p-4 dark:border-white/10">
+    <article className={cn(card, dashboardCardHover, 'group flex min-w-0 flex-col p-4 focus-within:ring-2 focus-within:ring-indigo-500/25')}>
       <div className="flex items-start gap-3">
         <div className={cn(iconBox, 'h-10 w-10', TONES.violet)}>
           <FolderKanban size={18} />
@@ -1123,7 +1136,7 @@ function ProjectCard({ project }) {
             className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-neutral-700 transition hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white"
           >
             Open project
-            <ArrowRight size={14} />
+            <ArrowRight size={14} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
           </Link>
         ) : (
           <span className={cn('text-xs', muted)}>Project details</span>
@@ -1224,7 +1237,7 @@ function InvitationRow({ invitation }) {
 
 function SpotlightMetric({ label, value, sub, icon: Icon, tone = 'neutral' }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-[20px] border border-neutral-200/80 bg-neutral-50/80 px-3.5 py-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+    <div className={cn(cardTint[tone] || cardTint.neutral, dashboardCardHover, 'flex min-w-0 items-center gap-3 rounded-[20px] border px-3.5 py-3')}>
       <div className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
         <Icon size={16} strokeWidth={1.75} />
       </div>
@@ -1243,7 +1256,18 @@ function SpotlightMetric({ label, value, sub, icon: Icon, tone = 'neutral' }) {
    Main dashboard
 ------------------------------------------------------- */
 
+async function loadActiveDepartments() {
+  const { data, error } = await supabase.rpc('researchflow_active_department_options');
+  if (error) throw error;
+  return data || [];
+}
+
 export default function Dashboard() {
+  const { data: departments = [] } = useQuery({
+    queryKey: ['researchflow-academic-departments'],
+    queryFn: loadActiveDepartments,
+    staleTime: 60_000,
+  });
   const profileQuery = useQuery({ queryKey: ['student-dashboard-profile'], queryFn: () => api.getMe(), retry: 1 });
   const projectsQuery = useQuery({ queryKey: ['student-dashboard-projects'], queryFn: () => api.listProjects(), retry: 1 });
   const tasksQuery = useQuery({ queryKey: ['student-dashboard-tasks'], queryFn: () => api.listMyTasks(), retry: 1 });
@@ -1421,7 +1445,13 @@ export default function Dashboard() {
 
   const displayName = String(profile?.full_name || profile?.name || profile?.username || 'Student');
   const firstName = displayName.trim().split(/\s+/)[0] || 'Student';
-  const branch = profile?.branch || profile?.department || profile?.course || '';
+  const branchCode = profile?.branch || '';
+  const department = departments.find(({ code }) =>
+    code?.trim().toUpperCase() === branchCode.trim().toUpperCase()
+  );
+  const branch = department?.name
+    ? `${department.name} (${department.code})`
+    : branchCode || profile?.department || profile?.course || '';
   const academicYear = profile?.academic_year || '';
   const sessionYear = profile?.session_year || profile?.academic_session || '';
   const profileEmail =
@@ -1477,6 +1507,27 @@ export default function Dashboard() {
     : null;
 
   const insightItems = [
+    {
+      label: 'Projects without deadlines',
+      value: projectDataReady ? activeProjects.filter((project) => !toDate(getProjectDeadline(project))).length : 'Unavailable',
+      icon: Flag, tone: 'amber', to: '/app/projects',
+    },
+    {
+      label: 'Due tomorrow',
+      value: deadlineDataReady ? openDeadlines.filter((item) => daysFromToday(item.deadline) === 1).length : 'Unavailable',
+      icon: CalendarDays, tone: 'sky',
+    },
+    {
+      label: 'Tasks completed',
+      value: taskDataReady ? `${completedTasks.length} of ${tasks.length}` : 'Unavailable',
+      progress: taskDataReady && tasks.length ? taskCompletionRate : undefined,
+      icon: CheckCircle2, tone: 'emerald', to: '/app/tasks',
+    },
+    {
+      label: 'Pending invitations',
+      value: invitationsQuery.isSuccess ? pendingInvitations.length : 'Unavailable',
+      icon: Users, tone: 'violet', to: '/app/invitations',
+    },
     {
       label: 'Due today', value: deadlineDataReady ? weekStrip[0].count : 'Unavailable',
       icon: CalendarDays, tone: 'sky',
@@ -1536,7 +1587,7 @@ export default function Dashboard() {
       <style>{dashboardStyles}</style>
       <DashboardBreadcrumb />
 
-      <section className={cn(card, 'space-y-4 p-4 sm:p-6')}>
+      <section className={cn(card, cardTint.violet, 'space-y-4 p-4 sm:p-6')}>
         <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
@@ -1632,7 +1683,7 @@ export default function Dashboard() {
                             </span>
                             <div className="min-w-0">
                               <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Branch</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
+                              <p className="break-words font-medium text-neutral-800 dark:text-neutral-200">
                                 {branch}
                               </p>
                             </div>
@@ -1811,7 +1862,7 @@ export default function Dashboard() {
 
             {(branch || academicYear || sessionYear) && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                {branch && <span className={chip}><GraduationCap size={13} className={ICON.violet} />{branch}</span>}
+                {branch && <span className={cn(chip, 'max-w-full whitespace-normal')}><GraduationCap size={13} className={cn(ICON.violet, 'shrink-0')} /><span className="min-w-0 break-words">{branch}</span></span>}
                 {academicYear && <span className={chip}><CalendarDays size={13} className={ICON.sky} />{academicYear}</span>}
                 {sessionYear && <span className={chip}><CalendarDays size={13} aria-hidden="true" className={ICON.sky} />Session {sessionYear}</span>}
               </div>
@@ -2123,7 +2174,7 @@ export default function Dashboard() {
         <SectionCard
           title="Upcoming tasks" icon={ClipboardList} tone="amber"
           description="Outstanding work and deadlines."
-          action={<Link to="/app/submissions" className={linkAction}>View all<ArrowRight size={15} /></Link>}
+          action={<Link to="/app/tasks" className={linkAction}>View all<ArrowRight size={15} /></Link>}
         >
           {upcomingTasks.length ? (
             <div className="divide-y divide-neutral-100 dark:divide-white/[0.07]">
@@ -2182,7 +2233,7 @@ export default function Dashboard() {
         <SectionCard title="Quick actions" icon={Plus} tone="violet" description="Go directly to your workspace." className="lg:col-span-2 xl:col-span-1">
           <div className="grid gap-3">
             <QuickAction to="/app/projects" icon={FolderOpen} title="My projects" description="View projects and track progress" tone="sky" />
-            <QuickAction to="/app/submissions" icon={FileText} title="Submissions" description="Manage your submitted work" badge={pendingTasks.length} tone="amber" />
+            <QuickAction to="/app/tasks" icon={ClipboardList} title="My tasks" description="View your assigned work" badge={pendingTasks.length} tone="amber" />
             <QuickAction to="/app/invitations" icon={Users} title="Team invitations" description="Review collaboration requests" badge={pendingInvitations.length} tone="violet" />
             <QuickAction to="/app/notifications" icon={Bell} title="Notifications" description="Read updates and announcements" badge={unreadNotifications.length} tone="emerald" />
           </div>

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import {
   useQuery,
   useMutation,
@@ -32,6 +33,7 @@ import {
   UserRound,
   SlidersHorizontal,
 } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
 import { api } from '../../lib/api';
 import { formatDate, cn } from '../../lib/utils';
 
@@ -79,8 +81,9 @@ const muted = 'text-slate-600 dark:text-slate-400';
 const card =
   'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 
-const input =
-  'mt-1.5 min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:focus:border-white/30 dark:focus:ring-white/[0.04]';
+const fieldClass =
+  'min-h-12 w-full min-w-0 rounded-[20px] border border-slate-200 bg-slate-50 px-4 py-2.5 text-base text-slate-950 outline-none transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none dark:border-white/15 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-400 dark:focus:border-indigo-400 sm:text-sm';
+const input = cn(fieldClass, 'mt-1.5');
 
 function IconTile({ icon: Icon, tone = 'blue', size = 'normal' }) {
   const tones = {
@@ -222,6 +225,15 @@ const initialForm = {
   is_published: true,
 };
 
+async function loadActiveDepartments() {
+  const { data, error } = await supabase.rpc('researchflow_active_department_options');
+  if (error) throw error;
+  return data || [];
+}
+
+const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Final Year', 'Other'];
+const SEMESTERS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+
 export default function GroupsPage() {
   const queryClient = useQueryClient();
 
@@ -231,8 +243,30 @@ export default function GroupsPage() {
   const [editingGroup, setEditingGroup] = useState(null);
   const [editForm, setEditForm] = useState(initialForm);
   const [editError, setEditError] = useState('');
+  const editDialog = useRef(null);
+  const editIsOpen = Boolean(editingGroup);
+
+  useEffect(() => {
+    if (!editIsOpen) return;
+
+    const opener = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    editDialog.current?.querySelector('#group-title')?.focus({ preventScroll: true });
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [editIsOpen]);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteError, setDeleteError] = useState('');
+  const { data: departments = [], isFetching: departmentsLoading, isError: departmentsFailed, refetch: reloadDepartments } = useQuery({
+    queryKey: ['researchflow-academic-departments'],
+    queryFn: loadActiveDepartments,
+    enabled: Boolean(editingGroup),
+    staleTime: 60_000,
+  });
 
   const {
     data,
@@ -249,10 +283,13 @@ export default function GroupsPage() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, payload }) => api.updateGroup(id, payload),
-    onSuccess: async () => {
+    onSuccess: async (_data, { id }) => {
       setEditingGroup(null);
       setEditError('');
-      await queryClient.invalidateQueries({ queryKey: ['groups'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['groups'] }),
+        queryClient.invalidateQueries({ queryKey: ['faculty-group', id] }),
+      ]);
     },
     onError: (err) => {
       setEditError(err.message || 'Failed to update group.');
@@ -336,7 +373,7 @@ export default function GroupsPage() {
       academic_year: group.academic_year || '',
       session_year: group.session_year || '',
       branch: group.branch || '',
-      semester: group.semester || '',
+      semester: String(group.semester ?? ''),
       coordinator_name: group.coordinator_name || '',
       starts_at: group.starts_at?.slice(0, 10) || '',
       submission_deadline: group.submission_deadline?.slice(0, 10) || '',
@@ -348,6 +385,30 @@ export default function GroupsPage() {
     if (updateMutation.isPending) return;
     setEditingGroup(null);
     setEditError('');
+  }
+
+  function handleEditDialogKeyDown(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeEdit();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+    const controls = editDialog.current?.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
+    );
+    if (!controls?.length) return;
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   function updateField(name, value) {
@@ -366,8 +427,8 @@ export default function GroupsPage() {
       return;
     }
 
-    if (editForm.academic_year.trim().length < 2) {
-      setEditError('Please enter a valid academic year.');
+    if (![editForm.academic_year, editForm.session_year, editForm.semester, editForm.branch].every((value) => value.trim())) {
+      setEditError('Academic year, session, semester and branch are required.');
       return;
     }
 
@@ -386,11 +447,9 @@ export default function GroupsPage() {
         title: editForm.title.trim(),
         description: editForm.description.trim() || null,
         academic_year: editForm.academic_year.trim(),
-        session_year:
-          editForm.session_year.trim() ||
-          editForm.academic_year.trim(),
-        branch: editForm.branch.trim() || null,
-        semester: editForm.semester.trim() || null,
+        session_year: editForm.session_year.trim(),
+        branch: editForm.branch.trim(),
+        semester: editForm.semester.trim(),
         coordinator_name: editForm.coordinator_name.trim() || null,
         starts_at: editForm.starts_at || null,
         submission_deadline: editForm.submission_deadline || null,
@@ -584,7 +643,7 @@ export default function GroupsPage() {
           <div className="relative">
             <Search
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true"
             />
             <input
               type="search"
@@ -592,7 +651,7 @@ export default function GroupsPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search groups, coordinators..."
               aria-label="Search submission groups"
-              className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-indigo-600 dark:text-white dark:focus:ring-white/[0.04]"
+              className={cn(fieldClass, 'pl-10 pr-4')}
             />
           </div>
 
@@ -600,7 +659,7 @@ export default function GroupsPage() {
             value={yearFilter}
             onChange={(event) => setYearFilter(event.target.value)}
             aria-label="Filter by academic year"
-            className="min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none transition focus:border-indigo-500 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300"
+            className={fieldClass}
           >
             <option value="all">All academic years</option>
             {academicYears.map((year) => (
@@ -614,7 +673,7 @@ export default function GroupsPage() {
             value={branchFilter}
             onChange={(event) => setBranchFilter(event.target.value)}
             aria-label="Filter by branch"
-            className="min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none transition focus:border-indigo-500 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300"
+            className={fieldClass}
           >
             <option value="all">All branches</option>
             {branches.map((branch) => (
@@ -886,20 +945,22 @@ export default function GroupsPage() {
         <span>Academic project management</span>
       </footer>
 
-      {editingGroup && (
+      {editingGroup && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-[1000] isolate flex items-end justify-center bg-slate-950/25 p-2 backdrop-blur-lg dark:bg-black/45 sm:items-center sm:p-5"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeEdit();
           }}
         >
           <div
+            ref={editDialog}
             role="dialog"
             aria-modal="true"
+            onKeyDown={handleEditDialogKeyDown}
             aria-labelledby="edit-group-title"
-            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-neutral-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-950 sm:rounded-2xl"
+            className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-slate-900 sm:max-h-[calc(100dvh-2.5rem)] sm:rounded-[32px]"
           >
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-neutral-100 bg-white p-5 dark:border-white/10 dark:bg-neutral-950 sm:p-6">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 bg-white p-4 dark:border-white/10 dark:bg-slate-900 sm:p-6">
               <div className="flex items-start gap-3">
                 <IconTile icon={Edit3} tone="violet" />
                 <div>
@@ -916,183 +977,206 @@ export default function GroupsPage() {
                 onClick={closeEdit}
                 disabled={updateMutation.isPending}
                 aria-label="Close edit form"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-neutral-500 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/[0.05]"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:border-white/10 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-indigo-500/15"
               >
                 <X size={17} />
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="space-y-5 p-5 sm:p-6">
-              <div>
-                <label htmlFor="group-title" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                  Group title <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="group-title"
-                  required
-                  minLength={3}
-                  maxLength={200}
-                  value={editForm.title}
-                  onChange={(event) => updateField('title', event.target.value)}
-                  className={input}
-                  placeholder="e.g. Final Year Projects 2026"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="group-description" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                  Description
-                </label>
-                <textarea
-                  id="group-description"
-                  rows={3}
-                  maxLength={2000}
-                  value={editForm.description}
-                  onChange={(event) => updateField('description', event.target.value)}
-                  className={cn(input, 'resize-y')}
-                  placeholder="Describe the purpose of this group..."
-                />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={handleEditSubmit} className="flex min-h-0 flex-1 flex-col" aria-busy={updateMutation.isPending}>
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
                 <div>
-                  <label htmlFor="academic-year" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    Academic year <span className="text-red-500">*</span>
+                  <label htmlFor="group-title" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                    Group title <span className="text-red-500">*</span>
                   </label>
                   <input
-                    id="academic-year"
+                    id="group-title"
                     required
-                    minLength={2}
-                    maxLength={30}
-                    value={editForm.academic_year}
-                    onChange={(event) => updateField('academic_year', event.target.value)}
+                    minLength={3}
+                    maxLength={200}
+                    value={editForm.title}
+                    onChange={(event) => updateField('title', event.target.value)}
                     className={input}
-                    placeholder="2026-27"
+                    placeholder="e.g. Final Year Projects 2026"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="session-year" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    Session year
+                  <label htmlFor="group-description" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                    Description
                   </label>
-                  <input
-                    id="session-year"
-                    maxLength={30}
-                    value={editForm.session_year}
-                    onChange={(event) => updateField('session_year', event.target.value)}
-                    className={input}
-                    placeholder="2026-27"
+                  <textarea
+                    id="group-description"
+                    rows={3}
+                    maxLength={2000}
+                    value={editForm.description}
+                    onChange={(event) => updateField('description', event.target.value)}
+                    className={cn(input, 'min-h-24 resize-y')}
+                    placeholder="Describe the purpose of this group..."
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="group-branch" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    Branch
-                  </label>
-                  <input
-                    id="group-branch"
-                    maxLength={80}
-                    value={editForm.branch}
-                    onChange={(event) => updateField('branch', event.target.value)}
-                    className={input}
-                    placeholder="Computer Science Engineering"
-                  />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="academic-year" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                      Academic year <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="academic-year"
+                      required
+                      value={editForm.academic_year}
+                      onChange={(event) => updateField('academic_year', event.target.value)}
+                      className={input}
+                    >
+                      <option value="">Select academic year</option>
+                      {editForm.academic_year && !ACADEMIC_YEARS.includes(editForm.academic_year) && (
+                        <option value={editForm.academic_year}>{editForm.academic_year} (saved)</option>
+                      )}
+                      {ACADEMIC_YEARS.map((option) => <option key={option} value={option}>{option}</option>)}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="session-year" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                      Session year
+                    </label>
+                    <input
+                      id="session-year"
+                      required
+                      maxLength={100}
+                      value={editForm.session_year}
+                      onChange={(event) => updateField('session_year', event.target.value)}
+                      className={input}
+                      placeholder="2026-27"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="group-branch" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                      Branch
+                    </label>
+                    <select
+                      id="group-branch"
+                      required
+                      value={editForm.branch}
+                      onChange={(event) => updateField('branch', event.target.value)}
+                      className={input}
+                    >
+                      <option value="">{departmentsLoading && !departments.length ? 'Loading departments…' : 'Select branch'}</option>
+                      {editForm.branch && !departments.some(({ code }) => code === editForm.branch) && (
+                        <option value={editForm.branch}>{editForm.branch} (saved)</option>
+                      )}
+                      {departments.map(({ code, name }) => <option key={code} value={code}>{name} ({code})</option>)}
+                    </select>
+                    {!departmentsLoading && !departments.length && (
+                      <p role="status" className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
+                        {departmentsFailed ? 'Could not load departments.' : 'No active departments.'}{' '}
+                        <button type="button" onClick={() => reloadDepartments()} className="rounded font-semibold text-indigo-700 underline dark:text-indigo-300">Retry</button>
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="group-semester" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                      Semester
+                    </label>
+                    <select
+                      id="group-semester"
+                      required
+                      value={editForm.semester}
+                      onChange={(event) => updateField('semester', event.target.value)}
+                      className={input}
+                    >
+                      <option value="">Select semester</option>
+                      {editForm.semester && !SEMESTERS.includes(editForm.semester) && (
+                        <option value={editForm.semester}>{editForm.semester} (saved)</option>
+                      )}
+                      {SEMESTERS.map((option) => <option key={option} value={option}>{`Semester ${option}`}</option>)}
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label htmlFor="coordinator-name" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                      Coordinator name
+                    </label>
+                    <input
+                      id="coordinator-name"
+                      maxLength={120}
+                      value={editForm.coordinator_name}
+                      onChange={(event) => updateField('coordinator_name', event.target.value)}
+                      className={input}
+                      placeholder="Faculty coordinator"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="group-start-date" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                      Start date
+                    </label>
+                    <input
+                      id="group-start-date"
+                      type="date"
+                      value={editForm.starts_at}
+                      onChange={(event) => updateField('starts_at', event.target.value)}
+                      className={input}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="group-deadline" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                      Submission deadline
+                    </label>
+                    <input
+                      id="group-deadline"
+                      type="date"
+                      min={editForm.starts_at || undefined}
+                      value={editForm.submission_deadline}
+                      onChange={(event) => updateField('submission_deadline', event.target.value)}
+                      className={input}
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label htmlFor="group-semester" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    Semester
-                  </label>
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 p-4 transition hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.03]">
                   <input
-                    id="group-semester"
-                    maxLength={30}
-                    value={editForm.semester}
-                    onChange={(event) => updateField('semester', event.target.value)}
-                    className={input}
-                    placeholder="7"
+                    type="checkbox"
+                    checked={editForm.is_published}
+                    onChange={(event) => updateField('is_published', event.target.checked)}
+                    className="mt-1 h-4 w-4 accent-indigo-600"
                   />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label htmlFor="coordinator-name" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    Coordinator name
-                  </label>
-                  <input
-                    id="coordinator-name"
-                    maxLength={120}
-                    value={editForm.coordinator_name}
-                    onChange={(event) => updateField('coordinator_name', event.target.value)}
-                    className={input}
-                    placeholder="Faculty coordinator"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="group-start-date" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    Start date
-                  </label>
-                  <input
-                    id="group-start-date"
-                    type="date"
-                    value={editForm.starts_at}
-                    onChange={(event) => updateField('starts_at', event.target.value)}
-                    className={input}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="group-deadline" className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                    Submission deadline
-                  </label>
-                  <input
-                    id="group-deadline"
-                    type="date"
-                    min={editForm.starts_at || undefined}
-                    value={editForm.submission_deadline}
-                    onChange={(event) => updateField('submission_deadline', event.target.value)}
-                    className={input}
-                  />
-                </div>
-              </div>
-
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 p-4 transition hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.03]">
-                <input
-                  type="checkbox"
-                  checked={editForm.is_published}
-                  onChange={(event) => updateField('is_published', event.target.checked)}
-                  className="mt-1 h-4 w-4 accent-neutral-900"
-                />
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2 text-sm font-medium text-neutral-900 dark:text-white">
-                    Publish group
-                    <span className={cn(
-                      'rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                      editForm.is_published
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
-                        : 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
-                    )}>
-                      {editForm.is_published ? 'PUBLISHED' : 'DRAFT'}
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2 text-sm font-medium text-neutral-900 dark:text-white">
+                      Publish group
+                      <span className={cn(
+                        'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                        editForm.is_published
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+                          : 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
+                      )}>
+                        {editForm.is_published ? 'PUBLISHED' : 'DRAFT'}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+                      Published groups are visible to students whose academic year, session, semester and branch match.
                     </span>
                   </span>
-                  <span className="mt-1 block text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-                    Published groups are visible to students. Unpublished groups remain drafts.
-                  </span>
-                </span>
-              </label>
+                </label>
 
-              {editError && (
-                <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-300">
-                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
-                  <span>{editError}</span>
-                </div>
-              )}
+                {editError && (
+                  <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-300">
+                    <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                    <span>{editError}</span>
+                  </div>
+                )}
 
-              <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 pt-4 dark:border-white/10 sm:flex-row sm:justify-end">
+              </div>
+
+              <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 bg-white p-4 dark:border-white/10 dark:bg-slate-900 sm:px-6">
                 <button
                   type="button"
                   onClick={closeEdit}
                   disabled={updateMutation.isPending}
-                  className="min-h-11 rounded-xl border border-neutral-200 px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
+                  className="min-h-11 rounded-full border border-neutral-200 px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]"
                 >
                   Cancel
                 </button>
@@ -1111,7 +1195,8 @@ export default function GroupsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {deleteTarget && (

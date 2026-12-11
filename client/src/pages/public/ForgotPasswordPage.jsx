@@ -19,7 +19,7 @@ import {
 
 import { useAuth } from '../../features/auth/AuthContext';
 import { cn } from '../../lib/utils';
-import AuthShell from '../../components/auth/AuthShell';
+import ResearchFlowAuthFrame, { authAction } from './ResearchFlowAuthFrame';
 import {
   ACCENTS,
   inputClasses,
@@ -101,7 +101,7 @@ export default function ForgotPasswordPage() {
   const HeadingIcon = sent ? MailCheck : KeyRound;
 
   return (
-    <AuthShell>
+    <ResearchFlowAuthFrame>
       {/* Heading */}
       <div className="mb-4 flex items-center gap-3.5">
         <span
@@ -114,9 +114,9 @@ export default function ForgotPasswordPage() {
         </span>
 
         <div className="min-w-0">
-          <h2 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             {sent ? 'Check your email' : 'Reset your password'}
-          </h2>
+          </h1>
           <p className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400 [@media(max-height:640px)]:hidden">
             {sent
               ? 'We have sent you a password reset link.'
@@ -130,7 +130,7 @@ export default function ForgotPasswordPage() {
         <div className="space-y-3">
           <div
             className={cn(
-              'flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5',
+              'flex items-start gap-2.5 rounded-2xl border px-3.5 py-2.5',
               A.soft,
             )}
           >
@@ -145,7 +145,7 @@ export default function ForgotPasswordPage() {
             </p>
           </div>
 
-          <ol className="space-y-2 rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-3 dark:border-neutral-800 dark:bg-neutral-950 [@media(max-height:700px)]:hidden">
+          <ol className="space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50 px-3.5 py-3 dark:border-neutral-800 dark:bg-neutral-950 [@media(max-height:700px)]:hidden">
             {nextSteps.map((step, index) => (
               <li
                 key={step}
@@ -163,7 +163,7 @@ export default function ForgotPasswordPage() {
             type="button"
             onClick={() => sendLink(sentTo, { isResend: true })}
             disabled={loading || cooldown > 0}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-5 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-900/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:hover:bg-neutral-900 [@media(max-height:700px)]:py-2.5"
+            className="flex w-full items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-900/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:hover:bg-neutral-900 [@media(max-height:700px)]:py-2.5"
           >
             {loading ? (
               <Loader2 size={16} className="animate-spin" />
@@ -175,7 +175,7 @@ export default function ForgotPasswordPage() {
 
           <Link
             to="/auth?tab=student-login"
-            className="group flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-900/15 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 dark:focus-visible:ring-white/15 [@media(max-height:700px)]:py-2.5"
+            className={cn(authAction, 'group w-full')}
           >
             Back to sign in
             <ArrowRight
@@ -200,7 +200,7 @@ export default function ForgotPasswordPage() {
         <>
           <div
             className={cn(
-              'mb-4 flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 [@media(max-height:800px)]:hidden',
+              'mb-4 flex items-start gap-2.5 rounded-2xl border px-3.5 py-2.5 [@media(max-height:800px)]:hidden',
               A.soft,
             )}
           >
@@ -240,15 +240,17 @@ export default function ForgotPasswordPage() {
                   autoComplete="email"
                   autoFocus
                   aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "forgot-email-error" : undefined}
                   className={cn(
                     inputClasses(accent, Boolean(errors.email)),
-                    'pl-10',
+                    'min-h-12 rounded-full pl-10 text-base sm:text-sm',
                   )}
                 />
               </div>
 
               {errors.email && (
                 <p
+                  id="forgot-email-error"
                   role="alert"
                   className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
                 >
@@ -260,7 +262,7 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="group flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-900/15 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 dark:focus-visible:ring-white/15 [@media(max-height:700px)]:py-2.5"
+              className={cn(authAction, 'group w-full')}
             >
               {loading ? (
                 <>
@@ -310,6 +312,6 @@ export default function ForgotPasswordPage() {
           </div>
         </>
       )}
-    </AuthShell>
+    </ResearchFlowAuthFrame>
   );
 }

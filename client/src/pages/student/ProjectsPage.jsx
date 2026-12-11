@@ -67,6 +67,9 @@ const layoutStyles = `
   }
 
   .projects-card { border-radius: 28px; }
+  @media (min-width: 640px) {
+    article.projects-card { border-radius: 32px; }
+  }
   .projects-panel { border-radius: 24px; }
   .projects-option { border-radius: 20px; }
   .projects-control { border-radius: 16px; }
@@ -119,7 +122,10 @@ function BrandMark({ size = 40, className }) {
 }
 
 const card =
-  'projects-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
+  'projects-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-neutral-900';
+
+const interactiveCard =
+  'group transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-neutral-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/25 dark:hover:border-white/20';
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
@@ -258,7 +264,7 @@ function timeOf(project) {
 
 function StatCard({ label, value, hint, icon: Icon, tone }) {
   return (
-    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-5')}>
+    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-5 transition-colors hover:border-neutral-300 motion-reduce:transition-none dark:hover:border-white/20')}>
       <div className="min-w-0">
         <p className={cn('text-sm', muted)}>{label}</p>
         <p className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">{value}</p>
@@ -600,7 +606,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
   const progress = getProgress(project);
 
   return (
-    <article className={cn(card, 'projects-panel group flex min-w-0 flex-col p-4 transition hover:border-indigo-200 focus-within:ring-2 focus-within:ring-indigo-500/25 dark:hover:border-indigo-400/30 sm:p-5')}>
+    <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col p-4 sm:p-5')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 flex-col focus-visible:outline-none">
         <div className="flex items-start justify-between gap-3">
           <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
@@ -611,7 +617,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
             <StatusBadge status={project.status} />
             <ArrowUpRight
               size={17}
-              className="text-neutral-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-neutral-900 dark:group-hover:text-white"
+              className="text-neutral-400 transition-colors motion-safe:transition-[color,transform] motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5 group-hover:text-neutral-900 dark:group-hover:text-white"
             />
           </div>
         </div>
@@ -658,7 +664,7 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
   const updatedAt = project.updated_at || project.created_at;
 
   return (
-    <article className={cn(card, 'projects-panel flex flex-col gap-4 p-4 transition hover:border-indigo-200 focus-within:ring-2 focus-within:ring-indigo-500/25 dark:hover:border-indigo-400/30 lg:flex-row lg:items-center')}>
+    <article className={cn(card, interactiveCard, 'flex flex-col gap-4 p-4 lg:flex-row lg:items-center')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 items-center gap-4 focus-visible:outline-none">
         <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
           <FolderOpen size={20} />
@@ -1002,7 +1008,7 @@ export default function ProjectsPage() {
                 setVisible(PAGE_SIZE);
               }}
               placeholder="Search title, project ID, category or type..."
-              className={cn(fieldClass, 'pl-9')}
+              className={cn(fieldClass, 'pl-9')} style={{ paddingInlineStart: 44 }}
             />
           </div>
 

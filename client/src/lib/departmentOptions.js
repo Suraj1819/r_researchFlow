@@ -2,11 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from './supabase';
 
 async function fetchDepartments() {
-  const { data, error } = await supabase
-    .from('departments')
-    .select('code, name')
-    .eq('is_active', true)
-    .order('name', { ascending: true });
+  const { data, error } = await supabase.rpc('researchflow_active_department_options');
 
   if (error) throw error;
   return data || [];
@@ -30,10 +26,11 @@ function buildDepartmentOptions(departments, existingCodes) {
   return Array.from(options.values());
 }
 
-export function useDepartmentOptions() {
+export function useDepartmentOptions({ enabled = true } = {}) {
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['department-dropdown-options'],
+    queryKey: ['active-department-options'],
     queryFn: fetchDepartments,
+    enabled,
     staleTime: 60_000,
   });
 

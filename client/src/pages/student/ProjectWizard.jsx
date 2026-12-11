@@ -60,6 +60,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
+import { supabase } from '../../lib/supabase';
 import {
   step1Schema,
   PROJECT_TYPES,
@@ -132,7 +133,7 @@ const layoutStyles = `
   .project-wizard .wizard-card { border-radius: var(--wizard-card-radius); }
   .project-wizard .wizard-panel { border-radius: var(--wizard-panel-radius); }
   .project-wizard .wizard-option { border-radius: var(--wizard-option-radius); }
-  .project-wizard .wizard-control { border-radius: 16px; }
+  .project-wizard .wizard-control { border-radius: 9999px; }
   .project-wizard .wizard-icon:where(:not([class*="rounded-"])) { border-radius: 14px; }
   .project-wizard .wizard-footer {
     border-bottom-left-radius: var(--wizard-card-radius);
@@ -218,13 +219,13 @@ const layoutStyles = `
 
 // Rounded panels and compact controls keep the wizard consistent with the project workspace.
 const card =
-  'wizard-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
+  'wizard-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#161616]';
 
 const innerCard =
-  'wizard-panel min-w-0 border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.02]';
+  'wizard-panel min-w-0 border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1c1c1c]';
 
 const mutedPanel =
-  'wizard-panel min-w-0 border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.03]';
+  'wizard-panel min-w-0 border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-[#161616]';
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
@@ -232,16 +233,23 @@ const labelClass =
   'mb-1.5 block text-[13px] font-medium text-slate-800 dark:text-neutral-200 sm:text-sm';
 
 const inputClass =
-  'wizard-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
+  'wizard-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-[#101010] dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 wizard-control bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
+  'inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-transparent bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
   'inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const ghostButton =
-  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white';
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white';
+
+const overviewTint = {
+  indigo: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-400/20 dark:bg-[#161616]',
+  violet: 'border-violet-100 bg-violet-50/75 dark:border-violet-400/20 dark:bg-[#161616]',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-400/20 dark:bg-[#161616]',
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-400/20 dark:bg-[#161616]',
+};
 
 const dangerGhost =
   'text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-500/10';
@@ -301,7 +309,6 @@ const LINK_TYPE_META = {
 
 const MEMBER_ROLES = ['Team Lead', 'Developer', 'Designer', 'Researcher', 'Tester', 'Documentation', 'Other'];
 
-const BRANCH_SUGGESTIONS = ['CSE', 'IT', 'ECE', 'EEE', 'ME', 'CE', 'AI & DS', 'Other'];
 
 const MAX_TEAM_MEMBERS = 4;
 
@@ -643,7 +650,24 @@ function SummaryContent({ form, typeLabel, visibilityMeta, checklist, step, onGo
    Main wizard
 ------------------------------------------------------- */
 
+async function loadActiveDepartments() {
+  const { data, error } = await supabase.rpc('researchflow_active_department_options');
+  if (error) throw error;
+  return data || [];
+}
+
 export default function ProjectWizard() {
+  const {
+    data: departments = [],
+    isFetching: departmentsLoading,
+    isError: departmentsFailed,
+    refetch: reloadDepartments,
+  } = useQuery({
+    queryKey: ['researchflow-academic-departments'],
+    queryFn: loadActiveDepartments,
+    staleTime: 60_000,
+    retry: false,
+  });
   const ownershipGroupId = useId();
   const { projectId } = useParams();
   const navigate = useNavigate();
@@ -1231,7 +1255,7 @@ export default function ProjectWizard() {
           },
           { label: 'Project links', value: filledLinks.length, detail: 'added', icon: Link2, tone: 'sky' },
         ].map(({ label, value, detail, icon: Icon, tone }) => (
-          <div key={label} className={cn(innerCard, 'flex min-w-0 items-center gap-2.5 p-2.5 shadow-sm sm:gap-3 sm:p-4')}>
+          <div key={label} className={cn(innerCard, overviewTint[tone], 'flex min-w-0 items-center gap-2.5 p-2.5 shadow-sm transition-[border-color,box-shadow,transform] hover:border-indigo-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/25 sm:gap-3 sm:p-4')}>
             <span className={cn(iconBox, 'h-9 w-9 sm:h-11 sm:w-11', TONES[tone])}>
               <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
             </span>
@@ -1283,30 +1307,31 @@ export default function ProjectWizard() {
           </span>
         </div>
 
-        {/* Compact stepper: small containers */}
+        {/* Labeled steps for compact layouts */}
         <div className="pw-stepper-compact">
-          <ol className="flex gap-1.5">
+          <ol className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3">
             {STEPS.map((item) => {
               const done = step > item.id;
               const active = step === item.id;
               return (
-                <li key={item.id} className="min-w-0 flex-1">
+                <li key={item.id} className="min-w-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (done || active) setStep(item.id);
-                    }}
+                    onClick={() => setStep(item.id)}
                     disabled={!done && !active}
                     aria-current={active ? 'step' : undefined}
                     aria-label={`Step ${item.id}: ${item.label}`}
-                    className="flex w-full items-center rounded py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed"
+                    className={cn(
+                      'flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-left text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed',
+                      active ? 'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200'
+                        : done ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-200'
+                          : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-white/10 dark:bg-[#1c1c1c] dark:text-slate-400',
+                    )}
                   >
-                    <span
-                      className={cn(
-                        'h-1.5 w-full rounded-full transition-colors',
-                        done ? 'bg-emerald-500' : active ? 'bg-indigo-600 dark:bg-indigo-400' : 'bg-slate-200 dark:bg-white/10',
-                      )}
-                    />
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/80 text-[10px] tabular-nums dark:bg-black/20">
+                      {done ? <Check size={13} aria-hidden="true" /> : item.id}
+                    </span>
+                    <span className="min-w-0 break-words">{item.label}</span>
                   </button>
                 </li>
               );
@@ -1341,7 +1366,7 @@ export default function ProjectWizard() {
                     }}
                     disabled={!done && !active}
                     aria-current={active ? 'step' : undefined}
-                    className="group relative z-10 flex min-w-0 max-w-full flex-col items-center gap-2 wizard-option px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed"
+                    className="group relative z-10 flex w-full min-w-0 flex-col items-center gap-2 wizard-option px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed"
                   >
                     <span
                       className={cn(
@@ -1724,7 +1749,7 @@ export default function ProjectWizard() {
                 <div className="relative">
                   <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
-                    className={cn(inputClass, 'pl-10 pr-10')}
+                    className={cn(inputClass, 'pl-10 pr-10')} style={{ paddingInlineStart: 44, paddingInlineEnd: 44 }}
                     placeholder="Search, e.g. React, PostgreSQL"
                     aria-label="Search technologies"
                     value={techSearch}
@@ -1931,14 +1956,21 @@ export default function ProjectWizard() {
                             </Field>
 
                             <Field label="Branch">
-                              <input
+                              <select
+                                aria-label={`Branch for member ${index + 1}`}
                                 value={member.branch}
                                 onChange={(event) => updateMember(index, 'branch', event.target.value)}
-                                className={inputClass}
-                                placeholder="e.g. CSE"
-                                list="branch-options"
+                                className={cn(inputClass, 'rounded-full')}
                                 disabled={inviting}
-                              />
+                              >
+                                <option value="">{departmentsLoading && !departments.length ? 'Loading branches…' : 'Select branch'}</option>
+                                {member.branch && !departments.some(({ code }) => code === member.branch) && (
+                                  <option value={member.branch}>{member.branch} (saved)</option>
+                                )}
+                                {departments.map(({ code, name }) => (
+                                  <option key={code} value={code}>{name} ({code})</option>
+                                ))}
+                              </select>
                             </Field>
 
                             <Field label="Role in project">
@@ -1961,11 +1993,14 @@ export default function ProjectWizard() {
                       );
                     })}
 
-                    <datalist id="branch-options">
-                      {BRANCH_SUGGESTIONS.map((branch) => (
-                        <option key={branch} value={branch} />
-                      ))}
-                    </datalist>
+                    {!departmentsLoading && !departments.length && members.length > 0 && (
+                      <p role="status" className={cn('text-sm', muted)}>
+                        {departmentsFailed ? 'Could not load branches.' : 'No active branches are available.'}{' '}
+                        <button type="button" onClick={() => reloadDepartments()} className="rounded-full px-2 py-1 font-semibold text-indigo-700 underline dark:text-indigo-300">
+                          Retry
+                        </button>
+                      </p>
+                    )}
                   </div>
 
                   <div className={cn(mutedPanel, 'flex flex-wrap items-center justify-between gap-3 p-3 sm:p-5')}>
@@ -2446,41 +2481,36 @@ export default function ProjectWizard() {
             </div>
           )}
 
-          {/* Sticky action bar: icon-only secondary actions on small screens */}
-          <div className="wizard-footer sticky bottom-0 z-10 flex items-center gap-2 border-t border-slate-200 bg-white p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] dark:border-white/10 dark:bg-neutral-950 sm:p-4">
-            {step > 1 ? (
-              <button type="button" onClick={goBack} disabled={busy} className={secondaryButton} aria-label="Back">
-                <ChevronLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Back</span>
-              </button>
-            ) : (
-              <span className={cn('hidden items-center gap-1.5 text-xs md:inline-flex', muted)}>
-                <Info aria-hidden="true" size={13} /> Progress is saved when you continue.
-              </span>
-            )}
-
-            <div className="ml-auto flex min-w-0 flex-1 gap-2 sm:flex-none">
+          {/* Sticky wizard actions */}
+          <div className="wizard-footer sticky bottom-0 z-10 border-t border-slate-200 bg-white p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] dark:border-white/10 dark:bg-[#161616] sm:p-4">
+            <div className={cn('ml-auto grid w-full gap-1.5 sm:max-w-md sm:gap-2', step > 1 ? 'grid-cols-3' : 'grid-cols-2')}>
+              {step > 1 && (
+                <button type="button" onClick={goBack} disabled={busy} className={cn(secondaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')} aria-label="Back">
+                  <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Back</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => saveDraft(true, true)}
                 disabled={busy}
-                className={secondaryButton}
+                className={cn(secondaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')}
                 aria-label="Save draft and exit"
               >
-                {savingDraft ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                <span className="hidden sm:inline">Save draft</span>
+                {savingDraft ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                <span>Save draft</span>
               </button>
 
               {step < 6 ? (
-                <button type="button" onClick={goNext} disabled={busy} className={cn(primaryButton, 'min-w-0 flex-1 sm:flex-none')}>
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  Continue
-                  {!saving && <ChevronRight className="h-4 w-4" />}
+                <button type="button" onClick={goNext} disabled={busy} className={cn(primaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')}>
+                  {saving && <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />}
+                  <span>Continue</span>
+                  {!saving && <ChevronRight className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />}
                 </button>
               ) : (
-                <button type="button" onClick={handleSubmit} disabled={busy} className={cn(primaryButton, 'min-w-0 flex-1 sm:flex-none')}>
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  Submit project
+                <button type="button" onClick={handleSubmit} disabled={busy} className={cn(primaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')}>
+                  {saving ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <Send className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />}
+                  <span>Submit <span className="hidden sm:inline">project</span></span>
                 </button>
               )}
             </div>

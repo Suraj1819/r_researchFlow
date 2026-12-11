@@ -1,45 +1,39 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { KeyRound, Loader2 } from 'lucide-react';
 import { useAuth } from '../../features/auth/AuthContext';
 import Input from '../../components/ui/Input';
-import Button from '../../components/ui/Button';
+import ResearchFlowAuthFrame, { AuthHeading, authAction } from './ResearchFlowAuthFrame';
 
-const schema = z
-  .object({
-    password: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[A-Z]/, 'Include at least one uppercase letter')
-      .regex(/[0-9]/, 'Include at least one number'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  });
+const schema = z.object({
+  password: z.string()
+    .min(8, 'Password must be at least 8 characters')
+    .regex(/[A-Z]/, 'Include at least one uppercase letter')
+    .regex(/[0-9]/, 'Include at least one number'),
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: 'Passwords do not match',
+  path: ['confirmPassword'],
+});
 
 export default function ResetPasswordPage() {
   const { updatePassword } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({
+  const [showPasswords, setShowPasswords] = useState(false);
+  const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { password: '', confirmPassword: '' },
   });
 
-  const onSubmit = async (values) => {
+  const onSubmit = async ({ password }) => {
     setLoading(true);
     try {
-      const { error } = await updatePassword(values.password);
+      const { error } = await updatePassword(password);
       if (error) {
         toast.error(error.message || 'Failed to update password');
         return;
@@ -54,41 +48,22 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <Link to="/" className="text-2xl font-bold text-neutral-900 dark:text-white">
-            ResearchFlow
-          </Link>
-          <h1 className="mt-4 text-2xl font-semibold text-slate-900 dark:text-white">
-            Set a new password
-          </h1>
-        </div>
-
-        <div className="card p-6 sm:p-8">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
-            <Input
-              label="New password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••"
-              error={errors.password?.message}
-              {...register('password')}
-            />
-            <Input
-              label="Confirm new password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••"
-              error={errors.confirmPassword?.message}
-              {...register('confirmPassword')}
-            />
-            <Button type="submit" className="w-full" loading={loading}>
-              Update password
-            </Button>
-          </form>
-        </div>
-      </div>
-    </div>
+    <ResearchFlowAuthFrame>
+      <AuthHeading icon={KeyRound} title="Set a new password">
+        Use at least 8 characters, including an uppercase letter and a number.
+      </AuthHeading>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate aria-busy={loading} className="space-y-4">
+        <Input className="rounded-full" label="New password" type={showPasswords ? 'text' : 'password'} autoComplete="new-password" error={errors.password?.message} {...register('password')} />
+        <Input className="rounded-full" label="Confirm new password" type={showPasswords ? 'text' : 'password'} autoComplete="new-password" error={errors.confirmPassword?.message} {...register('confirmPassword')} />
+        <label className="inline-flex min-h-9 items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+          <input type="checkbox" checked={showPasswords} onChange={(event) => setShowPasswords(event.target.checked)} className="h-4 w-4 accent-indigo-600" />
+          Show passwords
+        </label>
+        <button type="submit" disabled={loading} className={`w-full ${authAction}`}>
+          {loading && <Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" />}
+          {loading ? 'Updating…' : 'Update password'}
+        </button>
+      </form>
+    </ResearchFlowAuthFrame>
   );
 }

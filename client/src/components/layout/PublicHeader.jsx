@@ -282,7 +282,7 @@ export default function PublicHeader() {
               ResearchFlow
             </span>
             <span className="hidden truncate text-xs leading-4 text-slate-600 dark:text-neutral-400 sm:block">
-              Student project workspace
+              Workspace for Everyone
             </span>
           </span>
         </Link>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import {
@@ -37,6 +38,7 @@ import {
 import { useAuth } from '../../features/auth/AuthContext';
 import { useTheme } from '../../lib/ThemeContext';
 import { api } from '../../lib/api';
+import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
 
 /* -------------------------------------------------------
@@ -96,7 +98,7 @@ function BrandMark({ size = 40, className }) {
 }
 
 const card =
-  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#161616]';
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
@@ -123,13 +125,13 @@ const ICON = {
 };
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const inputClass =
-  'rounded-[20px] min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
+  'rounded-[20px] min-h-12 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-[#101010] dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
 
 const labelClass =
   'mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300';
@@ -241,7 +243,7 @@ function PreferenceToggle({ icon: Icon, title, description, checked, onChange, t
           className={cn(
             'inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform dark:ring-white/10',
             checked
-              ? 'translate-x-[22px] dark:bg-neutral-900'
+              ? 'translate-x-[22px] dark:bg-[#161616]'
               : 'translate-x-0.5 bg-white',
           )}
         />
@@ -259,9 +261,9 @@ function ThemeOption({ value, currentTheme, onSelect, icon: Icon, title, descrip
       onClick={() => onSelect(value)}
       aria-pressed={selected}
       className={cn(
-        'rounded-xl border p-4 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-neutral-950',
+        'rounded-[24px] border p-4 text-left transition-[border-color,box-shadow,transform] hover:shadow-sm motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-neutral-950',
         selected
-          ? 'border-neutral-900 bg-neutral-50 dark:border-white dark:bg-white/[0.06]'
+          ? 'border-indigo-300 bg-indigo-50 dark:border-indigo-400/45 dark:bg-[#1c1c1c]'
           : 'border-neutral-200 hover:border-neutral-300 dark:border-white/10 dark:hover:border-white/20',
       )}
     >
@@ -325,7 +327,20 @@ function PageBreadcrumb() {
   );
 }
 
-const BRANCH_OPTIONS = ['CSE', 'CSE (IoT)', 'IT', 'ECE', 'EE', 'ME', 'CE', 'Other'];
+async function loadAcademicDepartments() {
+  const { data, error } = await supabase
+    .from('departments')
+    .select('code, name')
+    .eq('is_active', true)
+    .order('name');
+
+  if (!error && data?.length) return data;
+
+  // Use the existing registration RPC if the pre-login role cannot read the table.
+  const fallback = await supabase.rpc('researchflow_active_department_options');
+  if (fallback.error) throw error || fallback.error;
+  return fallback.data || [];
+}
 
 export default function SettingsPage() {
   const { profile, refreshProfile } = useAuth();
@@ -333,6 +348,18 @@ export default function SettingsPage() {
   const fileInputRef = useRef(null);
 
   const [activeTab, setActiveTab] = useState('profile');
+  const {
+    data: departments = [],
+    isFetching: departmentsLoading,
+    isError: departmentsFailed,
+    refetch: reloadDepartments,
+  } = useQuery({
+    queryKey: ['researchflow-registration-departments'],
+    queryFn: loadAcademicDepartments,
+    enabled: activeTab === 'profile',
+    staleTime: 60_000,
+    retry: false,
+  });
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState('');
@@ -532,7 +559,7 @@ export default function SettingsPage() {
       <style>{layoutStyles}</style>
       {/* Header */}
       <PageBreadcrumb />
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      <section className={cn(card, 'border-indigo-100 bg-indigo-50/70 p-4 dark:border-white/10 dark:bg-[#161616] sm:p-6')}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
@@ -595,7 +622,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 rounded-xl bg-neutral-50 px-3 py-2.5 text-xs text-neutral-500 dark:bg-white/[0.04] dark:text-neutral-400">
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-neutral-50 px-3 py-2.5 text-xs text-neutral-500 dark:bg-[#1c1c1c] dark:text-neutral-400">
               <span className={cn(iconBox, 'h-6 w-6', TONES.emerald)}>
                 <ShieldCheck size={13} />
               </span>
@@ -619,7 +646,7 @@ export default function SettingsPage() {
                   onClick={() => setActiveTab(id)}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition lg:w-full',
+                    'flex shrink-0 items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium transition lg:w-full',
                     active
                       ? 'bg-indigo-50 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200'
                       : 'text-neutral-600 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-white/[0.05]',
@@ -738,7 +765,7 @@ export default function SettingsPage() {
                         <Mail
                           size={17}
                           className={cn(
-                            'absolute left-3.5 top-1/2 -translate-y-1/2',
+                            'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2',
                             ICON.sky,
                           )}
                         />
@@ -747,14 +774,14 @@ export default function SettingsPage() {
                           type={showEmail ? 'text' : 'email'}
                           value={email}
                           readOnly
-                          className={cn(inputClass, 'pl-10 pr-11')}
+                          className={cn(inputClass, 'pl-10 pr-11')} style={{ paddingInlineStart: 44, paddingInlineEnd: 44 }}
                           placeholder="Email linked to your account"
                         />
                         <button
                           type="button"
                           onClick={() => setShowEmail((v) => !v)}
                           aria-label={showEmail ? 'Hide email' : 'Show email'}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+                          className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-slate-500 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-200"
                         >
                           {showEmail ? <EyeOff size={17} /> : <Eye size={17} />}
                         </button>
@@ -787,8 +814,8 @@ export default function SettingsPage() {
                   <SectionHeading
                     icon={GraduationCap}
                     tone="violet"
-                    title="Academic information"
-                    description="Keep your student information up to date."
+                    title="Academic & batch details"
+                    description="Update your college identifiers, academic session, semester and branch."
                   />
                   <form
                     onSubmit={handleSubmit(saveProfile)}
@@ -856,7 +883,7 @@ export default function SettingsPage() {
                         </select>
                       </div>
                       <div>
-                        <label className={labelClass} htmlFor="session_year">Session</label>
+                        <label className={labelClass} htmlFor="session_year">Academic session</label>
                         <input
                           id="session_year"
                           {...register('session_year')}
@@ -866,15 +893,23 @@ export default function SettingsPage() {
                       </div>
                       <div>
                         <label className={labelClass} htmlFor="branch">Branch</label>
-                        <select id="branch" {...register('branch')} className={inputClass}>
-                          <option value="">Select branch</option>
-                          {profile?.branch && !BRANCH_OPTIONS.includes(profile.branch) && (
-                            <option value={profile.branch}>{profile.branch}</option>
+                        <select id="branch" {...register('branch')} className={cn(inputClass, 'rounded-full')}>
+                          <option value="">{departmentsLoading && !departments.length ? 'Loading branches…' : 'Select branch'}</option>
+                          {profile?.branch && !departments.some(({ code }) => code === profile.branch) && (
+                            <option value={profile.branch}>{profile.branch} (saved)</option>
                           )}
-                          {BRANCH_OPTIONS.map((branch) => (
-                            <option key={branch} value={branch}>{branch}</option>
+                          {departments.map(({ code, name }) => (
+                            <option key={code} value={code}>{name} ({code})</option>
                           ))}
                         </select>
+                        {!departmentsLoading && !departments.length && (
+                          <p role="status" className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                            {departmentsFailed ? 'Could not load branches.' : 'No active branches are available.'}{' '}
+                            <button type="button" onClick={() => reloadDepartments()} className="rounded-full px-1.5 font-semibold text-indigo-700 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300">
+                              Retry
+                            </button>
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -916,7 +951,7 @@ export default function SettingsPage() {
                         <Github
                           size={17}
                           className={cn(
-                            'absolute left-3.5 top-1/2 -translate-y-1/2',
+                            'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2',
                             ICON.neutral,
                           )}
                         />
@@ -924,7 +959,7 @@ export default function SettingsPage() {
                           id="github_url"
                           {...register('github_url')}
                           type="url"
-                          className={cn(inputClass, 'pl-10')}
+                          className={cn(inputClass, 'pl-10')} style={{ paddingInlineStart: 44 }}
                           placeholder="https://github.com/username"
                         />
                       </div>
@@ -937,7 +972,7 @@ export default function SettingsPage() {
                         <Linkedin
                           size={17}
                           className={cn(
-                            'absolute left-3.5 top-1/2 -translate-y-1/2',
+                            'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2',
                             ICON.sky,
                           )}
                         />
@@ -945,7 +980,7 @@ export default function SettingsPage() {
                           id="linkedin_url"
                           {...register('linkedin_url')}
                           type="url"
-                          className={cn(inputClass, 'pl-10')}
+                          className={cn(inputClass, 'pl-10')} style={{ paddingInlineStart: 44 }}
                           placeholder="https://linkedin.com/in/username"
                         />
                       </div>
@@ -958,7 +993,7 @@ export default function SettingsPage() {
                         <Globe
                           size={17}
                           className={cn(
-                            'absolute left-3.5 top-1/2 -translate-y-1/2',
+                            'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2',
                             ICON.violet,
                           )}
                         />
@@ -966,7 +1001,7 @@ export default function SettingsPage() {
                           id="portfolio_url"
                           {...register('portfolio_url')}
                           type="url"
-                          className={cn(inputClass, 'pl-10')}
+                          className={cn(inputClass, 'pl-10')} style={{ paddingInlineStart: 44 }}
                           placeholder="https://yourportfolio.com"
                         />
                       </div>
@@ -1033,7 +1068,7 @@ export default function SettingsPage() {
                   />
                 </div>
 
-                <div className="mt-5 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+                <div className="mt-5 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-white/10 dark:bg-[#1c1c1c]">
                   <div className="flex items-start gap-3">
                     <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
                       <Palette size={16} />
@@ -1119,7 +1154,7 @@ export default function SettingsPage() {
 
                 <p
                   className={cn(
-                    'mt-4 rounded-xl bg-neutral-50 p-3 text-xs leading-5 dark:bg-white/[0.03]',
+                    'mt-4 rounded-xl bg-neutral-50 p-3 text-xs leading-5 dark:bg-[#1c1c1c]',
                     muted,
                   )}
                 >

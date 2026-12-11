@@ -83,7 +83,16 @@ function BrandMark({ size = 40, className }) {
 }
 
 const card =
-  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#161616]';
+
+const metricSurface = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-400/20',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-400/20',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-400/20',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-400/20',
+  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-400/20',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-400/20',
+};
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
@@ -116,7 +125,7 @@ const secondaryButton =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const fieldClass =
-  'rounded-[20px] min-h-11 w-full min-w-0 border border-slate-300 bg-white py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:text-sm';
+  'rounded-[20px] min-h-11 w-full min-w-0 border border-slate-300 bg-white py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-[#101010] dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:text-sm';
 
 /* -------------------------------------------------------
    Status / Priority config
@@ -258,7 +267,7 @@ function SelectFilter({ label, value, onChange, options, icon: Icon }) {
 
 function StatCard({ label, value, hint, icon: Icon, tone }) {
   return (
-    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-5')}>
+    <div className={cn(card, metricSurface[tone], 'flex min-w-0 items-start justify-between gap-3 p-5')}>
       <div className="min-w-0">
         <p className={cn('text-sm', muted)}>{label}</p>
         <p className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
@@ -316,7 +325,7 @@ function TaskCard({ task }) {
       to={`/app/projects/${task.project_id}?tab=tasks`}
       className={cn(
         card,
-        'group block min-w-0 p-5 transition hover:border-neutral-300 dark:hover:border-white/20',
+        'group block min-w-0 p-5 transition-[transform,box-shadow,border-color] duration-200 hover:border-neutral-300 hover:shadow-md focus-within:ring-2 focus-within:ring-indigo-500/25 motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20',
         overdue && 'border-red-200 dark:border-red-500/30',
       )}
     >
@@ -426,27 +435,27 @@ function TaskSkeleton() {
         <div className="space-y-2">
           <div className="h-4 w-32 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
           <div className="h-9 w-48 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
-          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-neutral-100 dark:bg-white/[0.06]" />
+          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-neutral-100 dark:bg-[#1c1c1c]" />
         </div>
-        <div className="h-11 w-28 animate-pulse rounded-xl bg-neutral-100 dark:bg-white/[0.06]" />
+        <div className="h-11 w-28 animate-pulse rounded-xl bg-neutral-100 dark:bg-[#1c1c1c]" />
       </div>
 
       <div className="workspace-metric-grid grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {[1, 2, 3, 4].map((item) => (
           <div
             key={item}
-            className={cn(card, 'h-28 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')}
+            className={cn(card, 'h-28 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')}
           />
         ))}
       </div>
 
-      <div className={cn(card, 'h-56 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
+      <div className={cn(card, 'h-56 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {[1, 2, 3, 4].map((item) => (
           <div
             key={item}
-            className={cn(card, 'h-40 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')}
+            className={cn(card, 'h-40 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')}
           />
         ))}
       </div>
@@ -655,7 +664,7 @@ export default function MyTasksPage() {
       <style>{layoutStyles}</style>
       {/* Header */}
       <PageBreadcrumb />
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      <section className={cn(card, 'border-indigo-100 bg-indigo-50/70 p-4 dark:border-white/10 dark:bg-[#161616] sm:p-6')}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
@@ -867,7 +876,7 @@ export default function MyTasksPage() {
               type="checkbox"
               checked={showCompleted}
               onChange={(event) => setShowCompleted(event.target.checked)}
-              className="h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-400 dark:border-white/20 dark:bg-neutral-900"
+              className="h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-400 dark:border-white/20 dark:bg-[#161616]"
             />
             <span className="text-neutral-600 dark:text-neutral-300">Show completed tasks</span>
           </label>

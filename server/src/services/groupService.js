@@ -1,8 +1,68 @@
-
 import { supabaseAdmin } from '../config/supabase.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 const STAFF_ROLES = ['faculty', 'reviewer', 'coordinator', 'admin'];
+
+const ACADEMIC_FIELDS = ['academic_year', 'session_year', 'semester', 'branch'];
+
+function normalizeSession(value) {
+  const text = String(value ?? '').trim().normalize('NFKC')
+    .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - '०'.charCodeAt(0)));
+  const match = /^(\d{2}|\d{4,})\s*(?:[-–—−/]|to|से)\s*(\d{2}|\d{4,})$/iu.exec(text);
+  if (!match) return '';
+
+  const [, startText, endText] = match;
+  const fullYear = startText.length >= 4 ? startText : endText.length >= 4 ? endText : '2000';
+  const century = (BigInt(fullYear) / 100n) * 100n;
+  const start = BigInt(startText) + (startText.length === 2 ? century : 0n);
+  const end = BigInt(endText) + (endText.length === 2 ? century : 0n);
+  if (start <= 0n || end <= start) return '';
+
+  return `${String(start).padStart(4, '0')}-${String(end).padStart(4, '0')}`;
+}
+
+function academicValue(value, field) {
+  if (field === 'session_year') return normalizeSession(value);
+  return String(value ?? '').trim().toLowerCase();
+}
+
+function hasCompleteAcademicDetails(record) {
+  return ACADEMIC_FIELDS.every((field) => academicValue(record?.[field], field) !== '');
+}
+
+function matchesStudentGroup(profile, group) {
+  return profile?.role === 'student'
+    && hasCompleteAcademicDetails(profile)
+    && ACADEMIC_FIELDS.every(
+      (field) => academicValue(profile[field], field) === academicValue(group[field], field)
+    );
+}
+
+async function getEligibleStudentGroup(groupId, userId, profile) {
+  const { data: group, error } = await supabaseAdmin
+    .from('submission_groups')
+    .select('id, is_published, academic_year, session_year, semester, branch')
+    .eq('id', groupId)
+    .maybeSingle();
+
+  if (error) throw AppError(500, 'QUERY_FAILED', error.message);
+  if (!group?.is_published) throw AppError(404, 'NOT_FOUND', 'Group not found');
+
+  let student = profile;
+  if (!student) {
+    const { data, error: profileError } = await supabaseAdmin
+      .from('profiles')
+      .select('role, academic_year, session_year, semester, branch')
+      .eq('id', userId)
+      .maybeSingle();
+    if (profileError) throw AppError(500, 'QUERY_FAILED', profileError.message);
+    student = data;
+  }
+
+  if (!matchesStudentGroup(student, group)) {
+    throw AppError(404, 'NOT_FOUND', 'Group not found');
+  }
+}
 
 function assertStaff(profile) {
   if (!profile || !STAFF_ROLES.includes(profile.role)) {
@@ -94,15 +154,23 @@ function assertSubmissionEditable(submission) {
 export async function createGroup(userId, profile, payload) {
   assertStaff(profile);
 
+  if (!normalizeSession(payload.session_year)) {
+    throw AppError(400, 'INVALID_SESSION', 'Enter a session with the start year first, e.g. 2026-2027');
+  }
+
+  if (!hasCompleteAcademicDetails(payload)) {
+    throw AppError(400, 'INVALID_INPUT', 'Academic year, session, semester and branch are required');
+  }
+
   const { data: group, error: groupError } = await supabaseAdmin
     .from('submission_groups')
     .insert({
       title: payload.title,
       description: payload.description || null,
-      academic_year: payload.academic_year,
-      semester: payload.semester || null,
-      branch: payload.branch || null,
-      session_year: payload.session_year || payload.academic_year,
+      academic_year: String(payload.academic_year).trim(),
+      semester: String(payload.semester).trim(),
+      branch: String(payload.branch).trim(),
+      session_year: normalizeSession(payload.session_year),
       coordinator_name: payload.coordinator_name || profile.full_name || null,
       starts_at: payload.starts_at || null,
       submission_deadline: payload.submission_deadline || null,
@@ -121,13 +189,11 @@ export async function createGroup(userId, profile, payload) {
     );
   }
 
-  const year = String(payload.academic_year || '').trim();
-
-  if (!year) return group;
+  if (!group.is_published) return group;
 
   const { data: students, error: studentsError } = await supabaseAdmin
     .from('profiles')
-    .select('id, academic_year')
+    .select('id, role, academic_year, session_year, semester, branch')
     .eq('role', 'student')
     .eq('is_active', true)
     .not('academic_year', 'is', null);
@@ -142,9 +208,7 @@ export async function createGroup(userId, profile, payload) {
   }
 
   const matchingStudents = (students || []).filter(
-    (student) =>
-      String(student.academic_year || '').trim().toLowerCase() ===
-      year.toLowerCase()
+    (student) => matchesStudentGroup(student, group)
   );
 
   if (!matchingStudents.length) return group;
@@ -191,7 +255,8 @@ export async function listGroups(profile, userId) {
 
   if (error) throw AppError(500, 'QUERY_FAILED', error.message);
 
-  return data || [];
+  const groups = data || [];
+  return isStaff ? groups : groups.filter((group) => matchesStudentGroup(profile, group));
 }
 
 export async function getGroup(groupId, userId, profile) {
@@ -206,8 +271,8 @@ export async function getGroup(groupId, userId, profile) {
 
   const isStaff = profile && STAFF_ROLES.includes(profile.role);
 
-  if (!group.is_published && group.created_by !== userId && !isStaff) {
-    throw AppError(403, 'FORBIDDEN', 'Group not available');
+  if (!isStaff && (!group.is_published || !matchesStudentGroup(profile, group))) {
+    throw AppError(404, 'NOT_FOUND', 'Group not found');
   }
 
   const { data: membership, error: membershipError } = await supabaseAdmin
@@ -231,6 +296,10 @@ export async function getGroup(groupId, userId, profile) {
           full_name,
           registration_number,
           roll_number,
+          academic_year,
+          session_year,
+          semester,
+          branch,
           avatar_url
         )
       `)
@@ -299,8 +368,25 @@ export async function updateGroup(groupId, userId, profile, payload) {
 
   if (updates.title !== undefined) updates.title = updates.title.trim();
 
-  if (updates.academic_year !== undefined) {
-    updates.academic_year = updates.academic_year.trim();
+  for (const field of ACADEMIC_FIELDS) {
+    if (!Object.hasOwn(updates, field)) continue;
+    if (field === 'session_year') {
+      const session = normalizeSession(updates[field]);
+      if (!session) {
+        throw AppError(400, 'INVALID_SESSION', 'Enter a session with the start year first, e.g. 2026-2027');
+      }
+      updates[field] = session;
+      continue;
+    }
+
+    if (!academicValue(updates[field], field)) {
+      throw AppError(400, 'INVALID_INPUT', `${field} is required`);
+    }
+    updates[field] = String(updates[field]).trim();
+  }
+
+  if (updates.is_published === true && !hasCompleteAcademicDetails({ ...existingGroup, ...updates })) {
+    throw AppError(400, 'INVALID_INPUT', 'Complete all four academic fields before publishing');
   }
 
   const { data, error } = await supabaseAdmin
@@ -408,19 +494,7 @@ export async function deleteGroup(groupId, userId, profile) {
 }
 
 export async function joinGroup(groupId, userId) {
-  const { data: group, error: groupError } = await supabaseAdmin
-    .from('submission_groups')
-    .select('id, is_published')
-    .eq('id', groupId)
-    .maybeSingle();
-
-  if (groupError) {
-    throw AppError(500, 'QUERY_FAILED', groupError.message);
-  }
-
-  if (!group || !group.is_published) {
-    throw AppError(404, 'NOT_FOUND', 'Group not found');
-  }
+  await getEligibleStudentGroup(groupId, userId);
 
   const { error: membershipError } = await supabaseAdmin
     .from('submission_group_members')
@@ -459,6 +533,8 @@ export async function joinGroup(groupId, userId) {
 }
 
 export async function saveSubmission(groupId, userId, payload) {
+  await getEligibleStudentGroup(groupId, userId);
+
   const { data: membership, error: membershipError } = await supabaseAdmin
     .from('submission_group_members')
     .select('id')
@@ -543,6 +619,8 @@ export async function saveSubmission(groupId, userId, payload) {
 }
 
 export async function uploadPpt(groupId, userId, file) {
+  await getEligibleStudentGroup(groupId, userId);
+
   if (!file) {
     throw AppError(400, 'INVALID_FILE', 'Choose a presentation file');
   }
@@ -672,6 +750,8 @@ export async function uploadPpt(groupId, userId, file) {
 }
 
 export async function requestResubmission(groupId, userId, reason) {
+  await getEligibleStudentGroup(groupId, userId);
+
   const cleanReason = String(reason || '').trim();
 
   if (cleanReason.length < 10) {
@@ -843,6 +923,8 @@ export async function getPptUrl(groupId, submissionId, profile) {
 // Delete an uploaded presentation
 export async function deletePpt(groupId, submissionId, userId, profile) {
   const isStaff = profile && STAFF_ROLES.includes(profile.role);
+
+  if (!isStaff) await getEligibleStudentGroup(groupId, userId, profile);
 
   const { data: submission, error: lookupError } = await supabaseAdmin
     .from('group_submissions')

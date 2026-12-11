@@ -14,7 +14,6 @@ import {
   LogOut,
   Menu,
   X,
-  GraduationCap,
   PanelLeftClose,
   PanelLeftOpen,
   Moon,
@@ -27,6 +26,24 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { useTheme } from '../../lib/ThemeContext';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
+
+function BrandMark({ size = 40, className }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      {/* stacked layers = modules of a project */}
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
@@ -138,12 +155,12 @@ function NavigationSection({ title, items, iconOnly, onNavigate }) {
               aria-label={label}
               className={({ isActive }) =>
                 cn(
-                  'group flex items-center rounded-xl text-sm font-medium transition-colors duration-150',
+                  'group flex items-center rounded-2xl text-sm font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
                   iconOnly
                     ? 'mx-auto h-10 w-10 justify-center'
                     : 'gap-3 px-2.5 py-2',
                   isActive
-                    ? 'bg-neutral-100 text-neutral-900 dark:bg-white/10 dark:text-white'
+                    ? 'bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20'
                     : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.05] dark:hover:text-white',
                 )
               }
@@ -186,6 +203,39 @@ export default function FacultyLayout() {
   const queryClient = useQueryClient();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileMenuButtonRef = useRef(null);
+  const mobileDrawerRef = useRef(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const drawer = mobileDrawerRef.current;
+    const opener = mobileMenuButtonRef.current;
+    drawer?.querySelector('button')?.focus();
+    return () => {
+      if (opener?.getClientRects().length) opener.focus();
+    };
+  }, [mobileOpen]);
+
+  const handleDrawerKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setMobileOpen(false);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const controls = Array.from(
+      mobileDrawerRef.current?.querySelectorAll('a[href], button:not([disabled])') || [],
+    );
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  };
   const [loggingOut, setLoggingOut] = useState(false);
 
   const [forceCollapsed, setForceCollapsed] = useState(() => {
@@ -353,12 +403,10 @@ export default function FacultyLayout() {
         <div
           className={cn(
             'flex shrink-0 items-center border-b border-neutral-200 dark:border-white/10',
-            showIconsOnly ? 'flex-col gap-2 px-2 py-3' : 'gap-3 px-3.5 py-3.5',
+            showIconsOnly ? 'flex-col gap-2 px-2 py-3' : cn('gap-3 px-3.5 py-3.5', isMobile && 'pr-14'),
           )}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-            <GraduationCap size={20} strokeWidth={1.75} />
-          </span>
+          <BrandMark size={40} />
 
           {!showIconsOnly ? (
             <div className="min-w-0 flex-1 overflow-hidden">
@@ -392,8 +440,9 @@ export default function FacultyLayout() {
         </div>
 
         <nav
+          aria-label="Faculty navigation"
           className={cn(
-            'flex-1 py-3',
+            'min-h-0 flex-1 overflow-y-auto py-3',
             scrollbarClass,
             showIconsOnly ? 'px-1.5' : 'px-2.5',
           )}
@@ -512,7 +561,7 @@ export default function FacultyLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50">
+    <div className="min-h-dvh bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50">
       <style>{`
         .rf-faculty-scrollbar {
           scrollbar-width: thin;
@@ -535,10 +584,14 @@ export default function FacultyLayout() {
       `}</style>
 
       {/* Mobile header */}
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur-md dark:border-white/10 dark:bg-neutral-950/95 lg:hidden">
+      <header className="sticky top-0 z-40 flex min-h-14 items-center gap-3 border-b border-slate-200 bg-white px-3 shadow-sm dark:border-white/10 dark:bg-slate-900 lg:hidden">
         <button
           type="button"
+          ref={mobileMenuButtonRef}
           onClick={() => setMobileOpen(true)}
+          aria-expanded={mobileOpen}
+          aria-controls={mobileOpen ? "faculty-mobile-drawer" : undefined}
+          aria-haspopup="dialog"
           className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 dark:border-white/10"
           aria-label="Open menu"
         >
@@ -546,9 +599,7 @@ export default function FacultyLayout() {
         </button>
 
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-            <GraduationCap size={16} strokeWidth={1.75} />
-          </span>
+          <BrandMark size={32} />
           <span className="truncate font-semibold tracking-tight">
             ResearchFlow
           </span>
@@ -559,11 +610,19 @@ export default function FacultyLayout() {
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
-            className="absolute inset-0 bg-black/40 backdrop-blur-[1px]"
+            className="absolute inset-0 bg-slate-950/45"
             aria-label="Close menu"
             onClick={closeMobile}
           />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(100%,17.5rem)] flex-col border-r border-neutral-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-950">
+          <aside
+            id="faculty-mobile-drawer"
+            ref={mobileDrawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Faculty navigation menu"
+            onKeyDown={handleDrawerKeyDown}
+            className="absolute inset-y-2 left-2 flex w-[min(calc(100%_-_1rem),19rem)] flex-col overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-slate-900"
+          >
             <button
               type="button"
               onClick={closeMobile}
@@ -577,10 +636,10 @@ export default function FacultyLayout() {
         </div>
       ) : null}
 
-      <div className="mx-auto flex max-w-[1600px]">
+      <div className="flex w-full min-w-0">
         <div
           className={cn(
-            'sticky top-0 hidden h-screen shrink-0 lg:flex',
+            'sticky top-0 hidden h-dvh shrink-0 py-2 pl-2 lg:flex',
             isResizing && 'select-none',
           )}
           style={{
@@ -591,7 +650,7 @@ export default function FacultyLayout() {
           }}
         >
           <aside
-            className="h-full min-w-0 flex-1 overflow-hidden border-r border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-950"
+            className="h-full min-w-0 flex-1 overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-slate-900"
             style={{
               width: desktopWidth,
               transition: isResizing
@@ -655,7 +714,7 @@ export default function FacultyLayout() {
         </div>
 
         <main className="min-w-0 flex-1">
-          <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+          <div className="w-full min-w-0 px-3 pb-6 pt-2 sm:px-4">
             <Outlet />
           </div>
         </main>

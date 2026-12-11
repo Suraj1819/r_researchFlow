@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -36,6 +37,23 @@ import { cn } from '../../lib/utils';
 /* ------------------------------------------------------------------ */
 /* Validation                                                         */
 /* ------------------------------------------------------------------ */
+import { BrandMark } from './ResearchFlowAuthFrame';
+
+async function loadRegistrationDepartments() {
+  const { data, error } = await supabase
+    .from('departments')
+    .select('code, name')
+    .eq('is_active', true)
+    .order('name');
+
+  if (!error && data?.length) return data;
+
+  // Use the existing registration RPC if the pre-login role cannot read the table.
+  const fallback = await supabase.rpc('researchflow_active_department_options');
+  if (fallback.error) throw error || fallback.error;
+  return fallback.data || [];
+}
+
 const loginSchema = z.object({
   email: z.string().trim().email('Enter a valid email address'),
   password: z.string().min(6, 'Password must contain at least 6 characters'),
@@ -57,6 +75,7 @@ const registerSchema = z
     confirmPassword: z.string(),
     registration_number: z.string().optional(),
     roll_number: z.string().optional(),
+    branch: z.string().trim().min(1, 'Select your branch'),
   })
   .refine((values) => values.password === values.confirmPassword, {
     message: 'Passwords do not match',
@@ -227,7 +246,7 @@ const labelClass = 'text-sm font-medium text-neutral-800 dark:text-neutral-200';
 
 function inputClasses(accent, hasError) {
   return cn(
-    'w-full rounded-xl border bg-white px-4 py-2.5 [@media(max-height:700px)]:py-2 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 dark:bg-neutral-950 dark:text-white dark:placeholder:text-neutral-600',
+    'min-h-12 w-full rounded-full border bg-white px-4 py-2.5 text-base sm:text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 dark:bg-neutral-950 dark:text-white dark:placeholder:text-neutral-600',
     hasError
       ? 'border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10 dark:border-red-500/40'
       : cn(
@@ -266,6 +285,7 @@ function FormField({ id, label, error, optional = false, icon: Icon, accent, chi
 
       {error && (
         <p
+          id={`${id}-error`}
           role="alert"
           className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
         >
@@ -302,14 +322,15 @@ function PasswordField({
         placeholder={placeholder}
         autoComplete={autoComplete}
         aria-invalid={Boolean(error)}
-        className={cn(inputClasses(accent, Boolean(error)), 'pl-10 pr-11')}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={cn(inputClasses(accent, Boolean(error)), 'pl-10 pr-14')}
       />
 
       <button
         type="button"
         onClick={onToggle}
         aria-label={visible ? 'Hide password' : 'Show password'}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-white"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-white"
       >
         {visible ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
@@ -336,7 +357,7 @@ function PasswordStrength({ value = '' }) {
   ][score];
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 dark:border-neutral-800 dark:bg-neutral-950">
+    <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 dark:border-neutral-800 dark:bg-neutral-950">
       <div className="flex items-center gap-3">
         <div className="grid flex-1 grid-cols-4 gap-1">
           {[1, 2, 3, 4].map((i) => (
@@ -397,6 +418,18 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isRegister = activeTab === 'student-register';
+  const {
+    data: departments = [],
+    isFetching: departmentsLoading,
+    isError: departmentsFailed,
+    refetch: reloadDepartments,
+  } = useQuery({
+    queryKey: ['researchflow-registration-departments'],
+    queryFn: loadRegistrationDepartments,
+    enabled: isRegister,
+    staleTime: 60_000,
+    retry: false,
+  });
   const isStaff = activeTab === 'staff-login';
 
   const schema = isRegister ? registerSchema : loginSchema;
@@ -416,6 +449,7 @@ export default function AuthPage() {
       confirmPassword: '',
       registration_number: '',
       roll_number: '',
+      branch: '',
     },
   });
 
@@ -454,6 +488,10 @@ export default function AuthPage() {
 
     try {
       if (isRegister) {
+        if (!departments.some(({ code }) => code === values.branch)) {
+          toast.error('Select an available branch before registering.');
+          return;
+        }
         const { data, error } = await signUp({
           email: values.email.trim(),
           password: values.password,
@@ -462,6 +500,7 @@ export default function AuthPage() {
             role: 'student',
             registration_number: values.registration_number?.trim() || null,
             roll_number: values.roll_number?.trim() || null,
+            branch: values.branch,
           },
         });
 
@@ -473,13 +512,14 @@ export default function AuthPage() {
         const userId = data?.user?.id;
         const session = data?.session;
 
-        if (userId) {
+        if (userId && session) {
           const { error: profileError } = await supabase
             .from('profiles')
             .update({
               full_name: values.fullName.trim(),
               registration_number: values.registration_number?.trim() || null,
               roll_number: values.roll_number?.trim() || null,
+              branch: values.branch,
             })
             .eq('id', userId);
 
@@ -581,7 +621,7 @@ export default function AuthPage() {
 
   return (
     // lg: exactly one screen tall, no page scroll. Below lg the layout stacks and may scroll.
-    <main className="relative flex min-h-svh flex-col overflow-hidden bg-neutral-50 text-neutral-900 transition-colors dark:bg-neutral-950 dark:text-white lg:h-svh">
+    <main className="relative flex min-h-svh flex-col overflow-hidden bg-slate-50 text-neutral-900 transition-colors dark:bg-neutral-950 dark:text-white lg:h-svh">
       {/* Background decoration */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-sky-200/40 blur-3xl dark:bg-sky-500/10" />
@@ -598,9 +638,9 @@ export default function AuthPage() {
       </div>
 
       <section className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center justify-center px-4 py-6 sm:px-8 lg:min-h-0 lg:px-12 lg:py-3">
-        <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-neutral-200/80 bg-white shadow-[0_24px_80px_-30px_rgba(0,0,0,0.18)] dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-black/30 lg:h-[min(46rem,calc(100svh-1.5rem))] lg:grid-cols-[0.85fr_1.15fr]">
+        <div className="grid w-full max-w-5xl overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-[0_24px_80px_-30px_rgba(0,0,0,0.18)] dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-black/30 lg:h-[min(46rem,calc(100svh-1.5rem))] lg:grid-cols-[0.85fr_1.15fr]">
           {/* ============ Left information panel ============ */}
-          <aside className="relative hidden min-h-0 flex-col justify-between overflow-hidden bg-neutral-950 p-9 text-white dark:bg-black lg:flex">
+          <aside className="relative hidden min-h-0 flex-col justify-between overflow-hidden bg-indigo-950 p-9 text-white dark:bg-indigo-950 lg:flex">
             <div className="pointer-events-none absolute -right-24 -top-20 h-72 w-72 rounded-full border border-white/10" />
             <div className="pointer-events-none absolute -right-12 -top-8 h-48 w-48 rounded-full border border-white/10" />
             <div className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full border border-white/10" />
@@ -611,9 +651,7 @@ export default function AuthPage() {
                 aria-label="ResearchFlow home"
                 className="group inline-flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-4 focus-visible:ring-offset-neutral-950"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-neutral-950 transition-transform group-hover:scale-105">
-                  <GraduationCap size={22} strokeWidth={2} />
-                </span>
+                <BrandMark />
                 <span>
                   <span className="block text-base font-bold tracking-tight">
                     ResearchFlow
@@ -651,7 +689,7 @@ export default function AuthPage() {
                   </span>
                   <div>
                     <p className="text-sm font-medium">{title}</p>
-                    <p className="mt-0.5 text-xs leading-5 text-neutral-400">
+                    <p className="mt-0.5 text-xs leading-5 text-indigo-200">
                       {text}
                     </p>
                   </div>
@@ -687,9 +725,7 @@ export default function AuthPage() {
               <div className="my-auto py-3 [@media(max-height:700px)]:py-1">
                 {/* Mobile brand */}
                 <div className="mb-5 flex items-center gap-3 lg:hidden">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-950 text-white dark:bg-white dark:text-neutral-950">
-                    <GraduationCap size={22} />
-                  </span>
+                  <BrandMark />
                   <div>
                     <p className="font-bold tracking-tight">ResearchFlow</p>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400">
@@ -723,7 +759,7 @@ export default function AuthPage() {
                 <div
                   role="tablist"
                   aria-label="Account access"
-                  className="mb-3 grid grid-cols-3 rounded-xl border border-neutral-200 bg-neutral-100/80 p-1 dark:border-neutral-800 dark:bg-neutral-950"
+                  className="mb-3 grid grid-cols-3 rounded-[24px] border border-neutral-200 bg-neutral-100/80 p-1 dark:border-neutral-800 dark:bg-neutral-950"
                 >
                   {tabList.map(({ id, label }) => {
                     const selected = activeTab === id;
@@ -735,7 +771,7 @@ export default function AuthPage() {
                         aria-selected={selected}
                         onClick={() => switchTab(id)}
                         className={cn(
-                          'rounded-lg px-2 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 sm:text-sm',
+                          'min-h-10 rounded-full px-2 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 sm:text-sm',
                           selected
                             ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-white'
                             : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white',
@@ -786,6 +822,7 @@ export default function AuthPage() {
                             placeholder="Enter your full name"
                             autoComplete="name"
                             aria-invalid={Boolean(errors.fullName)}
+                              aria-describedby={errors.fullName ? "fullName-error" : undefined}
                             className={cn(
                               inputClasses(accent, Boolean(errors.fullName)),
                               'pl-10',
@@ -807,6 +844,7 @@ export default function AuthPage() {
                             placeholder="you@example.com"
                             autoComplete="email"
                             aria-invalid={Boolean(errors.email)}
+                              aria-describedby={errors.email ? "email-error" : undefined}
                             className={cn(
                               inputClasses(accent, Boolean(errors.email)),
                               'pl-10',
@@ -852,6 +890,35 @@ export default function AuthPage() {
                           />
                         </FormField>
                       </div>
+
+                      <FormField id="branch" label="Branch" error={errors.branch} icon={GraduationCap} accent={accent}>
+                        <select
+                          id="branch"
+                          {...register('branch')}
+                          required
+                          disabled={isSubmitting || !departments.length}
+                          aria-invalid={Boolean(errors.branch)}
+                          aria-describedby={errors.branch ? 'branch-error' : undefined}
+                          className={cn(inputClasses(accent, Boolean(errors.branch)), 'pl-10 pr-5 disabled:opacity-60')}
+                        >
+                          <option value="" disabled>{departmentsLoading && !departments.length ? 'Loading branches…' : 'Select branch'}</option>
+                          {departments.map(({ code, name }) => (
+                            <option key={code} value={code}>{name} ({code})</option>
+                          ))}
+                        </select>
+                      </FormField>
+                      {!departmentsLoading && !departments.length && (
+                        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                          <span>{departmentsFailed ? 'Could not load branches.' : 'No active branches are available.'}</span>
+                          <button
+                            type="button"
+                            onClick={() => reloadDepartments()}
+                            className="rounded-md font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                          >
+                            Retry
+                          </button>
+                        </div>
+                      )}
 
                       <div className="grid gap-3 sm:grid-cols-2">
                         <PasswordField
@@ -901,6 +968,7 @@ export default function AuthPage() {
                           placeholder="you@example.com"
                           autoComplete="email"
                           aria-invalid={Boolean(errors.email)}
+                              aria-describedby={errors.email ? "email-error" : undefined}
                           className={cn(
                             inputClasses(accent, Boolean(errors.email)),
                             'pl-10',
@@ -933,8 +1001,8 @@ export default function AuthPage() {
 
                   <button
                     type="submit"
-                    disabled={isSubmitting}
-                    className="group flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 [@media(max-height:700px)]:py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-900/15 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 dark:focus-visible:ring-white/15"
+                    disabled={isSubmitting || (isRegister && !departments.length)}
+                    className="group flex w-full items-center justify-center gap-2 rounded-full bg-indigo-600 px-5 py-3 [@media(max-height:700px)]:py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500 dark:focus-visible:ring-indigo-400/25"
                   >
                     {isSubmitting ? (
                       <>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
@@ -23,6 +24,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { api } from '../../lib/api';
+import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
 
 /* -------------------------------------------------------
@@ -249,7 +251,26 @@ function SummaryItem({ icon: Icon, label: itemLabel, value, tone = 'neutral' }) 
   );
 }
 
+const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Final Year', 'Other'];
+
+async function loadActiveDepartments() {
+  const { data, error } = await supabase.rpc('researchflow_active_department_options');
+  if (error) throw error;
+  return data || [];
+}
+
 export default function CreateGroupPage() {
+  const {
+    data: departments = [],
+    isFetching: loadingDepartments,
+    isError: departmentError,
+    refetch: reloadDepartments,
+  } = useQuery({
+    queryKey: ['researchflow-academic-departments'],
+    queryFn: loadActiveDepartments,
+    staleTime: 60_000,
+    retry: false,
+  });
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
 
@@ -308,8 +329,23 @@ export default function CreateGroupPage() {
       return;
     }
 
-    if (!form.academic_year.trim()) {
-      toast.error('Please enter the academic year');
+    if (!ACADEMIC_YEARS.includes(form.academic_year)) {
+      toast.error('Select an academic year.');
+      return;
+    }
+
+    if (!form.session_year.trim()) {
+      toast.error('Enter an academic session.');
+      return;
+    }
+
+    if (!/^[1-8]$/.test(form.semester)) {
+      toast.error('Select a semester.');
+      return;
+    }
+
+    if (!departments.some(({ code }) => code === form.branch)) {
+      toast.error('Select an active department.');
       return;
     }
 
@@ -326,9 +362,9 @@ export default function CreateGroupPage() {
       title: form.title.trim(),
       description: form.description.trim() || null,
       academic_year: form.academic_year.trim(),
-      session_year: form.session_year.trim() || null,
-      semester: form.semester.trim() || null,
-      branch: form.branch.trim() || null,
+      session_year: form.session_year.trim(),
+      semester: form.semester.trim(),
+      branch: form.branch.trim(),
       coordinator_name: form.coordinator_name.trim() || null,
       starts_at: form.starts_at
         ? new Date(form.starts_at).toISOString()
@@ -518,25 +554,34 @@ export default function CreateGroupPage() {
             <div className="border-t border-neutral-100 dark:border-white/[0.06]" />
 
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field
-                label="Academic year"
-                name="academic_year"
-                value={form.academic_year}
-                onChange={set('academic_year')}
-                placeholder="e.g. 2024-28"
-                required
-                hintText="Example: the students' B.Tech batch."
-                icon={GraduationCap}
-                tone="emerald"
-              />
+              <div>
+                <label className={labelCls} htmlFor="academic_year">
+                  <span className="inline-flex items-center gap-1.5">
+                    <GraduationCap size={14} className={ICON.emerald} aria-hidden="true" />
+                    Academic year
+                  </span>
+                </label>
+                <select
+                  id="academic_year"
+                  name="academic_year"
+                  value={form.academic_year}
+                  onChange={set('academic_year')}
+                  className={cn(input, 'rounded-full')}
+                  required
+                >
+                  <option value="">Select academic year</option>
+                  {ACADEMIC_YEARS.map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
+              </div>
 
               <Field
-                label="Session year"
+                label="Academic session"
                 name="session_year"
                 value={form.session_year}
                 onChange={set('session_year')}
                 placeholder="e.g. 2026-27"
-                hintText="The academic session in which submissions are due."
+                required
+                hintText="Enter the same session text used in student profiles, such as 2026-2027."
                 icon={CalendarDays}
                 tone="amber"
               />
@@ -553,7 +598,8 @@ export default function CreateGroupPage() {
                   name="semester"
                   value={form.semester}
                   onChange={set('semester')}
-                  className={input}
+                  className={cn(input, 'rounded-full')}
+                  required
                 >
                   <option value="">Select semester</option>
                   {Array.from({ length: 8 }, (_, index) => (
@@ -577,21 +623,22 @@ export default function CreateGroupPage() {
                   name="branch"
                   value={form.branch}
                   onChange={set('branch')}
-                  className={input}
+                  className={cn(input, 'rounded-full')}
+                  required
                 >
-                  <option value="">Select branch</option>
-                  <option value="CSE">Computer Science Engineering (CSE)</option>
-                  <option value="CSE (IoT)">CSE (IoT)</option>
-                  <option value="IT">Information Technology (IT)</option>
-                  <option value="ECE">Electronics and Communication (ECE)</option>
-                  <option value="EE">Electrical Engineering (EE)</option>
-                  <option value="ME">Mechanical Engineering (ME)</option>
-                  <option value="CE">Civil Engineering (CE)</option>
-                  <option value="Other">Other</option>
+                  <option value="">{loadingDepartments && !departments.length ? 'Loading departments…' : 'Select department'}</option>
+                  {departments.map(({ code, name }) => (
+                    <option key={code} value={code}>{name} ({code})</option>
+                  ))}
                 </select>
-                <p className={hint}>
-                  Leave blank if the group is for multiple branches.
-                </p>
+                {!loadingDepartments && !departments.length && (
+                  <p role="status" className={hint}>
+                    {departmentError ? 'Could not load departments.' : 'No active departments are available.'}{' '}
+                    <button type="button" onClick={() => reloadDepartments()} className="rounded font-semibold text-indigo-700 underline dark:text-indigo-300">
+                      Retry
+                    </button>
+                  </p>
+                )}
               </div>
             </div>
           </section>
@@ -753,7 +800,7 @@ export default function CreateGroupPage() {
                 </p>
                 <p className="mt-1 text-sm leading-6 text-emerald-800 dark:text-emerald-200/80">
                   Matching students will be notified when the group is created.
-                  Eligibility depends on academic year, session and branch.
+                  The target group is defined by academic year, session, semester and department.
                 </p>
               </div>
             </div>
@@ -779,7 +826,7 @@ export default function CreateGroupPage() {
               </button>
             </div>
 
-            <button type="submit" disabled={saving} className={primaryButton}>
+            <button type="submit" disabled={saving || !departments.length} className={primaryButton}>
               {saving ? (
                 <>
                   <Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" />

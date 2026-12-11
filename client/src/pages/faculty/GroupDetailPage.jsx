@@ -89,6 +89,10 @@ const card =
   'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 const muted = 'text-neutral-500 dark:text-neutral-400';
 
+const fieldClass =
+  'min-h-12 w-full min-w-0 rounded-[20px] border border-slate-200 bg-slate-50 px-4 py-2.5 text-base text-slate-900 outline-none transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:hover:border-white/25 dark:focus:border-indigo-400 dark:focus:bg-slate-950 sm:text-sm';
+
+
 const secondaryButton =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100 dark:hover:bg-white/[0.08]';
 const primaryButton =
@@ -1152,7 +1156,7 @@ function ResubmissionPanel({ submission, groupId, data }) {
                     rows={3}
                     required
                     placeholder="Explain why the request is rejected..."
-                    className="w-full resize-y rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm leading-6 text-neutral-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-indigo-600 dark:text-white"
+                    className={cn(fieldClass, 'min-h-28 resize-y leading-6')}
                   />
                   <p className={cn('mt-1 text-right text-xs', muted)}>{feedback.length}/2000</p>
                 </div>
@@ -2162,21 +2166,21 @@ export default function GroupDetailPage() {
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative min-w-0 flex-1">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+            <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search project, student, team or roll number..."
               aria-label="Search submissions"
-              className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-10 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-indigo-500 dark:border-white/10 dark:bg-indigo-600 dark:text-white dark:focus:border-white/30"
+              className={cn(fieldClass, 'pl-10 pr-12 [&::-webkit-search-cancel-button]:hidden')}
             />
             {search ? (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
+                className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-slate-500 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-200"
               >
                 <X size={15} />
               </button>
@@ -2186,7 +2190,7 @@ export default function GroupDetailPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-200 sm:w-48"
+            className={cn(fieldClass, 'pr-8 sm:w-48')}
             aria-label="Filter submissions by status"
           >
             <option value="all">All statuses</option>

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -134,6 +134,8 @@ const card = cn(
   cardRadius,
   'min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.04]',
 );
+const workspaceField = 'min-h-11 w-full min-w-0 rounded-[20px] border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 outline-none transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 motion-reduce:transition-none dark:border-white/15 dark:bg-neutral-900 dark:text-white';
+const workspaceHover = 'transition-[border-color,box-shadow,transform] duration-200 hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-indigo-400 dark:focus-visible:ring-offset-neutral-950';
 const muted = 'text-slate-600 dark:text-neutral-400';
@@ -385,6 +387,172 @@ function TaskStatusBar({ tasks, showLegend = false }) {
   );
 }
 
+const workspaceTimeZone = 'Asia/Kolkata';
+
+function WorkspaceClock({ startDate, endDate, openTasks, tasksReady }) {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: workspaceTimeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(now);
+  const [hours, minutes, seconds] = ['hour', 'minute', 'second'].map((type) =>
+    Number(parts.find((part) => part.type === type)?.value ?? 0)
+  );
+  const dateLabel = new Intl.DateTimeFormat('en-IN', {
+    timeZone: workspaceTimeZone, weekday: 'long', day: 'numeric', month: 'long',
+  }).format(now);
+  const timeLabel = new Intl.DateTimeFormat('en-IN', {
+    timeZone: workspaceTimeZone, hour: 'numeric', minute: '2-digit', hour12: true,
+  }).format(now);
+
+  const today = istCalendarDay(now);
+  const deadlineDay = istCalendarDay(endDate);
+  const daysUntilDeadline = deadlineDay === null ? null : deadlineDay - today;
+  const nextTask = openTasks.reduce((earliest, task) => {
+    const day = istCalendarDay(task.due_date);
+    return day !== null && day >= today && (!earliest || day < earliest.day)
+      ? { task, day }
+      : earliest;
+  }, null);
+  const deadlineLabel = daysUntilDeadline === null ? 'Not scheduled'
+    : daysUntilDeadline === 0 ? 'Due today'
+      : daysUntilDeadline < 0 ? `${Math.abs(daysUntilDeadline)} days overdue`
+        : `${daysUntilDeadline} days left`;
+
+  return (
+    <section className={cn(card, 'p-5 sm:p-6')}>
+      <h2 className="mb-4 flex items-center gap-2.5 text-base font-semibold text-slate-950 dark:text-white">
+        <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}><Clock size={17} aria-hidden="true" /></span>
+        Workspace clock
+      </h2>
+      <div className="flex flex-wrap items-center gap-4 rounded-[24px] border border-slate-100 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
+        <svg viewBox="0 0 112 112" className="h-24 w-24 shrink-0 rounded-full bg-slate-50 dark:bg-white/[0.04]" aria-hidden="true">
+          <circle cx="56" cy="56" r="53" fill="none" strokeWidth="1.5" className="stroke-slate-200 dark:stroke-white/15" />
+          {Array.from({ length: 12 }, (_, hour) => (
+            <line key={hour} x1="56" x2="56" y1="12" y2={hour % 3 === 0 ? 21 : 17}
+              transform={`rotate(${hour * 30} 56 56)`} strokeWidth="2" strokeLinecap="round" className="stroke-slate-400" />
+          ))}
+          <line x1="56" x2="56" y1="56" y2="34" transform={`rotate(${hours * 30 + minutes / 2} 56 56)`} strokeWidth="4" strokeLinecap="round" className="stroke-slate-800 dark:stroke-white" />
+          <line x1="56" x2="56" y1="56" y2="26" transform={`rotate(${minutes * 6 + seconds / 10} 56 56)`} strokeWidth="3" strokeLinecap="round" className="stroke-indigo-600 dark:stroke-indigo-300" />
+          <line x1="56" x2="56" y1="63" y2="20" transform={`rotate(${seconds * 6} 56 56)`} strokeWidth="1.5" className="stroke-rose-500" />
+          <circle cx="56" cy="56" r="4" className="fill-indigo-600 dark:fill-indigo-300" />
+        </svg>
+        <div>
+          <p className="text-xl font-semibold tabular-nums text-slate-950 dark:text-white">{timeLabel} <span className="text-xs font-medium">IST</span></p>
+          <p className={cn('mt-1 text-sm', muted)}>{dateLabel}</p>
+        </div>
+      </div>
+      <dl className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+        <div className="min-w-0 rounded-2xl border border-slate-100 p-3 dark:border-white/10">
+          <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><CalendarDays size={14} aria-hidden="true" /> Start date</dt>
+          <dd className="mt-1 text-sm font-semibold">{startDate ? formatDate(startDate) : 'Not scheduled'}</dd>
+        </div>
+        <div className="min-w-0 rounded-2xl border border-slate-100 p-3 dark:border-white/10">
+          <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><Flag size={14} aria-hidden="true" /> Deadline</dt>
+          <dd className="mt-1 text-sm font-semibold">{endDate ? formatDate(endDate) : deadlineLabel}</dd>
+          {endDate && <dd className={cn('mt-0.5 text-xs', daysUntilDeadline < 0 ? 'text-rose-600 dark:text-rose-300' : muted)}>{deadlineLabel}</dd>}
+        </div>
+        <div className="min-w-0 rounded-2xl border border-slate-100 p-3 dark:border-white/10 min-[420px]:col-span-2">
+          <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><Target size={14} aria-hidden="true" /> Next task due</dt>
+          <dd className="mt-1 break-words text-sm font-semibold">
+            {nextTask ? (nextTask.task.title || 'Untitled task') : tasksReady ? 'No upcoming task deadlines' : 'Task schedule unavailable'}
+          </dd>
+          {nextTask && <dd className={cn('mt-0.5 text-xs', muted)}>{formatDate(nextTask.task.due_date)}</dd>}
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+function WorkspaceBarChart({ title, icon: Icon, rows, emptyText }) {
+  const [hovered, setHovered] = useState(null);
+  const [focused, setFocused] = useState(null);
+  const active = rows.find(({ id }) => id === (hovered ?? focused));
+  const scale = Math.max(1, ...rows.map(({ value }) => value));
+
+  return (
+    <section className={cn(card, 'p-5 sm:p-6')}>
+      <h2 className="mb-4 flex items-center gap-2.5 text-base font-semibold text-slate-950 dark:text-white">
+        <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}><Icon size={17} aria-hidden="true" /></span>
+        {title}
+      </h2>
+      {rows.length ? (
+        <>
+          <ul className="space-y-1">
+            {rows.map(({ id, label, value, fill, detail }) => (
+              <li key={id}>
+                <button type="button"
+                  aria-label={`${label}: ${detail}`}
+                  onPointerEnter={() => setHovered(id)}
+                  onPointerLeave={() => setHovered(null)}
+                  onFocus={() => setFocused(id)}
+                  onBlur={() => setFocused(null)}
+                  onClick={() => setFocused(id)}
+                  className={cn(
+                    'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-xl px-2 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 motion-reduce:transition-none',
+                    active?.id === id && 'bg-slate-50 dark:bg-white/[0.06]',
+                  )}
+                >
+                  <span className="break-words text-sm font-medium text-slate-700 dark:text-slate-200">{label}</span>
+                  <span className="text-sm font-semibold tabular-nums text-slate-950 dark:text-white">{value}</span>
+                  <span aria-hidden="true" className="col-span-2 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                    <span className={cn('block h-full rounded-full transition-[width,opacity] duration-200 motion-reduce:transition-none', fill, active && active.id !== id && 'opacity-45')}
+                      style={{ width: `${value / scale * 100}%` }} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p aria-live="polite" className={cn('mt-3 min-h-10 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]', muted)}>
+            {active ? `${active.label} · ${active.detail}` : 'Hover, tap or focus a bar for details.'}
+          </p>
+        </>
+      ) : <p className={cn('text-sm', muted)}>{emptyText}</p>}
+    </section>
+  );
+}
+
+function istCalendarDay(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: workspaceTimeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  const [year, month, day] = ['year', 'month', 'day'].map((type) =>
+    Number(parts.find((part) => part.type === type)?.value)
+  );
+  return Date.UTC(year, month - 1, day) / 86400000;
+}
+
+function deadlineChartRows(tasks, now = new Date()) {
+  const today = istCalendarDay(now);
+  const buckets = [
+    { id: 'overdue', label: 'Overdue', value: 0, fill: 'bg-rose-500' },
+    { id: 'today', label: 'Due today', value: 0, fill: 'bg-amber-500' },
+    { id: 'week', label: 'Next 7 days', value: 0, fill: 'bg-sky-500' },
+    { id: 'later', label: 'Later', value: 0, fill: 'bg-indigo-500' },
+    { id: 'undated', label: 'No due date', value: 0, fill: 'bg-slate-400' },
+  ];
+
+  for (const task of tasks) {
+    const day = istCalendarDay(task.due_date);
+    const offset = day === null ? null : day - today;
+    const bucket = offset === null ? 4 : offset < 0 ? 0 : offset === 0 ? 1 : offset <= 7 ? 2 : 3;
+    buckets[bucket].value += 1;
+  }
+
+  return buckets.map((bucket) => ({
+    ...bucket,
+    detail: `${bucket.value} open ${bucket.value === 1 ? 'task' : 'tasks'}`,
+  }));
+}
+
 function ProgressBar({ value, label = 'Project progress' }) {
   const v = Math.min(100, Math.max(0, Number(value) || 0));
   return (
@@ -507,6 +675,69 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
 
 /* ───────────────────────── PAGE ───────────────────────── */
 
+function FileActionDialog({ action, onClose, onDelete }) {
+  const dialogRef = useRef(null);
+  const isOpen = Boolean(action);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, [isOpen]);
+
+  if (!action) return null;
+  const pending = action.status === 'pending';
+  const deleting = action.kind === 'delete';
+  const failed = action.status === 'error';
+  const title = pending
+    ? deleting ? 'Deleting file…' : 'Uploading file…'
+    : failed ? deleting ? 'Could not delete file' : 'Could not upload file'
+      : 'Delete this file?';
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="workspace-file-action-title"
+      aria-describedby="workspace-file-action-message"
+      onCancel={(event) => { event.preventDefault(); if (!pending) onClose(); }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[28px] border border-slate-200 bg-white p-5 text-slate-950 shadow-xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white sm:p-6"
+    >
+      <div className="flex items-start gap-3">
+        <span className={cn(iconBox, 'h-11 w-11 shrink-0 rounded-2xl', TONES[deleting || failed ? 'red' : 'violet'])}>
+          {pending ? <Loader2 size={20} className="motion-safe:animate-spin" aria-hidden="true" />
+            : deleting ? <Trash2 size={20} aria-hidden="true" /> : <AlertCircle size={20} aria-hidden="true" />}
+        </span>
+        <div className="min-w-0">
+          <h2 id="workspace-file-action-title" className="text-lg font-semibold">{title}</h2>
+          <p className={cn('mt-0.5 break-words text-sm', muted)}>{action.name}</p>
+        </div>
+      </div>
+      <p id="workspace-file-action-message" role={failed ? 'alert' : 'status'} className={cn('mt-4 break-words text-sm leading-6', muted)}>
+        {action.message || (pending ? 'Please wait while the workspace finishes this action.' : 'This permanently removes the file from the project.')}
+      </p>
+      {!pending && (
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button type="button" className={secondaryButton} onClick={onClose}>{failed ? 'Close' : 'Cancel'}</button>
+          {deleting && (
+            <button type="button" onClick={onDelete} className={cn(buttonBase, focus, 'min-h-10 border-transparent bg-red-600 px-4 text-white hover:bg-red-700')}>
+              {failed ? 'Retry delete' : 'Delete file'}
+            </button>
+          )}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+function taskMovePayload(task, status, moverId) {
+  const currentAssignee = task.assignee?.id ?? task.assigned_to;
+  if (!currentAssignee && moverId && ['blocked', 'in_progress', 'completed'].includes(status)) {
+    return { status, assigned_to: moverId };
+  }
+  return { status };
+}
+
 export default function ProjectWorkspace() {
   const { projectId } = useParams();
   const [tab, setTab] = useState('overview');
@@ -534,7 +765,13 @@ export default function ProjectWorkspace() {
 
   // Files / Links
   const [fileSearch, setFileSearch] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const [techSearch, setTechSearch] = useState('');
+  const [techStatus, setTechStatus] = useState('');
+  const [linkType, setLinkType] = useState('');
+  const [activitySearch, setActivitySearch] = useState('');
+  const [fileAction, setFileAction] = useState(null);
+  const fileActionBusy = useRef(false);
+  const uploading = fileAction?.kind === 'upload' && fileAction.status === 'pending';
   const [newLink, setNewLink] = useState({ label: '', url: '', link_type: 'github', description: '' });
 
   /* Queries */
@@ -550,25 +787,25 @@ export default function ProjectWorkspace() {
     enabled: !!projectId,
   });
 
-  const { data: tasksRes, refetch: refetchTasks } = useQuery({
+  const { data: tasksRes, isError: tasksFailed, refetch: refetchTasks } = useQuery({
     queryKey: ['tasks', projectId],
     queryFn: () => api.listTasks(projectId),
-    enabled: !!projectId && (tab === 'tasks' || tab === 'overview'),
+    enabled: !!projectId && ['tasks', 'overview', 'team'].includes(tab),
   });
 
-  const { data: filesRes, refetch: refetchFiles } = useQuery({
+  const { data: filesRes, isError: filesFailed, refetch: refetchFiles } = useQuery({
     queryKey: ['files', projectId],
     queryFn: () => api.listFiles(projectId),
     enabled: !!projectId && tab === 'files',
   });
 
-  const { data: linksRes, refetch: refetchLinks } = useQuery({
+  const { data: linksRes, isError: linksFailed, refetch: refetchLinks } = useQuery({
     queryKey: ['links', projectId],
     queryFn: () => api.listLinks(projectId),
     enabled: !!projectId && tab === 'links',
   });
 
-  const { data: activityRes } = useQuery({
+  const { data: activityRes, isError: activityFailed } = useQuery({
     queryKey: ['activity', projectId],
     queryFn: () => api.listActivity(projectId),
     enabled: !!projectId && tab === 'activity',
@@ -606,12 +843,12 @@ export default function ProjectWorkspace() {
       queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
       setAssignMenuTaskId(null);
 
-      if (vars.data?.assigned_to !== undefined) {
-        const a = members.find((m) => m.student_id === vars.data.assigned_to);
-        toast.success(vars.data.assigned_to && a ? `Assigned to ${a.student?.full_name}` : 'Task unassigned');
-      } else if (vars.data?.status) {
-        const labels = { todo: 'To Do', in_progress: 'In Progress', blocked: 'Blocked', completed: 'Completed' };
-        toast.success(`Moved to ${labels[vars.data.status] || vars.data.status}`);
+      if (vars.data?.status) {
+        const label = KANBAN.find(({ id }) => id === vars.data.status)?.label || vars.data.status;
+        toast.success(vars.data.assigned_to ? `Moved to ${label} and assigned to you` : `Moved to ${label}`);
+      } else if (vars.data?.assigned_to !== undefined) {
+        const assignee = members.find((member) => member.student_id === vars.data.assigned_to);
+        toast.success(vars.data.assigned_to ? `Assigned to ${assignee?.student?.full_name || 'member'}` : 'Task unassigned');
       }
     },
     onError: (e) => toast.error(e.message || 'Could not update task'),
@@ -620,13 +857,14 @@ export default function ProjectWorkspace() {
   /* Handlers */
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || fileActionBusy.current) return;
     if (file.size > 20 * 1024 * 1024) {
-      toast.error('Max 20 MB');
+      setFileAction({ kind: 'upload', status: 'error', name: file.name, message: 'Choose a file no larger than 20 MB.' });
       e.target.value = '';
       return;
     }
-    setUploading(true);
+    fileActionBusy.current = true;
+    setFileAction({ kind: 'upload', status: 'pending', name: file.name });
     try {
       const urlRes = await api.getUploadUrl(projectId, {
         filename: file.name,
@@ -634,10 +872,7 @@ export default function ProjectWorkspace() {
         size_bytes: file.size,
         file_kind: 'other',
       });
-      if (!urlRes.signed_url) {
-        toast.error(urlRes.error || 'Storage not ready');
-        return;
-      }
+      if (!urlRes.signed_url) throw new Error(urlRes.error || 'Storage not ready');
       const up = await fetch(urlRes.signed_url, {
         method: 'PUT',
         body: file,
@@ -651,14 +886,15 @@ export default function ProjectWorkspace() {
         size_bytes: file.size,
         file_kind: 'other',
       });
+      setFileAction(null);
       toast.success(`Uploaded “${file.name}”`);
       refetchFiles();
       queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
     } catch (err) {
-      toast.error(err?.message || 'Upload failed');
+      setFileAction({ kind: 'upload', status: 'error', name: file.name, message: err?.message || 'Upload failed' });
     } finally {
-      setUploading(false);
+      fileActionBusy.current = false;
       e.target.value = '';
     }
   };
@@ -672,14 +908,21 @@ export default function ProjectWorkspace() {
     }
   };
 
-  const handleDeleteFile = async (id) => {
-    if (!confirm('Delete this file permanently?')) return;
+  const handleDeleteFile = async () => {
+    if (fileActionBusy.current || fileAction?.kind !== 'delete') return;
+    const action = fileAction;
+    fileActionBusy.current = true;
+    setFileAction({ ...action, status: 'pending', message: undefined });
     try {
-      await api.deleteFile(projectId, id);
+      await api.deleteFile(projectId, action.id);
+      setFileAction(null);
       toast.success('File deleted');
       refetchFiles();
-    } catch (e) {
-      toast.error(e?.message || 'Delete failed');
+      queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
+    } catch (error) {
+      setFileAction({ ...action, status: 'error', message: error?.message || 'Delete failed' });
+    } finally {
+      fileActionBusy.current = false;
     }
   };
 
@@ -715,8 +958,8 @@ export default function ProjectWorkspace() {
       }
       if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
       if (assigneeFilter !== 'all') {
-        if (assigneeFilter === 'unassigned' && t.assignee) return false;
-        if (assigneeFilter !== 'unassigned' && t.assignee?.id !== assigneeFilter) return false;
+        const assigneeId = t.assignee?.id ?? t.assigned_to;
+        if (assigneeFilter === 'unassigned' ? Boolean(assigneeId) : assigneeId !== assigneeFilter) return false;
       }
       if (statusFilter !== 'all' && t.status !== statusFilter) return false;
       return true;
@@ -738,7 +981,7 @@ export default function ProjectWorkspace() {
 
   const memberWorkload = useMemo(() => {
     return members.map((m) => {
-      const assigned = allTasks.filter((t) => t.assignee?.id === m.student_id);
+      const assigned = allTasks.filter((t) => (t.assignee?.id ?? t.assigned_to) === m.student_id);
       const done = assigned.filter((t) => t.status === 'completed').length;
       return {
         member: m,
@@ -754,6 +997,24 @@ export default function ProjectWorkspace() {
   const totalFileSize = useMemo(
     () => (filesRes?.files || []).reduce((s, f) => s + (f.size_bytes || 0), 0),
     [filesRes]
+  );
+
+  const technologies = p?.technologies || [];
+  const technologyStatuses = [...new Set(technologies.map((item) => item.usage_status).filter(Boolean))];
+  const visibleTechnologies = technologies.filter((item) =>
+    (!techStatus || item.usage_status === techStatus)
+    && (item.technology?.name || '').toLowerCase().includes(techSearch.trim().toLowerCase())
+  );
+  const files = filesRes?.files || [];
+  const visibleFiles = files.filter((file) =>
+    (file.original_name || '').toLowerCase().includes(fileSearch.trim().toLowerCase())
+  );
+  const links = linksRes?.links || [];
+  const visibleLinks = links.filter((link) => !linkType || (link.link_type || 'other') === linkType);
+  const activity = activityRes?.activity || [];
+  const visibleActivity = activity.filter((event) =>
+    [event.actor?.full_name, event.action?.replace(/[._]/g, ' '), event.metadata?.title]
+      .filter(Boolean).join(' ').toLowerCase().includes(activitySearch.trim().toLowerCase())
   );
 
   /* Sidebar counts */
@@ -1129,23 +1390,23 @@ export default function ProjectWorkspace() {
                 </section>
               </div>
 
-              <section className={cn(card, 'p-5 sm:p-6')}>
-                <h2 className="mb-4 text-sm font-semibold text-neutral-900 dark:text-white">Task status breakdown</h2>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {KANBAN.map((col) => {
-                    const count = allTasks.filter((t) => t.status === col.id).length;
-                    return (
-                      <div key={col.id} className="rounded-[24px] border border-neutral-100 bg-neutral-50/70 p-4 dark:border-white/[0.06] dark:bg-white/[0.03]">
-                        <div className="flex items-center gap-2">
-                          <span className={cn('h-2 w-2 rounded-full', col.accent)} />
-                          <span className="text-xs font-medium text-neutral-500">{col.label}</span>
-                        </div>
-                        <p className="mt-2 text-2xl font-semibold text-neutral-900 dark:text-white">{count}</p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+              <div className="workspace-overview grid gap-4 sm:gap-5">
+                <WorkspaceClock startDate={p.start_date} endDate={p.end_date} openTasks={openTasks} tasksReady={Boolean(tasksRes)} />
+                <WorkspaceBarChart
+                  title="Upcoming deadlines"
+                  icon={CalendarDays}
+                  rows={tasksRes && openTasks.length ? deadlineChartRows(openTasks) : []}
+                  emptyText={tasksFailed ? 'Could not load tasks.' : tasksRes ? 'No open tasks to schedule.' : 'Loading tasks…'}
+                />
+              </div>
+              <WorkspaceBarChart
+                title="Task status breakdown"
+                icon={Activity}
+                rows={tasksRes && allTasks.length ? getTaskStatusSegments(allTasks).map(({ id, label, count, fill }) => ({
+                  id, label, value: count, fill, detail: `${count} of ${allTasks.length} project tasks`,
+                })) : []}
+                emptyText={tasksFailed ? 'Could not load tasks.' : tasksRes ? 'No project tasks yet.' : 'Loading tasks…'}
+              />
             </div>
           )}
 
@@ -1214,11 +1475,34 @@ export default function ProjectWorkspace() {
               </section>
 
               <section aria-label="Task filters" className={cn(card, 'p-3.5 sm:p-4')}>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  {user?.id && (
+                    <button type="button" aria-pressed={assigneeFilter === user.id}
+                      onClick={() => setAssigneeFilter(assigneeFilter === user.id ? 'all' : user.id)}
+                      className={cn(buttonBase, focus, 'min-h-10 px-3.5', assigneeFilter === user.id ? selectedButton : neutralButton)}>
+                      <UserCircle size={16} aria-hidden="true" /> My tasks
+                    </button>
+                  )}
+                  <button type="button" aria-pressed={assigneeFilter === 'unassigned'}
+                    onClick={() => setAssigneeFilter(assigneeFilter === 'unassigned' ? 'all' : 'unassigned')}
+                    className={cn(buttonBase, focus, 'min-h-10 px-3.5', assigneeFilter === 'unassigned' ? selectedButton : neutralButton)}>
+                    <UserPlus size={16} aria-hidden="true" /> Unassigned
+                  </button>
+                  {(taskSearch || priorityFilter !== 'all' || assigneeFilter !== 'all' || statusFilter !== 'all' || focusedColumn !== 'all') && (
+                    <button type="button" className={cn(secondaryButton, 'sm:ml-auto')} onClick={() => {
+                      setTaskSearch('');
+                      setPriorityFilter('all');
+                      setAssigneeFilter('all');
+                      setStatusFilter('all');
+                      setFocusedColumn('all');
+                    }}><X size={15} aria-hidden="true" /> Clear filters</button>
+                  )}
+                </div>
                 <div className="workspace-task-filters grid items-center gap-2.5">
                   <div className="workspace-task-search relative min-w-0">
                     <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
                     <input
-                      className="w-full rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                      className={cn(workspaceField, 'pl-10')} style={{ paddingInlineStart: 44 }}
                       placeholder="Search tasks…"
                       aria-label="Search tasks"
                       value={taskSearch}
@@ -1226,7 +1510,7 @@ export default function ProjectWorkspace() {
                     />
                   </div>
                   <select
-                    className="w-full min-w-0 min-h-10 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className={workspaceField}
                     aria-label="Filter by priority"
                     value={priorityFilter}
                     onChange={(e) => setPriorityFilter(e.target.value)}
@@ -1238,13 +1522,14 @@ export default function ProjectWorkspace() {
                     <option value="low">Low</option>
                   </select>
                   <select
-                    className="w-full min-w-0 min-h-10 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className={workspaceField}
                     aria-label="Filter by assignee"
                     value={assigneeFilter}
                     onChange={(e) => setAssigneeFilter(e.target.value)}
                   >
                     <option value="all">Anyone</option>
                     <option value="unassigned">Unassigned</option>
+                    {user?.id && !members.some((member) => member.student_id === user.id) && <option value={user.id}>Me</option>}
                     {members.map((m) => (
                       <option key={m.student_id} value={m.student_id}>
                         {m.student?.full_name || 'Member'}
@@ -1252,7 +1537,7 @@ export default function ProjectWorkspace() {
                     ))}
                   </select>
                   <select
-                    className="w-full min-w-0 min-h-10 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className={workspaceField}
                     aria-label="Filter by status"
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
@@ -1374,7 +1659,7 @@ export default function ProjectWorkspace() {
                           const pendingUpdate = updateTaskMutation.isPending && updateTaskMutation.variables?.taskId === t.id
                             ? updateTaskMutation.variables.data
                             : null;
-                          const assigning = pendingUpdate && 'assigned_to' in pendingUpdate;
+                          const assigning = pendingUpdate && !pendingUpdate.status && 'assigned_to' in pendingUpdate;
                           return (
                             <div
                               key={t.id}
@@ -1488,7 +1773,7 @@ export default function ProjectWorkspace() {
                                         aria-busy={moving}
                                         disabled={updateTaskMutation.isPending}
                                         onClick={() =>
-                                          updateTaskMutation.mutate({ taskId: t.id, data: { status: status.id } })
+                                          updateTaskMutation.mutate({ taskId: t.id, data: taskMovePayload(t, status.id, user?.id) })
                                         }
                                         className={cn(buttonBase, focus, TONES[tone], 'min-h-8 border-transparent px-2.5 text-xs enabled:hover:border-current')}
                                       >
@@ -1556,84 +1841,135 @@ export default function ProjectWorkspace() {
                 </section>
               )}
 
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {memberWorkload.map(({ member: m, total, done, inProgress, completion }) => (
-                  <div key={m.id} className={cn(card, 'p-5')}>
-                    <div className="flex items-start gap-3">
-                      <Avatar name={m.student?.full_name} src={m.student?.avatar_url} size={40} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-neutral-900 dark:text-white">
-                          {m.student?.full_name || 'Member'}
-                        </p>
-                        <p className="text-xs text-neutral-500">{m.student?.registration_number || '—'}</p>
-                        <span
-                          className={cn(
-                            'mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium capitalize',
-                            m.team_role === 'leader'
-                              ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200'
-                              : 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300'
-                          )}
-                        >
-                          {m.team_role}
-                        </span>
+              <WorkspaceBarChart
+                title="Team workload"
+                icon={Users}
+                rows={tasksRes && memberWorkload.some(({ total }) => total > 0) ? memberWorkload.map(({ member, total, done, inProgress, blocked }) => ({
+                  id: member.student_id,
+                  label: member.student?.full_name || 'Member',
+                  value: total,
+                  fill: 'bg-indigo-500',
+                  detail: `${total} assigned · ${done} completed · ${inProgress} in progress · ${blocked} blocked`,
+                })) : []}
+                emptyText={tasksFailed ? 'Could not load team workload.' : tasksRes ? 'No tasks assigned to team members yet.' : 'Loading team workload…'}
+              />
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {memberWorkload.map(({ member: m, total, done, inProgress, blocked, completion }) => {
+                  const student = m.student;
+                  const name = student?.full_name || 'Member';
+                  const details = [
+                    { label: 'Registration no.', value: student?.registration_number, icon: FileText, tone: 'sky' },
+                    { label: 'Roll no.', value: student?.roll_number, icon: ListChecks, tone: 'neutral' },
+                    { label: 'Branch', value: student?.branch, icon: GraduationCap, tone: 'violet' },
+                    { label: 'Semester', value: student?.semester, icon: Layers, tone: 'amber' },
+                    { label: 'Academic year', value: student?.academic_year, icon: BookOpen, tone: 'emerald' },
+                    { label: 'Session', value: student?.session_year, icon: CalendarDays, tone: 'sky' },
+                  ].filter(({ value }) => value != null && value !== '');
+
+                  return (
+                    <article key={m.id || m.student_id} className={cn(card, 'flex h-full flex-col gap-4 p-4 transition-[border-color,box-shadow,transform] duration-200 hover:border-indigo-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-indigo-400/30 sm:p-5')}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar name={name} src={student?.avatar_url} size={48} />
+                        <div className="min-w-0">
+                          <h3 className="break-words text-base font-semibold text-slate-950 dark:text-white">{name}</h3>
+                          <span className={cn('mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize', TONES[m.team_role === 'leader' ? 'violet' : 'neutral'])}>
+                            {m.team_role || 'member'}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                    <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-[20px] bg-neutral-50 py-2 dark:bg-white/[0.03]">
-                        <p className="text-sm font-bold">{total}</p>
-                        <p className="text-[10px] uppercase text-neutral-500">Total</p>
+
+                      {details.length > 0 && (
+                        <dl className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+                          {details.map(({ label, value, icon: Icon, tone }) => (
+                            <div key={label} className="min-w-0 rounded-2xl border border-slate-100 p-2.5 dark:border-white/10">
+                              <dt className={cn('flex items-center gap-1.5 text-xs', muted)}>
+                                <Icon size={14} aria-hidden="true" className={cn('shrink-0 rounded', TONES[tone])} /> {label}
+                              </dt>
+                              <dd className="mt-1 break-words text-sm font-medium text-slate-950 dark:text-white">{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+
+                      <div className="mt-auto space-y-3 border-t border-slate-100 pt-4 dark:border-white/10">
+                        {tasksRes ? (
+                          <>
+                            <dl className="grid grid-cols-2 gap-2">
+                              {[
+                                ['Assigned', total, 'neutral'], ['In progress', inProgress, 'sky'],
+                                ['Blocked', blocked, 'red'], ['Completed', done, 'emerald'],
+                              ].map(([label, count, tone]) => (
+                                <div key={label} className={cn('rounded-2xl px-2.5 py-2', TONES[tone])}>
+                                  <dt className="text-xs font-medium">{label}</dt>
+                                  <dd className="mt-0.5 text-base font-semibold tabular-nums">{count}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                            {total > 0 ? (
+                              <div>
+                                <div className={cn('mb-1.5 flex justify-between gap-2 text-xs tabular-nums', muted)}>
+                                  <span>Completion</span><span className="font-semibold">{completion}%</span>
+                                </div>
+                                <ProgressBar value={completion} label={`${name} task completion`} />
+                              </div>
+                            ) : <p className={cn('text-xs', muted)}>No assigned tasks yet.</p>}
+                          </>
+                        ) : <p className={cn('text-xs', muted)}>{tasksFailed ? 'Could not load task progress.' : 'Loading task progress…'}</p>}
                       </div>
-                      <div className="rounded-[20px] bg-sky-50 py-2 dark:bg-sky-500/10">
-                        <p className="text-sm font-bold text-sky-700 dark:text-sky-300">{inProgress}</p>
-                        <p className="text-[10px] uppercase text-sky-600">Active</p>
-                      </div>
-                      <div className="rounded-[20px] bg-emerald-50 py-2 dark:bg-emerald-500/10">
-                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">{done}</p>
-                        <p className="text-[10px] uppercase text-emerald-600">Done</p>
-                      </div>
-                    </div>
-                    <div className="mt-3">
-                      <div className="mb-1 flex justify-between text-xs">
-                        <span className="text-neutral-500">Completion</span>
-                        <span className="font-semibold">{completion}%</span>
-                      </div>
-                      <ProgressBar value={completion} />
-                    </div>
-                  </div>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
+              {!members.length && (
+                <section className={cn(card, 'px-4')}>
+                  <EmptyState icon={Users} title="No active members" hint="Accepted team members will appear here." />
+                </section>
+              )}
             </div>
           )}
 
           {/* ═══════════════ TECH ═══════════════ */}
           {tab === 'tech' && (
-            <div className="space-y-5">
-              {(p.technologies || []).length === 0 ? (
-                <section className={cn(card)}>
-                  <EmptyState
-                    icon={Code2}
-                    title="No technologies added"
-                    hint="Add your tech stack from Edit setup so reviewers can see what you are using."
-                  />
-                </section>
-              ) : (
+            <div className="space-y-4">
+              <section className={cn(card, 'p-4 sm:p-5')}>
+                <h2 className="flex items-center gap-2.5 text-base font-semibold">
+                  <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}><Code2 size={17} aria-hidden="true" /></span>
+                  Technology stack <span className={cn('text-xs font-normal tabular-nums', muted)}>{technologies.length}</span>
+                </h2>
+                {technologies.length > 0 && (
+                  <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                    <input type="search" aria-label="Search technologies" placeholder="Search technologies…" className={workspaceField} value={techSearch} onChange={(event) => setTechSearch(event.target.value)} />
+                    <select aria-label="Technology usage status" className={workspaceField} value={techStatus} onChange={(event) => setTechStatus(event.target.value)}>
+                      <option value="">All usage statuses</option>
+                      {technologyStatuses.map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+                    </select>
+                  </div>
+                )}
+              </section>
+              {visibleTechnologies.length ? (
                 <ul className="workspace-tech grid gap-3">
-                  {(p.technologies || []).map((t) => (
-                    <li key={t.id} className={cn(card, 'flex min-w-0 flex-wrap items-center gap-3 p-4 text-sm sm:p-5')}>
-                      <span className={cn(iconBox, 'h-9 w-9 shrink-0 rounded-xl', TONES.violet)}>
-                        <Code2 size={17} aria-hidden="true" />
-                      </span>
-                      <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                        {t.technology?.name || 'Unknown'}
-                      </span>
-                      {t.usage_status && (
-                        <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-medium capitalize text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
-                          {t.usage_status}
-                        </span>
-                      )}
-                    </li>
-                  ))}
+                  {visibleTechnologies.map((item) => {
+                    const status = item.usage_status;
+                    const tone = status === 'planned' ? 'amber' : status === 'in_use' || status === 'used' ? 'emerald' : 'neutral';
+                    return (
+                      <li key={item.id} className={cn(card, workspaceHover, 'flex min-w-0 items-start gap-3 p-4 sm:p-5')}>
+                        <span className={cn(iconBox, 'h-10 w-10', TONES.violet)}><Code2 size={18} aria-hidden="true" /></span>
+                        <div className="min-w-0">
+                          <h3 className="break-words text-sm font-semibold">{item.technology?.name || 'Unknown technology'}</h3>
+                          {item.technology?.category && typeof item.technology.category === 'string' && (
+                            <p className={cn('mt-0.5 break-words text-xs', muted)}>{item.technology.category}</p>
+                          )}
+                          {status && <span className={cn('mt-2 inline-flex rounded-full px-2 py-0.5 text-xs capitalize', TONES[tone])}>{status.replaceAll('_', ' ')}</span>}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
+              ) : (
+                <section className={cn(card, 'px-4')}>
+                  <EmptyState icon={Code2} title={technologies.length ? 'No matching technologies' : 'No technologies added'}
+                    hint={technologies.length ? 'Try a different search or usage status.' : 'Add your tech stack from Edit setup.'} />
+                </section>
               )}
             </div>
           )}
@@ -1650,7 +1986,7 @@ export default function ProjectWorkspace() {
                 <div className="relative min-w-0 basis-full sm:flex-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
                   <input
-                    className="w-full rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className={cn(workspaceField, 'pl-10')} style={{ paddingInlineStart: 44 }}
                     aria-label="Search project files"
                     placeholder="Search files…"
                     value={fileSearch}
@@ -1658,23 +1994,19 @@ export default function ProjectWorkspace() {
                   />
                 </div>
                 <span className="text-xs text-neutral-500">
-                  <span className="font-semibold text-neutral-700 dark:text-neutral-200">{formatBytes(totalFileSize)}</span> total
+                  <span className="font-semibold text-neutral-700 dark:text-neutral-200">{formatBytes(totalFileSize)}</span> · {visibleFiles.length} of {files.length} files
                 </span>
               </section>
 
               <section className={cn(card, 'overflow-hidden')}>
-                {(filesRes?.files || []).filter(
-                  (f) => !fileSearch || f.original_name?.toLowerCase().includes(fileSearch.toLowerCase())
-                ).length > 0 ? (
+                {visibleFiles.length > 0 ? (
                   <ul className="divide-y divide-neutral-100 dark:divide-white/[0.06]">
-                    {(filesRes?.files || [])
-                      .filter((f) => !fileSearch || f.original_name?.toLowerCase().includes(fileSearch.toLowerCase()))
-                      .map((f) => {
+                    {visibleFiles.map((f) => {
                         const { Icon } = getFileIcon(f.mime_type);
                         return (
                           <li
                             key={f.id}
-                            className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-neutral-50 dark:hover:bg-white/[0.03]"
+                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.04] sm:px-5"
                           >
                             <div className="flex min-w-0 items-center gap-3">
                               <span className="flex h-10 w-10 items-center justify-center rounded-[20px] bg-neutral-100 text-neutral-500 dark:bg-white/[0.06]">
@@ -1701,7 +2033,7 @@ export default function ProjectWorkspace() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteFile(f.id)}
+                                onClick={() => setFileAction({ kind: 'delete', status: 'confirm', id: f.id, name: f.original_name || 'Project file' })}
                                 aria-label="Delete file"
                                 className={cn(iconButton, 'border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-950')}
                               >
@@ -1713,7 +2045,9 @@ export default function ProjectWorkspace() {
                       })}
                   </ul>
                 ) : (
-                  <EmptyState icon={FileText} title="No files yet" hint="Upload PDFs, images, docs or zips (max 20 MB)." />
+                  <EmptyState icon={FileText}
+                    title={filesFailed ? 'Could not load files' : !filesRes ? 'Loading files…' : files.length ? 'No matching files' : 'No files yet'}
+                    hint={filesFailed ? 'Use Refresh to try again.' : files.length ? 'Try a different file name.' : filesRes ? 'Upload PDFs, images, docs or zips (max 20 MB).' : undefined} />
                 )}
               </section>
             </div>
@@ -1731,21 +2065,21 @@ export default function ProjectWorkspace() {
                 </div>
                 <div className="workspace-link-form grid gap-3">
                   <input
-                    className="rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className={workspaceField}
                     aria-label="Link label"
                     placeholder="Label"
                     value={newLink.label}
                     onChange={(e) => setNewLink({ ...newLink, label: e.target.value })}
                   />
                   <input
-                    className="rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className={workspaceField}
                     aria-label="Link URL"
                     placeholder="https://…"
                     value={newLink.url}
                     onChange={(e) => setNewLink({ ...newLink, url: e.target.value })}
                   />
                   <select
-                    className="rounded-[20px] border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className={workspaceField}
                     aria-label="Link type"
                     value={newLink.link_type}
                     onChange={(e) => setNewLink({ ...newLink, link_type: e.target.value })}
@@ -1755,7 +2089,7 @@ export default function ProjectWorkspace() {
                     ))}
                   </select>
                   <input
-                    className="rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                    className={workspaceField}
                     aria-label="Link description"
                     placeholder="Description (optional)"
                     value={newLink.description}
@@ -1772,13 +2106,24 @@ export default function ProjectWorkspace() {
                 </div>
               </section>
 
-              {(linksRes?.links || []).length === 0 ? (
-                <section className={cn(card)}>
-                  <EmptyState icon={Link2} title="No links yet" hint="Add GitHub repos, demos, docs or design files." />
+              {links.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className={cn('text-sm tabular-nums', muted)}>{visibleLinks.length} of {links.length} links</p>
+                  <select aria-label="Filter project links by type" value={linkType} onChange={(event) => setLinkType(event.target.value)} className={cn(workspaceField, 'sm:w-48')}>
+                    <option value="">All link types</option>
+                    {Object.entries(LINK_TYPES).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
+                  </select>
+                </div>
+              )}
+              {visibleLinks.length === 0 ? (
+                <section className={cn(card, 'px-4')}>
+                  <EmptyState icon={Link2}
+                    title={linksFailed ? 'Could not load links' : !linksRes ? 'Loading links…' : links.length ? 'No links of this type' : 'No links yet'}
+                    hint={linksFailed ? 'Use Refresh to try again.' : links.length ? 'Choose another link type.' : linksRes ? 'Add GitHub repos, demos, docs or design files.' : undefined} />
                 </section>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {(linksRes?.links || []).map((l) => {
+                  {visibleLinks.map((l) => {
                     const cfg = LINK_TYPES[l.link_type] || LINK_TYPES.other;
                     const Icon = cfg.icon;
                     return (
@@ -1787,13 +2132,14 @@ export default function ProjectWorkspace() {
                         href={l.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={cn(card, 'flex items-start gap-3 p-4 transition hover:border-neutral-300 dark:hover:border-white/20')}
+                        className={cn(card, workspaceHover, focus, 'flex items-start gap-3 p-4')}
                       >
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[20px] border border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-white/10 dark:bg-white/[0.05]">
                           <Icon size={18} />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium text-neutral-900 dark:text-white">{l.label}</p>
+                          <span className={cn('mb-1 inline-flex rounded-full px-2 py-0.5 text-xs', TONES.violet)}>{cfg.label}</span>
+                          <p className="break-words font-medium text-neutral-900 dark:text-white">{l.label}</p>
                           {l.description && (
                             <p className="mt-0.5 text-xs text-neutral-500">{l.description}</p>
                           )}
@@ -1811,16 +2157,23 @@ export default function ProjectWorkspace() {
           {/* ═══════════════ ACTIVITY ═══════════════ */}
           {tab === 'activity' && (
             <section className={cn(card, 'p-5')}>
-              {(activityRes?.activity || []).length === 0 ? (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2.5 text-base font-semibold">
+                  <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}><Activity size={17} aria-hidden="true" /></span>
+                  Activity timeline
+                </h2>
+                {activity.length > 0 && <input type="search" aria-label="Search project activity" placeholder="Search names or events…" value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)} className={cn(workspaceField, 'sm:w-56')} />}
+              </div>
+              {visibleActivity.length === 0 ? (
                 <EmptyState
                   icon={Activity}
-                  title="No activity yet"
-                  hint="Updates to tasks, files, members and reviews will appear here."
+                  title={activityFailed ? 'Could not load activity' : !activityRes ? 'Loading activity…' : activity.length ? 'No matching events' : 'No activity yet'}
+                  hint={activityFailed ? 'Use Refresh to try again.' : activity.length ? 'Try a different name or event.' : activityRes ? 'Updates to tasks, files, members and reviews will appear here.' : undefined}
                 />
               ) : (
                 <ul className="divide-y divide-slate-100 dark:divide-white/10">
-                  {(activityRes?.activity || []).map((a) => (
-                    <li key={a.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                  {visibleActivity.map((a) => (
+                    <li key={a.id} className="relative flex min-w-0 gap-3 py-3 pl-2 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-indigo-100 dark:before:bg-indigo-400/20">
                       <span className={cn(iconBox, 'h-9 w-9 shrink-0 rounded-xl', TONES.sky)}>
                         <Activity size={16} aria-hidden="true" />
                       </span>
@@ -1844,6 +2197,7 @@ export default function ProjectWorkspace() {
           )}
         </div>
       </div>
+      <FileActionDialog action={fileAction} onClose={() => setFileAction(null)} onDelete={handleDeleteFile} />
     </div>
   );
 }

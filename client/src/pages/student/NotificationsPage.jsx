@@ -128,7 +128,16 @@ function ProgressRing({ percent, size = 64, stroke = 6 }) {
 }
 
 const card =
-  'notifications-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
+  'notifications-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#161616]';
+
+const metricSurface = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-400/20',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-400/20',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-400/20',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-400/20',
+  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-400/20',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-400/20',
+};
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
@@ -202,7 +211,7 @@ function getNotificationStyle(type) {
 
 function StatCard({ label, value, hint, icon: Icon, tone }) {
   return (
-    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-5')}>
+    <div className={cn(card, metricSurface[tone], 'flex min-w-0 items-start justify-between gap-3 p-5')}>
       <div className="min-w-0">
         <p className={cn('text-sm', muted)}>{label}</p>
         <p className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
@@ -498,7 +507,7 @@ export default function NotificationsPage() {
       <style>{layoutStyles}</style>
       <PageBreadcrumb />
 
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      <section className={cn(card, 'border-indigo-100 bg-indigo-50/70 p-4 dark:border-white/10 dark:bg-[#161616] sm:p-6')}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
             <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14', TONES.violet)}>
@@ -736,7 +745,7 @@ export default function NotificationsPage() {
                 Your latest updates, invitations and announcements.
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:bg-[#1c1c1c] dark:text-neutral-300">
               <Bell size={13} className={ICON.sky} />
               {items.length} {items.length === 1 ? 'notification' : 'notifications'}
             </span>
@@ -788,7 +797,7 @@ export default function NotificationsPage() {
                   key={item.id}
                   className={cn(
                     card,
-                    'relative overflow-hidden p-4 transition hover:border-neutral-300 dark:hover:border-white/20 sm:p-5',
+                    'relative overflow-hidden p-4 transition-[transform,box-shadow,border-color] duration-200 hover:border-neutral-300 hover:shadow-md focus-within:ring-2 focus-within:ring-indigo-500/25 motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20 sm:p-5',
                     unread &&
                       'border-l-[3px] border-l-violet-500 bg-violet-50/30 dark:border-l-violet-400 dark:bg-violet-500/[0.025]',
                   )}

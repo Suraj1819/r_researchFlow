@@ -39,6 +39,7 @@ import {
   SendHorizonal,
   ShieldCheck,
   Trash2,
+  TrendingUp,
   UnlockKeyhole,
   Upload,
   UploadCloud,
@@ -120,8 +121,13 @@ const card =
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
+/* FIX (icon overlap): padding is now a single `px-3.5` (no `sm:px-3.5`),
+   so `pl-10` on inputs with a leading icon is never overridden. */
 const input =
-  'submission-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
+  'submission-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:text-sm';
+
+/* Input that has a leading icon */
+const inputWithIcon = `${input} pl-11`;
 
 const label =
   'mb-2 block text-sm font-medium text-neutral-700 dark:text-neutral-300';
@@ -144,6 +150,18 @@ const TONES = {
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
   slate: 'bg-neutral-100 text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300',
+};
+
+/* Dashboard-style tinted card / header backgrounds */
+const cardTint = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
+  rose: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
+  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-500/25 dark:bg-orange-950/35',
+  slate: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
 };
 
 const REJECTION_DISPLAY_DURATION = 30 * 60 * 1000;
@@ -662,12 +680,20 @@ function getSubmissionId(submission) {
 /* ------------------------------------------------------------------ */
 /* Small reusable components                                          */
 /* ------------------------------------------------------------------ */
+
+/* Tinted header strip (dashboard style). The negative margins cancel the
+   card's own padding (p-5 sm:p-6) so the strip sits flush at the top. */
 function SectionHeading({ icon: Icon, title, description, number, action, tone = 'slate' }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div
+      className={cn(
+        '-mx-5 -mt-5 mb-5 flex flex-wrap items-start justify-between gap-3 rounded-t-[27px] border-b px-5 py-4 sm:-mx-6 sm:-mt-6 sm:px-6',
+        cardTint[tone] || cardTint.slate,
+      )}
+    >
       <div className="flex min-w-0 items-start gap-3">
         <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center submission-icon', TONES[tone] || TONES.slate)}>
-          <Icon size={19} />
+          <Icon aria-hidden="true" size={19} />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -676,7 +702,7 @@ function SectionHeading({ icon: Icon, title, description, number, action, tone =
               {title}
             </h2>
             {number && (
-              <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-400">
+              <span className="rounded-md bg-white/70 px-2 py-0.5 text-[11px] font-medium text-neutral-500 ring-1 ring-inset ring-black/5 dark:bg-white/[0.08] dark:text-neutral-400 dark:ring-white/10">
                 {number}
               </span>
             )}
@@ -688,8 +714,32 @@ function SectionHeading({ icon: Icon, title, description, number, action, tone =
         </div>
       </div>
 
-      {action}
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
+  );
+}
+
+function StatCard({ label: statLabel, value, description, icon: Icon, tone = 'slate' }) {
+  return (
+    <article
+      className={cn(
+        'submission-card min-w-0 border p-4 shadow-sm transition-[box-shadow,transform] duration-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none sm:p-5',
+        cardTint[tone] || cardTint.slate,
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className={cn('text-sm', muted)}>{statLabel}</p>
+          <p className="mt-2 break-words text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white">
+            {value}
+          </p>
+        </div>
+        <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center submission-icon', TONES[tone] || TONES.slate)}>
+          <Icon aria-hidden="true" size={18} />
+        </div>
+      </div>
+      {description && <p className={cn('mt-3 text-xs leading-5', muted)}>{description}</p>}
+    </article>
   );
 }
 
@@ -708,6 +758,18 @@ function Field({ label: fieldLabel, required, children, hint }) {
       {children}
 
       {hint && <p className={`mt-1.5 text-xs leading-5 ${muted}`}>{hint}</p>}
+    </div>
+  );
+}
+
+/* Input with a leading icon — icon is vertically centered and never overlaps text */
+function IconInput({ icon: Icon, className, ...props }) {
+  return (
+    <div className="relative">
+      <span className={`pointer-events-none absolute inset-y-0 left-3.5 flex items-center ${muted}`}>
+        <Icon aria-hidden="true" size={16} />
+      </span>
+      <input className={cn(inputWithIcon, className)} {...props} />
     </div>
   );
 }
@@ -924,7 +986,7 @@ function StatusBadge({ status }) {
         styles[status.key] || styles.draft,
       )}
     >
-      <Icon size={13} />
+      <Icon aria-hidden="true" size={13} className="shrink-0" />
       {status.label}
     </span>
   );
@@ -934,7 +996,7 @@ function InfoItem({ icon: Icon, label: itemLabel, value, tone = 'slate' }) {
   return (
     <div className="flex min-w-0 items-start gap-3">
       <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center submission-icon', TONES[tone] || TONES.slate)}>
-        <Icon size={17} />
+        <Icon aria-hidden="true" size={17} />
       </div>
 
       <div className="min-w-0">
@@ -949,16 +1011,19 @@ function InfoItem({ icon: Icon, label: itemLabel, value, tone = 'slate' }) {
 
 function ProgressCard({ icon: Icon, title, description, complete, tone = 'sky' }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 submission-option border border-slate-200 p-4 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.03]">
+    <div
+      className={cn(
+        'flex min-w-0 items-start gap-3 submission-option border p-4 transition hover:shadow-sm',
+        complete ? cardTint.emerald : cardTint[tone] || cardTint.slate,
+      )}
+    >
       <div
         className={cn(
           'flex h-10 w-10 shrink-0 items-center justify-center submission-icon',
-          complete
-            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
-            : TONES[tone] || TONES.slate,
+          complete ? TONES.emerald : TONES[tone] || TONES.slate,
         )}
       >
-        {complete ? <CheckCircle2 size={19} /> : <Icon size={19} />}
+        {complete ? <CheckCircle2 aria-hidden="true" size={19} /> : <Icon aria-hidden="true" size={19} />}
       </div>
 
       <div className="min-w-0 flex-1">
@@ -1002,7 +1067,7 @@ function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral'
                 toneClass[tone],
               )}
             >
-              <Icon size={20} />
+              <Icon aria-hidden="true" size={20} />
             </div>
           )}
           <div className="min-w-0 flex-1">
@@ -1068,7 +1133,7 @@ function ProgressBar({ percent, done, total }) {
   const progress = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
 
   return (
-    <div className="submission-panel flex items-center gap-3 border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03] sm:gap-4 sm:p-4">
+    <div className={cn('submission-panel flex items-center gap-3 border p-3 sm:gap-4 sm:p-4', cardTint.violet)}>
       <div aria-hidden="true">
         <ProgressRing percent={progress} size={56} stroke={5} />
       </div>
@@ -1190,6 +1255,11 @@ export default function GroupSubmitPage() {
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
+  /* FIX (form wiped on upload): becomes true as soon as the user edits any
+     field. While true, server refetches (after uploads etc.) must NOT
+     overwrite the form. */
+  const dirtyRef = useRef(false);
+
   const {
     data,
     isLoading,
@@ -1285,8 +1355,6 @@ export default function GroupSubmitPage() {
     [form, submission],
   );
 
-  /* Reset the form only when the saved data REALLY changes
-     (not on every background refetch, so unsaved edits are not lost). */
   const submissionKey = submission
     ? [
         submissionId,
@@ -1298,11 +1366,14 @@ export default function GroupSubmitPage() {
       ].join('|')
     : 'none';
 
+  /* Load the saved data into the form — but NEVER overwrite unsaved edits.
+     Previously this reset the whole form every time a PPT / file upload
+     changed `submissionKey`, which wiped title, members, summary, etc. */
   useEffect(() => {
+    if (dirtyRef.current) return;
     setForm(normalizeSubmission(submission));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submissionKey]);
-
 
   useEffect(() => {
     let active = true;
@@ -1344,6 +1415,7 @@ export default function GroupSubmitPage() {
   }, [submission]);
 
   const updateField = (key, value) => {
+    dirtyRef.current = true;
     setForm((previous) => ({
       ...previous,
       [key]: value,
@@ -1351,6 +1423,7 @@ export default function GroupSubmitPage() {
   };
 
   const updateMember = (index, key, value) => {
+    dirtyRef.current = true;
     setForm((previous) => ({
       ...previous,
       members: previous.members.map((member, memberIndex) =>
@@ -1360,6 +1433,7 @@ export default function GroupSubmitPage() {
   };
 
   const addMember = () => {
+    dirtyRef.current = true;
     setForm((previous) => ({
       ...previous,
       members: [...previous.members, emptyMember('Member')],
@@ -1367,6 +1441,7 @@ export default function GroupSubmitPage() {
   };
 
   const removeMember = (index) => {
+    dirtyRef.current = true;
     setForm((previous) => ({
       ...previous,
       members: previous.members.filter((_, i) => i !== index),
@@ -1525,6 +1600,9 @@ export default function GroupSubmitPage() {
         submit ? 'Project submitted to faculty' : 'Draft saved successfully',
       );
 
+      /* Saved — nothing unsaved any more */
+      dirtyRef.current = false;
+
       await invalidateAll();
 
       navigate('/app/groups');
@@ -1637,7 +1715,6 @@ export default function GroupSubmitPage() {
       event.target.value = '';
     }
   };
-
 
   const allowedProjectExtensions = [
     'ppt', 'pptx', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'zip',
@@ -1814,6 +1891,7 @@ export default function GroupSubmitPage() {
 
   const resetForm = () => {
     setShowResetConfirm(false);
+    dirtyRef.current = false;
     setForm(normalizeSubmission(submission));
     toast.success('Form reset to the last saved version');
   };
@@ -1939,12 +2017,14 @@ export default function GroupSubmitPage() {
   const groupName =
     group.title || group.name || group.group_name || 'Project Group';
 
+  const filledMembers = form.members.filter((m) => m.name.trim()).length;
+
   return (
     <div className="group-submission w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{layoutStyles}</style>
       <PageBreadcrumb />
 
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      <section className={cn(card, cardTint.violet, 'p-4 sm:p-6')}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
             <span className={cn('submission-icon flex h-11 w-11 shrink-0 items-center justify-center ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14', TONES.violet)}>
@@ -1971,11 +2051,11 @@ export default function GroupSubmitPage() {
       </section>
 
       <section className={cn(card, 'overflow-hidden')}>
-        <div className="border-b border-neutral-200 p-5 dark:border-white/10 sm:p-6">
+        <div className={cn('border-b p-5 sm:p-6', cardTint.sky)}>
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="flex min-w-0 items-start gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
-                <FolderKanban size={23} />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
+                <FolderKanban aria-hidden="true" size={23} />
               </div>
 
               <div className="min-w-0">
@@ -1999,7 +2079,7 @@ export default function GroupSubmitPage() {
                   className="inline-flex min-h-9 select-none items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-100 px-2.5 py-1.5 text-xs font-semibold text-amber-800 shadow-sm dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
                   title="Resubmission request is pending faculty approval"
                 >
-                  <Hourglass size={13} className="animate-pulse" />
+                  <Hourglass aria-hidden="true" size={13} className="shrink-0 animate-pulse" />
                   Waiting for approval
                 </span>
               ) : isResubmissionApproved || isAccepted ? (
@@ -2011,8 +2091,8 @@ export default function GroupSubmitPage() {
                       : 'Resubmission request approved — you can edit and resubmit'
                   }
                 >
-                  <BadgeCheck size={13} />
-                  Approved You can resubmit
+                  <BadgeCheck aria-hidden="true" size={13} className="shrink-0" />
+                  Approved · You can resubmit
                 </span>
               ) : isResubmissionRejected || isRejected ? (
                 <span
@@ -2023,7 +2103,7 @@ export default function GroupSubmitPage() {
                       : 'Your resubmission request was rejected by faculty'
                   }
                 >
-                  <AlertCircle size={13} />
+                  <AlertCircle aria-hidden="true" size={13} className="shrink-0" />
                   Approval Rejected
                 </span>
               ) : null}
@@ -2051,6 +2131,39 @@ export default function GroupSubmitPage() {
           />
         </div>
       </section>
+
+      {joined && (
+        <section className="submission-progress-grid grid gap-3 sm:gap-4">
+          <StatCard
+            label="Completion"
+            value={`${progress.percent}%`}
+            description={`${progress.done} of ${progress.total} requirements ready`}
+            icon={TrendingUp}
+            tone="violet"
+          />
+          <StatCard
+            label="Team members"
+            value={`${filledMembers}/${form.members.length}`}
+            description="Members filled in"
+            icon={Users}
+            tone="sky"
+          />
+          <StatCard
+            label="Files"
+            value={projectFiles.length + (pptName ? 1 : 0)}
+            description={pptName ? 'Presentation uploaded' : 'No presentation yet'}
+            icon={FileText}
+            tone="amber"
+          />
+          <StatCard
+            label="Status"
+            value={statusInfo.label}
+            description={statusInfo.description}
+            icon={ShieldCheck}
+            tone="emerald"
+          />
+        </section>
+      )}
 
       {joined && (
         <section className={cn(card, 'p-4 sm:p-5')}>
@@ -2095,17 +2208,17 @@ export default function GroupSubmitPage() {
               )}
             >
               {isRejected ? (
-                <AlertCircle size={19} />
+                <AlertCircle aria-hidden="true" size={19} />
               ) : isAccepted ? (
-                <CheckCircle2 size={19} />
+                <CheckCircle2 aria-hidden="true" size={19} />
               ) : isResubmissionPending ? (
-                <Clock3 size={19} />
+                <Clock3 aria-hidden="true" size={19} />
               ) : isResubmissionApproved ? (
-                <UnlockKeyhole size={19} />
+                <UnlockKeyhole aria-hidden="true" size={19} />
               ) : isSubmitted ? (
-                <CircleCheck size={19} />
+                <CircleCheck aria-hidden="true" size={19} />
               ) : (
-                <ClipboardList size={19} />
+                <ClipboardList aria-hidden="true" size={19} />
               )}
             </div>
 
@@ -2140,7 +2253,7 @@ export default function GroupSubmitPage() {
             )}
           >
             <p className="flex items-center gap-2 text-sm font-semibold text-neutral-900 dark:text-white">
-              <MessageSquare size={16} />
+              <MessageSquare aria-hidden="true" size={16} className="shrink-0" />
               Faculty feedback
             </p>
             <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-neutral-700 dark:text-neutral-300">
@@ -2165,7 +2278,7 @@ export default function GroupSubmitPage() {
         {isResubmissionPending && (
           <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/[0.05]">
             <p className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
-              <Clock3 size={16} />
+              <Clock3 aria-hidden="true" size={16} className="shrink-0" />
               Waiting for faculty decision
             </p>
             {submission?.resubmission_reason && (
@@ -2256,10 +2369,10 @@ export default function GroupSubmitPage() {
           )}
 
           {isLocked && (
-            <section className={cn(card, 'p-5 sm:p-6')}>
+            <section className={cn(card, cardTint.amber, 'p-5 sm:p-6')}>
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center submission-icon bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                  <LockKeyhole size={19} />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center submission-icon bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                  <LockKeyhole aria-hidden="true" size={19} />
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-semibold text-neutral-900 dark:text-white">
@@ -2309,21 +2422,15 @@ export default function GroupSubmitPage() {
               </Field>
 
               <Field label="Primary contact phone">
-                <div className="relative">
-                  <Phone
-                    size={16}
-                    className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 ${muted}`}
-                  />
-                  <input
-                    type="tel"
-                    className={`${input} pl-10`}
-                    value={form.phone}
-                    onChange={(event) => updateField('phone', event.target.value)}
-                    placeholder="Contact number"
-                    maxLength={20}
-                    disabled={saving || isLocked}
-                  />
-                </div>
+                <IconInput
+                  icon={Phone}
+                  type="tel"
+                  value={form.phone}
+                  onChange={(event) => updateField('phone', event.target.value)}
+                  placeholder="Contact number"
+                  maxLength={20}
+                  disabled={saving || isLocked}
+                />
               </Field>
             </div>
 
@@ -2332,149 +2439,151 @@ export default function GroupSubmitPage() {
                 Team members
               </h3>
               <span className={`text-xs ${muted}`}>
-                {form.members.filter((member) => member.name.trim()).length} of{' '}
-                {form.members.length} filled
+                {filledMembers} of {form.members.length} filled
               </span>
             </div>
 
             <div className="mt-4 space-y-4">
-              {form.members.map((member, index) => (
-                <div
-                  key={index}
-                  className="submission-option border border-slate-200 p-4 dark:border-white/10 sm:p-5"
-                >
-                  <div className="mb-4 flex items-center gap-3">
-                    <div
-                      className={cn(
-                        'flex h-9 w-9 items-center justify-center rounded-xl',
-                        TONES[['sky', 'violet', 'emerald', 'amber', 'orange', 'rose'][index % 6]],
+              {form.members.map((member, index) => {
+                const memberTone = ['sky', 'violet', 'emerald', 'amber', 'orange', 'rose'][index % 6];
+                return (
+                  <div
+                    key={index}
+                    className="submission-option border border-slate-200 p-4 dark:border-white/10 sm:p-5"
+                  >
+                    <div className="mb-4 flex items-center gap-3">
+                      <div
+                        className={cn(
+                          'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
+                          TONES[memberTone],
+                        )}
+                      >
+                        <UserRound aria-hidden="true" size={17} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">
+                          Member {index + 1}
+                        </h3>
+                        <p className={`mt-0.5 text-xs ${muted}`}>
+                          {member.role || 'Team member'}
+                        </p>
+                      </div>
+                      {!isLocked && form.members.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeMember(index)}
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-200 text-red-600 transition hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
+                          title="Remove member"
+                          aria-label={`Remove member ${index + 1}`}
+                        >
+                          <Trash2 size={15} />
+                        </button>
                       )}
-                    >
-                      <UserRound size={17} />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">
-                        Member {index + 1}
-                      </h3>
-                      <p className={`mt-0.5 text-xs ${muted}`}>
-                        {member.role || 'Team member'}
-                      </p>
+
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      <Field label="Full name" required={index === 0}>
+                        <input
+                          className={input}
+                          value={member.name}
+                          onChange={(event) =>
+                            updateMember(index, 'name', event.target.value)
+                          }
+                          placeholder="Full name"
+                          disabled={saving || isLocked}
+                        />
+                      </Field>
+
+                      <Field label="Registration number">
+                        <input
+                          className={input}
+                          value={member.registration_no}
+                          onChange={(event) =>
+                            updateMember(index, 'registration_no', event.target.value)
+                          }
+                          placeholder="Registration number"
+                          disabled={saving || isLocked}
+                        />
+                      </Field>
+
+                      <Field label="Roll number">
+                        <input
+                          className={input}
+                          value={member.roll_no}
+                          onChange={(event) =>
+                            updateMember(index, 'roll_no', event.target.value)
+                          }
+                          placeholder="Roll number"
+                          disabled={saving || isLocked}
+                        />
+                      </Field>
+
+                      <Field label="Email address">
+                        <input
+                          type="email"
+                          className={input}
+                          value={member.email}
+                          onChange={(event) =>
+                            updateMember(index, 'email', event.target.value)
+                          }
+                          placeholder="Student email"
+                          disabled={saving || isLocked}
+                        />
+                      </Field>
+
+                      <Field label="Phone number">
+                        <input
+                          type="tel"
+                          className={input}
+                          value={member.phone}
+                          onChange={(event) =>
+                            updateMember(index, 'phone', event.target.value)
+                          }
+                          placeholder="Phone number"
+                          disabled={saving || isLocked}
+                        />
+                      </Field>
+
+                      <Field label="Branch">
+                        <input
+                          className={input}
+                          value={member.branch}
+                          onChange={(event) =>
+                            updateMember(index, 'branch', event.target.value)
+                          }
+                          placeholder="e.g. CSE"
+                          disabled={saving || isLocked}
+                        />
+                      </Field>
+
+                      <Field label="Semester">
+                        <select
+                          className={input}
+                          value={member.semester}
+                          onChange={(event) =>
+                            updateMember(index, 'semester', event.target.value)
+                          }
+                          disabled={saving || isLocked}
+                        >
+                          <option value="">Select semester</option>
+                          {[1, 2, 3, 4, 5, 6, 7, 8].map((semester) => (
+                            <option key={semester} value={String(semester)}>
+                              Semester {semester}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+
+                      <MemberRoleSelect
+                        value={member.role}
+                        onChange={(role) => updateMember(index, 'role', role)}
+                        disabled={saving || isLocked}
+                        memberNumber={index + 1}
+                      />
                     </div>
-                    {!isLocked && form.members.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removeMember(index)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 text-red-600 transition hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10"
-                        title="Remove member"
-                        aria-label={`Remove member ${index + 1}`}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    )}
                   </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    <Field label="Full name" required={index === 0}>
-                      <input
-                        className={input}
-                        value={member.name}
-                        onChange={(event) =>
-                          updateMember(index, 'name', event.target.value)
-                        }
-                        placeholder="Full name"
-                        disabled={saving || isLocked}
-                      />
-                    </Field>
-
-                    <Field label="Registration number">
-                      <input
-                        className={input}
-                        value={member.registration_no}
-                        onChange={(event) =>
-                          updateMember(index, 'registration_no', event.target.value)
-                        }
-                        placeholder="Registration number"
-                        disabled={saving || isLocked}
-                      />
-                    </Field>
-
-                    <Field label="Roll number">
-                      <input
-                        className={input}
-                        value={member.roll_no}
-                        onChange={(event) =>
-                          updateMember(index, 'roll_no', event.target.value)
-                        }
-                        placeholder="Roll number"
-                        disabled={saving || isLocked}
-                      />
-                    </Field>
-
-                    <Field label="Email address">
-                      <input
-                        type="email"
-                        className={input}
-                        value={member.email}
-                        onChange={(event) =>
-                          updateMember(index, 'email', event.target.value)
-                        }
-                        placeholder="Student email"
-                        disabled={saving || isLocked}
-                      />
-                    </Field>
-
-                    <Field label="Phone number">
-                      <input
-                        type="tel"
-                        className={input}
-                        value={member.phone}
-                        onChange={(event) =>
-                          updateMember(index, 'phone', event.target.value)
-                        }
-                        placeholder="Phone number"
-                        disabled={saving || isLocked}
-                      />
-                    </Field>
-
-                    <Field label="Branch">
-                      <input
-                        className={input}
-                        value={member.branch}
-                        onChange={(event) =>
-                          updateMember(index, 'branch', event.target.value)
-                        }
-                        placeholder="e.g. CSE"
-                        disabled={saving || isLocked}
-                      />
-                    </Field>
-
-                    <Field label="Semester">
-                      <select
-                        className={input}
-                        value={member.semester}
-                        onChange={(event) =>
-                          updateMember(index, 'semester', event.target.value)
-                        }
-                        disabled={saving || isLocked}
-                      >
-                        <option value="">Select semester</option>
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map((semester) => (
-                          <option key={semester} value={String(semester)}>
-                            Semester {semester}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-
-                    <MemberRoleSelect
-                      value={member.role}
-                      onChange={(role) => updateMember(index, 'role', role)}
-                      disabled={saving || isLocked}
-                      memberNumber={index + 1}
-                    />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
@@ -2660,84 +2769,47 @@ export default function GroupSubmitPage() {
               title="Project links"
               description="Provide links to your source code, live demo and professional profile."
               number="04"
-              tone="sky"
+              tone="orange"
             />
 
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="GitHub repository">
-                <div className="relative">
-                  <Github
-                    size={16}
-                    className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 ${muted}`}
-                  />
-                  <input
-                    type="url"
-                    className={`${input} pl-10`}
-                    value={form.github_url}
-                    onChange={(event) =>
-                      updateField('github_url', event.target.value)
-                    }
-                    placeholder="https://github.com/username/project"
-                    disabled={saving || isLocked}
-                  />
-                </div>
+                <IconInput
+                  icon={Github}
+                  type="url"
+                  value={form.github_url}
+                  onChange={(event) =>
+                    updateField('github_url', event.target.value)
+                  }
+                  placeholder="https://github.com/username/project"
+                  disabled={saving || isLocked}
+                />
               </Field>
 
               <Field label="Live demo">
-                <div className="relative">
-                  <Globe
-                    size={16}
-                    className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 ${muted}`}
-                  />
-                  <input
-                    type="url"
-                    className={`${input} pl-10`}
-                    value={form.demo_url}
-                    onChange={(event) =>
-                      updateField('demo_url', event.target.value)
-                    }
-                    placeholder="https://your-project.com"
-                    disabled={saving || isLocked}
-                  />
-                </div>
+                <IconInput
+                  icon={Globe}
+                  type="url"
+                  value={form.demo_url}
+                  onChange={(event) =>
+                    updateField('demo_url', event.target.value)
+                  }
+                  placeholder="https://your-project.com"
+                  disabled={saving || isLocked}
+                />
               </Field>
 
               <Field label="LinkedIn profile">
-                <div className="relative">
-                  <Linkedin
-                    size={16}
-                    className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 ${muted}`}
-                  />
-                  <input
-                    type="url"
-                    className={`${input} pl-10`}
-                    value={form.linkedin_url}
-                    onChange={(event) =>
-                      updateField('linkedin_url', event.target.value)
-                    }
-                    placeholder="https://linkedin.com/in/username"
-                    disabled={saving || isLocked}
-                  />
-                </div>
-              </Field>
-
-              <Field label="Contact phone">
-                <div className="relative">
-                  <Phone
-                    size={16}
-                    className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 ${muted}`}
-                  />
-                  <input
-                    type="tel"
-                    className={`${input} pl-10`}
-                    value={form.phone}
-                    onChange={(event) =>
-                      updateField('phone', event.target.value)
-                    }
-                    placeholder="Contact number"
-                    disabled={saving || isLocked}
-                  />
-                </div>
+                <IconInput
+                  icon={Linkedin}
+                  type="url"
+                  value={form.linkedin_url}
+                  onChange={(event) =>
+                    updateField('linkedin_url', event.target.value)
+                  }
+                  placeholder="https://linkedin.com/in/username"
+                  disabled={saving || isLocked}
+                />
               </Field>
             </div>
           </section>
@@ -2760,7 +2832,7 @@ export default function GroupSubmitPage() {
                       pptName ? TONES.emerald : TONES.amber,
                     )}
                   >
-                    {pptName ? <FileCheck2 size={21} /> : <FileText size={21} />}
+                    {pptName ? <FileCheck2 aria-hidden="true" size={21} /> : <FileText aria-hidden="true" size={21} />}
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -2788,7 +2860,7 @@ export default function GroupSubmitPage() {
 
                     {pptName && (
                       <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                        <CheckCircle2 size={13} />
+                        <CheckCircle2 aria-hidden="true" size={13} className="shrink-0" />
                         Presentation uploaded
                       </p>
                     )}
@@ -2857,7 +2929,7 @@ export default function GroupSubmitPage() {
 
               {pptName && !pptUrl && (
                 <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/[0.06] dark:text-amber-300">
-                  <FileWarning size={14} className="mt-0.5 shrink-0" />
+                  <FileWarning aria-hidden="true" size={14} className="mt-0.5 shrink-0" />
                   <span>
                     File name stored but download URL not returned by the API.
                     Contact faculty if you need to download the file.
@@ -2914,7 +2986,7 @@ export default function GroupSubmitPage() {
                     <div key={String(fileId)} className="flex flex-col gap-3 submission-option border border-slate-200 p-3 dark:border-white/10 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 flex-1 items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
-                          {['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(fileExt) ? <ImageIcon size={18} /> : <File size={18} />}
+                          {['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(fileExt) ? <ImageIcon aria-hidden="true" size={18} /> : <File aria-hidden="true" size={18} />}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="break-words text-sm font-medium text-neutral-900 dark:text-white">{fileName}</p>
@@ -2945,7 +3017,7 @@ export default function GroupSubmitPage() {
               </div>
             ) : (
               <div className={`mt-4 submission-option border border-slate-200 px-4 py-8 text-center text-sm ${muted} dark:border-white/10`}>
-                <FolderKanban size={24} className="mx-auto mb-2 opacity-60" />
+                <FolderKanban aria-hidden="true" size={24} className="mx-auto mb-2 opacity-60" />
                 No additional project files uploaded yet.
               </div>
             )}
@@ -2953,10 +3025,10 @@ export default function GroupSubmitPage() {
 
           {!isLocked && (
             <section className={cn(card, 'overflow-hidden border-red-200 dark:border-red-500/20')}>
-              <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <div className={cn('flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6', cardTint.rose)}>
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center submission-icon bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300">
-                    <RotateCcw size={19} />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center submission-icon bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300">
+                    <RotateCcw aria-hidden="true" size={19} />
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-sm font-semibold text-neutral-900 dark:text-white">
@@ -2982,17 +3054,17 @@ export default function GroupSubmitPage() {
           )}
 
           <section className={cn(card, 'overflow-hidden')}>
-            <div className="border-b border-neutral-200 p-5 dark:border-white/10 sm:p-6">
+            <div className="p-5 sm:p-6">
               <SectionHeading
                 icon={ShieldCheck}
                 title="Review and submit"
                 description="Check your project information before sending it to faculty."
-                number="06"
+                number="07"
                 tone="emerald"
               />
 
               <div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4 dark:bg-white/[0.03]">
-                <AlertCircle size={17} className={`mt-0.5 shrink-0 ${muted}`} />
+                <AlertCircle aria-hidden="true" size={17} className={`mt-0.5 shrink-0 ${muted}`} />
                 <p className={`text-sm leading-6 ${muted}`}>
                   {isLocked
                     ? 'Your submission is locked while waiting for faculty approval.'
@@ -3001,13 +3073,13 @@ export default function GroupSubmitPage() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex flex-col gap-3 border-t border-neutral-200 p-5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               {isResubmissionPending ? (
                 <span
                   className="inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-100 px-4 py-2.5 text-sm font-semibold text-amber-800 shadow-sm dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
                   title="Resubmission request is pending faculty approval"
                 >
-                  <Hourglass size={16} className="animate-pulse" />
+                  <Hourglass aria-hidden="true" size={16} className="shrink-0 animate-pulse" />
                   Waiting for approval
                 </span>
               ) : isResubmissionApproved || isAccepted ? (
@@ -3019,8 +3091,8 @@ export default function GroupSubmitPage() {
                       : 'Resubmission request approved — you can edit and resubmit'
                   }
                 >
-                  <BadgeCheck size={16} />
-                  Approved You can resubmit
+                  <BadgeCheck aria-hidden="true" size={16} className="shrink-0" />
+                  Approved · You can resubmit
                 </span>
               ) : isResubmissionRejected || isRejected ? (
                 <span
@@ -3031,7 +3103,7 @@ export default function GroupSubmitPage() {
                       : 'Your resubmission request was rejected by faculty'
                   }
                 >
-                  <AlertCircle size={16} />
+                  <AlertCircle aria-hidden="true" size={16} className="shrink-0" />
                   Approval Rejected
                 </span>
               ) : (
@@ -3058,7 +3130,7 @@ export default function GroupSubmitPage() {
                     className="inline-flex min-h-11 cursor-default select-none items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
                     title="Project accepted by faculty"
                   >
-                    <BadgeCheck size={16} />
+                    <BadgeCheck aria-hidden="true" size={16} className="shrink-0" />
                     Accepted
                   </span>
                 ) : isLocked && !isResubmissionApproved ? (
@@ -3073,7 +3145,7 @@ export default function GroupSubmitPage() {
                     {saving ? (
                       <Loader2 size={16} className="animate-spin" />
                     ) : (
-                      <CircleCheck size={16} />
+                      <CircleCheck aria-hidden="true" size={16} className="shrink-0" />
                     )}
                     Submitted
                   </span>
@@ -3184,9 +3256,9 @@ export default function GroupSubmitPage() {
               className="flex items-center gap-2.5 text-sm text-neutral-700 dark:text-neutral-300"
             >
               {item.done ? (
-                <CheckCircle2 size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle2 aria-hidden="true" size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
               ) : (
-                <AlertCircle size={16} className="shrink-0 text-amber-600 dark:text-amber-400" />
+                <AlertCircle aria-hidden="true" size={16} className="shrink-0 text-amber-600 dark:text-amber-400" />
               )}
               {item.label}
             </li>

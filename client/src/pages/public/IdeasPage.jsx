@@ -92,7 +92,19 @@ function BrandMark({ size = 40, className }) {
 }
 
 const card =
-  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
+  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-neutral-900 sm:rounded-[32px]';
+
+const dashboardCardHover =
+  'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
+
+const cardTint = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
+  neutral: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
+};
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
@@ -121,7 +133,7 @@ const secondaryButton =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const fieldClass =
-  'rounded-[20px] min-h-11 w-full min-w-0 border border-slate-300 bg-white py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:text-sm';
+  'rounded-[20px] min-h-12 w-full min-w-0 border border-slate-200 bg-white py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:text-sm';
 
 /* -------------------------------------------------------
    Helpers
@@ -180,7 +192,7 @@ function getIdeas(response) {
 
 function SummaryCard({ label, value, hint, icon: Icon, tone }) {
   return (
-    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-5')}>
+    <div className={cn(card, cardTint[tone] || cardTint.neutral, dashboardCardHover, 'flex min-w-0 items-start justify-between gap-3 p-4 sm:p-5')}>
       <div className="min-w-0">
         <p className={cn('text-sm', muted)}>{label}</p>
         <p className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
@@ -257,13 +269,13 @@ function IdeaCard({ idea, onUse, isPending }) {
     'Explore this idea and develop it into a project.';
 
   return (
-    <article className={cn(card, 'flex min-w-0 flex-col overflow-hidden p-5')}>
-      <div className="flex items-start justify-between gap-3">
+    <article className={cn(card, dashboardCardHover, 'group flex h-full min-w-0 flex-col p-4 focus-within:ring-2 focus-within:ring-indigo-500/25 sm:p-5')}>
+      <div className={cn('flex flex-wrap items-center justify-between gap-2 rounded-[20px] border p-3', cardTint[meta.tone])}>
         <span className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
           <Lightbulb size={21} />
         </span>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:border-white/10 dark:text-neutral-200">
+        <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', TONES[meta.tone])}>
           <Target size={12} className={ICON[meta.tone]} />
           {meta.label}
         </span>
@@ -296,7 +308,7 @@ function IdeaCard({ idea, onUse, isPending }) {
               {technologies.slice(0, 5).map((technology, index) => (
                 <span
                   key={`${techName(technology)}-${index}`}
-                  className="max-w-full truncate rounded-lg border border-neutral-200 px-2.5 py-1 text-xs text-neutral-700 dark:border-white/10 dark:text-neutral-300"
+                  className="max-w-full truncate rounded-full border border-indigo-100 bg-indigo-50/60 px-2.5 py-1 text-xs text-indigo-800 dark:border-indigo-400/20 dark:bg-indigo-500/10 dark:text-indigo-200"
                 >
                   {techName(technology)}
                 </span>
@@ -321,7 +333,7 @@ function IdeaCard({ idea, onUse, isPending }) {
         >
           {isPending ? <Loader2 size={15} className="animate-spin" /> : <Plus size={16} />}
           Use this idea
-          {!isPending && <ArrowRight size={15} />}
+          {!isPending && <ArrowRight size={15} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />}
         </button>
       </div>
     </article>
@@ -484,7 +496,7 @@ export default function IdeasPage() {
     <div className="ideas-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{layoutStyles}</style>
       <PageBreadcrumb />
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      <section className={cn(card, cardTint.violet, 'p-4 sm:p-6')}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
@@ -544,7 +556,7 @@ export default function IdeasPage() {
       )}
 
       {/* Filters */}
-      <section className={cn(card, 'space-y-4 p-4 sm:p-5')}>
+      <section className={cn(card, cardTint.sky, 'space-y-4 p-4 sm:p-5')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}>

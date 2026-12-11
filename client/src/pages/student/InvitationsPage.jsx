@@ -98,7 +98,7 @@ function BrandMark({ size = 40, className }) {
 }
 
 const inputClass =
-  'invitations-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
+  'invitations-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-[#101010] dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
 
 function ProgressRing({ percent, size = 64, stroke = 6 }) {
   const radius = (size - stroke) / 2;
@@ -134,7 +134,16 @@ function ProgressRing({ percent, size = 64, stroke = 6 }) {
 }
 
 const card =
-  'invitations-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
+  'invitations-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#161616]';
+
+const metricSurface = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-400/20',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-400/20',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-400/20',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-400/20',
+  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-400/20',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-400/20',
+};
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
@@ -236,7 +245,7 @@ function StatCard({ label, value, hint, icon: Icon, tone }) {
     <div
       className={cn(
         card,
-        'flex min-w-0 items-start justify-between gap-3 p-5',
+        metricSurface[tone], 'flex min-w-0 items-start justify-between gap-3 p-5',
       )}
     >
       <div className="min-w-0">
@@ -407,7 +416,7 @@ export default function InvitationsPage() {
         </nav>
       </header>
 
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      <section className={cn(card, 'border-indigo-100 bg-indigo-50/70 p-4 dark:border-white/10 dark:bg-[#161616] sm:p-6')}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
             <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14', TONES.violet)}>
@@ -710,7 +719,7 @@ export default function InvitationsPage() {
                   key={invitation.id}
                   className={cn(
                     card,
-                    'relative overflow-hidden p-4 transition hover:border-neutral-300 dark:hover:border-white/20 sm:p-5',
+                    'relative overflow-hidden p-4 transition-[transform,box-shadow,border-color] duration-200 hover:border-neutral-300 hover:shadow-md focus-within:ring-2 focus-within:ring-indigo-500/25 motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20 sm:p-5',
                     invitation.status === 'pending' &&
                       'border-l-[3px] border-l-amber-400 dark:border-l-amber-400',
                   )}
@@ -888,7 +897,7 @@ export default function InvitationsPage() {
         {/* Footer */}
 
         {!isLoading && !hasError && invitations.length > 0 && (
-          <div className="flex flex-col gap-2 border-t border-neutral-200 bg-neutral-50/70 px-5 py-4 text-sm dark:border-white/10 dark:bg-white/[0.02] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-t border-neutral-200 bg-neutral-50/70 px-5 py-4 text-sm dark:border-white/10 dark:bg-[#1c1c1c] sm:flex-row sm:items-center sm:justify-between">
             <span className={muted}>
               Showing {filteredInvitations.length} of {invitations.length}{' '}
               invitations

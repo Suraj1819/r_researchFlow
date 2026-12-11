@@ -61,6 +61,9 @@ const layoutStyles = `
   }
 
   .student-groups .groups-card { border-radius: 28px; }
+  @media (min-width: 640px) {
+    .student-groups article.groups-card { border-radius: 32px; }
+  }
   .student-groups .groups-panel { border-radius: 24px; }
   .student-groups .groups-option { border-radius: 20px; }
   .student-groups .groups-control { border-radius: 16px; }
@@ -102,7 +105,19 @@ function BrandMark({ size = 40, className }) {
 }
 
 const card =
-  'groups-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
+  'groups-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#161616]';
+
+const interactiveCard =
+  'group transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-neutral-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/25 dark:hover:border-white/20';
+
+const metricSurface = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-400/20',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-400/20',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-400/20',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-400/20',
+  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-400/20',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-400/20',
+};
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 
@@ -135,7 +150,7 @@ const secondaryButton =
   'inline-flex min-h-11 items-center justify-center gap-2 groups-control border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
 
 const fieldClass =
-  'groups-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
+  'groups-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-[#101010] dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
 
 function ProgressRing({ percent, size = 64, stroke = 6 }) {
   const radius = (size - stroke) / 2;
@@ -478,7 +493,7 @@ function CopyGroupId({ id }) {
 
 function StatCard({ label, value, hint, icon: Icon, tone }) {
   return (
-    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-5')}>
+    <div className={cn(card, metricSurface[tone], 'flex min-w-0 items-start justify-between gap-3 p-5 transition-colors hover:border-neutral-300 motion-reduce:transition-none dark:hover:border-white/20')}>
       <div className="min-w-0">
         <p className={cn('text-sm', muted)}>{label}</p>
         <p className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
@@ -534,7 +549,8 @@ function GroupCard({ group }) {
     <article
       className={cn(
         card,
-        'group flex min-w-0 h-full flex-col p-4 transition-colors hover:border-indigo-200 dark:hover:border-indigo-400/25 sm:p-5',
+        interactiveCard,
+        'flex h-full min-w-0 flex-col p-4 sm:p-5',
       )}
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
@@ -557,7 +573,7 @@ function GroupCard({ group }) {
         )}
       </div>
 
-      <div className="groups-panel mt-5 space-y-3 border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03] sm:p-4">
+      <div className="groups-panel mt-5 space-y-3 border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-[#1c1c1c] sm:p-4">
         {projectTitle && (
           <div className="flex min-w-0 items-start gap-2.5 text-sm">
             <FolderKanban size={15} className={cn('mt-0.5 shrink-0', ICON.violet)} />
@@ -688,7 +704,7 @@ function GroupCard({ group }) {
             className={cn(primaryButton, 'w-full')}
           >
             Open Group
-            <ArrowUpRight size={15} />
+            <ArrowUpRight size={15} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
           </Link>
         ) : (
           <span className="inline-flex min-h-10 w-full cursor-not-allowed select-none items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 text-sm font-semibold text-neutral-400 dark:border-white/10 dark:text-neutral-500">
@@ -774,25 +790,25 @@ function GroupSkeleton() {
       <div className="space-y-2">
         <div className="h-4 w-36 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
         <div className="h-9 w-48 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
-        <div className="h-4 w-72 max-w-full animate-pulse rounded bg-neutral-100 dark:bg-white/[0.06]" />
+        <div className="h-4 w-72 max-w-full animate-pulse rounded bg-neutral-100 dark:bg-[#1c1c1c]" />
       </div>
 
       <div className="groups-stats grid gap-3 sm:gap-4">
         {[1, 2, 3].map((item) => (
           <div
             key={item}
-            className={cn(card, 'h-28 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')}
+            className={cn(card, 'h-28 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')}
           />
         ))}
       </div>
 
-      <div className={cn(card, 'h-40 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
+      <div className={cn(card, 'h-40 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')} />
 
       <div className="groups-grid grid gap-4">
         {[1, 2, 3].map((item) => (
           <div
             key={item}
-            className={cn(card, 'h-64 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')}
+            className={cn(card, 'h-64 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')}
           />
         ))}
       </div>
@@ -887,7 +903,7 @@ export default function StudentGroupsPage() {
       <style>{layoutStyles}</style>
       <PageBreadcrumb />
 
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      <section className={cn(card, 'border-indigo-100 bg-indigo-50/70 p-4 dark:border-white/10 dark:bg-[#161616] sm:p-6')}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
             <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14', TONES.violet)}>
@@ -1014,7 +1030,7 @@ export default function StudentGroupsPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search groups, IDs or supervisors..."
               aria-label="Search groups"
-              className={cn(fieldClass, 'pl-9 pr-10')}
+              className={cn(fieldClass, 'pl-9 pr-10')} style={{ paddingInlineStart: 44, paddingInlineEnd: 44 }}
             />
             {search && (
               <button

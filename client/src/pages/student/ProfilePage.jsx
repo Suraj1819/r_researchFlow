@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   User,
@@ -32,7 +33,6 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
-import { useDepartmentOptions } from '../../lib/departmentOptions';
 
 const layoutStyles = `
   :where(main, [role="main"]):has(.workspace-page),
@@ -205,11 +205,35 @@ function PageBreadcrumb() {
   );
 }
 
+async function loadAcademicDepartments() {
+  const { data, error } = await supabase.rpc('researchflow_active_department_options');
+  if (error) throw error;
+  return data || [];
+}
+
 export default function ProfilePage() {
-  const { departmentPlaceholder, getDepartmentOptions } = useDepartmentOptions();
   const { profile, user, refreshProfile } = useAuth();
 
   const [isEditing, setIsEditing] = useState(false);
+  const {
+    data: departments = [],
+    isFetching: departmentsLoading,
+    isError: departmentsFailed,
+    refetch: reloadDepartments,
+  } = useQuery({
+    queryKey: ['researchflow-academic-departments'],
+    queryFn: loadAcademicDepartments,
+    enabled: isEditing || Boolean(profile?.branch),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const branchCode = profile?.branch?.trim();
+  const departmentName = departments.find(({ code }) =>
+    code?.trim().toUpperCase() === branchCode?.toUpperCase()
+  )?.name;
+  const branchLabel = departmentName
+    ? `${departmentName} (${branchCode})`
+    : branchCode || '—';
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -222,15 +246,13 @@ export default function ProfilePage() {
   const fileRef = useRef(null);
   const photoMenuRef = useRef(null);
 
-  const { register, handleSubmit, reset } = useForm({
+  const { control, register, handleSubmit, reset } = useForm({
     defaultValues: getFormValues(null),
   });
 
   useEffect(() => {
-    if (profile) {
-      reset(getFormValues(profile));
-    }
-  }, [profile, reset]);
+    if (!isEditing) reset(getFormValues(profile));
+  }, [isEditing, profile, reset]);
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -275,7 +297,7 @@ export default function ProfilePage() {
         roll_number: values.roll_number.trim() || null,
         academic_year: values.academic_year.trim() || null,
         semester: values.semester.trim() || null,
-        session_year: values.session_year.trim() || null,
+        session_year: String(values.session_year ?? '').trim() || null,
         branch: values.branch.trim() || null,
         github_url: values.github_url.trim() || null,
         linkedin_url: values.linkedin_url.trim() || null,
@@ -473,7 +495,10 @@ export default function ProfilePage() {
             {!isEditing ? (
               <button
                 type="button"
-                onClick={() => setIsEditing(true)}
+                onClick={() => {
+                  reset(getFormValues(profile));
+                  setIsEditing(true);
+                }}
                 className={primaryButton}
               >
                 <Edit3 size={15} />
@@ -718,7 +743,7 @@ export default function ProfilePage() {
           <div className="min-w-0">
             <p className={cn('text-sm', muted)}>Branch</p>
             <p className="mt-0.5 break-words font-semibold text-neutral-900 dark:text-white">
-              {profile?.branch || '—'}
+              {branchLabel}
             </p>
           </div>
         </div>
@@ -829,14 +854,33 @@ export default function ProfilePage() {
             <div>
               <label htmlFor="profile-branch" className={labelClass}>Branch</label>
               {isEditing ? (
-                <select id="profile-branch" className={inputClass} {...register('branch')}>
-                  <option value="">{departmentPlaceholder}</option>
-                  {getDepartmentOptions([profile?.branch]).map(({ value, label }) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
+                <>
+                  <Controller
+                    name="branch"
+                    control={control}
+                    render={({ field }) => (
+                      <select id="profile-branch" className={cn(inputClass, 'rounded-full')} {...field}>
+                        <option value="">{departmentsLoading && !departments.length ? 'Loading branches…' : 'Select branch'}</option>
+                        {field.value && !departments.some(({ code }) => code === field.value) && (
+                          <option value={field.value}>{field.value} (saved)</option>
+                        )}
+                        {departments.map(({ code, name }) => (
+                          <option key={code} value={code}>{name} ({code})</option>
+                        ))}
+                      </select>
+                    )}
+                  />
+                  {!departmentsLoading && !departments.length && (
+                    <p role="status" className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                      {departmentsFailed ? 'Could not load branches.' : 'No active branches are available.'}{' '}
+                      <button type="button" onClick={() => reloadDepartments()} className="rounded font-semibold text-indigo-700 underline dark:text-indigo-300">
+                        Retry
+                      </button>
+                    </p>
+                  )}
+                </>
               ) : (
-                <p className={readOnlyClass}>{profile?.branch || '—'}</p>
+                <p className={readOnlyClass}>{branchLabel}</p>
               )}
             </div>
           </div>
