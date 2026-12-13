@@ -77,30 +77,55 @@ const fullWidthStyles = `
   }
 
   .faculty-project-review {
-    padding-block-start: 0.5rem;
+    padding-block-start: 0.35rem;
+    box-sizing: border-box;
     container: faculty-review / inline-size;
-    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
+    overflow-wrap: anywhere;
   }
 
+  .review-metrics { grid-template-columns: minmax(0, 1fr); }
+  @container faculty-review (min-width: 22rem) {
+    .review-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container faculty-review (min-width: 58rem) {
+    .review-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
 `;
- 
-const secondaryButton =
-  'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-neutral-900 dark:text-slate-200 dark:hover:bg-neutral-800';
 
 const card =
-  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
+  'min-w-0 rounded-[22px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:rounded-[26px]';
+const cardHover =
+  'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
+const cardTint = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
+  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-500/25 dark:bg-orange-950/35',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
+  rose: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
+  neutral: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
+  slate: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
+};
+const muted = 'text-slate-600 dark:text-neutral-400';
+const heading = 'font-semibold tracking-tight text-neutral-900 dark:text-white';
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[12px] sm:rounded-[14px]';
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+const primaryButton =
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[14px] bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:min-h-11 sm:gap-2 sm:rounded-[16px] sm:px-4 sm:text-sm';
+const secondaryButton =
+  'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-[14px] border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:min-h-11 sm:gap-2 sm:rounded-[16px] sm:px-3 sm:text-sm';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
-  slate: 'bg-neutral-100 text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300',
+  slate: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
 };
 
 const DASHBOARD_PATH = '/faculty/dashboard';
@@ -138,10 +163,10 @@ function getProjectReviewState(p) {
 function ReviewStatePill({ state, size = 'md' }) {
   const base =
     size === 'sm'
-      ? 'inline-flex min-h-9 select-none items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold shadow-sm'
-      : 'inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold shadow-sm';
+      ? 'inline-flex min-h-7 select-none items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold shadow-sm sm:min-h-9 sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-xs'
+      : 'inline-flex min-h-9 select-none items-center justify-center gap-1.5 rounded-[14px] border px-3 py-2 text-xs font-semibold shadow-sm sm:min-h-11 sm:gap-2 sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm';
 
-  const iconSize = size === 'sm' ? 13 : 16;
+  const iconSize = size === 'sm' ? 11 : 14;
 
   if (state === 'awaiting_decision') {
     return (
@@ -244,7 +269,7 @@ function StatusBadge({ status }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium capitalize',
+        'inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-medium capitalize sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs',
         STATUS_STYLE[status] ||
           'border-neutral-200 bg-neutral-100 text-neutral-600 dark:border-white/10 dark:bg-white/[0.06] dark:text-neutral-300',
       )}
@@ -252,6 +277,36 @@ function StatusBadge({ status }) {
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {(status || 'unknown').replaceAll('_', ' ')}
     </span>
+  );
+}
+
+function SectionCard({ title, description, count, action, children, className = '', icon: Icon, tone = 'violet', bodyClassName = '' }) {
+  return (
+    <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
+      <div className={cn('flex flex-wrap items-start justify-between gap-2 border-b px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5', cardTint[tone] || cardTint.neutral)}>
+        <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+          {Icon ? (
+            <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', TONES[tone] || TONES.slate)}>
+              <Icon aria-hidden="true" size={15} strokeWidth={1.8} className="sm:hidden" />
+              <Icon aria-hidden="true" size={17} strokeWidth={1.8} className="hidden sm:block" />
+            </span>
+          ) : null}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2 className={cn('text-sm sm:text-base', heading)}>{title}</h2>
+              {count !== undefined && (
+                <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-white/10 dark:text-neutral-300 dark:ring-white/10 sm:px-2 sm:text-[11px]">
+                  {count}
+                </span>
+              )}
+            </div>
+            {description ? <p className={cn('mt-0.5 text-[11px] leading-4 sm:text-[13px] sm:leading-5', muted)}>{description}</p> : null}
+          </div>
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+      <div className={cn('flex-1 p-3 sm:p-5', bodyClassName)}>{children}</div>
+    </section>
   );
 }
 
@@ -264,94 +319,72 @@ function SectionHeading({
   tone = 'slate',
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
-        <div
-          className={cn(
-            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-            TONES[tone] || TONES.slate,
-          )}
-        >
-          <Icon size={19} strokeWidth={1.8} />
+    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+        <div className={cn(iconBox, 'h-9 w-9 sm:h-11 sm:w-11', TONES[tone] || TONES.slate)}>
+          <Icon size={16} strokeWidth={1.8} className="sm:hidden" />
+          <Icon size={19} strokeWidth={1.8} className="hidden sm:block" />
         </div>
-
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-tight text-neutral-900 dark:text-white">
-              {title}
-            </h2>
-
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <h2 className={cn('text-base sm:text-lg', heading)}>{title}</h2>
             {count !== undefined && (
-              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600 dark:bg-white/[0.06] dark:text-neutral-300">
+              <span className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600 dark:bg-white/[0.06] dark:text-neutral-300 sm:px-2 sm:text-xs">
                 {count}
               </span>
             )}
           </div>
-
           {description && (
-            <p className={cn('mt-1 text-sm leading-6', muted)}>
+            <p className={cn('mt-0.5 text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
               {description}
             </p>
           )}
         </div>
       </div>
-
       {action}
     </div>
   );
 }
 
-function StatCard({ label, value, icon: Icon, tone, detail }) {
+function StatCard({ label, value, icon: Icon, tone = 'sky', detail }) {
+  const toneClass = typeof tone === 'string' && tone.startsWith('bg-') ? tone : (TONES[tone] || TONES.slate);
+  const tintKey = typeof tone === 'string' && !tone.startsWith('bg-') ? tone : 'sky';
   return (
-    <div
-      className={cn(
-        card,
-        'flex items-start justify-between gap-3 p-4 sm:p-5',
-      )}
-    >
-      <div className="min-w-0">
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
-          {label}
-        </p>
-
-        <p className="mt-2 break-words text-2xl font-semibold capitalize tracking-tight text-neutral-900 dark:text-white">
-          {value}
-        </p>
-
-        {detail && (
-          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            {detail}
+    <article className={cn(card, cardTint[tintKey] || cardTint.neutral, cardHover, 'flex min-w-0 flex-col p-3 sm:p-5')}>
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
+        <div className="min-w-0">
+          <p className={cn('text-[11px] font-medium sm:text-sm', muted)}>{label}</p>
+          <p className="mt-1 break-words text-xl font-semibold capitalize tracking-tight text-neutral-900 dark:text-white sm:mt-2 sm:text-2xl">
+            {value}
           </p>
-        )}
+          {detail && (
+            <p className={cn('mt-1 text-[11px] leading-4 sm:text-xs sm:leading-5', muted)}>{detail}</p>
+          )}
+        </div>
+        <div className={cn(iconBox, 'h-8 w-8 sm:h-10 sm:w-10', toneClass)}>
+          <Icon size={15} className="sm:hidden" />
+          <Icon size={18} className="hidden sm:block" />
+        </div>
       </div>
-
-      <div className={cn('shrink-0 rounded-xl p-3', tone)}>
-        <Icon size={19} />
-      </div>
-    </div>
+    </article>
   );
 }
 
 function InfoItem({ label, value, icon: Icon, tone = 'slate' }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-neutral-200 bg-neutral-50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
-      <dt className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-        {Icon ? (
-          <span
-            className={cn(
-              'flex h-6 w-6 items-center justify-center rounded-md',
-              TONES[tone] || TONES.slate,
-            )}
-          >
-            <Icon size={13} strokeWidth={1.8} />
-          </span>
-        ) : null}
-        <span>{label}</span>
-      </dt>
-
-      <dd className="break-words text-sm font-medium capitalize text-neutral-800 dark:text-neutral-200">
-        {value || '—'}
-      </dd>
+    <div className={cn('flex min-w-0 items-start gap-2.5 rounded-[16px] border p-3 sm:gap-3 sm:rounded-[20px] sm:p-3.5', cardTint[tone] || cardTint.neutral)}>
+      {Icon ? (
+        <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', TONES[tone] || TONES.slate)}>
+          <Icon size={14} strokeWidth={1.8} className="sm:hidden" />
+          <Icon size={16} strokeWidth={1.8} className="hidden sm:block" />
+        </span>
+      ) : null}
+      <div className="min-w-0">
+        <p className={cn('text-[10px] font-medium sm:text-xs', muted)}>{label}</p>
+        <p className="mt-0.5 break-words text-xs font-semibold capitalize text-neutral-900 dark:text-white sm:mt-1 sm:text-sm">
+          {value || '—'}
+        </p>
+      </div>
     </div>
   );
 }
@@ -804,145 +837,137 @@ export default function ReviewDetailPage() {
   }
 
   return (
-    <div className="faculty-project-review w-full min-w-0 space-y-5 pb-8">
+    <div className="faculty-project-review w-full min-w-0 space-y-2.5 pb-5 sm:space-y-4 sm:pb-8">
       <style>{fullWidthStyles}</style>
-      <header className={cn(card, 'flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
-        <Link to={DASHBOARD_PATH} className="inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
-          <BrandMark size={36} />
-          <span>
+      <header className={cn(card, 'flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 py-1.5 sm:gap-x-3 sm:gap-y-2 sm:px-4 sm:py-2.5')}>
+        <Link to={DASHBOARD_PATH} className="inline-flex items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:gap-2.5">
+          <BrandMark size={28} className="sm:h-9 sm:w-9" />
+          <span className="hidden sm:block">
             <span className="block text-sm font-semibold leading-tight text-slate-950 dark:text-white">ProjectHub</span>
             <span className={cn('block text-xs', muted)}>Faculty workspace</span>
           </span>
         </Link>
-        <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 lg:block" />
-        <nav aria-label="Breadcrumb" className="order-last min-w-0 basis-full lg:order-none lg:flex-1 lg:basis-auto">
-          <ol className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 sm:text-sm">
+        <span aria-hidden="true" className="hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+          <ol className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 sm:gap-1.5 sm:text-sm">
             <li className="shrink-0">
-              <Link to={DASHBOARD_PATH} className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-2 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-indigo-300">
-                <ClipboardList size={15} aria-hidden="true" /> Reviews
+              <Link to={DASHBOARD_PATH} className="inline-flex items-center gap-1 rounded-lg px-1 py-1.5 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-indigo-300 sm:gap-1.5 sm:px-1.5 sm:py-2">
+                <ClipboardList size={13} aria-hidden="true" className="sm:h-[15px] sm:w-[15px]" /> Reviews
               </Link>
             </li>
-            <li className="flex min-w-0 items-center gap-1.5">
-              <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-slate-400" />
-              <span aria-current="page" className="inline-flex min-w-0 items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 py-2 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
-                <FolderKanban size={15} aria-hidden="true" className="shrink-0" />
+            <li className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+              <ChevronRight size={12} aria-hidden="true" className="shrink-0 text-slate-400 sm:h-3.5 sm:w-3.5" />
+              <span aria-current="page" className="inline-flex min-w-0 items-center gap-1 rounded-lg bg-indigo-50 px-1.5 py-1.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200 sm:gap-1.5 sm:rounded-xl sm:px-2.5 sm:py-2">
+                <FolderKanban size={13} aria-hidden="true" className="shrink-0 sm:h-[15px] sm:w-[15px]" />
                 <span className="truncate">{p.project_code || 'Project review'}</span>
               </span>
             </li>
           </ol>
         </nav>
-        <button type="button" onClick={handleRefresh} disabled={projectFetching} aria-busy={projectFetching} className={cn(secondaryButton, 'ml-auto sm:min-h-12')}>
-          <RefreshCw size={17} aria-hidden="true" className={projectFetching ? 'motion-safe:animate-spin' : ''} />
-          {projectFetching ? 'Refreshing…' : 'Refresh'}
+        <button type="button" onClick={handleRefresh} disabled={projectFetching} aria-busy={projectFetching} className={cn(secondaryButton, 'ml-auto')}>
+          <RefreshCw size={14} aria-hidden="true" className={projectFetching ? 'motion-safe:animate-spin' : ''} />
+          <span className="hidden sm:inline">{projectFetching ? 'Refreshing…' : 'Refresh'}</span>
         </button>
       </header>
 
-      <section className={cn(card, 'overflow-hidden')}>
-        <div className="border-b border-neutral-200 p-4 dark:border-white/10 sm:p-5">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div className="flex min-w-0 items-start gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                <FolderOpen size={23} strokeWidth={1.8} />
+      <section className={cn(card, cardTint.violet, 'overflow-hidden')}>
+        <div className="p-3 sm:p-5">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start sm:gap-4">
+            <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+              <div className={cn(iconBox, 'h-10 w-10 sm:h-12 sm:w-12', TONES.violet)}>
+                <FolderOpen size={18} strokeWidth={1.8} className="sm:h-[23px] sm:w-[23px]" />
               </div>
 
               <div className="min-w-0">
-                <p className={cn('mb-1 text-xs font-medium uppercase tracking-wider', muted)}>
+                <p className={cn('mb-0.5 text-[10px] font-medium uppercase tracking-wider sm:mb-1 sm:text-xs', muted)}>
                   Project review
                 </p>
 
-                <h1 className="break-words text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
+                <h1 className="break-words text-lg font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
                   {p.title || 'Untitled project'}
                 </h1>
 
-                <p className={cn('mt-2 text-sm leading-6', muted)}>
+                <p className={cn('mt-1 text-xs leading-5 sm:mt-2 sm:text-sm sm:leading-6', muted)}>
                   {p.team?.name || p.team_name || 'Team'}{' '}
                   {p.created_at ? `· Submitted ${formatDate(p.created_at)}` : ''}
                 </p>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:mt-3 sm:gap-2">
                   <StatusBadge status={p.status} />
                   <ReviewStatePill state={getProjectReviewState(p)} size="sm" />
 
                   {p.project_code && (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
-                      <GraduationCap size={13} />
+                    <span className={cn('inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-medium sm:gap-1.5 sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-xs', cardTint.sky)}>
+                      <GraduationCap size={11} className="sm:h-[13px] sm:w-[13px]" />
                       {p.project_code}
                     </span>
                   )}
 
                   {p.current_revision != null && (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-                      <FileCheck2 size={13} />
+                    <span className={cn('inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-medium sm:gap-1.5 sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-xs', cardTint.violet)}>
+                      <FileCheck2 size={11} className="sm:h-[13px] sm:w-[13px]" />
                       Revision {p.current_revision}
                     </span>
                   )}
                 </div>
-
               </div>
             </div>
 
-            <Link
-              to={DASHBOARD_PATH}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-2xl border border-neutral-200 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08]"
-            >
-              <ArrowLeft size={15} />
+            <Link to={DASHBOARD_PATH} className={secondaryButton}>
+              <ArrowLeft size={14} />
               Dashboard
             </Link>
           </div>
         </div>
-
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+      <section className="review-metrics grid gap-2 sm:gap-3">
         <StatCard
           label="Submitted at"
           value={p.submitted_at ? formatDate(p.submitted_at) : '—'}
           icon={Clock}
-          tone={TONES.amber}
+          tone="amber"
         />
-
         <StatCard
           label="Revision"
           value={p.current_revision ?? '—'}
           icon={FileCheck2}
           detail="Current project version"
-          tone={TONES.violet}
+          tone="violet"
         />
-
         <StatCard
           label="Project files"
           value={files.length}
           icon={FileText}
           detail={filesLoading ? 'Loading files...' : 'Uploaded attachments'}
-          tone={TONES.orange}
+          tone="orange"
         />
-
         <StatCard
           label="Previous reviews"
           value={reviews.length}
           icon={MessageSquare}
           detail={reviewsLoading ? 'Loading review history...' : 'Recorded decisions'}
-          tone={TONES.emerald}
+          tone="emerald"
         />
       </section>
 
-      <nav aria-label="On this review" className={cn(card, 'flex flex-wrap gap-2 p-3')}>
+      <nav aria-label="On this review" className={cn(card, 'flex flex-wrap gap-1.5 p-2 sm:gap-2 sm:p-3')}>
         {[
           { id: 'review-overview', label: 'Overview', icon: FolderKanban, tone: 'violet' },
           { id: 'review-files', label: 'Files', icon: FileText, tone: 'orange' },
-          { id: 'review-history', label: 'Review history', icon: Clock3, tone: 'amber' },
-          { id: 'review-decision', label: canReview ? 'Score and decision' : 'Review status', icon: ClipboardCheck, tone: 'emerald' },
+          { id: 'review-history', label: 'History', icon: Clock3, tone: 'amber' },
+          { id: 'review-decision', label: canReview ? 'Decision' : 'Status', icon: ClipboardCheck, tone: 'emerald' },
         ].map(({ id, label, icon: Icon, tone }) => (
-          <a key={id} href={`#${id}`} className={cn(secondaryButton, 'pl-2.5')}>
-            <span className={cn('grid h-7 w-7 place-items-center rounded-lg', TONES[tone])}>
-              <Icon size={15} aria-hidden="true" />
+          <a key={id} href={`#${id}`} className={cn(secondaryButton, 'min-h-8 gap-1.5 px-2 text-[11px] sm:min-h-10 sm:gap-2 sm:px-2.5 sm:text-xs')}>
+            <span className={cn(iconBox, 'h-6 w-6 sm:h-7 sm:w-7', TONES[tone])}>
+              <Icon size={12} aria-hidden="true" className="sm:h-[15px] sm:w-[15px]" />
             </span>
             {label}
           </a>
         ))}
       </nav>
 
-      <section id="review-overview" className="scroll-mt-28 space-y-4">
+      <section id="review-overview" className="scroll-mt-24 space-y-3 sm:scroll-mt-28 sm:space-y-4">
         <SectionHeading
           icon={FolderKanban}
           title="Project overview"
@@ -950,7 +975,7 @@ export default function ReviewDetailPage() {
           tone="sky"
         />
 
-        <div className={cn(card, 'space-y-5 p-4 sm:p-5')}>
+        <div className={cn(card, 'space-y-4 p-3 sm:space-y-5 sm:p-5')}>
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               Project summary
@@ -1041,7 +1066,7 @@ export default function ReviewDetailPage() {
         </div>
       </section>
 
-      <section id="review-files" className="scroll-mt-28 space-y-4">
+      <section id="review-files" className="scroll-mt-24 space-y-3 sm:scroll-mt-28 sm:space-y-4">
         <SectionHeading
           icon={FileText}
           title="Project files"
@@ -1158,7 +1183,7 @@ export default function ReviewDetailPage() {
         </div>
       </section>
 
-      <section id="review-history" className="scroll-mt-28 space-y-4">
+      <section id="review-history" className="scroll-mt-24 space-y-3 sm:scroll-mt-28 sm:space-y-4">
         <SectionHeading
           icon={Clock3}
           title="Review history"
@@ -1333,7 +1358,7 @@ export default function ReviewDetailPage() {
       </section>
 
       {canReview ? (
-        <section id="review-decision" className="scroll-mt-28 space-y-4">
+        <section id="review-decision" className="scroll-mt-24 space-y-3 sm:scroll-mt-28 sm:space-y-4">
           <SectionHeading
             icon={ClipboardCheck}
             title="Submit your review"
@@ -1343,7 +1368,7 @@ export default function ReviewDetailPage() {
 
           <form
             onSubmit={handleSubmit}
-            className={cn(card, 'space-y-6 p-5 sm:p-6')}
+            className={cn(card, 'space-y-4 p-3 sm:space-y-6 sm:p-6')}
           >
             <div>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1651,7 +1676,7 @@ export default function ReviewDetailPage() {
           </form>
         </section>
       ) : (
-        <section id="review-decision" className={cn(card, 'scroll-mt-28 flex items-start gap-4 p-5 sm:p-6')}>
+        <section id="review-decision" className={cn(card, cardTint.emerald, 'scroll-mt-24 flex items-start gap-3 p-3 sm:scroll-mt-28 sm:gap-4 sm:p-6')}>
           <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', TONES.emerald)}>
             <CheckCircle2 size={21} strokeWidth={1.8} />
           </div>

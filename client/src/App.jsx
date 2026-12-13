@@ -23,6 +23,8 @@ import InvitationsPage from './pages/student/InvitationsPage';
 import JoinProjectPage from './pages/student/JoinProjectPage';
 import SettingsPage from './pages/student/SettingsPage';
 import MyTasksPage from './pages/student/MyTasksPage';
+import MeetingRoomPage from './pages/student/MeetingRoomPage';
+import MeetingRoomDetailsPage from './pages/student/MeetingRoomDetailsPage';
 import NotificationsPage from './pages/student/NotificationsPage';
 import StudentGroupsPage from './pages/student/StudentGroupsPage';
 import GroupSubmitPage from './pages/student/GroupSubmitPage';
@@ -162,6 +164,9 @@ export default function App() {
               path="invitations"
               element={<InvitationsPage />}
             />
+
+            <Route path="meetings" element={<MeetingRoomPage />} />
+            <Route path="meetings/:meetingId" element={<MeetingRoomDetailsPage />} />
 
             <Route
               path="notifications"

@@ -84,24 +84,32 @@ const fullWidthStyles = `
   }
 
   .faculty-wizard-page {
-    padding-block-start: 0.5rem;
+    padding-block-start: 0.35rem;
     box-sizing: border-box;
     container: faculty-page / inline-size;
-    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
     overflow-wrap: anywhere;
   }
 
   .group-metrics { grid-template-columns: minmax(0, 1fr); }
-  @container faculty-page (min-width: 27rem) {
+  @container faculty-page (min-width: 22rem) {
     .group-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @container faculty-page (min-width: 62rem) {
+  @container faculty-page (min-width: 58rem) {
     .group-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .submission-cards-grid { grid-template-columns: minmax(0, 1fr); }
+  @container faculty-page (min-width: 32rem) {
+    .submission-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container faculty-page (min-width: 64rem) {
+    .submission-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 `;
 
 const card =
-  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
+  'min-w-0 rounded-[22px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:rounded-[26px]';
 
 const cardHover =
   'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
@@ -120,7 +128,7 @@ cardTint.slate = cardTint.neutral;
 
 const muted = 'text-slate-600 dark:text-neutral-400';
 const heading = 'font-semibold tracking-tight text-neutral-900 dark:text-white';
-const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[12px] sm:rounded-[14px]';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
@@ -141,16 +149,16 @@ const ICON = {
 };
 
 const fieldClass =
-  'min-h-12 w-full min-w-0 rounded-[20px] border border-slate-200 bg-slate-50 px-4 py-2.5 text-base text-slate-900 outline-none transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:hover:border-white/25 dark:focus:border-indigo-400 dark:focus:bg-slate-950 sm:text-sm';
+  'min-h-11 w-full min-w-0 rounded-[14px] border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:hover:border-white/25 dark:focus:border-indigo-400 dark:focus:bg-slate-950 sm:min-h-12 sm:rounded-[16px] sm:px-4 sm:py-2.5 sm:text-sm';
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[14px] bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:min-h-11 sm:gap-2 sm:rounded-[16px] sm:px-4 sm:text-sm';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[14px] border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:min-h-11 sm:gap-2 sm:rounded-[16px] sm:px-3 sm:text-sm';
 
 const chip =
-  'inline-flex items-center gap-1.5 rounded-[14px] border border-neutral-200 bg-white/70 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300';
+  'inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white/70 px-2 py-1 text-[10px] font-medium text-neutral-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 sm:gap-1.5 sm:rounded-[14px] sm:px-2.5 sm:py-1.5 sm:text-xs';
 
 const statusStyles = {
   submitted: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300',
@@ -220,11 +228,11 @@ function StatusBadge({ status }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold',
+        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-xs',
         statusStyles[normalized] || statusStyles.draft,
       )}
     >
-      <Icon size={13} aria-hidden="true" />
+      <Icon size={11} aria-hidden="true" className="sm:h-[13px] sm:w-[13px]" />
       {formatStatus(normalized)}
     </span>
   );
@@ -279,58 +287,61 @@ function ResubPill({ state, size = 'md' }) {
 function SectionCard({ title, description, number, action, children, className = '', icon: Icon, tone = 'violet' }) {
   return (
     <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
-      <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[tone] || cardTint.neutral)}>
-        <div className="flex min-w-0 items-start gap-3">
+      <div className={cn('flex flex-wrap items-start justify-between gap-2 border-b px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5', cardTint[tone] || cardTint.neutral)}>
+        <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
           {Icon ? (
-            <span className={cn(iconBox, 'h-9 w-9', TONES[tone] || TONES.slate)}>
-              <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+            <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', TONES[tone] || TONES.slate)}>
+              <Icon aria-hidden="true" size={15} strokeWidth={1.8} className="sm:hidden" />
+              <Icon aria-hidden="true" size={17} strokeWidth={1.8} className="hidden sm:block" />
             </span>
           ) : null}
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className={cn('text-base', heading)}>{title}</h2>
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2 className={cn('text-sm sm:text-base', heading)}>{title}</h2>
               {number ? (
-                <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-white/10 dark:text-neutral-300 dark:ring-white/10">
+                <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-white/10 dark:text-neutral-300 dark:ring-white/10 sm:px-2 sm:text-[11px]">
                   {number}
                 </span>
               ) : null}
             </div>
-            {description ? <p className={cn('mt-0.5 text-xs leading-5 sm:text-[13px]', muted)}>{description}</p> : null}
+            {description ? <p className={cn('mt-0.5 text-[11px] leading-4 sm:text-[13px] sm:leading-5', muted)}>{description}</p> : null}
           </div>
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
-      <div className="flex-1 p-4 sm:p-5">{children}</div>
+      <div className="flex-1 p-3 sm:p-5">{children}</div>
     </section>
   );
 }
 
 function StatCard({ icon: Icon, label, value, hint, tone = 'neutral' }) {
   return (
-    <article className={cn(card, cardTint[tone] || cardTint.neutral, cardHover, 'min-w-0 p-4 sm:p-5')}>
-      <div className="flex items-start justify-between gap-3">
+    <article className={cn(card, cardTint[tone] || cardTint.neutral, cardHover, 'min-w-0 p-3 sm:p-5')}>
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
         <div className="min-w-0">
-          <p className={cn('text-sm', muted)}>{label}</p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">{value}</p>
+          <p className={cn('text-[11px] sm:text-sm', muted)}>{label}</p>
+          <p className="mt-1 text-xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:mt-2 sm:text-3xl">{value}</p>
         </div>
-        <div className={cn(iconBox, 'h-10 w-10', TONES[tone] || TONES.slate)}>
-          <Icon size={18} aria-hidden="true" />
+        <div className={cn(iconBox, 'h-8 w-8 sm:h-10 sm:w-10', TONES[tone] || TONES.slate)}>
+          <Icon size={15} aria-hidden="true" className="sm:hidden" />
+          <Icon size={18} aria-hidden="true" className="hidden sm:block" />
         </div>
       </div>
-      {hint ? <p className={cn('mt-3 text-xs leading-5', muted)}>{hint}</p> : null}
+      {hint ? <p className={cn('mt-2 text-[11px] leading-4 sm:mt-3 sm:text-xs sm:leading-5', muted)}>{hint}</p> : null}
     </article>
   );
 }
 
 function InfoItem({ icon: Icon, label, value, tone = 'slate' }) {
   return (
-    <div className={cn('flex min-w-0 items-start gap-3 rounded-[20px] border p-3.5', cardTint[tone] || cardTint.neutral)}>
-      <div className={cn(iconBox, 'h-9 w-9', TONES[tone] || TONES.slate)}>
-        <Icon size={17} aria-hidden="true" />
+    <div className={cn('flex min-w-0 items-start gap-2.5 rounded-[16px] border p-3 sm:gap-3 sm:rounded-[20px] sm:p-3.5', cardTint[tone] || cardTint.neutral)}>
+      <div className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', TONES[tone] || TONES.slate)}>
+        <Icon size={15} aria-hidden="true" className="sm:hidden" />
+        <Icon size={17} aria-hidden="true" className="hidden sm:block" />
       </div>
       <div className="min-w-0">
-        <p className={cn('text-xs', muted)}>{label}</p>
-        <p className="mt-1 break-words text-sm font-semibold text-neutral-900 dark:text-white">{value || 'Not specified'}</p>
+        <p className={cn('text-[10px] sm:text-xs', muted)}>{label}</p>
+        <p className="mt-0.5 break-words text-xs font-semibold text-neutral-900 dark:text-white sm:mt-1 sm:text-sm">{value || 'Not specified'}</p>
       </div>
     </div>
   );
@@ -465,36 +476,36 @@ function EmptyState({ title, description, icon: Icon = FileText, tone = 'violet'
 
 function PageHeader({ crumbs }) {
   return (
-    <header className={cn(card, 'flex flex-wrap items-center gap-x-4 gap-y-2 px-2.5 py-2 sm:gap-3 sm:px-4 sm:py-2.5')}>
-      <BrandMark size={32} className="sm:h-9 sm:w-9" />
+    <header className={cn(card, 'flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 py-1.5 sm:gap-x-3 sm:gap-y-2 sm:px-4 sm:py-2.5')}>
+      <BrandMark size={28} className="sm:h-9 sm:w-9" />
       <div className="hidden min-w-0 md:block">
         <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
         <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
       </div>
       <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
+        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[11px] font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
           <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
             <Home aria-hidden="true" size={14} className="text-slate-400" />
             <span>Workspace</span>
           </li>
           {crumbs.map((crumb, i) => (
             <li key={crumb.label} className="inline-flex min-w-0 items-center gap-1">
-              <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
+              <ChevronRight aria-hidden="true" size={12} className="hidden shrink-0 text-slate-400 sm:block" />
               {crumb.onClick ? (
                 <button
                   type="button"
                   onClick={crumb.onClick}
-                  className="min-h-8 max-w-[10rem] truncate rounded-lg px-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-indigo-700 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+                  className="min-h-7 max-w-[8rem] truncate rounded-lg px-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-indigo-700 dark:text-neutral-300 dark:hover:bg-white/[0.06] sm:min-h-8 sm:max-w-[10rem]"
                 >
                   {crumb.label}
                 </button>
               ) : (
                 <span
                   aria-current={i === crumbs.length - 1 ? 'page' : undefined}
-                  className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
+                  className="inline-flex min-h-7 min-w-0 items-center gap-1 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20 sm:min-h-8 sm:gap-1.5"
                 >
-                  {crumb.icon ? <crumb.icon aria-hidden="true" size={14} className="shrink-0" /> : null}
+                  {crumb.icon ? <crumb.icon aria-hidden="true" size={12} className="shrink-0 sm:h-3.5 sm:w-3.5" /> : null}
                   <span className="truncate">{crumb.label}</span>
                 </span>
               )}
@@ -1738,37 +1749,42 @@ function SubmissionCard({ submission, groupId, index }) {
   return (
     <article className={cn(card, cardHover, 'group flex min-w-0 flex-col overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500/25')}>
       <button type="button" onClick={openDetail} className="flex min-w-0 flex-1 flex-col text-left focus-visible:outline-none">
-        <div className={cn('flex min-w-0 items-start gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[tone])}>
-          <span className={cn(iconBox, 'h-10 w-10 rounded-full text-sm font-semibold tabular-nums', TONES[tone])}>
+        <div className={cn('flex min-w-0 items-start gap-2 border-b px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5', cardTint[tone])}>
+          <span className={cn(iconBox, 'h-8 w-8 rounded-full text-[11px] font-semibold tabular-nums sm:h-10 sm:w-10 sm:text-sm', TONES[tone])}>
             {String(index).padStart(2, '0')}
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="break-words text-sm font-semibold leading-6 text-neutral-900 dark:text-white">{d.title}</h3>
-            <p className={cn('mt-0.5 truncate text-xs', muted)}>
+            <h3 className="break-words text-xs font-semibold leading-5 text-neutral-900 dark:text-white sm:text-sm sm:leading-6">{d.title}</h3>
+            <p className={cn('mt-0.5 truncate text-[11px] sm:text-xs', muted)}>
               {d.studentName}
               {d.registration ? ` · ${d.registration}` : d.roll ? ` · ${d.roll}` : ''}
             </p>
           </div>
-          <StatusBadge status={d.status} />
+          <div className="hidden sm:block">
+            <StatusBadge status={d.status} />
+          </div>
         </div>
 
-        <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex flex-1 flex-col p-3 sm:p-5">
+          <div className="mb-2 sm:hidden">
+            <StatusBadge status={d.status} />
+          </div>
           {d.summary ? (
-            <p className={cn('line-clamp-2 break-words text-sm leading-6', muted)}>{d.summary}</p>
+            <p className={cn('line-clamp-2 break-words text-xs leading-5 sm:text-sm sm:leading-6', muted)}>{d.summary}</p>
           ) : (
-            <p className={cn('text-sm italic', muted)}>No summary provided.</p>
+            <p className={cn('text-xs italic sm:text-sm', muted)}>No summary provided.</p>
           )}
 
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-3 space-y-2 sm:mt-4 sm:space-y-2.5">
             {d.submittedAt ? (
-              <div className={cn('flex items-center gap-2 text-sm', muted)}>
-                <Clock3 size={15} aria-hidden="true" className={cn('shrink-0', ICON.sky)} />
+              <div className={cn('flex items-center gap-1.5 text-xs sm:gap-2 sm:text-sm', muted)}>
+                <Clock3 size={13} aria-hidden="true" className={cn('shrink-0 sm:h-[15px] sm:w-[15px]', ICON.sky)} />
                 <span className="truncate">Submitted {safeFormatDate(d.submittedAt)}</span>
               </div>
             ) : null}
             {d.members.length > 0 ? (
-              <div className={cn('flex items-center gap-2 text-sm', muted)}>
-                <UsersRound size={15} aria-hidden="true" className={cn('shrink-0', ICON.violet)} />
+              <div className={cn('flex items-center gap-1.5 text-xs sm:gap-2 sm:text-sm', muted)}>
+                <UsersRound size={13} aria-hidden="true" className={cn('shrink-0 sm:h-[15px] sm:w-[15px]', ICON.violet)} />
                 <span>
                   {d.members.length} team member{d.members.length !== 1 ? 's' : ''}
                 </span>
@@ -1776,37 +1792,37 @@ function SubmissionCard({ submission, groupId, index }) {
             ) : null}
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            {d.teamName ? <span className={chip}><Users size={12} aria-hidden="true" />{d.teamName}</span> : null}
+          <div className="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
+            {d.teamName ? <span className={chip}><Users size={10} aria-hidden="true" className="sm:h-3 sm:w-3" />{d.teamName}</span> : null}
             {d.projectType ? (
-              <span className={cn('inline-flex items-center rounded-[14px] px-2.5 py-1.5 text-xs font-medium', TONES.violet)}>
+              <span className={cn('inline-flex items-center rounded-md px-2 py-1 text-[10px] font-medium sm:rounded-[14px] sm:px-2.5 sm:py-1.5 sm:text-xs', TONES.violet)}>
                 {d.projectType}
               </span>
             ) : null}
             {d.resubState === 'pending' ? (
-              <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium', TONES.amber)}>
-                <MessageSquare size={12} aria-hidden="true" />
-                Resubmission request
+              <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium sm:px-2.5 sm:py-1.5 sm:text-xs', TONES.amber)}>
+                <MessageSquare size={10} aria-hidden="true" className="sm:h-3 sm:w-3" />
+                Resub request
               </span>
             ) : null}
             {d.resubState === 'approved' ? (
-              <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium', TONES.emerald)}>
-                <Hourglass size={12} aria-hidden="true" />
-                Waiting for resubmission
+              <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium sm:px-2.5 sm:py-1.5 sm:text-xs', TONES.emerald)}>
+                <Hourglass size={10} aria-hidden="true" className="sm:h-3 sm:w-3" />
+                Awaiting resub
               </span>
             ) : null}
             {d.presentation.name || d.presentation.url ? (
-              <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium', TONES.sky)}>
-                <FileText size={12} aria-hidden="true" />
+              <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium sm:px-2.5 sm:py-1.5 sm:text-xs', TONES.sky)}>
+                <FileText size={10} aria-hidden="true" className="sm:h-3 sm:w-3" />
                 PPT
               </span>
             ) : null}
           </div>
 
-          <div className="mt-auto border-t border-neutral-100 pt-4 dark:border-white/[0.07]">
-            <div className="mt-0 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition group-hover:bg-indigo-700 dark:bg-indigo-500 dark:group-hover:bg-indigo-600">
+          <div className="mt-auto border-t border-neutral-100 pt-3 dark:border-white/[0.07] sm:pt-4">
+            <div className="mt-0 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-[14px] bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm transition group-hover:bg-indigo-700 dark:bg-indigo-500 dark:group-hover:bg-indigo-600 sm:min-h-10 sm:gap-2 sm:rounded-[16px] sm:px-4 sm:text-sm">
               View submission
-              <ArrowUpRight size={16} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+              <ArrowUpRight size={14} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 sm:h-4 sm:w-4" />
             </div>
           </div>
         </div>
@@ -2007,37 +2023,38 @@ export default function GroupDetailPage() {
   }
 
   return (
-    <main className="faculty-wizard-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <main className="faculty-wizard-page w-full min-w-0 space-y-2.5 pb-5 sm:space-y-4 sm:pb-8">
       <style>{fullWidthStyles}</style>
       <PageHeader crumbs={[{ label: 'Group details', icon: FileText }]} />
 
       {/* Hero */}
-      <section className={cn(card, cardTint.violet, 'space-y-4 p-4 sm:p-6')}>
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-            <div className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14', TONES.violet)}>
-              <UsersRound size={24} aria-hidden="true" />
+      <section className={cn(card, cardTint.violet, 'space-y-3 p-3 sm:space-y-4 sm:p-6')}>
+        <div className="flex flex-col gap-3 sm:gap-5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex min-w-0 items-start gap-2.5 sm:gap-4">
+            <div className={cn(iconBox, 'h-10 w-10 sm:h-14 sm:w-14', TONES.violet)}>
+              <UsersRound size={18} aria-hidden="true" className="sm:hidden" />
+              <UsersRound size={24} aria-hidden="true" className="hidden sm:block" />
             </div>
             <div className="min-w-0">
-              <p className={cn('text-xs font-medium uppercase tracking-wide', muted)}>Faculty workspace</p>
-              <h1 className="mt-1 break-words text-xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
+              <p className={cn('text-[10px] font-medium uppercase tracking-wide sm:text-xs', muted)}>Faculty workspace</p>
+              <h1 className="mt-0.5 break-words text-lg font-semibold tracking-tight text-neutral-900 dark:text-white sm:mt-1 sm:text-3xl">
                 {groupName}
               </h1>
-              <p className={cn('mt-1.5 max-w-2xl whitespace-pre-wrap text-sm leading-6', muted)}>
+              <p className={cn('mt-1 max-w-2xl whitespace-pre-wrap text-xs leading-5 sm:mt-1.5 sm:text-sm sm:leading-6', muted)}>
                 {group.description || 'Review student submissions, approve resubmission requests and export reports.'}
               </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:mt-3 sm:gap-2">
                 {group.status ? <StatusBadge status={group.status} /> : null}
-                {groupCode ? <span className={chip}><Hash size={12} aria-hidden="true" className={ICON.violet} />{groupCode}</span> : null}
-                {group.branch ? <span className={chip}><GraduationCap size={13} aria-hidden="true" className={ICON.violet} />{group.branch}</span> : null}
-                {group.academic_year ? <span className={chip}><CalendarDays size={13} aria-hidden="true" className={ICON.sky} />{group.academic_year}</span> : null}
+                {groupCode ? <span className={chip}><Hash size={10} aria-hidden="true" className={cn(ICON.violet, 'sm:h-3 sm:w-3')} />{groupCode}</span> : null}
+                {group.branch ? <span className={chip}><GraduationCap size={11} aria-hidden="true" className={cn(ICON.violet, 'sm:h-[13px] sm:w-[13px]')} />{group.branch}</span> : null}
+                {group.academic_year ? <span className={chip}><CalendarDays size={11} aria-hidden="true" className={cn(ICON.sky, 'sm:h-[13px] sm:w-[13px]')} />{group.academic_year}</span> : null}
                 <LastRefreshedBadge lastRefreshedAt={lastRefreshedAt} />
                 {autoRefresh ? <LiveBadge /> : null}
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={doManualRefresh}
@@ -2045,24 +2062,24 @@ export default function GroupDetailPage() {
               className={secondaryButton}
               title="Refresh submissions and resubmission states"
             >
-              <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
-              {isFetching ? 'Refreshing...' : 'Refresh status'}
+              <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
+              {isFetching ? 'Refreshing...' : 'Refresh'}
             </button>
             <AutoRefreshToggle enabled={autoRefresh} onToggle={() => setAutoRefresh((v) => !v)} remaining={autoRemaining} />
           </div>
         </div>
 
         {pendingRequests > 0 ? (
-          <div className={cn(card, 'flex flex-col gap-3 border-amber-200/80 bg-amber-50/60 p-4 dark:border-amber-500/20 dark:bg-amber-500/[0.06] sm:flex-row sm:items-center sm:justify-between')}>
-            <div className="flex min-w-0 items-start gap-3">
-              <div className={cn(iconBox, 'h-10 w-10', TONES.amber)}>
-                <MessageSquare size={18} aria-hidden="true" />
+          <div className={cn(card, 'flex flex-col gap-2.5 border-amber-200/80 bg-amber-50/60 p-3 dark:border-amber-500/20 dark:bg-amber-500/[0.06] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4')}>
+            <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+              <div className={cn(iconBox, 'h-8 w-8 sm:h-10 sm:w-10', TONES.amber)}>
+                <MessageSquare size={15} aria-hidden="true" className="sm:h-[18px] sm:w-[18px]" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-neutral-900 dark:text-white">
+                <p className="text-xs font-semibold text-neutral-900 dark:text-white sm:text-sm">
                   {pendingRequests} resubmission request{pendingRequests === 1 ? '' : 's'} awaiting your decision
                 </p>
-                <p className={cn('mt-0.5 text-xs leading-5', muted)}>
+                <p className={cn('mt-0.5 text-[11px] leading-4 sm:text-xs sm:leading-5', muted)}>
                   Open a submission to approve or reject the student&apos;s request.
                 </p>
               </div>
@@ -2073,7 +2090,7 @@ export default function GroupDetailPage() {
 
       {/* Meta row */}
       {(group.created_at || group.submission_deadline || groupCode || group.branch || group.academic_year) && (
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <section className="grid gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
           {groupCode ? <InfoItem icon={ShieldCheck} label="Group code" value={groupCode} tone="sky" /> : null}
           {group.created_at ? <InfoItem icon={CalendarDays} label="Created" tone="violet" value={formatDate(group.created_at)} /> : null}
           {group.submission_deadline ? (
@@ -2085,7 +2102,7 @@ export default function GroupDetailPage() {
       )}
 
       {/* Summary cards */}
-      <section className="group-metrics grid gap-3 sm:gap-4">
+      <section className="group-metrics grid gap-2 sm:gap-3">
         <StatCard icon={FileText} label="Total submissions" value={submissions.length} hint="All student submissions" tone="sky" />
         <StatCard icon={CheckCircle2} label="Approved" value={approvedSubmissions} hint="Approved projects" tone="emerald" />
         <StatCard icon={MessageSquare} label="Resubmission requests" value={pendingRequests} hint="Awaiting faculty decision" tone="amber" />
@@ -2093,15 +2110,20 @@ export default function GroupDetailPage() {
       </section>
 
       {/* Approval progress */}
-      <section className={cn(card, 'flex flex-wrap items-center gap-4 p-4 sm:p-5')}>
-        <ProgressRing percent={approvalPercent} size={64} stroke={5} label="Approved submissions" />
-        <div className="min-w-0 flex-1" style={{ minWidth: '12rem' }}>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className={cn('inline-flex items-center gap-2', heading)}>
-              <CheckCircle2 size={17} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" />
+      <section className={cn(card, 'flex flex-wrap items-center gap-3 p-3 sm:gap-4 sm:p-5')}>
+        <div className="hidden sm:block">
+          <ProgressRing percent={approvalPercent} size={64} stroke={5} label="Approved submissions" />
+        </div>
+        <div className="sm:hidden">
+          <ProgressRing percent={approvalPercent} size={52} stroke={4} label="Approved submissions" />
+        </div>
+        <div className="min-w-0 flex-1" style={{ minWidth: '10rem' }}>
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:mb-2 sm:text-sm">
+            <span className={cn('inline-flex items-center gap-1.5 sm:gap-2', heading)}>
+              <CheckCircle2 size={14} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400 sm:h-[17px] sm:w-[17px]" />
               Approval progress
             </span>
-            <span className={cn('tabular-nums', muted)}>
+            <span className={cn('text-[11px] tabular-nums sm:text-sm', muted)}>
               {approvedSubmissions} of {submissions.length} approved
             </span>
           </div>
@@ -2198,19 +2220,19 @@ export default function GroupDetailPage() {
           }
         />
       ) : (
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className={cn(iconBox, 'h-8 w-8 rounded-[11px]', TONES.violet)}>
-              <FolderKanban size={15} aria-hidden="true" />
+        <section className="space-y-3 sm:space-y-4">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <span className={cn(iconBox, 'h-7 w-7 rounded-[10px] sm:h-8 sm:w-8 sm:rounded-[11px]', TONES.violet)}>
+              <FolderKanban size={13} aria-hidden="true" className="sm:h-[15px] sm:w-[15px]" />
             </span>
-            <h2 className={cn('text-sm', heading)}>Submissions</h2>
-            <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums', TONES.violet)}>
+            <h2 className={cn('text-xs sm:text-sm', heading)}>Submissions</h2>
+            <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums sm:px-2.5 sm:text-xs', TONES.violet)}>
               {filteredSubmissions.length}
             </span>
             <div className="h-px flex-1 bg-neutral-200 dark:bg-white/10" />
           </div>
 
-          <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="submission-cards-grid grid min-w-0 gap-3 sm:gap-4">
             {paginatedSubmissions.map((submission, index) => (
               <SubmissionCard
                 key={submission.id ?? `idx-${index}`}
@@ -2224,19 +2246,19 @@ export default function GroupDetailPage() {
       )}
 
       {filteredSubmissions.length > PAGE_SIZE ? (
-        <div className={cn(card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between')}>
-          <p className={cn('text-sm', muted)}>
+        <div className={cn(card, 'flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4')}>
+          <p className={cn('text-xs sm:text-sm', muted)}>
             Page {page} of {totalPages}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setPage((c) => Math.max(1, c - 1))}
               disabled={page === 1}
               className={secondaryButton}
             >
-              <ChevronLeft size={16} />
-              Previous
+              <ChevronLeft size={14} className="sm:h-4 sm:w-4" />
+              Prev
             </button>
             <button
               type="button"
@@ -2245,7 +2267,7 @@ export default function GroupDetailPage() {
               className={secondaryButton}
             >
               Next
-              <ChevronRight size={16} />
+              <ChevronRight size={14} className="sm:h-4 sm:w-4" />
             </button>
           </div>
         </div>

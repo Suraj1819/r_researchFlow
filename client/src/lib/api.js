@@ -731,6 +731,11 @@ export const api = {
     return request(`/supervision/meetings${qs ? `?${qs}` : ''}`);
   },
 
+  listSupervisionSupervisors: () => request('/supervision/eligible-supervisors'),
+
+  listSupervisionInviteStudents: () =>
+    request('/supervision/eligible-students'),
+
   getSupervisionMeeting: (meetingId) =>
     request(`/supervision/meetings/${encodeURIComponent(meetingId)}`),
 
@@ -748,6 +753,11 @@ export const api = {
 
   cancelSupervisionMeeting: (meetingId) =>
     request(`/supervision/meetings/${encodeURIComponent(meetingId)}`, {
+      method: 'DELETE',
+    }),
+
+  deleteSupervisionMeeting: (meetingId) =>
+    request(`/supervision/meetings/${encodeURIComponent(meetingId)}?permanent=true`, {
       method: 'DELETE',
     }),
 

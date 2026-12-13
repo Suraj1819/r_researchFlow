@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Outlet, NavLink, useNavigate, useLocation, matchPath } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
@@ -20,6 +20,7 @@ import {
   PanelLeftOpen,
   Users,
   MailOpen,
+  Video,
 } from 'lucide-react';
 
 import { useAuth } from '../../features/auth/AuthContext';
@@ -78,6 +79,7 @@ const PRIMARY_NAV = [
 const SECONDARY_NAV = [
   { to: '/app/ideas', label: 'Ideas Library', icon: Lightbulb, tone: 'amber' },
   { to: '/app/tasks', label: 'My Tasks', icon: ListChecks, tone: 'emerald' },
+  { to: '/app/meetings', label: 'Meeting Room', icon: Video, tone: 'violet' },
   { to: '/app/invitations', label: 'Invitations', icon: MailOpen, tone: 'sky' },
   { to: '/app/notifications', label: 'Notifications', icon: Bell, tone: 'orange' },
 ];
@@ -198,6 +200,12 @@ export default function AppLayout() {
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  const fullWidth = [
+    '/app/dashboard',
+    '/app/invitations',
+    '/app/notifications',
+    '/app/meetings/:meetingId?',
+  ].some((path) => matchPath(path, location.pathname));
   const queryClient = useQueryClient();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -267,6 +275,10 @@ export default function AppLayout() {
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+
+  useLayoutEffect(() => {
+    if (fullWidth) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [fullWidth, location.pathname]);
 
   const onPointerMove = useCallback((event) => {
     if (!dragRef.current.active) return;
@@ -527,6 +539,7 @@ export default function AppLayout() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-neutral-950 dark:text-neutral-50">
       <style>{`
+        html { scrollbar-gutter: stable; }
         .rf-scrollbar {
           scrollbar-width: thin;
           scrollbar-color: transparent transparent;
@@ -669,7 +682,7 @@ export default function AppLayout() {
         </div>
 
         <main className="min-w-0 flex-1">
-          <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+          <div className={cn('w-full min-w-0', fullWidth ? 'max-w-none' : 'mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10')}>
             <Outlet />
           </div>
         </main>

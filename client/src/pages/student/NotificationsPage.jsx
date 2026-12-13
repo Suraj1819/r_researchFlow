@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Loader2,
   Bell,
+  CalendarDays,
   CheckCheck,
   RefreshCw,
   Circle,
@@ -174,6 +175,10 @@ const secondaryButton =
 ------------------------------------------------------- */
 
 function getNotificationStyle(type) {
+  if (type === 'supervision_meeting') {
+    return { icon: CalendarDays, label: 'Meeting invitation', tone: 'sky' };
+  }
+
   if (type === 'submission_group') {
     return {
       icon: Users,
@@ -783,7 +788,10 @@ export default function NotificationsPage() {
                 ? `/app/groups/${item.metadata.group_id}`
                 : null;
 
-              const destination = groupUrl || projectUrl;
+              const meetingUrl = item.type === 'supervision_meeting' && item.metadata?.meeting_id
+                ? `/app/meetings/${encodeURIComponent(item.metadata.meeting_id)}`
+                : null;
+              const destination = meetingUrl || groupUrl || projectUrl;
 
               const deleting =
                 deleteNotification.isPending &&
@@ -827,7 +835,11 @@ export default function NotificationsPage() {
                               unread ? 'font-semibold' : 'font-medium',
                             )}
                           >
-                            {item.title || 'Notification'}
+                            {meetingUrl ? (
+                              <Link to={meetingUrl} onClick={() => { if (unread) markRead.mutate(item.id); }} className="hover:text-indigo-600 hover:underline dark:hover:text-indigo-300">
+                                {item.title || 'Meeting invitation'}
+                              </Link>
+                            ) : item.title || 'Notification'}
                           </h3>
                         </div>
 
@@ -928,7 +940,7 @@ export default function NotificationsPage() {
                               }}
                               className={cn(primaryButton, 'min-h-9 px-3.5 text-xs')}
                             >
-                              {groupUrl ? 'Open group' : 'Open project'}
+                              {meetingUrl ? 'Open Meeting Room' : groupUrl ? 'Open group' : 'Open project'}
                               <ExternalLink size={13} />
                             </Link>
                           )}
