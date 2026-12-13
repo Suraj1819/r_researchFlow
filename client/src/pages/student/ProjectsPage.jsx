@@ -39,7 +39,7 @@ import { api } from '../../lib/api';
 import { formatDate, cn } from '../../lib/utils';
 
 /* -------------------------------------------------------
-   Styles (neutral cards, coloured icons)
+   Layout styles
 ------------------------------------------------------- */
 
 const layoutStyles = `
@@ -50,7 +50,6 @@ const layoutStyles = `
     max-inline-size: none !important;
   }
 
-  /* Match the wizard's route-wrapper offset while keeping the app shell spacing. */
   :where(main, [role="main"]) :where(div, section, article):has(.projects-page),
   :where(div, section, article):has(> .projects-page) {
     padding-block-start: 0 !important;
@@ -67,9 +66,6 @@ const layoutStyles = `
   }
 
   .projects-card { border-radius: 28px; }
-  @media (min-width: 640px) {
-    article.projects-card { border-radius: 32px; }
-  }
   .projects-panel { border-radius: 24px; }
   .projects-option { border-radius: 20px; }
   .projects-control { border-radius: 16px; }
@@ -97,6 +93,10 @@ const layoutStyles = `
   }
 `;
 
+/* -------------------------------------------------------
+   Design tokens (same system as the student dashboard)
+------------------------------------------------------- */
+
 const BRAND = {
   name: 'ProjectHub',
   tagline: 'Student project workspace',
@@ -113,7 +113,6 @@ function BrandMark({ size = 40, className }) {
       className={cn('shrink-0', className)}
     >
       <rect width="48" height="48" rx="14" fill="#4f46e5" />
-      {/* stacked layers = modules of a project */}
       <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
       <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -122,13 +121,28 @@ function BrandMark({ size = 40, className }) {
 }
 
 const card =
-  'projects-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-neutral-900';
+  'projects-card min-w-0 border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
 
-const interactiveCard =
-  'group transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-neutral-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/25 dark:hover:border-white/20';
+const cardHover =
+  'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
+
+const interactiveCard = cn(
+  'group focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/25',
+  cardHover,
+);
+
+const cardTint = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
+  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-500/25 dark:bg-orange-950/35',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
+  neutral: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
+};
 
 const muted = 'text-slate-600 dark:text-neutral-400';
-
+const heading = 'font-semibold tracking-tight text-neutral-900 dark:text-white';
 const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
 
 const TONES = {
@@ -160,6 +174,9 @@ const secondaryButton =
 const fieldClass =
   'projects-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
 
+const chip =
+  'inline-flex items-center gap-1.5 rounded-[14px] border border-neutral-200 bg-white/70 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300';
+
 /* -------------------------------------------------------
    Status config
 ------------------------------------------------------- */
@@ -168,7 +185,7 @@ const STATUS_META = {
   draft: { label: 'Draft', icon: FileEdit, tone: 'neutral', bar: 'bg-neutral-400 dark:bg-neutral-500' },
   awaiting_members: { label: 'Awaiting members', icon: Users, tone: 'amber', bar: 'bg-amber-500' },
   submitted: { label: 'Submitted', icon: Send, tone: 'sky', bar: 'bg-sky-500' },
-  under_review: { label: 'Under review', icon: Clock3, tone: 'violet', bar: 'bg-violet-500' },
+  under_review: { label: 'Under review', icon: Clock3, tone: 'violet', bar: 'bg-indigo-500' },
   changes_requested: { label: 'Changes requested', icon: AlertCircle, tone: 'orange', bar: 'bg-orange-500' },
   approved: { label: 'Approved', icon: CheckCircle2, tone: 'emerald', bar: 'bg-emerald-500' },
   rejected: { label: 'Rejected', icon: AlertCircle, tone: 'red', bar: 'bg-red-500' },
@@ -262,19 +279,43 @@ function timeOf(project) {
    Components
 ------------------------------------------------------- */
 
+/* Dashboard-style section: tinted header strip + body */
+function SectionCard({ title, description, action, children, className = '', icon: Icon, tone = 'violet' }) {
+  return (
+    <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
+      <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[tone] || cardTint.neutral)}>
+        <div className="flex min-w-0 items-start gap-3">
+          {Icon && (
+            <span className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
+              <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h2 className={cn('text-base', heading)}>{title}</h2>
+            {description && <p className={cn('mt-0.5 text-xs leading-5 sm:text-[13px]', muted)}>{description}</p>}
+          </div>
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+      <div className="flex-1 p-4 sm:p-5">{children}</div>
+    </section>
+  );
+}
+
 function StatCard({ label, value, hint, icon: Icon, tone }) {
   return (
-    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-5 transition-colors hover:border-neutral-300 motion-reduce:transition-none dark:hover:border-white/20')}>
-      <div className="min-w-0">
-        <p className={cn('text-sm', muted)}>{label}</p>
-        <p className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">{value}</p>
-        {hint && <p className={cn('mt-1 text-xs', muted)}>{hint}</p>}
+    <article className={cn(card, cardTint[tone] || cardTint.neutral, cardHover, 'min-w-0 p-4 sm:p-5')}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className={cn('text-sm', muted)}>{label}</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">{value}</p>
+        </div>
+        <div className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
+          <Icon size={18} aria-hidden="true" />
+        </div>
       </div>
-
-      <div className={cn(iconBox, 'h-11 w-11', TONES[tone])}>
-        <Icon size={19} />
-      </div>
-    </div>
+      {hint && <p className={cn('mt-3 text-xs leading-5', muted)}>{hint}</p>}
+    </article>
   );
 }
 
@@ -283,8 +324,8 @@ function StatusBadge({ status }) {
   const Icon = meta.icon;
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:border-white/10 dark:text-neutral-200">
-      <Icon size={12} className={ICON[meta.tone]} />
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/70 bg-white/80 px-2.5 py-1 text-xs font-semibold text-neutral-700 shadow-sm dark:border-white/10 dark:bg-white/[0.08] dark:text-neutral-100">
+      <Icon size={12} aria-hidden="true" className={ICON[meta.tone]} />
       {meta.label}
     </span>
   );
@@ -314,7 +355,7 @@ function CopyId({ code }) {
       type="button"
       onClick={handleCopy}
       title="Copy Project ID"
-      className="inline-flex max-w-full items-center gap-1.5 rounded-[14px] border border-neutral-200 px-2.5 py-1.5 font-mono text-xs text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+      className={cn(chip, 'max-w-full font-mono transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 dark:hover:bg-white/[0.08]')}
     >
       <Hash size={12} className={cn('shrink-0', ICON.sky)} />
       <span className="truncate">{code}</span>
@@ -345,13 +386,13 @@ function ProgressRing({ percent, size = 64, stroke = 6 }) {
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400"
+          className="stroke-emerald-500 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-emerald-400"
         />
       </svg>
       <span
         className={cn(
           'absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-slate-950 dark:text-white',
-          size < 48 ? 'text-[10px]' : 'text-sm',
+          size < 56 ? 'text-[11px]' : 'text-sm',
         )}
       >
         {percent}%
@@ -377,21 +418,14 @@ function StatusOverview({ projects }) {
   const approvalPercent = Math.round((approvedCount / projects.length) * 100);
 
   return (
-    <section className={cn(card, 'p-4 sm:p-5')}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
-            <Layers aria-hidden="true" size={16} />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-950 dark:text-white">Status overview</h2>
-            <p className={cn('text-sm', muted)}>{approvedCount} of {projects.length} projects approved</p>
-          </div>
-        </div>
-        <ProgressRing percent={approvalPercent} size={48} stroke={4} />
-      </div>
-
-      <div className="mt-4 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+    <SectionCard
+      title="Status overview"
+      description={`${approvedCount} of ${projects.length} projects approved`}
+      icon={Layers}
+      tone="violet"
+      action={<ProgressRing percent={approvalPercent} size={48} stroke={4} />}
+    >
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
         {counts.map(({ key, count }) => (
           <div
             key={key}
@@ -402,16 +436,23 @@ function StatusOverview({ projects }) {
         ))}
       </div>
 
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+      <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
         {counts.map(({ key, count }) => (
-          <li key={key} className="flex items-center gap-2 text-sm">
-            <span className={cn('h-2.5 w-2.5 rounded-full', STATUS_META[key].bar)} />
-            <span className={muted}>{STATUS_META[key].label}</span>
-            <span className="font-semibold text-neutral-900 dark:text-white">{count}</span>
+          <li key={key} className="flex items-center justify-between gap-3 text-sm">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', STATUS_META[key].bar)} />
+              <span className={cn('truncate', muted)}>{STATUS_META[key].label}</span>
+            </span>
+            <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
+              {count}
+              <span className={cn('ml-1.5 text-xs font-normal', muted)}>
+                {Math.round((count / projects.length) * 100)}%
+              </span>
+            </span>
           </li>
         ))}
       </ul>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -423,26 +464,23 @@ function AttentionList({ projects, onOpenFilter }) {
   if (!items.length) return null;
 
   return (
-    <section className={cn(card, 'p-4 sm:p-5')}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'h-9 w-9', TONES.amber)}>
-            <AlertTriangle size={16} />
-          </span>
-          <div>
-            <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Needs your attention</h2>
-            <p className={cn('text-sm', muted)}>
-              {items.length} project{items.length === 1 ? '' : 's'} waiting on action.
-            </p>
-          </div>
-        </div>
-
-        <button type="button" onClick={onOpenFilter} className="text-sm font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white">
+    <SectionCard
+      title="Needs your attention"
+      description={`${items.length} project${items.length === 1 ? '' : 's'} waiting on action.`}
+      icon={AlertTriangle}
+      tone="amber"
+      action={
+        <button
+          type="button"
+          onClick={onOpenFilter}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 transition hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+        >
           Show in progress
+          <ChevronRight size={14} aria-hidden="true" />
         </button>
-      </div>
-
-      <ul className="mt-4 divide-y divide-neutral-100 dark:divide-white/[0.06]">
+      }
+    >
+      <ul className="space-y-2.5">
         {items.slice(0, 3).map((project) => {
           const meta = getStatusMeta(project.status);
           const Icon = meta.icon;
@@ -451,26 +489,30 @@ function AttentionList({ projects, onOpenFilter }) {
             <li key={project.id}>
               <Link
                 to={`/app/projects/${project.id}`}
-                className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                className={cn(
+                  'group flex items-center gap-3 rounded-[20px] border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
+                  cardTint[meta.tone],
+                  cardHover,
+                )}
               >
-                <span className={cn(iconBox, 'h-9 w-9', TONES[meta.tone])}>
-                  <Icon size={16} />
+                <span className={cn(iconBox, 'h-10 w-10', TONES[meta.tone])}>
+                  <Icon size={18} aria-hidden="true" />
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">
+                  <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
                     {project.title || 'Untitled project'}
                   </p>
-                  <p className={cn('text-xs', muted)}>{meta.label}</p>
+                  <p className={cn('mt-0.5 text-xs', muted)}>{meta.label}</p>
                 </div>
 
-                <ChevronRight size={16} className="shrink-0 text-neutral-400" />
+                <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-neutral-400 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
               </Link>
             </li>
           );
         })}
       </ul>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -481,7 +523,7 @@ function EmptyState({ hasFilters, onClear }) {
         {hasFilters ? <Search size={25} /> : <FolderOpen size={25} />}
       </div>
 
-      <h3 className="mt-4 font-semibold text-neutral-900 dark:text-white">
+      <h3 className={cn('mt-4 text-base', heading)}>
         {hasFilters ? 'No matching projects' : 'No projects yet'}
       </h3>
 
@@ -543,7 +585,7 @@ function ProjectMeta({ project }) {
           <Flag size={15} className={cn('shrink-0', ICON.orange)} />
           <span className="text-neutral-700 dark:text-neutral-300">
             {formatDate(deadline)}
-            {deadlineLabel && <span className={cn('ml-2 text-xs', muted)}>{deadlineLabel}</span>}
+            {deadlineLabel && <span className={cn('ml-2 text-xs font-medium', muted)}>{deadlineLabel}</span>}
           </span>
         </div>
       )}
@@ -558,12 +600,12 @@ function ProjectMeta({ project }) {
   );
 }
 
-function ProgressBar({ value }) {
+function ProgressBar({ value, barClass = 'bg-indigo-600 dark:bg-indigo-400' }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between text-xs">
         <span className={muted}>Progress</span>
-        <span className="font-semibold text-neutral-800 dark:text-neutral-200">{value}%</span>
+        <span className="font-semibold tabular-nums text-neutral-800 dark:text-neutral-200">{value}%</span>
       </div>
       <div
         className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
@@ -573,7 +615,7 @@ function ProgressBar({ value }) {
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <div className="h-full rounded-full bg-indigo-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-indigo-400" style={{ width: `${value}%` }} />
+        <div className={cn('h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none', barClass)} style={{ width: `${value}%` }} />
       </div>
     </div>
   );
@@ -591,7 +633,7 @@ function ActionButtons({ project, onEdit, onDelete, isDeleting }) {
         type="button"
         onClick={() => onDelete(project)}
         disabled={isDeleting}
-        className="inline-flex min-h-9 items-center gap-2 rounded-[20px] border border-neutral-200 px-3 text-xs font-medium text-neutral-700 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-red-500/10 dark:hover:text-red-300"
+        className="inline-flex min-h-9 items-center gap-2 projects-control border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-300/40 disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-red-500/10 dark:hover:text-red-300"
       >
         <Trash2 size={14} className={ICON.red} />
         Delete
@@ -606,23 +648,25 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
   const progress = getProgress(project);
 
   return (
-    <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col p-4 sm:p-5')}>
+    <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col overflow-hidden')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 flex-col focus-visible:outline-none">
-        <div className="flex items-start justify-between gap-3">
+        {/* Tinted header strip, colour follows status */}
+        <div className={cn('flex items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[meta.tone])}>
           <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
-            <FolderOpen size={21} />
+            <FolderOpen size={21} aria-hidden="true" />
           </div>
 
           <div className="flex items-center gap-2">
             <StatusBadge status={project.status} />
             <ArrowUpRight
               size={17}
+              aria-hidden="true"
               className="text-neutral-400 transition-colors motion-safe:transition-[color,transform] motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5 group-hover:text-neutral-900 dark:group-hover:text-white"
             />
           </div>
         </div>
 
-        <div className="mt-4 min-w-0">
+        <div className="flex flex-1 flex-col p-4 sm:p-5">
           <h3 className="break-words text-base font-semibold text-neutral-900 dark:text-white">{title}</h3>
 
           {project.short_description && (
@@ -632,25 +676,25 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
           )}
 
           {project.category?.name && (
-            <span className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-[14px] border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:border-white/10 dark:text-neutral-300">
+            <span className={cn(chip, 'mt-3 w-fit max-w-full')}>
               <GraduationCap size={12} className={cn('shrink-0', ICON.amber)} />
               <span className="truncate">{project.category.name}</span>
             </span>
           )}
-        </div>
 
-        {progress !== null && (
-          <div className="mt-4">
-            <ProgressBar value={progress} />
+          {progress !== null && (
+            <div className="mt-4">
+              <ProgressBar value={progress} />
+            </div>
+          )}
+
+          <div className="mt-4 border-t border-neutral-100 pt-4 dark:border-white/[0.07]">
+            <ProjectMeta project={project} />
           </div>
-        )}
-
-        <div className="mt-4 border-t border-neutral-100 pt-4 dark:border-white/[0.06]">
-          <ProjectMeta project={project} />
         </div>
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-4 dark:border-white/[0.06]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 bg-slate-50/60 px-4 py-3 dark:border-white/[0.07] dark:bg-white/[0.02] sm:px-5">
         <CopyId code={project.project_code} />
         <ActionButtons project={project} onEdit={onEdit} onDelete={onDelete} isDeleting={isDeleting} />
       </div>
@@ -664,10 +708,10 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
   const updatedAt = project.updated_at || project.created_at;
 
   return (
-    <article className={cn(card, interactiveCard, 'flex flex-col gap-4 p-4 lg:flex-row lg:items-center')}>
+    <article className={cn(card, cardTint[meta.tone], interactiveCard, 'flex flex-col gap-4 p-4 lg:flex-row lg:items-center')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 items-center gap-4 focus-visible:outline-none">
         <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
-          <FolderOpen size={20} />
+          <FolderOpen size={20} aria-hidden="true" />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -714,7 +758,7 @@ function Modal({ children, onClose, labelledBy, align = 'center' }) {
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 flex justify-center bg-black/50 p-0 sm:p-4',
+        'fixed inset-0 z-50 flex justify-center bg-slate-950/50 p-0 backdrop-blur-[2px] sm:p-4',
         align === 'center' ? 'items-center p-4' : 'items-end sm:items-center',
       )}
       onMouseDown={(event) => {
@@ -882,7 +926,9 @@ export default function ProjectsPage() {
   return (
     <div className="projects-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{layoutStyles}</style>
-      <header className={cn(card, 'projects-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
+
+      {/* Breadcrumb header */}
+      <header className={cn(card, 'projects-panel flex items-center gap-2.5 px-2.5 py-2 sm:gap-3 sm:px-4 sm:py-2.5')}>
         <BrandMark size={32} className="sm:h-9 sm:w-9" />
         <div className="hidden min-w-0 md:block">
           <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
@@ -911,19 +957,27 @@ export default function ProjectsPage() {
         </nav>
       </header>
 
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      {/* Hero */}
+      <section className={cn(card, cardTint.violet, 'p-4 sm:p-6')}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
-            <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14 sm:rounded-[20px]', TONES.violet)}>
+            <span className={cn(iconBox, 'h-12 w-12 ring-1 ring-inset ring-indigo-200/70 dark:ring-indigo-400/20 sm:h-14 sm:w-14 sm:rounded-[20px]', TONES.violet)}>
               <FolderKanban aria-hidden="true" size={24} strokeWidth={1.8} />
             </span>
             <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
+              <h1 className="text-xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
                 My projects
               </h1>
               <p className={cn('mt-1 max-w-2xl text-sm leading-6', muted)}>
                 Manage projects, track submissions and review feedback.
               </p>
+              {!dash && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className={chip}><FolderOpen size={13} aria-hidden="true" className={ICON.sky} />{stats.total} total</span>
+                  <span className={chip}><Clock3 size={13} aria-hidden="true" className={ICON.violet} />{stats.review} in review</span>
+                  <span className={chip}><CheckCircle2 size={13} aria-hidden="true" className={ICON.emerald} />{stats.approved} approved</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -947,7 +1001,7 @@ export default function ProjectsPage() {
       </section>
 
       {deleteError && !deleteTarget && (
-        <div className={cn(card, 'flex items-start gap-3 p-3 text-sm')}>
+        <div className={cn(card, cardTint.red, 'flex items-start gap-3 p-3 text-sm')}>
           <span className={cn(iconBox, 'h-8 w-8', TONES.red)}>
             <AlertCircle size={16} />
           </span>
@@ -968,37 +1022,34 @@ export default function ProjectsPage() {
 
       {/* Overview + attention */}
       {!dash && projects.length > 0 && (
-        <section className="projects-overview grid min-w-0 gap-5">
+        <section className="projects-overview grid min-w-0 items-start gap-5">
           <StatusOverview projects={projects} />
           <AttentionList projects={projects} onOpenFilter={() => setFilter('active')} />
         </section>
       )}
 
       {/* Filters */}
-      <section className={cn(card, 'space-y-4 p-4 sm:p-5')}>
-        <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}>
-            <Filter size={16} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Find a project</h2>
-            <p className={cn('text-sm', muted)}>Search, filter and sort your workspaces.</p>
-          </div>
-
-          {hasFilters && (
+      <SectionCard
+        title="Find a project"
+        description="Search, filter and sort your workspaces."
+        icon={Filter}
+        tone="sky"
+        action={
+          hasFilters ? (
             <button
               type="button"
               onClick={clearFilters}
-              className="text-sm font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 transition hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
             >
+              <X size={14} aria-hidden="true" />
               Clear all
             </button>
-          )}
-        </div>
-
+          ) : null
+        }
+      >
         <div className="projects-filters grid gap-3">
           <div className="relative">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sky-500" />
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sky-500" aria-hidden="true" />
             <input
               type="search"
               aria-label="Search projects"
@@ -1008,7 +1059,8 @@ export default function ProjectsPage() {
                 setVisible(PAGE_SIZE);
               }}
               placeholder="Search title, project ID, category or type..."
-              className={cn(fieldClass, 'pl-9')} style={{ paddingInlineStart: 44 }}
+              className={cn(fieldClass, 'pl-9')}
+              style={{ paddingInlineStart: 44 }}
             />
           </div>
 
@@ -1033,10 +1085,10 @@ export default function ProjectsPage() {
                 aria-pressed={view === id}
                 aria-label={label}
                 className={cn(
-                  'flex h-9 w-10 items-center justify-center rounded-[14px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400',
+                  'flex h-9 w-10 items-center justify-center rounded-[14px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400',
                   view === id
                     ? 'bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-100 dark:ring-indigo-400/30'
-                    : 'text-neutral-500 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-white/[0.05]',
+                    : 'text-neutral-500 hover:bg-white dark:text-neutral-400 dark:hover:bg-white/[0.05]',
                 )}
               >
                 <Icon size={16} />
@@ -1045,7 +1097,7 @@ export default function ProjectsPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {FILTERS.map((item) => (
             <button
               key={item.id}
@@ -1056,27 +1108,27 @@ export default function ProjectsPage() {
               }}
               aria-pressed={filter === item.id}
               className={cn(
-                'inline-flex min-h-9 items-center gap-2 projects-control px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400',
+                'inline-flex min-h-9 items-center gap-2 projects-control px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400',
                 filter === item.id
                   ? 'bg-indigo-50 text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-100 dark:ring-indigo-400/30'
                   : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]',
               )}
             >
               {item.label}
-              {!dash && <span className="opacity-60">{filterCounts[item.id]}</span>}
+              {!dash && <span className="tabular-nums opacity-60">{filterCounts[item.id]}</span>}
             </button>
           ))}
         </div>
-      </section>
+      </SectionCard>
 
       {/* Projects */}
       <section className="space-y-4">
         <div className="flex items-center gap-3">
           <span className={cn(iconBox, 'h-9 w-9', TONES.emerald)}>
-            <FolderKanban size={17} />
+            <FolderKanban size={17} aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-neutral-900 dark:text-white">Your workspaces</h2>
+            <h2 className={cn('text-lg', heading)}>Your workspaces</h2>
             <p className={cn('text-sm', muted)}>
               {isLoading ? 'Loading projects...' : `${filteredProjects.length} of ${projects.length} projects`}
             </p>
@@ -1084,17 +1136,18 @@ export default function ProjectsPage() {
         </div>
 
         {isLoading ? (
-          <div className={cn(card, 'flex min-h-56 flex-col items-center justify-center gap-3')}>
-            <Loader2 size={25} className="animate-spin text-neutral-400" />
-            <p className={cn('text-sm', muted)}>Loading your projects...</p>
+          <div className="projects-grid grid gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className={cn(card, 'h-72 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
+            ))}
           </div>
         ) : error ? (
           <div className={cn(card, 'px-5 py-12 text-center')}>
             <div className={cn(iconBox, 'mx-auto h-12 w-12', TONES.red)}>
               <AlertCircle size={22} />
             </div>
-            <h3 className="mt-4 font-semibold text-neutral-900 dark:text-white">Could not load projects</h3>
-            <p className={cn('mt-2 text-sm', muted)}>
+            <h3 className={cn('mt-4 text-base', heading)}>Could not load projects</h3>
+            <p className={cn('mx-auto mt-2 max-w-md text-sm leading-6', muted)}>
               {error.message || 'Something went wrong while fetching projects.'}
             </p>
             <button type="button" onClick={() => refetch()} className={cn(primaryButton, 'mt-5')}>
@@ -1106,11 +1159,7 @@ export default function ProjectsPage() {
           <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
         ) : (
           <>
-            <div
-              className={cn(
-                view === 'grid' ? 'projects-grid grid gap-4' : 'flex flex-col gap-3',
-              )}
-            >
+            <div className={cn(view === 'grid' ? 'projects-grid grid gap-4' : 'flex flex-col gap-3')}>
               {shownProjects.map((project) => {
                 const Item = view === 'grid' ? ProjectCard : ProjectRow;
 
@@ -1143,14 +1192,14 @@ export default function ProjectsPage() {
       {/* Edit modal */}
       {editingProject && (
         <Modal onClose={closeEdit} labelledBy="edit-project-title" align="sheet">
-          <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto projects-card border border-neutral-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-neutral-950 sm:p-6">
-            <div className="mb-5 flex items-start justify-between gap-3">
+          <div className="projects-card max-h-[92dvh] w-full max-w-xl overflow-y-auto border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-neutral-950">
+            <div className={cn('flex items-start justify-between gap-3 border-b px-5 py-4 sm:px-6', cardTint.sky)}>
               <div className="flex items-center gap-3">
                 <span className={cn(iconBox, 'h-10 w-10', TONES.sky)}>
-                  <Edit3 size={18} />
+                  <Edit3 size={18} aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 id="edit-project-title" className="text-lg font-semibold text-neutral-900 dark:text-white">
+                  <h2 id="edit-project-title" className={cn('text-lg', heading)}>
                     Edit project
                   </h2>
                   <p className={cn('text-sm', muted)}>Update the basic details of your project.</p>
@@ -1162,13 +1211,13 @@ export default function ProjectsPage() {
                 onClick={closeEdit}
                 disabled={updateMutation.isPending}
                 aria-label="Close edit form"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[20px] border border-neutral-200 transition hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.05]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center projects-control border border-slate-300 bg-white transition hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:hover:bg-white/[0.05]"
               >
                 <X size={17} />
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="space-y-4">
+            <form onSubmit={handleEditSubmit} className="space-y-4 p-5 sm:p-6">
               <div>
                 <label className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Project title *</label>
                 <input
@@ -1207,7 +1256,7 @@ export default function ProjectsPage() {
               </div>
 
               {editError && (
-                <div className="flex items-start gap-2 rounded-[20px] border border-neutral-200 p-3 text-sm text-neutral-700 dark:border-white/10 dark:text-neutral-200">
+                <div className={cn('flex items-start gap-2 rounded-[20px] border p-3 text-sm text-neutral-700 dark:text-neutral-200', cardTint.red)}>
                   <AlertCircle size={16} className={cn('mt-0.5 shrink-0', ICON.red)} />
                   <span>{editError}</span>
                 </div>
@@ -1231,42 +1280,45 @@ export default function ProjectsPage() {
       {/* Delete modal */}
       {deleteTarget && (
         <Modal onClose={closeDelete} labelledBy="delete-project-title">
-          <div className="w-full max-w-md projects-card border border-slate-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-neutral-950 sm:p-6">
-            <div className={cn(iconBox, 'h-11 w-11', TONES.red)}>
-              <Trash2 size={20} />
+          <div className="projects-card w-full max-w-md overflow-hidden border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-neutral-950">
+            <div className={cn('flex items-center gap-3 border-b px-5 py-4 sm:px-6', cardTint.red)}>
+              <div className={cn(iconBox, 'h-11 w-11', TONES.red)}>
+                <Trash2 size={20} aria-hidden="true" />
+              </div>
+              <h2 id="delete-project-title" className={cn('text-lg', heading)}>
+                Delete this project?
+              </h2>
             </div>
 
-            <h2 id="delete-project-title" className="mt-4 text-lg font-semibold text-neutral-900 dark:text-white">
-              Delete this project?
-            </h2>
+            <div className="p-5 sm:p-6">
+              <p className={cn('break-words text-sm leading-6', muted)}>
+                Are you sure you want to delete{' '}
+                <strong className="text-neutral-900 dark:text-white">{deleteTarget.title || 'this project'}</strong>?
+                This action may permanently remove the project and associated records, depending on your backend rules.
+              </p>
 
-            <p className={cn('mt-2 break-words text-sm leading-6', muted)}>
-              Are you sure you want to delete{' '}
-              <strong className="text-neutral-900 dark:text-white">{deleteTarget.title || 'this project'}</strong>?
-              This action may permanently remove the project and associated records, depending on your backend rules.
-            </p>
+              {deleteError && (
+                <div className={cn('mt-3 flex items-start gap-2 rounded-[20px] border p-3 text-sm text-neutral-700 dark:text-neutral-200', cardTint.red)}>
+                  <AlertCircle size={16} className={cn('mt-0.5 shrink-0', ICON.red)} />
+                  <span>{deleteError}</span>
+                </div>
+              )}
 
-            {deleteError && (
-              <div className="mt-3 flex items-start gap-2 rounded-[20px] border border-neutral-200 p-3 text-sm text-neutral-700 dark:border-white/10 dark:text-neutral-200">
-                <AlertCircle size={16} className={cn('mt-0.5 shrink-0', ICON.red)} />
-                <span>{deleteError}</span>
+              <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" onClick={closeDelete} disabled={deleteMutation.isPending} className={secondaryButton}>
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => deleteMutation.mutate(deleteTarget.id)}
+                  disabled={deleteMutation.isPending}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 projects-control bg-red-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-500/30 disabled:opacity-60 sm:px-5"
+                >
+                  {deleteMutation.isPending && <Loader2 size={15} className="animate-spin" />}
+                  Delete project
+                </button>
               </div>
-            )}
-
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button type="button" onClick={closeDelete} disabled={deleteMutation.isPending} className={secondaryButton}>
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={() => deleteMutation.mutate(deleteTarget.id)}
-                disabled={deleteMutation.isPending}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[20px] bg-red-600 px-4 text-sm font-medium text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-60"
-              >
-                {deleteMutation.isPending && <Loader2 size={15} className="animate-spin" />}
-                Delete project
-              </button>
             </div>
           </div>
         </Modal>

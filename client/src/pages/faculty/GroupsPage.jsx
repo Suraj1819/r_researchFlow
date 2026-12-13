@@ -74,12 +74,43 @@ const fullWidthStyles = `
     padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
   }
 
+  .faculty-wizard-page :is(a, button, input, select, textarea):focus-visible,
+  [data-faculty-dialog] :is(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+  }
+
+  .faculty-group-metrics { grid-template-columns: minmax(0, 1fr); }
+  @container faculty-page (min-width: 29rem) {
+    .faculty-group-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container faculty-page (min-width: 62rem) {
+    .faculty-group-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .faculty-group-grid { grid-template-columns: minmax(0, 1fr); }
+  @container faculty-page (min-width: 40rem) {
+    .faculty-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container faculty-page (min-width: 66rem) {
+    .faculty-group-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
 `;
 
 const muted = 'text-slate-600 dark:text-slate-400';
 
 const card =
   'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
+
+const groupCardTones = {
+  blue: 'border-sky-100 bg-sky-50 hover:border-sky-300 focus-within:border-sky-300 dark:border-sky-400/20 dark:bg-sky-950/40 dark:hover:border-sky-400/60 dark:focus-within:border-sky-400/60',
+  green: 'border-emerald-100 bg-emerald-50 hover:border-emerald-300 focus-within:border-emerald-300 dark:border-emerald-400/20 dark:bg-emerald-950/40 dark:hover:border-emerald-400/60 dark:focus-within:border-emerald-400/60',
+  violet: 'border-indigo-100 bg-indigo-50 hover:border-indigo-300 focus-within:border-indigo-300 dark:border-indigo-400/20 dark:bg-indigo-950/45 dark:hover:border-indigo-400/60 dark:focus-within:border-indigo-400/60',
+  orange: 'border-amber-100 bg-amber-50 hover:border-amber-300 focus-within:border-amber-300 dark:border-amber-400/20 dark:bg-amber-950/40 dark:hover:border-amber-400/60 dark:focus-within:border-amber-400/60',
+};
+
+const tintedGroupCard =
+  'min-w-0 rounded-[28px] border shadow-sm hover:shadow-lg hover:shadow-slate-900/10 focus-within:shadow-lg focus-within:shadow-slate-900/10 motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 dark:hover:shadow-black/40 dark:focus-within:shadow-black/40';
 
 const fieldClass =
   'min-h-12 w-full min-w-0 rounded-[20px] border border-slate-200 bg-slate-50 px-4 py-2.5 text-base text-slate-950 outline-none transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none dark:border-white/15 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-400 dark:focus:border-indigo-400 sm:text-sm';
@@ -126,12 +157,54 @@ function SectionHeading({ title, description, action }) {
   );
 }
 
-function StatCard({ label, value, icon: Icon, tone, description }) {
+function GroupProgress({ label, value, tone = 'indigo' }) {
+  const fill = tone === 'emerald'
+    ? 'bg-gradient-to-r from-teal-500 to-emerald-600 dark:to-emerald-400'
+    : 'bg-gradient-to-r from-indigo-500 to-violet-600 dark:to-violet-400';
+
   return (
-    <div className={cn(card, 'min-w-0 p-5 transition-colors hover:border-neutral-300 dark:hover:border-white/20')}>
+    <div>
+      <div className="mb-2 flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs font-medium text-slate-700 dark:text-slate-200">
+        <span>{label}</span>
+        <span className="tabular-nums">{value}%</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
+      >
+        <div className={cn('h-full rounded-full', fill)} style={{ width: `${value}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function getWindowDate(value, endOfDay = false) {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00'}`)
+    : new Date(value);
+  return date;
+}
+
+function getWindowProgress(start, deadline, now) {
+  if (!start || !deadline) return null;
+  const startTime = getWindowDate(start).getTime();
+  const endTime = getWindowDate(deadline, true).getTime();
+  if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || endTime <= startTime) return null;
+
+  const elapsed = (now - startTime) / (endTime - startTime);
+  return Math.max(0, Math.min(100, Math.floor(elapsed * 100)));
+}
+
+function StatCard({ label, value, icon: Icon, tone, description, progress }) {
+  return (
+    <article className={cn(tintedGroupCard, groupCardTones[tone], 'flex flex-col p-5 sm:p-6')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
             {label}
           </p>
           <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-neutral-900 dark:text-white">
@@ -141,11 +214,16 @@ function StatCard({ label, value, icon: Icon, tone, description }) {
         <IconTile icon={Icon} tone={tone} />
       </div>
       {description && (
-        <p className="mt-3 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+        <p className={cn('mt-3 text-sm leading-5', muted)}>
           {description}
         </p>
       )}
-    </div>
+      {progress != null && (
+        <div className="mt-auto pt-4">
+          <GroupProgress label="Share of all groups" value={progress} tone="emerald" />
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -461,7 +539,7 @@ export default function GroupsPage() {
   const getDeadlineState = (deadline) => {
     if (!deadline) return null;
 
-    const deadlineDate = new Date(deadline);
+    const deadlineDate = getWindowDate(deadline, true);
     if (Number.isNaN(deadlineDate.getTime())) return null;
 
     const now = new Date();
@@ -492,6 +570,7 @@ export default function GroupsPage() {
     };
   };
 
+  const now = Date.now();
   const publishedCount = groups.filter(
     (group) => group.is_published !== false,
   ).length;
@@ -525,10 +604,10 @@ export default function GroupsPage() {
           </nav>
         </header>
 
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className={cn(card, 'flex flex-col gap-5 border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-5 dark:border-indigo-400/20 dark:from-indigo-950/60 dark:via-neutral-900 dark:to-slate-900 sm:p-7 lg:flex-row lg:items-end lg:justify-between')}>
           <div className="max-w-3xl">
-
-            <h1 className="text-3xl font-semibold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
+            <IconTile icon={FolderOpen} tone="violet" />
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
               Submission groups
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600 dark:text-neutral-400 sm:text-base">
@@ -589,27 +668,35 @@ export default function GroupsPage() {
         </div>
       )}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <section aria-label="Group statistics" className="faculty-group-metrics grid gap-4">
         <StatCard
           label="Total groups"
-          value={groups.length}
+          value={isLoading || error ? '—' : groups.length}
           description="All groups available to your faculty account"
           icon={FolderOpen}
           tone="blue"
         />
         <StatCard
+          label="Published groups"
+          value={isLoading || error ? '—' : publishedCount}
+          description={groups.length ? `${groups.length - publishedCount} drafts` : 'Groups visible to students'}
+          icon={CheckCircle2}
+          tone="green"
+          progress={groups.length ? Math.round((publishedCount / groups.length) * 100) : null}
+        />
+        <StatCard
           label="Academic years"
-          value={academicYears.length}
+          value={isLoading || error ? '—' : academicYears.length}
           description="Distinct academic years represented"
           icon={GraduationCap}
           tone="violet"
         />
         <StatCard
           label="Branches covered"
-          value={branches.length}
+          value={isLoading || error ? '—' : branches.length}
           description="Branches represented across groups"
           icon={Users}
-          tone="green"
+          tone="orange"
         />
       </section>
 
@@ -772,31 +859,34 @@ export default function GroupsPage() {
         ) : filteredGroups.length === 0 ? (
           <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="faculty-group-grid grid gap-4">
             {filteredGroups.map((group) => {
               const title = group.title || group.name || 'Untitled group';
               const coordinator =
                 group.coordinator_name ||
                 group.creator?.full_name ||
                 'Not assigned';
+              const tone = group.is_published === false ? 'orange' : 'violet';
+              const windowProgress = getWindowProgress(group.starts_at, group.submission_deadline, now);
 
               return (
                 <article
                   key={group.id}
                   className={cn(
-                    card,
-                    'group flex min-w-0 flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md dark:hover:border-white/20',
+                    tintedGroupCard,
+                    groupCardTones[tone],
+                    'group flex flex-col overflow-hidden',
                   )}
                 >
                   <Link
                     to={`/faculty/groups/${group.id}`}
-                    className="flex min-w-0 flex-1 flex-col p-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400 sm:p-5"
+                    className="flex min-w-0 flex-1 flex-col p-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:p-6"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <IconTile icon={FolderOpen} tone="violet" />
+                      <IconTile icon={FolderOpen} tone={tone} />
                       <ArrowUpRight
                         size={17}
-                        className="mt-1 shrink-0 text-neutral-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-neutral-900 dark:group-hover:text-white"
+                        className="mt-1 shrink-0 text-slate-600 group-hover:text-indigo-700 group-focus-within:text-indigo-700 motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5 dark:text-slate-300 dark:group-hover:text-indigo-300 dark:group-focus-within:text-indigo-300"
                       />
                     </div>
 
@@ -830,12 +920,12 @@ export default function GroupsPage() {
                       )}
                     </div>
 
-                    <div className="mt-5 space-y-3 border-t border-neutral-100 pt-4 dark:border-white/[0.07]">
+                    <div className="mt-5 grid gap-3 rounded-2xl border border-slate-200/80 bg-white/75 p-3.5 dark:border-white/10 dark:bg-white/[0.05]">
                       {group.branch && (
                         <div className="flex min-w-0 items-start gap-2.5 text-sm">
                           <GraduationCap size={15} className="mt-0.5 shrink-0 text-neutral-400" />
                           <div className="min-w-0">
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
                               Branch
                             </p>
                             <p className="mt-0.5 break-words text-neutral-700 dark:text-neutral-300">
@@ -848,7 +938,7 @@ export default function GroupsPage() {
                       <div className="flex min-w-0 items-start gap-2.5 text-sm">
                         <UserRound size={15} className="mt-0.5 shrink-0 text-neutral-400" />
                         <div className="min-w-0">
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
                             Coordinator
                           </p>
                           <p className="mt-0.5 break-words text-neutral-700 dark:text-neutral-300">
@@ -861,7 +951,7 @@ export default function GroupsPage() {
                         <div className="flex min-w-0 items-start gap-2.5 text-sm">
                           <CalendarDays size={15} className="mt-0.5 shrink-0 text-neutral-400" />
                           <div className="min-w-0">
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
                               Submission deadline
                             </p>
                             <p className="mt-0.5 break-words font-medium text-neutral-800 dark:text-neutral-200">
@@ -890,13 +980,25 @@ export default function GroupsPage() {
                       )}
                     </div>
 
+                    <div className="mt-4 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 dark:border-indigo-400/20 dark:bg-indigo-500/10">
+                      {windowProgress !== null ? (
+                        <GroupProgress label="Submission window elapsed" value={windowProgress} />
+                      ) : (
+                        <p className={cn('text-xs', muted)}>A start date and later deadline are needed for window progress.</p>
+                      )}
+                      {group.starts_at && (
+                        <p className={cn('mt-2 text-xs', muted)}>Starts {formatDate(group.starts_at)}</p>
+                      )}
+                    </div>
+
+                    <div className="flex-1" />
                     <div className="mt-5 flex items-center justify-between border-t border-neutral-100 pt-4 text-sm dark:border-white/[0.07]">
-                      <span className="font-medium text-neutral-700 dark:text-neutral-300">
+                      <span className="font-semibold text-indigo-700 group-hover:text-indigo-900 dark:text-indigo-200 dark:group-hover:text-white">
                         View group details
                       </span>
                       <ArrowRight
                         size={16}
-                        className="text-neutral-400 transition group-hover:translate-x-1 group-hover:text-neutral-900 dark:group-hover:text-white"
+                        className="text-indigo-600 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 dark:text-indigo-300"
                       />
                     </div>
                   </Link>
@@ -909,6 +1011,7 @@ export default function GroupsPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(group)}
+                        aria-label={`Edit ${title}`}
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
                       >
                         <Edit3 size={13} />
@@ -920,6 +1023,7 @@ export default function GroupsPage() {
                           setDeleteError('');
                           setDeleteTarget(group);
                         }}
+                        aria-label={`Delete ${title}`}
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-red-200 bg-white px-3 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:border-red-400/20 dark:bg-neutral-950 dark:text-red-300 dark:hover:bg-red-500/10"
                       >
                         <Trash2 size={13} />
@@ -934,7 +1038,7 @@ export default function GroupsPage() {
         )}
 
         {!isLoading && !error && filteredGroups.length > 0 && (
-          <p className="text-xs text-neutral-400">
+          <p role="status" className="text-xs text-slate-600 dark:text-slate-400">
             Showing {filteredGroups.length} of {groups.length} submission groups
           </p>
         )}
@@ -954,7 +1058,7 @@ export default function GroupsPage() {
         >
           <div
             ref={editDialog}
-            role="dialog"
+            role="dialog" data-faculty-dialog
             aria-modal="true"
             onKeyDown={handleEditDialogKeyDown}
             aria-labelledby="edit-group-title"
@@ -1213,7 +1317,7 @@ export default function GroupsPage() {
           }}
         >
           <div
-            role="alertdialog"
+            role="alertdialog" data-faculty-dialog
             aria-modal="true"
             aria-labelledby="delete-group-title"
             className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-neutral-950 sm:p-6"

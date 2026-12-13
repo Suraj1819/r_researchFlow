@@ -53,6 +53,19 @@ import { cn } from '../../lib/utils';
 const card =
   'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
 
+const cardHover =
+  'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
+
+const cardTint = {
+  blue: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
+  green: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
+  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-500/25 dark:bg-orange-950/35',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
+  neutral: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
+};
+
 const primaryBtn =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
 
@@ -65,16 +78,25 @@ const TONES = {
   green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
 };
 
 const TONE_TEXT = {
   blue: 'text-sky-600 dark:text-sky-400',
-  violet: 'text-violet-600 dark:text-violet-400',
+  violet: 'text-indigo-600 dark:text-indigo-400',
   green: 'text-emerald-600 dark:text-emerald-400',
   orange: 'text-orange-600 dark:text-orange-400',
   red: 'text-red-600 dark:text-red-400',
+  amber: 'text-amber-600 dark:text-amber-400',
   neutral: 'text-neutral-500 dark:text-neutral-400',
+};
+
+const BAR = {
+  blue: 'bg-sky-500 dark:bg-sky-400',
+  violet: 'bg-indigo-500 dark:bg-indigo-400',
+  green: 'bg-emerald-500 dark:bg-emerald-400',
+  orange: 'bg-orange-500 dark:bg-orange-400',
 };
 
 function IconTile({ icon: Icon, tone = 'blue', size = 'normal' }) {
@@ -88,6 +110,34 @@ function IconTile({ icon: Icon, tone = 'blue', size = 'normal' }) {
     >
       <Icon size={size === 'small' ? 17 : 20} strokeWidth={1.8} />
     </span>
+  );
+}
+
+function ProgressRing({ percent, size = 56, stroke = 5 }) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (Math.min(100, Math.max(0, percent)) / 100) * circumference;
+
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} aria-hidden="true">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="stroke-indigo-600 dark:stroke-indigo-400"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold tabular-nums text-slate-950 dark:text-white">
+        {percent}%
+      </span>
+    </div>
   );
 }
 
@@ -630,7 +680,12 @@ const gettingStarted = [
 
 function PreviewRow({ icon, title, subtitle, tone = 'blue' }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-white/10 dark:bg-neutral-950">
+    <div
+      className={cn(
+        'flex min-w-0 items-center gap-3 rounded-[20px] border p-3',
+        cardTint[tone] || cardTint.neutral,
+      )}
+    >
       <IconTile icon={icon} tone={tone} size="small" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">
@@ -819,11 +874,11 @@ export default function LandingPage() {
                   'mx-auto w-full max-w-md overflow-hidden shadow-[0_24px_80px_-35px_rgba(0,0,0,0.22)] dark:shadow-black/30 lg:max-w-none',
                 )}
               >
-                <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-4 dark:border-white/[0.07]">
+                <div className={cn('flex items-center justify-between gap-3 border-b px-5 py-4', cardTint.violet)}>
                   <div className="flex min-w-0 items-center gap-3">
-                    <IconTile icon={FolderKanban} tone="blue" size="small" />
+                    <IconTile icon={FolderKanban} tone="violet" size="small" />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">
+                      <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
                         Smart Campus Research
                       </p>
                       <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
@@ -831,10 +886,13 @@ export default function LandingPage() {
                       </p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
-                    <CheckCircle2 size={12} />
-                    Active
-                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <ProgressRing percent={68} size={44} stroke={4} />
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
+                      <CheckCircle2 size={12} />
+                      Active
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-px border-b border-neutral-100 bg-neutral-100 dark:border-white/[0.07] dark:bg-white/10">
@@ -870,14 +928,9 @@ export default function LandingPage() {
                           {row.pct}%
                         </span>
                       </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
                         <div
-                          className={cn(
-                            'h-full rounded-full',
-                            row.tone === 'green' && 'bg-emerald-500',
-                            row.tone === 'blue' && 'bg-sky-500',
-                            row.tone === 'violet' && 'bg-violet-500',
-                          )}
+                          className={cn('h-full rounded-full transition-[width]', BAR[row.tone] || BAR.blue)}
                           style={{ width: `${row.pct}%` }}
                         />
                       </div>
@@ -921,18 +974,19 @@ export default function LandingPage() {
             {modules.map(({ icon, tone, title, description }) => (
               <article
                 key={title}
-                className={cn(
-                  card,
-                  'flex h-full min-w-0 flex-col p-5 transition duration-200 hover:border-neutral-300 hover:shadow-sm dark:hover:border-white/20',
-                )}
+                className={cn(card, cardHover, 'flex h-full min-w-0 flex-col overflow-hidden')}
               >
-                <IconTile icon={icon} tone={tone} size="small" />
-                <h3 className="mt-4 text-sm font-semibold tracking-tight">
-                  {title}
-                </h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-                  {description}
-                </p>
+                <div className={cn('border-b px-5 py-4', cardTint[tone] || cardTint.neutral)}>
+                  <IconTile icon={icon} tone={tone} size="small" />
+                </div>
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="text-sm font-semibold tracking-tight text-neutral-900 dark:text-white">
+                    {title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+                    {description}
+                  </p>
+                </div>
               </article>
             ))}
           </div>
@@ -949,18 +1003,19 @@ export default function LandingPage() {
             {features.map(({ icon, tone, title, description }) => (
               <article
                 key={title}
-                className={cn(
-                  card,
-                  'flex h-full min-w-0 flex-col p-6 transition duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md dark:hover:border-white/20',
-                )}
+                className={cn(card, cardHover, 'flex h-full min-w-0 flex-col overflow-hidden')}
               >
-                <IconTile icon={icon} tone={tone} />
-                <h3 className="mt-5 text-base font-semibold tracking-tight">
-                  {title}
-                </h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-                  {description}
-                </p>
+                <div className={cn('border-b px-6 py-5', cardTint[tone] || cardTint.neutral)}>
+                  <IconTile icon={icon} tone={tone} />
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">
+                    {title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+                    {description}
+                  </p>
+                </div>
               </article>
             ))}
           </div>
@@ -1249,32 +1304,33 @@ export default function LandingPage() {
             {useCases.map(({ icon, tone, title, description, points }) => (
               <article
                 key={title}
-                className={cn(
-                  card,
-                  'flex h-full min-w-0 flex-col p-6 transition duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md dark:hover:border-white/20',
-                )}
+                className={cn(card, cardHover, 'flex h-full min-w-0 flex-col overflow-hidden')}
               >
-                <IconTile icon={icon} tone={tone} />
-                <h3 className="mt-5 text-base font-semibold tracking-tight">
-                  {title}
-                </h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-                  {description}
-                </p>
-                <ul className="mt-5 space-y-2.5 border-t border-neutral-100 pt-4 dark:border-white/[0.07]">
-                  {points.map((point) => (
-                    <li
-                      key={point}
-                      className="flex items-center gap-2.5 text-sm text-neutral-700 dark:text-neutral-300"
-                    >
-                      <Check
-                        size={15}
-                        className={cn('shrink-0', TONE_TEXT[tone])}
-                      />
-                      {point}
-                    </li>
-                  ))}
-                </ul>
+                <div className={cn('border-b px-6 py-5', cardTint[tone] || cardTint.neutral)}>
+                  <IconTile icon={icon} tone={tone} />
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">
+                    {title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+                    {description}
+                  </p>
+                  <ul className="mt-5 space-y-2.5 border-t border-neutral-100 pt-4 dark:border-white/[0.07]">
+                    {points.map((point) => (
+                      <li
+                        key={point}
+                        className="flex items-center gap-2.5 text-sm text-neutral-700 dark:text-neutral-300"
+                      >
+                        <Check
+                          size={15}
+                          className={cn('shrink-0', TONE_TEXT[tone])}
+                        />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </article>
             ))}
           </div>
@@ -1289,19 +1345,21 @@ export default function LandingPage() {
 
           <ol className="mt-7 grid sm:mt-12 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {steps.map(({ icon, tone, title, description }, index) => (
-              <li key={title} className={cn(card, 'flex h-full min-w-0 flex-col p-6')}>
-                <div className="flex items-center justify-between gap-3">
+              <li key={title} className={cn(card, cardHover, 'flex h-full min-w-0 flex-col overflow-hidden')}>
+                <div className={cn('flex items-center justify-between gap-3 border-b px-6 py-4', cardTint[tone] || cardTint.neutral)}>
                   <IconTile icon={icon} tone={tone} />
-                  <span className="text-xs font-medium text-neutral-400">
+                  <span className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium text-neutral-600 ring-1 ring-inset ring-black/5 dark:bg-white/[0.08] dark:text-neutral-300 dark:ring-white/10">
                     Step {index + 1} of {steps.length}
                   </span>
                 </div>
-                <h3 className="mt-5 text-base font-semibold tracking-tight">
-                  {title}
-                </h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-                  {description}
-                </p>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">
+                    {title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+                    {description}
+                  </p>
+                </div>
               </li>
             ))}
           </ol>
@@ -1322,22 +1380,27 @@ export default function LandingPage() {
                   key={stage.title}
                   className={cn(
                     card,
-                    'flex h-full min-w-0 flex-col p-5',
+                    cardHover,
+                    'flex h-full min-w-0 flex-col overflow-hidden',
                     last && 'border-emerald-300 dark:border-emerald-500/30',
                   )}
                 >
-                  <span
-                    className={cn(
-                      'inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold',
-                      TONES[stage.tone],
-                    )}
-                  >
-                    {last ? <Check size={15} /> : index + 1}
-                  </span>
-                  <h3 className="mt-4 text-sm font-semibold">{stage.title}</h3>
-                  <p className="mt-2 flex-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-                    {stage.description}
-                  </p>
+                  <div className={cn('border-b px-5 py-3', cardTint[stage.tone] || cardTint.neutral)}>
+                    <span
+                      className={cn(
+                        'inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold',
+                        TONES[stage.tone],
+                      )}
+                    >
+                      {last ? <Check size={15} /> : index + 1}
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">{stage.title}</h3>
+                    <p className="mt-2 flex-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+                      {stage.description}
+                    </p>
+                  </div>
                 </li>
               );
             })}
@@ -1424,15 +1487,15 @@ export default function LandingPage() {
             {gettingStarted.map(({ icon, tone, role, steps: roleSteps }) => (
               <article
                 key={role}
-                className={cn(card, 'flex h-full min-w-0 flex-col p-6')}
+                className={cn(card, cardHover, 'flex h-full min-w-0 flex-col overflow-hidden')}
               >
-                <div className="flex items-center gap-3">
+                <div className={cn('flex items-center gap-3 border-b px-6 py-5', cardTint[tone] || cardTint.neutral)}>
                   <IconTile icon={icon} tone={tone} />
-                  <h3 className="text-base font-semibold tracking-tight">
+                  <h3 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">
                     {role}
                   </h3>
                 </div>
-                <ol className="mt-5 space-y-4 border-t border-neutral-100 pt-5 dark:border-white/[0.07]">
+                <ol className="space-y-4 p-6">
                   {roleSteps.map((step, index) => (
                     <li key={step} className="flex items-start gap-3">
                       <span
@@ -1475,15 +1538,19 @@ export default function LandingPage() {
             {capabilities.map(({ icon, tone, title, description }) => (
               <article
                 key={title}
-                className={cn(card, 'flex h-full min-w-0 flex-col p-6')}
+                className={cn(card, cardHover, 'flex h-full min-w-0 flex-col overflow-hidden')}
               >
-                <IconTile icon={icon} tone={tone} size="small" />
-                <h3 className="mt-5 text-base font-semibold tracking-tight">
-                  {title}
-                </h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-                  {description}
-                </p>
+                <div className={cn('border-b px-6 py-4', cardTint[tone] || cardTint.neutral)}>
+                  <IconTile icon={icon} tone={tone} size="small" />
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">
+                    {title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+                    {description}
+                  </p>
+                </div>
               </article>
             ))}
           </div>
@@ -1557,15 +1624,19 @@ export default function LandingPage() {
             {security.map(({ icon, tone, title, description }) => (
               <article
                 key={title}
-                className={cn(card, 'flex h-full min-w-0 flex-col p-6')}
+                className={cn(card, cardHover, 'flex h-full min-w-0 flex-col overflow-hidden')}
               >
-                <IconTile icon={icon} tone={tone} />
-                <h3 className="mt-5 text-base font-semibold tracking-tight">
-                  {title}
-                </h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
-                  {description}
-                </p>
+                <div className={cn('border-b px-6 py-5', cardTint[tone] || cardTint.neutral)}>
+                  <IconTile icon={icon} tone={tone} />
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">
+                    {title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+                    {description}
+                  </p>
+                </div>
               </article>
             ))}
           </div>

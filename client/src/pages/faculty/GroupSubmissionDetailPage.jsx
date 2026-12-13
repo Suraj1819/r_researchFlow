@@ -83,6 +83,19 @@ const fullWidthStyles = `
     padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
   }
 
+  .faculty-submission-detail :is(a, button, textarea):focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 3px;
+  }
+
+  .faculty-submission-metrics { grid-template-columns: minmax(0, 1fr); }
+  @container faculty-submission (min-width: 28rem) {
+    .faculty-submission-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container faculty-submission (min-width: 60rem) {
+    .faculty-submission-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
   .faculty-submission-grid { grid-template-columns: minmax(0, 1fr); }
 
   @container faculty-submission (min-width: 58rem) {
@@ -93,7 +106,30 @@ const fullWidthStyles = `
 const card =
   'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm sm:rounded-[32px] dark:border-white/10 dark:bg-neutral-900';
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+const muted = 'text-slate-600 dark:text-slate-400';
+const tints = {
+  sky: 'border-sky-100 bg-sky-50 dark:border-sky-400/20 dark:bg-sky-950/45',
+  violet: 'border-indigo-100 bg-indigo-50 dark:border-indigo-400/20 dark:bg-indigo-950/45',
+  emerald: 'border-emerald-100 bg-emerald-50 dark:border-emerald-400/20 dark:bg-emerald-950/45',
+  amber: 'border-amber-100 bg-amber-50 dark:border-amber-400/20 dark:bg-amber-950/45',
+  orange: 'border-orange-100 bg-orange-50 dark:border-orange-400/20 dark:bg-orange-950/45',
+  red: 'border-red-100 bg-red-50 dark:border-red-400/20 dark:bg-red-950/45',
+  neutral: 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
+};
+
+const cardHover =
+  'hover:shadow-lg hover:shadow-slate-900/10 dark:hover:shadow-black/40 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-1';
+
+const reviewToneByStatus = new Map([
+  ['submitted', 'sky'],
+  ['under_review', 'violet'],
+  ['in_review', 'violet'],
+  ['pending', 'amber'],
+  ['changes_requested', 'orange'],
+  ['approved', 'emerald'],
+  ['accepted', 'emerald'],
+  ['rejected', 'red'],
+]);
 
 const iconBox = 'flex shrink-0 items-center justify-center rounded-xl';
 
@@ -181,7 +217,7 @@ function StatusBadge({ status }) {
   );
 }
 
-function SectionHeading({ icon: Icon, title, description, number, tone = 'neutral' }) {
+function SectionHeading({ icon: Icon, title, description, tone = 'neutral' }) {
   return (
     <div className="mb-5 flex items-start gap-3">
       <div className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
@@ -192,11 +228,6 @@ function SectionHeading({ icon: Icon, title, description, number, tone = 'neutra
           <h2 className="font-semibold text-neutral-900 dark:text-white">
             {title}
           </h2>
-          {number ? (
-            <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-400">
-              {number}
-            </span>
-          ) : null}
         </div>
         {description ? (
           <p className={cn('mt-1 text-sm leading-6', muted)}>{description}</p>
@@ -209,7 +240,7 @@ function SectionHeading({ icon: Icon, title, description, number, tone = 'neutra
 function InfoItem({ icon: Icon, label, value, tone = 'neutral' }) {
   if (value === null || value === undefined || value === '') return null;
   return (
-    <div className="flex min-w-0 items-start gap-3">
+    <div className={cn('flex min-w-0 items-start gap-3 rounded-2xl border p-3', tints[tone])}>
       <div className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
         <Icon size={16} />
       </div>
@@ -226,8 +257,8 @@ function InfoItem({ icon: Icon, label, value, tone = 'neutral' }) {
 function DetailBlock({ label, value, icon: Icon, tone = 'neutral' }) {
   if (value === null || value === undefined || value === '') return null;
   return (
-    <div className="min-w-0">
-      <div className={cn('mb-1.5 flex items-center gap-2 text-xs font-medium uppercase tracking-wide', muted)}>
+    <div className={cn('min-w-0 rounded-2xl border p-4', tints[tone])}>
+      <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
         {Icon ? (
           <span className={cn(iconBox, 'h-5 w-5 rounded-md', TONES[tone])}>
             <Icon size={11} />
@@ -235,11 +266,9 @@ function DetailBlock({ label, value, icon: Icon, tone = 'neutral' }) {
         ) : null}
         {label}
       </div>
-      <div className="rounded-2xl border border-neutral-200 bg-neutral-50/80 px-3.5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
-        <p className="whitespace-pre-wrap break-words text-sm leading-6 text-neutral-800 dark:text-neutral-200">
-          {value}
-        </p>
-      </div>
+      <p className="whitespace-pre-wrap break-words text-sm leading-6 text-neutral-800 dark:text-neutral-200">
+        {value}
+      </p>
     </div>
   );
 }
@@ -251,13 +280,13 @@ function ResourceLink({ href, label, icon: Icon = ExternalLink, tone = 'sky' }) 
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex max-w-full items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm font-medium text-neutral-700 shadow-sm transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.08]"
+      className={cn('group inline-flex min-h-11 max-w-full items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:ring-1 hover:ring-indigo-500/40 dark:text-slate-100', tints[tone], cardHover)}
     >
       <span className={cn(iconBox, 'h-7 w-7 rounded-lg', TONES[tone])}>
         <Icon size={14} />
       </span>
       <span className="truncate">{label}</span>
-      <ArrowUpRight size={13} className="shrink-0 text-neutral-400" />
+      <ArrowUpRight aria-hidden="true" size={13} className="shrink-0 text-slate-500 group-hover:text-indigo-700 dark:text-slate-300 dark:group-hover:text-indigo-200" />
     </a>
   );
 }
@@ -669,7 +698,7 @@ export default function GroupSubmissionDetailPage() {
   if (isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="flex items-center gap-3 text-sm text-neutral-500">
+        <div role="status" className={cn('flex items-center gap-3 text-sm', muted)}>
           <Loader2 size={20} className="animate-spin" />
           Loading submission...
         </div>
@@ -767,6 +796,17 @@ export default function GroupSubmissionDetailPage() {
   const linkedin = submission.linkedin_url;
   const docs = submission.documentation_url || submission.docs_url;
 
+  const documentationFields = [
+    ['Summary', summaryText],
+    ['Problem statement', problem],
+    ['Objectives', objectives],
+    ['Methodology', methodology],
+    ['Expected outcome', expected],
+  ].map(([label, value]) => ({ label, provided: Boolean(String(value ?? '').trim()) }));
+  const documentedFields = documentationFields.filter(({ provided }) => provided).length;
+  const documentationPercent = Math.round((documentedFields / documentationFields.length) * 100);
+  const reviewTone = reviewToneByStatus.get(normalizeStatus(status)) || 'neutral';
+
   const studentEmail = student.email || submission.email || '';
   const studentReg =
     student.registration_number ||
@@ -834,8 +874,8 @@ export default function GroupSubmissionDetailPage() {
       </div>
 
       {/* Header */}
-      <section className={cn(card, 'overflow-hidden')}>
-        <div className="border-b border-neutral-200 p-5 dark:border-white/10 sm:p-6">
+      <section className="min-w-0 rounded-[28px] border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-sky-50 shadow-sm dark:border-indigo-400/20 dark:from-indigo-950/60 dark:via-slate-900 dark:to-sky-950/45">
+        <div className="border-b border-indigo-100/80 p-5 dark:border-white/10 sm:p-7">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="flex min-w-0 items-start gap-3">
               <div className={cn(iconBox, 'h-12 w-12 rounded-2xl', TONES.violet)}>
@@ -860,7 +900,7 @@ export default function GroupSubmissionDetailPage() {
         </div>
 
         {/* Meta strip */}
-        <div className="grid gap-2.5 bg-slate-50 p-3 sm:grid-cols-2 sm:p-5 xl:grid-cols-4 dark:bg-white/[0.02]">
+        <div className="faculty-submission-metrics grid gap-3 p-4 sm:p-5">
           {[
             {
               icon: Clock,
@@ -887,12 +927,12 @@ export default function GroupSubmissionDetailPage() {
             },
             {
               icon: Layers,
-              label: 'Domain',
+              label: domain ? 'Domain' : 'Project type',
               value: domain || projectType || '—',
               tone: 'violet',
             },
           ].map((item) => (
-            <div key={item.label} className="min-w-0 rounded-[22px] border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-neutral-900">
+            <div key={item.label} className={cn('min-w-0 rounded-[22px] border p-4', tints[item.tone], cardHover)}>
               <div className={cn('flex items-center gap-2 text-xs font-medium uppercase tracking-wide', muted)}>
                 <span className={cn(iconBox, 'h-6 w-6 rounded-md', TONES[item.tone])}>
                   <item.icon size={12} />
@@ -913,14 +953,37 @@ export default function GroupSubmissionDetailPage() {
           { id: 'submission-team', label: 'Team', icon: Users, tone: 'emerald' },
           { id: 'submission-project', label: 'Project details', icon: FolderKanban, tone: 'violet' },
           ...((presentation.name || presentation.url) ? [{ id: 'submission-presentation', label: 'Presentation', icon: FileText, tone: 'amber' }] : []),
+          { id: 'submission-documentation', label: 'Documentation', icon: ListChecks, tone: 'sky' },
           { id: 'submission-status', label: 'Review status', icon: ShieldCheck, tone: 'violet' },
         ].map(({ id, label, icon: Icon, tone }) => (
-          <a key={id} href={`#${id}`} className={cn(secondaryButton, 'min-h-10 pl-2.5')}>
+          <a key={id} href={`#${id}`} className={cn(secondaryButton, 'min-h-10 pl-2.5 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-800 dark:hover:bg-indigo-500/15')}>
             <span className={cn(iconBox, 'h-6 w-6', TONES[tone])}><Icon size={14} aria-hidden="true" /></span>
             {label}
           </a>
         ))}
       </nav>
+
+      <section id="submission-documentation" className={cn('scroll-mt-28 rounded-[28px] border p-5 shadow-sm sm:p-6', tints.sky)}>
+        <SectionHeading icon={ListChecks} title="Project documentation" tone="sky" />
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className={muted}>{documentedFields} of {documentationFields.length} sections provided</span>
+          <span className="font-semibold tabular-nums text-slate-950 dark:text-white">{documentationPercent}%</span>
+        </div>
+        <div role="progressbar" aria-label="Project documentation provided" aria-valuemin={0} aria-valuemax={100} aria-valuenow={documentationPercent} className="h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+          <div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 dark:to-indigo-400" style={{ width: `${documentationPercent}%` }} />
+        </div>
+        <ul className="mt-4 flex flex-wrap gap-2">
+          {documentationFields.map(({ label, provided }) => {
+            const Icon = provided ? CheckCircle2 : FileText;
+            return (
+              <li key={label} className={cn('inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium', provided ? TONES.emerald : TONES.neutral)}>
+                <Icon size={13} aria-hidden="true" />
+                {label}<span className={provided ? 'sr-only' : 'font-normal'}>{provided ? ' provided' : ' · Missing'}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {/* Resubmission */}
       {submission.resubmission_status &&
@@ -938,10 +1001,9 @@ export default function GroupSubmissionDetailPage() {
               icon={UserRound}
               title="Submitted by"
               description="Primary student who submitted this project."
-              number="01"
               tone="sky"
             />
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className={cn('rounded-2xl border p-4', tints.sky)}>
               <div className="flex items-start gap-3">
                 <div className={cn(iconBox, 'h-12 w-12 rounded-2xl', TONES.sky)}>
                   <UserRound size={22} />
@@ -1004,7 +1066,6 @@ export default function GroupSubmissionDetailPage() {
               icon={Users}
               title="Team information"
               description="Team name and member details from the submission form."
-              number="02"
               tone="emerald"
             />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -1064,14 +1125,14 @@ export default function GroupSubmissionDetailPage() {
                     return (
                       <div
                         key={member.id || member.student_id || `${name}-${index}`}
-                        className="rounded-2xl border border-neutral-200 p-4 dark:border-white/10"
+                        className={cn('min-w-0 rounded-2xl border p-4', tints.emerald)}
                       >
                         <div className="mb-3 flex items-center gap-3">
                           <div className={cn(iconBox, 'h-9 w-9', TONES.emerald)}>
                             <UserRound size={16} />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
+                            <h4 className="break-words text-sm font-semibold text-neutral-900 dark:text-white">
                               {name}
                             </h4>
                             <p className={cn('text-xs', muted)}>
@@ -1152,7 +1213,6 @@ export default function GroupSubmissionDetailPage() {
               icon={FolderKanban}
               title="Project overview"
               description="Title, domain, problem, objectives and approach."
-              number="03"
               tone="violet"
             />
             <div className="space-y-4">
@@ -1178,12 +1238,11 @@ export default function GroupSubmissionDetailPage() {
 
         </div>
         <aside aria-label="Submission resources and review" className="faculty-submission-sidebar min-w-0 space-y-5">
-          <section id="submission-status" className={cn(card, 'scroll-mt-28 p-5 sm:p-6')}>
+          <section id="submission-status" className={cn('scroll-mt-28 rounded-[28px] border p-5 shadow-sm sm:p-6', tints[reviewTone])}>
             <SectionHeading
               icon={ShieldCheck}
               title="Submission status"
-              number="07"
-              tone="emerald"
+              tone={reviewTone}
             />
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge status={status} />
@@ -1210,7 +1269,6 @@ export default function GroupSubmissionDetailPage() {
               <SectionHeading
                 icon={GraduationCap}
                 title="Faculty and department"
-                number="04"
                 tone="amber"
               />
               <div className="grid gap-4 sm:grid-cols-2">
@@ -1232,7 +1290,7 @@ export default function GroupSubmissionDetailPage() {
 
           {(github || demo || linkedin || docs) && (
             <section className={cn(card, 'p-5 sm:p-6')}>
-              <SectionHeading icon={Globe} title="Project links" number="05" tone="sky" />
+              <SectionHeading icon={Globe} title="Project links" tone="sky" />
               <div className="flex flex-wrap gap-2">
                 <ResourceLink href={github} label="GitHub" icon={Github} tone="neutral" />
                 <ResourceLink href={demo} label="Live demo" icon={Globe} tone="sky" />
@@ -1248,10 +1306,9 @@ export default function GroupSubmissionDetailPage() {
                 icon={FileText}
                 title="Project presentation"
                 description="File uploaded by the student."
-                number="06"
                 tone="orange"
               />
-              <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50/70 p-4 dark:border-white/15 dark:bg-white/[0.02]">
+              <div className={cn('rounded-2xl border p-4', tints.amber)}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-start gap-3">
                     <div className={cn(iconBox, 'h-11 w-11', TONES.orange)}>

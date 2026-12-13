@@ -5,16 +5,11 @@ import { toast } from 'sonner';
 import {
   ArrowLeft, Loader2, RefreshCw, FolderKanban, LayoutDashboard, CheckSquare, Users, Code2, FileText, Link2, Activity,
   Plus, Copy, Upload, Download, Trash2, Search, CalendarDays, Flag, AlertTriangle, CheckCircle2, Clock,
-  TrendingUp, Target, ExternalLink, ChevronDown, ChevronRight, AlertCircle, UserCircle, BookOpen,
-  Github, PencilLine, Rocket, Eye, Layers, UserPlus, X, File as FileIcon, Image as ImageIcon,
-  FileArchive, FileVideo, FileSpreadsheet, ListChecks, Zap,
+  TrendingUp, Target, ExternalLink, ChevronRight, AlertCircle, UserCircle, BookOpen,
+  Github, PencilLine, Rocket, Layers, UserPlus, X, File as FileIcon, Image as ImageIcon,
+  FileArchive, FileVideo, FileSpreadsheet, ListChecks,
   GraduationCap,
   Home,
-  GrabIcon,
-  House,
-  TreePalm,
-  GraduationCapIcon,
-  GitGraph,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -120,7 +115,6 @@ function BrandMark({ size = 40, className }) {
       className={cn('shrink-0', className)}
     >
       <rect width="48" height="48" rx="14" fill="#4f46e5" />
-      {/* stacked layers = modules of a project */}
       <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
       <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -128,19 +122,32 @@ function BrandMark({ size = 40, className }) {
   );
 }
 
-const cardRadius = 'rounded-[28px] sm:rounded-[32px]';
-const insetCardRadius = 'rounded-[24px] sm:rounded-[28px]';
+/* Design tokens — same system as the student dashboard */
+const cardRadius = 'rounded-[28px]';
+const insetCardRadius = 'rounded-[24px]';
 const card = cn(
   cardRadius,
-  'min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.04]',
+  'min-w-0 border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]',
 );
-const workspaceField = 'min-h-11 w-full min-w-0 rounded-[20px] border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 outline-none transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 motion-reduce:transition-none dark:border-white/15 dark:bg-neutral-900 dark:text-white';
-const workspaceHover = 'transition-[border-color,box-shadow,transform] duration-200 hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
+
+const cardTint = {
+  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
+  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
+  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
+  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-500/25 dark:bg-orange-950/35',
+  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
+  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
+  neutral: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
+};
+
+const workspaceField = 'min-h-11 w-full min-w-0 rounded-[20px] border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 outline-none transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 motion-reduce:transition-none dark:border-white/15 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-500';
+const workspaceHover = 'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-indigo-400 dark:focus-visible:ring-offset-neutral-950';
 const muted = 'text-slate-600 dark:text-neutral-400';
 const soft = muted;
-const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-xl';
+const heading = 'font-semibold tracking-tight text-neutral-900 dark:text-white';
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
 
 const TONES = {
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
@@ -163,26 +170,52 @@ const ICON = {
 };
 
 const buttonBase =
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full border text-sm font-semibold transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-[16px] border text-sm font-semibold transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50';
 const primaryButton = cn(
   buttonBase, focus,
-  'min-h-11 border-transparent bg-indigo-600 px-4 text-white shadow-sm enabled:hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-600 dark:enabled:hover:bg-indigo-700',
+  'min-h-11 border-transparent bg-indigo-600 px-4 text-white shadow-sm enabled:hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-500 dark:enabled:hover:bg-indigo-600',
 );
 const neutralButton =
-  'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100 dark:border-white/15 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800';
+  'border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 active:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05]';
 const selectedButton =
-  'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-950 dark:text-indigo-200';
+  'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-100';
 const secondaryButton = cn(buttonBase, focus, neutralButton, 'min-h-10 px-3.5');
 const iconButton = cn(buttonBase, focus, neutralButton, 'h-9 w-9');
 
-/* Primary navigation (like Achievements "Library") */
+const chip =
+  'inline-flex items-center gap-1.5 rounded-[14px] border border-neutral-200 bg-white/70 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300';
+
+/* Dashboard-style section: tinted header strip + body */
+function SectionCard({ title, description, action, children, className = '', bodyClassName = 'p-4 sm:p-5', icon: Icon, tone = 'violet' }) {
+  return (
+    <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
+      <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[tone] || cardTint.neutral)}>
+        <div className="flex min-w-0 items-start gap-3">
+          {Icon && (
+            <span className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
+              <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h2 className={cn('text-base', heading)}>{title}</h2>
+            {description && <p className={cn('mt-0.5 text-xs leading-5 sm:text-[13px]', muted)}>{description}</p>}
+          </div>
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+      <div className={cn('flex-1', bodyClassName)}>{children}</div>
+    </section>
+  );
+}
+
+/* Primary navigation */
 const PRIMARY_NAV = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, kind: 'tab', tone: 'sky' },
   { id: 'tasks', label: 'Tasks', icon: CheckSquare, kind: 'tab', tone: 'emerald' },
   { id: 'team', label: 'Team', icon: Users, kind: 'tab', tone: 'violet' },
 ];
 
-/* Secondary navigation (like Achievements "Vaults") */
+/* Secondary navigation */
 const VAULT_NAV = [
   { id: 'tech', label: 'Technologies', icon: Code2, kind: 'tab', tone: 'sky' },
   { id: 'files', label: 'Files', icon: FileText, kind: 'tab', tone: 'amber' },
@@ -215,21 +248,21 @@ const KANBAN = [
 ];
 
 const LINK_TYPES = {
-  github: { label: 'GitHub', icon: Github },
-  demo: { label: 'Demo', icon: Rocket },
-  docs: { label: 'Docs', icon: BookOpen },
-  design: { label: 'Design', icon: PencilLine },
-  video: { label: 'Video', icon: FileVideo },
-  other: { label: 'Other', icon: ExternalLink },
+  github: { label: 'GitHub', icon: Github, tone: 'violet' },
+  demo: { label: 'Demo', icon: Rocket, tone: 'emerald' },
+  docs: { label: 'Docs', icon: BookOpen, tone: 'amber' },
+  design: { label: 'Design', icon: PencilLine, tone: 'orange' },
+  video: { label: 'Video', icon: FileVideo, tone: 'red' },
+  other: { label: 'Other', icon: ExternalLink, tone: 'sky' },
 };
 
 const FILE_ICONS = [
-  { test: (m) => m?.startsWith('image/'), Icon: ImageIcon },
-  { test: (m) => m?.startsWith('video/'), Icon: FileVideo },
-  { test: (m) => m?.includes('pdf'), Icon: FileText },
-  { test: (m) => m?.includes('sheet') || m?.includes('csv') || m?.includes('excel'), Icon: FileSpreadsheet },
-  { test: (m) => m?.includes('zip') || m?.includes('rar'), Icon: FileArchive },
-  { test: () => true, Icon: FileIcon },
+  { test: (m) => m?.startsWith('image/'), Icon: ImageIcon, tone: 'sky' },
+  { test: (m) => m?.startsWith('video/'), Icon: FileVideo, tone: 'red' },
+  { test: (m) => m?.includes('pdf'), Icon: FileText, tone: 'orange' },
+  { test: (m) => m?.includes('sheet') || m?.includes('csv') || m?.includes('excel'), Icon: FileSpreadsheet, tone: 'emerald' },
+  { test: (m) => m?.includes('zip') || m?.includes('rar'), Icon: FileArchive, tone: 'amber' },
+  { test: () => true, Icon: FileIcon, tone: 'neutral' },
 ];
 
 const getFileIcon = (mime) => FILE_ICONS.find((c) => c.test(mime)) || FILE_ICONS.at(-1);
@@ -273,12 +306,12 @@ function Avatar({ name, src, size = 28 }) {
 
 function EmptyState({ icon: Icon, title, hint, tone = 'neutral' }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
       <div className={cn(iconBox, 'h-12 w-12 rounded-[24px]', TONES[tone])}>
-        <Icon size={22} />
+        <Icon size={22} aria-hidden="true" />
       </div>
-      <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">{title}</p>
-      {hint && <p className={cn('max-w-sm text-xs', muted)}>{hint}</p>}
+      <p className={cn('text-sm', heading)}>{title}</p>
+      {hint && <p className={cn('max-w-sm text-xs leading-5', muted)}>{hint}</p>}
     </div>
   );
 }
@@ -389,6 +422,19 @@ function TaskStatusBar({ tasks, showLegend = false }) {
 
 const workspaceTimeZone = 'Asia/Kolkata';
 
+function istCalendarDay(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: workspaceTimeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  const [year, month, day] = ['year', 'month', 'day'].map((type) =>
+    Number(parts.find((part) => part.type === type)?.value)
+  );
+  return Date.UTC(year, month - 1, day) / 86400000;
+}
+
 function WorkspaceClock({ startDate, endDate, openTasks, tasksReady }) {
   const [now, setNow] = useState(() => new Date());
 
@@ -424,18 +470,17 @@ function WorkspaceClock({ startDate, endDate, openTasks, tasksReady }) {
       : daysUntilDeadline < 0 ? `${Math.abs(daysUntilDeadline)} days overdue`
         : `${daysUntilDeadline} days left`;
 
+  const miniCard = 'min-w-0 rounded-[20px] border p-3';
+
   return (
-    <section className={cn(card, 'p-5 sm:p-6')}>
-      <h2 className="mb-4 flex items-center gap-2.5 text-base font-semibold text-slate-950 dark:text-white">
-        <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}><Clock size={17} aria-hidden="true" /></span>
-        Workspace clock
-      </h2>
+    <SectionCard title="Workspace clock" description="Schedule at a glance (IST)." icon={Clock} tone="violet">
       <div className="flex flex-wrap items-center gap-4 rounded-[24px] border border-slate-100 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
-        <svg viewBox="0 0 112 112" className="h-24 w-24 shrink-0 rounded-full bg-slate-50 dark:bg-white/[0.04]" aria-hidden="true">
+        <svg viewBox="0 0 112 112" className="h-24 w-24 shrink-0 rounded-full bg-white dark:bg-white/[0.04]" aria-hidden="true">
           <circle cx="56" cy="56" r="53" fill="none" strokeWidth="1.5" className="stroke-slate-200 dark:stroke-white/15" />
           {Array.from({ length: 12 }, (_, hour) => (
             <line key={hour} x1="56" x2="56" y1="12" y2={hour % 3 === 0 ? 21 : 17}
-              transform={`rotate(${hour * 30} 56 56)`} strokeWidth="2" strokeLinecap="round" className="stroke-slate-400" />
+              transform={`rotate(${hour * 30} 56 56)`} strokeWidth="2" strokeLinecap="round"
+              className={hour % 3 === 0 ? 'stroke-indigo-500 dark:stroke-indigo-400' : 'stroke-slate-400'} />
           ))}
           <line x1="56" x2="56" y1="56" y2="34" transform={`rotate(${hours * 30 + minutes / 2} 56 56)`} strokeWidth="4" strokeLinecap="round" className="stroke-slate-800 dark:stroke-white" />
           <line x1="56" x2="56" y1="56" y2="26" transform={`rotate(${minutes * 6 + seconds / 10} 56 56)`} strokeWidth="3" strokeLinecap="round" className="stroke-indigo-600 dark:stroke-indigo-300" />
@@ -447,40 +492,36 @@ function WorkspaceClock({ startDate, endDate, openTasks, tasksReady }) {
           <p className={cn('mt-1 text-sm', muted)}>{dateLabel}</p>
         </div>
       </div>
-      <dl className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-        <div className="min-w-0 rounded-2xl border border-slate-100 p-3 dark:border-white/10">
-          <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><CalendarDays size={14} aria-hidden="true" /> Start date</dt>
-          <dd className="mt-1 text-sm font-semibold">{startDate ? formatDate(startDate) : 'Not scheduled'}</dd>
+      <dl className="mt-4 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
+        <div className={cn(miniCard, cardTint.sky)}>
+          <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><CalendarDays size={14} aria-hidden="true" className={ICON.sky} /> Start date</dt>
+          <dd className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">{startDate ? formatDate(startDate) : 'Not scheduled'}</dd>
         </div>
-        <div className="min-w-0 rounded-2xl border border-slate-100 p-3 dark:border-white/10">
-          <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><Flag size={14} aria-hidden="true" /> Deadline</dt>
-          <dd className="mt-1 text-sm font-semibold">{endDate ? formatDate(endDate) : deadlineLabel}</dd>
-          {endDate && <dd className={cn('mt-0.5 text-xs', daysUntilDeadline < 0 ? 'text-rose-600 dark:text-rose-300' : muted)}>{deadlineLabel}</dd>}
+        <div className={cn(miniCard, daysUntilDeadline !== null && daysUntilDeadline < 0 ? cardTint.red : cardTint.amber)}>
+          <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><Flag size={14} aria-hidden="true" className={ICON.amber} /> Deadline</dt>
+          <dd className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">{endDate ? formatDate(endDate) : deadlineLabel}</dd>
+          {endDate && <dd className={cn('mt-0.5 text-xs', daysUntilDeadline < 0 ? 'font-medium text-rose-600 dark:text-rose-300' : muted)}>{deadlineLabel}</dd>}
         </div>
-        <div className="min-w-0 rounded-2xl border border-slate-100 p-3 dark:border-white/10 min-[420px]:col-span-2">
-          <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><Target size={14} aria-hidden="true" /> Next task due</dt>
-          <dd className="mt-1 break-words text-sm font-semibold">
+        <div className={cn(miniCard, cardTint.emerald, 'min-[420px]:col-span-2')}>
+          <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><Target size={14} aria-hidden="true" className={ICON.emerald} /> Next task due</dt>
+          <dd className="mt-1 break-words text-sm font-semibold text-neutral-900 dark:text-white">
             {nextTask ? (nextTask.task.title || 'Untitled task') : tasksReady ? 'No upcoming task deadlines' : 'Task schedule unavailable'}
           </dd>
           {nextTask && <dd className={cn('mt-0.5 text-xs', muted)}>{formatDate(nextTask.task.due_date)}</dd>}
         </div>
       </dl>
-    </section>
+    </SectionCard>
   );
 }
 
-function WorkspaceBarChart({ title, icon: Icon, rows, emptyText }) {
+function WorkspaceBarChart({ title, icon, rows, emptyText, tone = 'sky', description }) {
   const [hovered, setHovered] = useState(null);
   const [focused, setFocused] = useState(null);
   const active = rows.find(({ id }) => id === (hovered ?? focused));
   const scale = Math.max(1, ...rows.map(({ value }) => value));
 
   return (
-    <section className={cn(card, 'p-5 sm:p-6')}>
-      <h2 className="mb-4 flex items-center gap-2.5 text-base font-semibold text-slate-950 dark:text-white">
-        <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}><Icon size={17} aria-hidden="true" /></span>
-        {title}
-      </h2>
+    <SectionCard title={title} description={description} icon={icon} tone={tone}>
       {rows.length ? (
         <>
           <ul className="space-y-1">
@@ -494,7 +535,7 @@ function WorkspaceBarChart({ title, icon: Icon, rows, emptyText }) {
                   onBlur={() => setFocused(null)}
                   onClick={() => setFocused(id)}
                   className={cn(
-                    'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-xl px-2 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 motion-reduce:transition-none',
+                    'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-[14px] px-2 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 motion-reduce:transition-none',
                     active?.id === id && 'bg-slate-50 dark:bg-white/[0.06]',
                   )}
                 >
@@ -508,26 +549,13 @@ function WorkspaceBarChart({ title, icon: Icon, rows, emptyText }) {
               </li>
             ))}
           </ul>
-          <p aria-live="polite" className={cn('mt-3 min-h-10 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]', muted)}>
+          <p aria-live="polite" className={cn('mt-3 min-h-10 rounded-[14px] bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]', muted)}>
             {active ? `${active.label} · ${active.detail}` : 'Hover, tap or focus a bar for details.'}
           </p>
         </>
       ) : <p className={cn('text-sm', muted)}>{emptyText}</p>}
-    </section>
+    </SectionCard>
   );
-}
-
-function istCalendarDay(value) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return null;
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: workspaceTimeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(date);
-  const [year, month, day] = ['year', 'month', 'day'].map((type) =>
-    Number(parts.find((part) => part.type === type)?.value)
-  );
-  return Date.UTC(year, month - 1, day) / 86400000;
 }
 
 function deadlineChartRows(tasks, now = new Date()) {
@@ -553,16 +581,16 @@ function deadlineChartRows(tasks, now = new Date()) {
   }));
 }
 
-function ProgressBar({ value, label = 'Project progress' }) {
+function ProgressBar({ value, label = 'Project progress', barClass = 'bg-indigo-600 dark:bg-indigo-400' }) {
   const v = Math.min(100, Math.max(0, Number(value) || 0));
   return (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-      <div className="h-full rounded-full bg-indigo-600 transition-[width] motion-reduce:transition-none dark:bg-indigo-400" style={{ width: `${v}%` }} />
+      <div className={cn('h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none', barClass)} style={{ width: `${v}%` }} />
     </div>
   );
 }
 
-/* ───────────────────────── SIDEBAR (copied from Achievements style) ───────────────────────── */
+/* ───────────────────────── SIDEBAR ───────────────────────── */
 
 function SidebarNavItem({ item, active, onClick, count, mobile }) {
   const Icon = item.icon;
@@ -574,7 +602,7 @@ function SidebarNavItem({ item, active, onClick, count, mobile }) {
       aria-current={active ? 'page' : undefined}
       className={cn(
         'flex shrink-0 items-center gap-2.5 text-left text-sm',
-        mobile ? 'min-h-10 rounded-full px-3.5 text-xs' : 'min-h-10 w-full rounded-full px-3 py-2',
+        mobile ? 'min-h-10 rounded-[16px] px-3.5 text-xs' : 'min-h-10 w-full rounded-[16px] px-2.5 py-2',
         'border transition-colors motion-reduce:transition-none',
         active ? cn(selectedButton, 'font-semibold') : mobile ? neutralButton : 'border-transparent text-slate-600 hover:bg-slate-50 dark:text-neutral-400 dark:hover:bg-white/5',
         focus,
@@ -583,13 +611,13 @@ function SidebarNavItem({ item, active, onClick, count, mobile }) {
       {mobile ? (
         <Icon size={13} className={cn('shrink-0', ICON[tone])} />
       ) : (
-        <span className={cn(iconBox, 'h-7 w-7 rounded-[14px]', TONES[tone])}>
+        <span className={cn(iconBox, 'h-7 w-7 rounded-[10px]', TONES[tone])}>
           <Icon size={14} />
         </span>
       )}
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {typeof count === 'number' && count > 0 && (
-        <span className={cn('shrink-0 text-[11px] tabular-nums', soft)}>{count}</span>
+        <span className={cn('shrink-0 rounded-full bg-white/80 px-1.5 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-slate-200 dark:bg-white/10 dark:ring-white/10', soft)}>{count}</span>
       )}
     </button>
   );
@@ -617,7 +645,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
   }
   return (
     <nav aria-label="Workspace navigation" className="flex flex-col gap-0.5">
-      <p className="flex items-center gap-2 px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+      <p className="flex items-center gap-2 px-2.5 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
         <span className={cn(iconBox, 'h-5 w-5 rounded-md', TONES.sky)}><LayoutDashboard size={11} /></span>
         Workspace
       </p>
@@ -631,7 +659,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
         />
       ))}
       <div className="my-2 h-px bg-neutral-200 dark:bg-white/10" />
-      <p className="flex items-center gap-2 px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+      <p className="flex items-center gap-2 px-2.5 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
         <span className={cn(iconBox, 'h-5 w-5 rounded-md', TONES.violet)}><Layers size={11} /></span>
         Project resources
       </p>
@@ -645,12 +673,11 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
         />
       ))}
 
-      {/* Project info footer (like Achievements cloud storage footer) */}
-      <div className="mt-3 border-t border-neutral-200 px-3 pt-3 dark:border-white/10">
+      <div className={cn('mt-3 rounded-[20px] border p-3', cardTint.neutral)}>
         {projectCode && (
           <>
-            <p className={cn('flex items-center gap-2 text-xs', soft)}>
-              <Layers size={14} /> {projectCode}
+            <p className={cn('flex items-center gap-2 font-mono text-xs', soft)}>
+              <Layers size={14} className={ICON.violet} /> {projectCode}
             </p>
             <p className={cn('mt-1.5 text-xs capitalize', soft)}>
               {status?.replaceAll('_', ' ')} · {memberCount} {memberCount === 1 ? 'member' : 'members'}
@@ -660,9 +687,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
         <p
           className={cn(
             'mt-3 inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium',
-            isLeader
-              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
-              : 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300'
+            isLeader ? TONES.emerald : TONES.neutral,
           )}
         >
           <span className={cn('h-1.5 w-1.5 rounded-full', isLeader ? 'bg-emerald-500' : 'bg-neutral-400')} />
@@ -701,31 +726,33 @@ function FileActionDialog({ action, onClose, onDelete }) {
       aria-labelledby="workspace-file-action-title"
       aria-describedby="workspace-file-action-message"
       onCancel={(event) => { event.preventDefault(); if (!pending) onClose(); }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[28px] border border-slate-200 bg-white p-5 text-slate-950 shadow-xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white sm:p-6"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-[28px] border border-slate-200 bg-white p-0 text-slate-950 shadow-xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
     >
-      <div className="flex items-start gap-3">
-        <span className={cn(iconBox, 'h-11 w-11 shrink-0 rounded-2xl', TONES[deleting || failed ? 'red' : 'violet'])}>
+      <div className={cn('flex items-start gap-3 border-b px-5 py-4 sm:px-6', cardTint[deleting || failed ? 'red' : 'violet'])}>
+        <span className={cn(iconBox, 'h-11 w-11 shrink-0', TONES[deleting || failed ? 'red' : 'violet'])}>
           {pending ? <Loader2 size={20} className="motion-safe:animate-spin" aria-hidden="true" />
             : deleting ? <Trash2 size={20} aria-hidden="true" /> : <AlertCircle size={20} aria-hidden="true" />}
         </span>
         <div className="min-w-0">
-          <h2 id="workspace-file-action-title" className="text-lg font-semibold">{title}</h2>
+          <h2 id="workspace-file-action-title" className={cn('text-lg', heading)}>{title}</h2>
           <p className={cn('mt-0.5 break-words text-sm', muted)}>{action.name}</p>
         </div>
       </div>
-      <p id="workspace-file-action-message" role={failed ? 'alert' : 'status'} className={cn('mt-4 break-words text-sm leading-6', muted)}>
-        {action.message || (pending ? 'Please wait while the workspace finishes this action.' : 'This permanently removes the file from the project.')}
-      </p>
-      {!pending && (
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button type="button" className={secondaryButton} onClick={onClose}>{failed ? 'Close' : 'Cancel'}</button>
-          {deleting && (
-            <button type="button" onClick={onDelete} className={cn(buttonBase, focus, 'min-h-10 border-transparent bg-red-600 px-4 text-white hover:bg-red-700')}>
-              {failed ? 'Retry delete' : 'Delete file'}
-            </button>
-          )}
-        </div>
-      )}
+      <div className="p-5 sm:p-6">
+        <p id="workspace-file-action-message" role={failed ? 'alert' : 'status'} className={cn('break-words text-sm leading-6', muted)}>
+          {action.message || (pending ? 'Please wait while the workspace finishes this action.' : 'This permanently removes the file from the project.')}
+        </p>
+        {!pending && (
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" className={secondaryButton} onClick={onClose}>{failed ? 'Close' : 'Cancel'}</button>
+            {deleting && (
+              <button type="button" onClick={onDelete} className={cn(buttonBase, focus, 'min-h-10 border-transparent bg-red-600 px-4 text-white shadow-sm hover:bg-red-700')}>
+                {failed ? 'Retry delete' : 'Delete file'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </dialog>
   );
 }
@@ -737,6 +764,20 @@ function taskMovePayload(task, status, moverId) {
   }
   return { status };
 }
+
+const COLUMN_ICON = { todo: ListChecks, in_progress: Clock, blocked: AlertTriangle, completed: CheckCircle2 };
+const COLUMN_BORDER = {
+  todo: 'border-neutral-200 dark:border-white/10',
+  in_progress: 'border-sky-200/80 dark:border-sky-500/25',
+  blocked: 'border-orange-200/80 dark:border-orange-500/25',
+  completed: 'border-emerald-200/80 dark:border-emerald-500/25',
+};
+const COLUMN_HEADER = {
+  todo: 'border-neutral-200 bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04]',
+  in_progress: cardTint.sky,
+  blocked: cardTint.orange,
+  completed: cardTint.emerald,
+};
 
 export default function ProjectWorkspace() {
   const { projectId } = useParams();
@@ -1034,12 +1075,13 @@ export default function ProjectWorkspace() {
   /* Loading / Not found */
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
-        <div className="h-8 w-64 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
-        <div className={cn(card, 'h-44 animate-pulse')} />
-        <div className="grid gap-4 sm:grid-cols-4">
+      <div className="project-workspace w-full min-w-0 space-y-4 pb-8">
+        <style>{workspaceStyles}</style>
+        <div className={cn(card, 'h-14 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
+        <div className={cn(card, 'h-52 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
+        <div className="workspace-metrics grid gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className={cn(card, 'h-24 animate-pulse')} />
+            <div key={i} className={cn(card, 'h-24 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
           ))}
         </div>
       </div>
@@ -1048,14 +1090,13 @@ export default function ProjectWorkspace() {
 
   if (!p) {
     return (
-      <div className={cn(card, 'mx-auto max-w-lg p-12 text-center')}>
-        <AlertCircle className="mx-auto h-10 w-10 text-red-400" />
-        <p className="mt-3 text-base font-semibold text-red-600">Project not found</p>
-        <p className="mt-1 text-sm text-neutral-500">You may no longer have access.</p>
-        <Link
-          to="/app/projects"
-          className="mt-5 inline-flex items-center gap-2 rounded-[20px] border border-neutral-200 px-4 py-2 text-sm font-medium hover:bg-neutral-50 dark:border-white/10"
-        >
+      <div className={cn(card, 'mx-auto max-w-lg p-10 text-center sm:p-12')}>
+        <div className={cn(iconBox, 'mx-auto h-12 w-12 rounded-[24px]', TONES.red)}>
+          <AlertCircle size={22} aria-hidden="true" />
+        </div>
+        <p className={cn('mt-4 text-lg', heading)}>Project not found</p>
+        <p className={cn('mt-1 text-sm', muted)}>You may no longer have access.</p>
+        <Link to="/app/projects" className={cn(secondaryButton, 'mt-5')}>
           <ArrowLeft size={16} /> Back to projects
         </Link>
       </div>
@@ -1064,10 +1105,26 @@ export default function ProjectWorkspace() {
 
   /* ───────────────────────── RENDER ───────────────────────── */
 
+  const metricItems = [
+    { icon: Users, label: 'Members', value: members.length, hint: `${members.filter((m) => m.team_role === 'leader').length} leader`, tone: 'emerald' },
+    { icon: CheckSquare, label: 'Tasks', value: allTasks.length || progress?.total_tasks || 0, hint: `${progress?.completed_tasks || 0} done`, tone: 'sky' },
+    { icon: Target, label: 'Progress', value: `${progress?.task_progress ?? 0}%`, hint: `${progress?.completed_milestones || 0}/${progress?.total_milestones || 0} milestones`, tone: 'violet' },
+    {
+      icon: CalendarDays,
+      label: 'Deadline',
+      value: daysLeft === null ? '—' : daysLeft < 0 ? `${Math.abs(daysLeft)}d over` : `${daysLeft}d left`,
+      hint: p.end_date ? formatDate(p.end_date) : 'No end date',
+      tone: daysLeft !== null && daysLeft < 0 ? 'red' : 'amber',
+      valueTone: daysLeft !== null && daysLeft < 0 ? 'text-red-600 dark:text-red-300' : daysLeft !== null && daysLeft <= 7 ? 'text-amber-600 dark:text-amber-300' : '',
+    },
+  ];
+
   return (
     <div className="project-workspace w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{workspaceStyles}</style>
-      <div className={cn(card, 'flex flex-wrap items-center gap-2.5 px-3 py-2.5 shadow-sm sm:gap-3 sm:px-4')}>
+
+      {/* Breadcrumb bar */}
+      <div className={cn(card, 'flex flex-wrap items-center gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-4')}>
         <BrandMark size={32} className="sm:h-9 sm:w-9" />
         <div className="hidden min-w-0 md:block">
           <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
@@ -1101,58 +1158,34 @@ export default function ProjectWorkspace() {
             if (refreshing) return;
             setRefreshing(true);
             try {
-              // Force network refetch from backend (not local cache only)
               await Promise.all([
-                queryClient.refetchQueries({
-                  queryKey: ['project', projectId],
-                  type: 'active',
-                }),
-                queryClient.refetchQueries({
-                  queryKey: ['progress', projectId],
-                  type: 'active',
-                }),
-                queryClient.refetchQueries({
-                  queryKey: ['tasks', projectId],
-                  type: 'all',
-                }),
-                queryClient.refetchQueries({
-                  queryKey: ['files', projectId],
-                  type: 'all',
-                }),
-                queryClient.refetchQueries({
-                  queryKey: ['links', projectId],
-                  type: 'all',
-                }),
-                queryClient.refetchQueries({
-                  queryKey: ['activity', projectId],
-                  type: 'all',
-                }),
+                queryClient.refetchQueries({ queryKey: ['project', projectId], type: 'active' }),
+                queryClient.refetchQueries({ queryKey: ['progress', projectId], type: 'active' }),
+                queryClient.refetchQueries({ queryKey: ['tasks', projectId], type: 'all' }),
+                queryClient.refetchQueries({ queryKey: ['files', projectId], type: 'all' }),
+                queryClient.refetchQueries({ queryKey: ['links', projectId], type: 'all' }),
+                queryClient.refetchQueries({ queryKey: ['activity', projectId], type: 'all' }),
               ]);
             } finally {
               setRefreshing(false);
             }
           }}
           aria-busy={refreshing}
-          className={cn(buttonBase, focus, neutralButton, 'ml-auto min-h-11 min-w-[7rem] rounded-full px-4 shadow-sm sm:min-h-12 sm:min-w-[8rem] sm:px-5')}
+          className={cn(buttonBase, focus, neutralButton, 'ml-auto min-h-11 min-w-[7rem] px-4')}
         >
-          <RefreshCw size={17} aria-hidden="true" className={refreshing ? 'motion-safe:animate-spin' : ''} />
+          <RefreshCw size={16} aria-hidden="true" className={refreshing ? 'motion-safe:animate-spin' : ''} />
           <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
         </button>
       </div>
 
-      {/* Project header */}
+      {/* Project hero */}
       <section className={cn(card, 'overflow-hidden')}>
-        <div className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
+        <div className={cn('flex flex-col gap-4 border-b p-4 sm:p-6 lg:flex-row lg:items-start lg:justify-between', cardTint.violet)}>
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            <Link
-              to="/app/projects"
-              aria-label="Back to projects"
-              className={cn(iconButton, 'mt-1')}
-            >
+            <Link to="/app/projects" aria-label="Back to projects" className={cn(iconButton, 'mt-1')}>
               <ArrowLeft size={16} />
             </Link>
-            {/* Project icon — left of title */}
-            <div className={cn(iconBox, 'mt-0.5 h-11 w-11 bg-indigo-600 text-white sm:h-14 sm:w-14 sm:rounded-[16px]')}>
+            <div className={cn(iconBox, 'mt-0.5 h-11 w-11 bg-indigo-600 text-white shadow-sm sm:h-14 sm:w-14 sm:rounded-[18px]')}>
               <Layers aria-hidden="true" size={24} strokeWidth={1.8} />
             </div>
             <div className="min-w-0 flex-1">
@@ -1160,34 +1193,28 @@ export default function ProjectWorkspace() {
                 {p.title}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium', health.className)}>
+                <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', health.className)}>
                   <span className={cn('h-1.5 w-1.5 rounded-full', health.dot)} />
                   {health.label}
                 </span>
                 {p.stage && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
-                    <Layers size={12} />
+                  <span className={chip}>
+                    <Layers size={12} aria-hidden="true" className={ICON.violet} />
                     <span className="capitalize">{p.stage.replace('_', ' ')}</span>
                   </span>
                 )}
-              </div>
-              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 dark:text-neutral-400">
-                <span className="font-mono text-xs">{p.project_code}</span>
-                <span>·</span>
-                <span className="capitalize">{p.status?.replaceAll('_', ' ')}</span>
+                <span className={cn(chip, 'font-mono')}>{p.project_code}</span>
+                <span className={cn(chip, 'capitalize')}>{p.status?.replaceAll('_', ' ')}</span>
                 {p.start_date && (
-                  <>
-                    <span>·</span>
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarDays size={13} />
-                      {formatDate(p.start_date)}
-                      {p.end_date ? ` → ${formatDate(p.end_date)}` : ''}
-                    </span>
-                  </>
+                  <span className={chip}>
+                    <CalendarDays size={12} aria-hidden="true" className={ICON.sky} />
+                    {formatDate(p.start_date)}
+                    {p.end_date ? ` → ${formatDate(p.end_date)}` : ''}
+                  </span>
                 )}
-              </p>
+              </div>
               {p.short_description && (
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-neutral-300">
+                <p className={cn('mt-3 max-w-3xl text-sm leading-6', muted)}>
                   {p.short_description}
                 </p>
               )}
@@ -1195,32 +1222,17 @@ export default function ProjectWorkspace() {
           </div>
           <div className="flex shrink-0 gap-2">
             {['draft', 'awaiting_members', 'changes_requested'].includes(p.status) && (
-              <Link
-                to={`/app/projects/${p.id}/setup`}
-                className={secondaryButton}
-              >
+              <Link to={`/app/projects/${p.id}/setup`} className={secondaryButton}>
                 <PencilLine size={15} /> Edit setup
               </Link>
             )}
           </div>
         </div>
 
-        {/* Meta strip */}
-        <div className="workspace-metrics grid gap-3 border-y border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.02] sm:px-6">
-          {[
-            { icon: Users, label: 'Members', value: members.length, hint: `${members.filter((m) => m.team_role === 'leader').length} leader`, tone: 'emerald' },
-            { icon: CheckSquare, label: 'Tasks', value: allTasks.length || progress?.total_tasks || 0, hint: `${progress?.completed_tasks || 0} done`, tone: 'sky' },
-            { icon: Target, label: 'Progress', value: `${progress?.task_progress ?? 0}%`, hint: `${progress?.completed_milestones || 0}/${progress?.total_milestones || 0} milestones`, tone: 'violet' },
-            {
-              icon: CalendarDays,
-              label: 'Deadline',
-              value: daysLeft === null ? '—' : daysLeft < 0 ? `${Math.abs(daysLeft)}d over` : `${daysLeft}d left`,
-              hint: p.end_date ? formatDate(p.end_date) : 'No end date',
-              tone: daysLeft !== null && daysLeft < 0 ? 'red' : daysLeft !== null && daysLeft <= 7 ? 'amber' : 'amber',
-              valueTone: daysLeft !== null && daysLeft < 0 ? 'text-red-600' : daysLeft !== null && daysLeft <= 7 ? 'text-amber-600' : '',
-            },
-          ].map((item) => (
-            <div key={item.label} className={cn(insetCardRadius, 'min-w-0 border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-neutral-900 sm:p-4')}>
+        {/* Metric tiles */}
+        <div className="workspace-metrics grid gap-3 p-4 sm:px-6 sm:py-5">
+          {metricItems.map((item) => (
+            <div key={item.label} className={cn(insetCardRadius, 'min-w-0 border p-3.5 sm:p-4', cardTint[item.tone], workspaceHover)}>
               <div className={cn('flex items-center gap-2 text-sm font-medium', muted)}>
                 <span className={cn(iconBox, 'h-8 w-8 rounded-[10px]', TONES[item.tone])}>
                   <item.icon aria-hidden="true" size={16} strokeWidth={1.8} />
@@ -1233,18 +1245,16 @@ export default function ProjectWorkspace() {
           ))}
         </div>
 
-        {/* Detailed progress bar */}
-        <div className="border-t border-neutral-100 px-5 py-4 dark:border-white/[0.06] sm:px-6">
+        {/* Detailed progress */}
+        <div className="border-t border-neutral-100 px-4 py-4 dark:border-white/[0.07] sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className={cn(iconBox, 'h-7 w-7 rounded-[14px]', TONES.violet)}>
-                <TrendingUp size={14} />
+            <div className="flex items-center gap-2.5">
+              <span className={cn(iconBox, 'h-8 w-8', TONES.violet)}>
+                <TrendingUp size={15} aria-hidden="true" />
               </span>
               <div>
-                <p className="text-xs font-medium text-neutral-700 dark:text-neutral-200">
-                  Overall progress
-                </p>
-                <p className={cn('text-[11px]', muted)}>
+                <p className="text-sm font-semibold text-neutral-900 dark:text-white">Overall progress</p>
+                <p className={cn('text-xs', muted)}>
                   {progress?.completed_tasks || 0} of {progress?.total_tasks || allTasks.length || 0} tasks complete
                   {(progress?.total_milestones || 0) > 0 && (
                     <> · {progress?.completed_milestones || 0}/{progress?.total_milestones || 0} milestones</>
@@ -1252,7 +1262,7 @@ export default function ProjectWorkspace() {
                 </p>
               </div>
             </div>
-            <span className="text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">
+            <span className="text-lg font-semibold tabular-nums text-neutral-900 dark:text-white">
               {progress?.task_progress ?? 0}%
             </span>
           </div>
@@ -1266,18 +1276,15 @@ export default function ProjectWorkspace() {
               { label: 'Unassigned', value: unassignedTasks.length, tone: unassignedTasks.length ? 'amber' : 'neutral' },
               { label: 'Done', value: progress?.completed_tasks || 0, tone: 'emerald' },
             ].map((s) => (
-              <div
-                key={s.label}
-                className="flex items-center gap-2 rounded-[24px] border border-neutral-100 bg-neutral-50/80 px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]"
-              >
-                <span className={cn('h-1.5 w-1.5 rounded-full', 
+              <div key={s.label} className={cn('flex items-center gap-2 rounded-[16px] border px-3 py-2', cardTint[s.tone])}>
+                <span className={cn('h-1.5 w-1.5 rounded-full',
                   s.tone === 'sky' ? 'bg-sky-500' :
                   s.tone === 'red' ? 'bg-red-500' :
                   s.tone === 'amber' ? 'bg-amber-500' :
                   s.tone === 'emerald' ? 'bg-emerald-500' : 'bg-neutral-400'
                 )} />
-                <span className={cn('text-[11px]', muted)}>{s.label}</span>
-                <span className="ml-auto text-xs font-semibold tabular-nums text-neutral-800 dark:text-neutral-200">
+                <span className={cn('text-xs', muted)}>{s.label}</span>
+                <span className="ml-auto text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">
                   {s.value}
                 </span>
               </div>
@@ -1286,9 +1293,8 @@ export default function ProjectWorkspace() {
         </div>
       </section>
 
-      {/* ── Two-column layout: sticky sidebar (Achievements style) + content ── */}
+      {/* Two-column layout: sticky sidebar + content */}
       <div className="workspace-layout grid gap-5">
-        {/* LEFT SIDEBAR — copied from Achievements */}
         <aside className="workspace-sidebar min-w-0">
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] space-y-5 overflow-y-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className={cn(card, 'p-3')}>
@@ -1305,36 +1311,23 @@ export default function ProjectWorkspace() {
           </div>
         </aside>
 
-        {/* RIGHT CONTENT */}
         <div className="workspace-content min-w-0 space-y-5">
-          {/* Compact workspace navigation */}
           <div className="workspace-mobile-nav">
-            <WorkspaceSidebar
-              mobile
-              activeTab={tab}
-              onSelect={setTab}
-              counts={counts}
-            />
+            <WorkspaceSidebar mobile activeTab={tab} onSelect={setTab} counts={counts} />
           </div>
 
           {/* ═══════════════ OVERVIEW ═══════════════ */}
           {tab === 'overview' && (
             <div className="space-y-5">
-              <div className="workspace-overview grid gap-4 sm:gap-5">
-                <section className={cn(card, 'p-5 sm:p-6')}>
-                  <div className="mb-4 flex items-center gap-2">
-                    <span className={cn(iconBox, 'h-9 w-9 rounded-xl', TONES.violet)}>
-                      <TrendingUp size={17} aria-hidden="true" />
-                    </span>
-                    <h2 className="text-base font-semibold text-slate-950 dark:text-white">Completion breakdown</h2>
-                  </div>
+              <div className="workspace-overview grid items-start gap-4 sm:gap-5">
+                <SectionCard title="Completion breakdown" description="How tasks and milestones are progressing." icon={TrendingUp} tone="violet">
                   <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
                     <TaskStatusRing tasks={allTasks} percent={progress?.task_progress ?? 0} />
                     <div className="min-w-0 flex-1 space-y-4">
                       <div>
                         <div className="mb-1.5 flex justify-between text-sm">
-                          <span className="text-neutral-500">Tasks</span>
-                          <span className="font-semibold">
+                          <span className={muted}>Tasks</span>
+                          <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
                             {progress?.completed_tasks || 0}/{progress?.total_tasks || allTasks.length}
                           </span>
                         </div>
@@ -1343,13 +1336,14 @@ export default function ProjectWorkspace() {
                       {progress?.total_milestones > 0 && (
                         <div>
                           <div className="mb-1.5 flex justify-between text-sm">
-                            <span className="text-neutral-500">Milestones</span>
-                            <span className="font-semibold">
+                            <span className={muted}>Milestones</span>
+                            <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
                               {progress.completed_milestones}/{progress.total_milestones}
                             </span>
                           </div>
                           <ProgressBar
                             label="Milestone completion"
+                            barClass="bg-emerald-500 dark:bg-emerald-400"
                             value={
                               progress.total_milestones
                                 ? (progress.completed_milestones / progress.total_milestones) * 100
@@ -1360,48 +1354,46 @@ export default function ProjectWorkspace() {
                       )}
                     </div>
                   </div>
-                </section>
+                </SectionCard>
 
-                <section className={cn(card, 'p-5 sm:p-6')}>
-                  <div className="mb-4 flex items-center gap-3">
-                    <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
-                      <Activity aria-hidden="true" size={17} strokeWidth={1.8} />
-                    </span>
-                    <h2 className="text-base font-semibold text-slate-950 dark:text-white">Quick insights</h2>
-                  </div>
-                  <dl className="divide-y divide-slate-100 dark:divide-white/10">
+                <SectionCard title="Quick insights" description="What needs attention right now." icon={Activity} tone="amber">
+                  <dl className="space-y-2.5">
                     {[
                       { label: 'Open tasks', value: openTasks.length, icon: CheckSquare, tone: 'sky' },
                       { label: 'Overdue', value: overdueTasks.length, icon: Clock, tone: overdueTasks.length ? 'red' : 'neutral' },
                       { label: 'Unassigned', value: unassignedTasks.length, icon: UserPlus, tone: unassignedTasks.length ? 'amber' : 'neutral' },
                       { label: 'Team size', value: members.length, icon: Users, tone: 'violet' },
                     ].map(({ label, value, icon: Icon, tone }) => (
-                      <div key={label} className="flex items-center justify-between gap-3 py-2.5">
+                      <div key={label} className={cn('flex items-center justify-between gap-3 rounded-[20px] border px-3 py-2.5', cardTint[tone])}>
                         <dt className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-neutral-200">
                           <span className={cn(iconBox, 'h-8 w-8 rounded-[10px]', TONES[tone])}>
                             <Icon aria-hidden="true" size={15} strokeWidth={1.8} />
                           </span>
                           {label}
                         </dt>
-                        <dd className="text-sm font-semibold tabular-nums text-slate-950 dark:text-white">{value}</dd>
+                        <dd className="text-base font-semibold tabular-nums text-slate-950 dark:text-white">{value}</dd>
                       </div>
                     ))}
                   </dl>
-                </section>
+                </SectionCard>
               </div>
 
-              <div className="workspace-overview grid gap-4 sm:gap-5">
+              <div className="workspace-overview grid items-start gap-4 sm:gap-5">
                 <WorkspaceClock startDate={p.start_date} endDate={p.end_date} openTasks={openTasks} tasksReady={Boolean(tasksRes)} />
                 <WorkspaceBarChart
                   title="Upcoming deadlines"
+                  description="Open tasks grouped by due date."
                   icon={CalendarDays}
+                  tone="sky"
                   rows={tasksRes && openTasks.length ? deadlineChartRows(openTasks) : []}
                   emptyText={tasksFailed ? 'Could not load tasks.' : tasksRes ? 'No open tasks to schedule.' : 'Loading tasks…'}
                 />
               </div>
               <WorkspaceBarChart
                 title="Task status breakdown"
+                description="Every project task by status."
                 icon={Activity}
+                tone="emerald"
                 rows={tasksRes && allTasks.length ? getTaskStatusSegments(allTasks).map(({ id, label, count, fill }) => ({
                   id, label, value: count, fill, detail: `${count} of ${allTasks.length} project tasks`,
                 })) : []}
@@ -1413,12 +1405,12 @@ export default function ProjectWorkspace() {
           {/* ═══════════════ TASKS ═══════════════ */}
           {tab === 'tasks' && (
             <div className="space-y-5">
-              <section className={cn(card, 'p-4 sm:p-5')}>
+              <SectionCard title="New task" description="Add work to the board." icon={Plus} tone="emerald">
                 <div className={cn('workspace-task-composer grid items-end gap-3', isLeader && 'has-assignment')}>
                   <div className="workspace-task-title min-w-0">
                     <label htmlFor="workspace-task-title" className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Task title</label>
                     <input id="workspace-task-title"
-                      className="w-full rounded-[20px] min-w-0 border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                      className={workspaceField}
                       placeholder="What needs to be done?"
                       value={newTaskTitle}
                       onChange={(e) => setNewTaskTitle(e.target.value)}
@@ -1429,7 +1421,7 @@ export default function ProjectWorkspace() {
                       <div className="min-w-0">
                         <label htmlFor="workspace-task-assignee" className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Assign to</label>
                         <select id="workspace-task-assignee"
-                          className="w-full rounded-[20px] border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                          className={workspaceField}
                           value={newTaskAssignee}
                           onChange={(e) => setNewTaskAssignee(e.target.value)}
                         >
@@ -1444,7 +1436,7 @@ export default function ProjectWorkspace() {
                       <div className="min-w-0">
                         <label htmlFor="workspace-task-priority" className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Priority</label>
                         <select id="workspace-task-priority"
-                          className="w-full rounded-[20px] border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+                          className={workspaceField}
                           value={newTaskPriority}
                           onChange={(e) => setNewTaskPriority(e.target.value)}
                         >
@@ -1466,109 +1458,95 @@ export default function ProjectWorkspace() {
                         assigned_to: newTaskAssignee || undefined,
                       })
                     }
-                    className={cn(primaryButton, 'min-h-11 whitespace-nowrap')}
+                    className={cn(primaryButton, 'whitespace-nowrap')}
                   >
                     {createTaskMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
                     {isLeader && newTaskAssignee ? 'Create & assign' : 'Create task'}
                   </button>
                 </div>
-              </section>
+              </SectionCard>
 
-              <section aria-label="Task filters" className={cn(card, 'p-3.5 sm:p-4')}>
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  {user?.id && (
-                    <button type="button" aria-pressed={assigneeFilter === user.id}
-                      onClick={() => setAssigneeFilter(assigneeFilter === user.id ? 'all' : user.id)}
-                      className={cn(buttonBase, focus, 'min-h-10 px-3.5', assigneeFilter === user.id ? selectedButton : neutralButton)}>
-                      <UserCircle size={16} aria-hidden="true" /> My tasks
-                    </button>
-                  )}
-                  <button type="button" aria-pressed={assigneeFilter === 'unassigned'}
-                    onClick={() => setAssigneeFilter(assigneeFilter === 'unassigned' ? 'all' : 'unassigned')}
-                    className={cn(buttonBase, focus, 'min-h-10 px-3.5', assigneeFilter === 'unassigned' ? selectedButton : neutralButton)}>
-                    <UserPlus size={16} aria-hidden="true" /> Unassigned
-                  </button>
-                  {(taskSearch || priorityFilter !== 'all' || assigneeFilter !== 'all' || statusFilter !== 'all' || focusedColumn !== 'all') && (
-                    <button type="button" className={cn(secondaryButton, 'sm:ml-auto')} onClick={() => {
+              <SectionCard
+                title="Filter tasks"
+                description={`${filteredTasks.length} of ${allTasks.length} tasks`}
+                icon={Search}
+                tone="sky"
+                action={
+                  (taskSearch || priorityFilter !== 'all' || assigneeFilter !== 'all' || statusFilter !== 'all' || focusedColumn !== 'all') ? (
+                    <button type="button" className={cn(secondaryButton, 'min-h-9 px-3 text-xs')} onClick={() => {
                       setTaskSearch('');
                       setPriorityFilter('all');
                       setAssigneeFilter('all');
                       setStatusFilter('all');
                       setFocusedColumn('all');
-                    }}><X size={15} aria-hidden="true" /> Clear filters</button>
-                  )}
-                </div>
-                <div className="workspace-task-filters grid items-center gap-2.5">
-                  <div className="workspace-task-search relative min-w-0">
-                    <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                    <input
-                      className={cn(workspaceField, 'pl-10')} style={{ paddingInlineStart: 44 }}
-                      placeholder="Search tasks…"
-                      aria-label="Search tasks"
-                      value={taskSearch}
-                      onChange={(e) => setTaskSearch(e.target.value)}
-                    />
+                    }}><X size={14} aria-hidden="true" /> Clear filters</button>
+                  ) : null
+                }
+              >
+                <div aria-label="Task filters" role="group">
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    {user?.id && (
+                      <button type="button" aria-pressed={assigneeFilter === user.id}
+                        onClick={() => setAssigneeFilter(assigneeFilter === user.id ? 'all' : user.id)}
+                        className={cn(buttonBase, focus, 'min-h-10 px-3.5', assigneeFilter === user.id ? selectedButton : neutralButton)}>
+                        <UserCircle size={16} aria-hidden="true" /> My tasks
+                      </button>
+                    )}
+                    <button type="button" aria-pressed={assigneeFilter === 'unassigned'}
+                      onClick={() => setAssigneeFilter(assigneeFilter === 'unassigned' ? 'all' : 'unassigned')}
+                      className={cn(buttonBase, focus, 'min-h-10 px-3.5', assigneeFilter === 'unassigned' ? selectedButton : neutralButton)}>
+                      <UserPlus size={16} aria-hidden="true" /> Unassigned
+                    </button>
                   </div>
-                  <select
-                    className={workspaceField}
-                    aria-label="Filter by priority"
-                    value={priorityFilter}
-                    onChange={(e) => setPriorityFilter(e.target.value)}
-                  >
-                    <option value="all">All priorities</option>
-                    <option value="urgent">Urgent</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                  </select>
-                  <select
-                    className={workspaceField}
-                    aria-label="Filter by assignee"
-                    value={assigneeFilter}
-                    onChange={(e) => setAssigneeFilter(e.target.value)}
-                  >
-                    <option value="all">Anyone</option>
-                    <option value="unassigned">Unassigned</option>
-                    {user?.id && !members.some((member) => member.student_id === user.id) && <option value={user.id}>Me</option>}
-                    {members.map((m) => (
-                      <option key={m.student_id} value={m.student_id}>
-                        {m.student?.full_name || 'Member'}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className={workspaceField}
-                    aria-label="Filter by status"
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                  >
-                    <option value="all">All statuses</option>
-                    {KANBAN.map((c) => (
-                      <option key={c.id} value={c.id}>{c.label}</option>
-                    ))}
-                  </select>
+                  <div className="workspace-task-filters grid items-center gap-2.5">
+                    <div className="workspace-task-search relative min-w-0">
+                      <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-500" />
+                      <input
+                        className={cn(workspaceField, 'pl-10')} style={{ paddingInlineStart: 44 }}
+                        placeholder="Search tasks…"
+                        aria-label="Search tasks"
+                        value={taskSearch}
+                        onChange={(e) => setTaskSearch(e.target.value)}
+                      />
+                    </div>
+                    <select className={workspaceField} aria-label="Filter by priority" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
+                      <option value="all">All priorities</option>
+                      <option value="urgent">Urgent</option>
+                      <option value="high">High</option>
+                      <option value="medium">Medium</option>
+                      <option value="low">Low</option>
+                    </select>
+                    <select className={workspaceField} aria-label="Filter by assignee" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)}>
+                      <option value="all">Anyone</option>
+                      <option value="unassigned">Unassigned</option>
+                      {user?.id && !members.some((member) => member.student_id === user.id) && <option value={user.id}>Me</option>}
+                      {members.map((m) => (
+                        <option key={m.student_id} value={m.student_id}>
+                          {m.student?.full_name || 'Member'}
+                        </option>
+                      ))}
+                    </select>
+                    <select className={workspaceField} aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                      <option value="all">All statuses</option>
+                      {KANBAN.map((c) => (
+                        <option key={c.id} value={c.id}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className="sr-only" aria-live="polite">{filteredTasks.length} of {allTasks.length} tasks</p>
                 </div>
-                <p className={cn('mt-3 text-xs tabular-nums', muted)} aria-live="polite">
-                  {filteredTasks.length} of {allTasks.length} tasks
-                </p>
-              </section>
+              </SectionCard>
 
-              {/* Status navigation buttons */}
+              {/* Status navigation */}
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setFocusedColumn('all')}
                   aria-pressed={focusedColumn === 'all'}
-                  className={cn(
-                    buttonBase, focus, 'min-h-9 px-3.5 text-xs',
-                    focusedColumn === 'all' ? selectedButton : neutralButton,
-                  )}
+                  className={cn(buttonBase, focus, 'min-h-9 px-3.5 text-xs', focusedColumn === 'all' ? selectedButton : neutralButton)}
                 >
                   All
-                  <span className={cn(
-                    'rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums',
-                    focusedColumn === 'all' ? 'bg-white/20' : 'bg-neutral-100 dark:bg-white/10',
-                  )}>
+                  <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', focusedColumn === 'all' ? 'bg-white/70 dark:bg-white/10' : 'bg-neutral-100 dark:bg-white/10')}>
                     {filteredTasks.length}
                   </span>
                 </button>
@@ -1580,17 +1558,11 @@ export default function ProjectWorkspace() {
                       type="button"
                       onClick={() => setFocusedColumn(col.id)}
                       aria-pressed={focusedColumn === col.id}
-                      className={cn(
-                        buttonBase, focus, 'min-h-9 px-3.5 text-xs',
-                        focusedColumn === col.id ? selectedButton : neutralButton,
-                      )}
+                      className={cn(buttonBase, focus, 'min-h-9 px-3.5 text-xs', focusedColumn === col.id ? selectedButton : neutralButton)}
                     >
                       <span className={cn('h-2 w-2 rounded-full', col.accent)} />
                       {col.label}
-                      <span className={cn(
-                        'rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums',
-                        focusedColumn === col.id ? 'bg-indigo-100 text-indigo-800 dark:bg-white/10 dark:text-indigo-200' : 'bg-neutral-100 dark:bg-white/10',
-                      )}>
+                      <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', focusedColumn === col.id ? 'bg-white/70 dark:bg-white/10' : 'bg-neutral-100 dark:bg-white/10')}>
                         {n}
                       </span>
                     </button>
@@ -1598,57 +1570,29 @@ export default function ProjectWorkspace() {
                 })}
               </div>
 
-              <div
-                className={cn(
-                  'grid gap-4',
-                  focusedColumn === 'all'
-                    ? 'workspace-board'
-                    : 'grid-cols-1',
-                )}
-              >
+              {/* Kanban board */}
+              <div className={cn('grid gap-4', focusedColumn === 'all' ? 'workspace-board' : 'grid-cols-1')}>
                 {KANBAN.filter((col) => focusedColumn === 'all' || focusedColumn === col.id).map((col) => {
                   const colTasks = filteredTasks.filter((t) => t.status === col.id);
-                  const headerTone =
-                    col.id === 'todo'
-                      ? 'border-neutral-200 bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04]'
-                      : col.id === 'in_progress'
-                        ? 'border-sky-200 bg-sky-50/80 dark:border-sky-500/20 dark:bg-sky-500/[0.08]'
-                        : col.id === 'blocked'
-                          ? 'border-orange-200 bg-orange-50/80 dark:border-orange-500/20 dark:bg-orange-500/[0.08]'
-                          : 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-500/20 dark:bg-emerald-500/[0.08]';
+                  const ColIcon = COLUMN_ICON[col.id];
                   return (
                     <div
                       key={col.id}
-                      className={cn(
-                        cardRadius, 'flex min-h-[300px] min-w-0 flex-col border bg-white shadow-sm dark:bg-neutral-900/50',
-                        col.id === 'todo' && 'border-neutral-200 dark:border-white/10',
-                        col.id === 'in_progress' && 'border-sky-200/80 dark:border-sky-500/25',
-                        col.id === 'blocked' && 'border-orange-200/80 dark:border-orange-500/25',
-                        col.id === 'completed' && 'border-emerald-200/80 dark:border-emerald-500/25',
-                      )}
+                      className={cn(cardRadius, 'flex min-h-[300px] min-w-0 flex-col overflow-hidden border bg-white shadow-sm dark:bg-white/[0.03]', COLUMN_BORDER[col.id])}
                     >
-                      {/* Column header — unique colour per status */}
-                      <div className={cn('flex items-center justify-between rounded-t-[27px] sm:rounded-t-[31px] border-b px-3.5 py-3', headerTone)}>
+                      <div className={cn('flex items-center justify-between border-b px-3.5 py-3', COLUMN_HEADER[col.id])}>
                         <div className="flex items-center gap-2.5">
-                          <span className={cn(iconBox, 'h-8 w-8 rounded-[20px] shadow-sm', TONES[col.tone])}>
-                            {col.id === 'todo' && <ListChecks size={15} />}
-                            {col.id === 'in_progress' && <Clock size={15} />}
-                            {col.id === 'blocked' && <AlertTriangle size={15} />}
-                            {col.id === 'completed' && <CheckCircle2 size={15} />}
+                          <span className={cn(iconBox, 'h-8 w-8 shadow-sm', TONES[col.tone])}>
+                            <ColIcon size={15} aria-hidden="true" />
                           </span>
                           <div>
-                            <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-800 dark:text-neutral-100">
-                              {col.label}
-                            </h3>
+                            <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-800 dark:text-neutral-100">{col.label}</h3>
                             <p className={cn('text-[10px] font-medium', muted)}>
                               {colTasks.length} {colTasks.length === 1 ? 'task' : 'tasks'}
                             </p>
                           </div>
                         </div>
-                        <span className={cn(
-                          'inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums shadow-sm',
-                          TONES[col.tone],
-                        )}>
+                        <span className={cn('inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums shadow-sm', TONES[col.tone])}>
                           {colTasks.length}
                         </span>
                       </div>
@@ -1663,34 +1607,28 @@ export default function ProjectWorkspace() {
                           return (
                             <div
                               key={t.id}
-                              className={cn(insetCardRadius, 'group border border-neutral-200 bg-white p-3.5 shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-white/[0.04]')}
+                              className={cn(insetCardRadius, 'group border border-slate-200 bg-white p-3.5 shadow-sm dark:border-white/10 dark:bg-white/[0.04]', workspaceHover)}
                             >
                               <div className="flex items-start justify-between gap-2">
-                                <p className="text-sm font-medium leading-snug text-neutral-900 dark:text-white">
-                                  {t.title}
-                                </p>
+                                <p className="text-sm font-medium leading-snug text-neutral-900 dark:text-white">{t.title}</p>
                                 <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase', pr.className)}>
                                   {pr.label}
                                 </span>
                               </div>
                               {t.description && (
-                                <p className="mt-1.5 line-clamp-2 text-xs text-neutral-500 dark:text-neutral-400">
-                                  {t.description}
-                                </p>
+                                <p className={cn('mt-1.5 line-clamp-2 text-xs', muted)}>{t.description}</p>
                               )}
                               {due && (
                                 <span className={cn('mt-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium', DUE_TONE[due.tone])}>
                                   <Clock size={11} /> {due.text}
                                 </span>
                               )}
-                              <div className="mt-2.5 flex items-center justify-between border-t border-neutral-100 pt-2.5 dark:border-white/[0.06]">
+                              <div className="mt-2.5 flex items-center justify-between border-t border-neutral-100 pt-2.5 dark:border-white/[0.07]">
                                 <div className="flex min-w-0 items-center gap-1.5">
                                   {t.assignee ? (
                                     <>
                                       <Avatar name={t.assignee.full_name} src={t.assignee.avatar_url} size={20} />
-                                      <span className="truncate text-xs text-neutral-500">
-                                        {t.assignee.full_name?.split(' ')[0]}
-                                      </span>
+                                      <span className={cn('truncate text-xs', muted)}>{t.assignee.full_name?.split(' ')[0]}</span>
                                     </>
                                   ) : (
                                     <span className="text-xs text-neutral-400">Unassigned</span>
@@ -1710,20 +1648,16 @@ export default function ProjectWorkspace() {
                                       {assigning ? 'Assigning…' : t.assignee ? 'Reassign' : 'Assign'}
                                     </button>
                                     {assignMenuTaskId === t.id && (
-                                      <div className="absolute right-0 z-20 mt-1 w-52 rounded-[20px] border border-neutral-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-neutral-900">
+                                      <div className="absolute right-0 z-20 mt-1 w-52 rounded-[20px] border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-neutral-900">
                                         <div className="mb-1 flex items-center justify-between px-2 py-1">
-                                          <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                                            Assign to
-                                          </span>
+                                          <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">Assign to</span>
                                           <button type="button" aria-label="Close assignment options" className={cn(iconButton, 'h-7 w-7')} onClick={() => setAssignMenuTaskId(null)}>
                                             <X size={12} className="text-neutral-400" />
                                           </button>
                                         </div>
                                         <button
                                           type="button"
-                                          onClick={() =>
-                                            updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: null } })
-                                          }
+                                          onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: null } })}
                                           disabled={updateTaskMutation.isPending}
                                           className={cn(buttonBase, focus, 'min-h-9 w-full justify-start border-transparent px-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-white/10')}
                                         >
@@ -1737,12 +1671,7 @@ export default function ProjectWorkspace() {
                                           <button
                                             key={m.student_id}
                                             type="button"
-                                            onClick={() =>
-                                              updateTaskMutation.mutate({
-                                                taskId: t.id,
-                                                data: { assigned_to: m.student_id },
-                                              })
-                                            }
+                                            onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: m.student_id } })}
                                             disabled={updateTaskMutation.isPending}
                                             className={cn(buttonBase, focus, 'min-h-9 w-full justify-start border-transparent px-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-white/10')}
                                           >
@@ -1772,9 +1701,7 @@ export default function ProjectWorkspace() {
                                         aria-label={`Move to ${status.label}`}
                                         aria-busy={moving}
                                         disabled={updateTaskMutation.isPending}
-                                        onClick={() =>
-                                          updateTaskMutation.mutate({ taskId: t.id, data: taskMovePayload(t, status.id, user?.id) })
-                                        }
+                                        onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: taskMovePayload(t, status.id, user?.id) })}
                                         className={cn(buttonBase, focus, TONES[tone], 'min-h-8 border-transparent px-2.5 text-xs enabled:hover:border-current')}
                                       >
                                         {moving ? <Loader2 size={13} className="motion-safe:animate-spin" /> : <StatusIcon size={13} />}
@@ -1789,19 +1716,12 @@ export default function ProjectWorkspace() {
                         })}
                         {colTasks.length === 0 && (
                           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-neutral-200 bg-neutral-50/50 px-3 py-8 dark:border-white/10 dark:bg-white/[0.02]">
-                            <span className={cn(iconBox, 'h-9 w-9 rounded-[20px]', TONES[col.tone])}>
-                              {col.id === 'todo' && <ListChecks size={16} />}
-                              {col.id === 'in_progress' && <Clock size={16} />}
-                              {col.id === 'blocked' && <AlertTriangle size={16} />}
-                              {col.id === 'completed' && <CheckCircle2 size={16} />}
+                            <span className={cn(iconBox, 'h-9 w-9 rounded-[16px]', TONES[col.tone])}>
+                              <ColIcon size={16} aria-hidden="true" />
                             </span>
-                            <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                              {col.empty}
-                            </p>
+                            <p className={cn('text-xs font-medium', muted)}>{col.empty}</p>
                             {col.id === 'todo' && isLeader && (
-                              <p className={cn('text-center text-[10px]', muted)}>
-                                Use the form above to create a task
-                              </p>
+                              <p className={cn('text-center text-[10px]', muted)}>Use the form above to create a task</p>
                             )}
                           </div>
                         )}
@@ -1817,11 +1737,16 @@ export default function ProjectWorkspace() {
           {tab === 'team' && (
             <div className="space-y-5">
               {p.project_code && (
-                <section className={cn(card, 'flex flex-wrap items-center justify-between gap-4 p-5')}>
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Project join code</p>
-                    <p className="mt-1 font-mono text-xl font-bold text-neutral-900 dark:text-white">{p.project_code}</p>
-                    <p className="mt-1 text-xs text-neutral-500">Share with teammates so they can join.</p>
+                <section className={cn(card, cardTint.violet, 'flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5')}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={cn(iconBox, 'h-11 w-11', TONES.violet)}>
+                      <Link2 size={20} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className={cn('text-xs font-medium uppercase tracking-wide', muted)}>Project join code</p>
+                      <p className="mt-0.5 break-all font-mono text-xl font-bold text-neutral-900 dark:text-white">{p.project_code}</p>
+                      <p className={cn('mt-0.5 text-xs', muted)}>Share with teammates so they can join.</p>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -1843,7 +1768,9 @@ export default function ProjectWorkspace() {
 
               <WorkspaceBarChart
                 title="Team workload"
+                description="Tasks assigned to each member."
                 icon={Users}
+                tone="violet"
                 rows={tasksRes && memberWorkload.some(({ total }) => total > 0) ? memberWorkload.map(({ member, total, done, inProgress, blocked }) => ({
                   id: member.student_id,
                   label: member.student?.full_name || 'Member',
@@ -1857,6 +1784,7 @@ export default function ProjectWorkspace() {
                 {memberWorkload.map(({ member: m, total, done, inProgress, blocked, completion }) => {
                   const student = m.student;
                   const name = student?.full_name || 'Member';
+                  const leader = m.team_role === 'leader';
                   const details = [
                     { label: 'Registration no.', value: student?.registration_number, icon: FileText, tone: 'sky' },
                     { label: 'Roll no.', value: student?.roll_number, icon: ListChecks, tone: 'neutral' },
@@ -1867,54 +1795,56 @@ export default function ProjectWorkspace() {
                   ].filter(({ value }) => value != null && value !== '');
 
                   return (
-                    <article key={m.id || m.student_id} className={cn(card, 'flex h-full flex-col gap-4 p-4 transition-[border-color,box-shadow,transform] duration-200 hover:border-indigo-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-indigo-400/30 sm:p-5')}>
-                      <div className="flex min-w-0 items-center gap-3">
+                    <article key={m.id || m.student_id} className={cn(card, workspaceHover, 'flex h-full flex-col overflow-hidden')}>
+                      <div className={cn('flex min-w-0 items-center gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[leader ? 'violet' : 'neutral'])}>
                         <Avatar name={name} src={student?.avatar_url} size={48} />
                         <div className="min-w-0">
                           <h3 className="break-words text-base font-semibold text-slate-950 dark:text-white">{name}</h3>
-                          <span className={cn('mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize', TONES[m.team_role === 'leader' ? 'violet' : 'neutral'])}>
+                          <span className={cn('mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize', TONES[leader ? 'violet' : 'neutral'])}>
                             {m.team_role || 'member'}
                           </span>
                         </div>
                       </div>
 
-                      {details.length > 0 && (
-                        <dl className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-                          {details.map(({ label, value, icon: Icon, tone }) => (
-                            <div key={label} className="min-w-0 rounded-2xl border border-slate-100 p-2.5 dark:border-white/10">
-                              <dt className={cn('flex items-center gap-1.5 text-xs', muted)}>
-                                <Icon size={14} aria-hidden="true" className={cn('shrink-0 rounded', TONES[tone])} /> {label}
-                              </dt>
-                              <dd className="mt-1 break-words text-sm font-medium text-slate-950 dark:text-white">{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-
-                      <div className="mt-auto space-y-3 border-t border-slate-100 pt-4 dark:border-white/10">
-                        {tasksRes ? (
-                          <>
-                            <dl className="grid grid-cols-2 gap-2">
-                              {[
-                                ['Assigned', total, 'neutral'], ['In progress', inProgress, 'sky'],
-                                ['Blocked', blocked, 'red'], ['Completed', done, 'emerald'],
-                              ].map(([label, count, tone]) => (
-                                <div key={label} className={cn('rounded-2xl px-2.5 py-2', TONES[tone])}>
-                                  <dt className="text-xs font-medium">{label}</dt>
-                                  <dd className="mt-0.5 text-base font-semibold tabular-nums">{count}</dd>
-                                </div>
-                              ))}
-                            </dl>
-                            {total > 0 ? (
-                              <div>
-                                <div className={cn('mb-1.5 flex justify-between gap-2 text-xs tabular-nums', muted)}>
-                                  <span>Completion</span><span className="font-semibold">{completion}%</span>
-                                </div>
-                                <ProgressBar value={completion} label={`${name} task completion`} />
+                      <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
+                        {details.length > 0 && (
+                          <dl className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+                            {details.map(({ label, value, icon: Icon, tone }) => (
+                              <div key={label} className="min-w-0 rounded-[16px] border border-slate-100 bg-slate-50/70 p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                                <dt className={cn('flex items-center gap-1.5 text-xs', muted)}>
+                                  <span className={cn(iconBox, 'h-5 w-5 rounded-md', TONES[tone])}><Icon size={12} aria-hidden="true" /></span> {label}
+                                </dt>
+                                <dd className="mt-1 break-words text-sm font-medium text-slate-950 dark:text-white">{value}</dd>
                               </div>
-                            ) : <p className={cn('text-xs', muted)}>No assigned tasks yet.</p>}
-                          </>
-                        ) : <p className={cn('text-xs', muted)}>{tasksFailed ? 'Could not load task progress.' : 'Loading task progress…'}</p>}
+                            ))}
+                          </dl>
+                        )}
+
+                        <div className="mt-auto space-y-3 border-t border-slate-100 pt-4 dark:border-white/[0.07]">
+                          {tasksRes ? (
+                            <>
+                              <dl className="grid grid-cols-2 gap-2">
+                                {[
+                                  ['Assigned', total, 'neutral'], ['In progress', inProgress, 'sky'],
+                                  ['Blocked', blocked, 'red'], ['Completed', done, 'emerald'],
+                                ].map(([label, count, tone]) => (
+                                  <div key={label} className={cn('rounded-[16px] px-2.5 py-2', TONES[tone])}>
+                                    <dt className="text-xs font-medium">{label}</dt>
+                                    <dd className="mt-0.5 text-base font-semibold tabular-nums">{count}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                              {total > 0 ? (
+                                <div>
+                                  <div className={cn('mb-1.5 flex justify-between gap-2 text-xs tabular-nums', muted)}>
+                                    <span>Completion</span><span className="font-semibold">{completion}%</span>
+                                  </div>
+                                  <ProgressBar value={completion} label={`${name} task completion`} barClass="bg-emerald-500 dark:bg-emerald-400" />
+                                </div>
+                              ) : <p className={cn('text-xs', muted)}>No assigned tasks yet.</p>}
+                            </>
+                          ) : <p className={cn('text-xs', muted)}>{tasksFailed ? 'Could not load task progress.' : 'Loading task progress…'}</p>}
+                        </div>
                       </div>
                     </article>
                   );
@@ -1922,7 +1852,7 @@ export default function ProjectWorkspace() {
               </div>
               {!members.length && (
                 <section className={cn(card, 'px-4')}>
-                  <EmptyState icon={Users} title="No active members" hint="Accepted team members will appear here." />
+                  <EmptyState icon={Users} tone="violet" title="No active members" hint="Accepted team members will appear here." />
                 </section>
               )}
             </div>
@@ -1931,44 +1861,51 @@ export default function ProjectWorkspace() {
           {/* ═══════════════ TECH ═══════════════ */}
           {tab === 'tech' && (
             <div className="space-y-4">
-              <section className={cn(card, 'p-4 sm:p-5')}>
-                <h2 className="flex items-center gap-2.5 text-base font-semibold">
-                  <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}><Code2 size={17} aria-hidden="true" /></span>
-                  Technology stack <span className={cn('text-xs font-normal tabular-nums', muted)}>{technologies.length}</span>
-                </h2>
-                {technologies.length > 0 && (
-                  <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              <SectionCard
+                title="Technology stack"
+                description={`${technologies.length} ${technologies.length === 1 ? 'technology' : 'technologies'} in this project.`}
+                icon={Code2}
+                tone="violet"
+              >
+                {technologies.length > 0 ? (
+                  <div className="grid gap-2.5 sm:grid-cols-2">
                     <input type="search" aria-label="Search technologies" placeholder="Search technologies…" className={workspaceField} value={techSearch} onChange={(event) => setTechSearch(event.target.value)} />
                     <select aria-label="Technology usage status" className={workspaceField} value={techStatus} onChange={(event) => setTechStatus(event.target.value)}>
                       <option value="">All usage statuses</option>
                       {technologyStatuses.map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
                     </select>
                   </div>
+                ) : (
+                  <p className={cn('text-sm', muted)}>Add your tech stack from Edit setup.</p>
                 )}
-              </section>
+              </SectionCard>
               {visibleTechnologies.length ? (
                 <ul className="workspace-tech grid gap-3">
                   {visibleTechnologies.map((item) => {
                     const status = item.usage_status;
                     const tone = status === 'planned' ? 'amber' : status === 'in_use' || status === 'used' ? 'emerald' : 'neutral';
                     return (
-                      <li key={item.id} className={cn(card, workspaceHover, 'flex min-w-0 items-start gap-3 p-4 sm:p-5')}>
-                        <span className={cn(iconBox, 'h-10 w-10', TONES.violet)}><Code2 size={18} aria-hidden="true" /></span>
+                      <li key={item.id} className={cn(card, cardTint[tone === 'neutral' ? 'violet' : tone], workspaceHover, 'flex min-w-0 items-start gap-3 p-4 sm:p-5')}>
+                        <span className={cn(iconBox, 'h-10 w-10', TONES[tone === 'neutral' ? 'violet' : tone])}><Code2 size={18} aria-hidden="true" /></span>
                         <div className="min-w-0">
-                          <h3 className="break-words text-sm font-semibold">{item.technology?.name || 'Unknown technology'}</h3>
+                          <h3 className="break-words text-sm font-semibold text-neutral-900 dark:text-white">{item.technology?.name || 'Unknown technology'}</h3>
                           {item.technology?.category && typeof item.technology.category === 'string' && (
                             <p className={cn('mt-0.5 break-words text-xs', muted)}>{item.technology.category}</p>
                           )}
-                          {status && <span className={cn('mt-2 inline-flex rounded-full px-2 py-0.5 text-xs capitalize', TONES[tone])}>{status.replaceAll('_', ' ')}</span>}
+                          {status && <span className={cn('mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize', TONES[tone])}>{status.replaceAll('_', ' ')}</span>}
                         </div>
                       </li>
                     );
                   })}
                 </ul>
-              ) : (
+              ) : technologies.length > 0 ? (
                 <section className={cn(card, 'px-4')}>
-                  <EmptyState icon={Code2} title={technologies.length ? 'No matching technologies' : 'No technologies added'}
-                    hint={technologies.length ? 'Try a different search or usage status.' : 'Add your tech stack from Edit setup.'} />
+                  <EmptyState icon={Code2} tone="sky" title="No matching technologies" hint="Try a different search or usage status." />
+                </section>
+              ) : null}
+              {technologies.length === 0 && (
+                <section className={cn(card, 'px-4')}>
+                  <EmptyState icon={Code2} tone="violet" title="No technologies added" hint="Add your tech stack from Edit setup." />
                 </section>
               )}
             </div>
@@ -1977,14 +1914,21 @@ export default function ProjectWorkspace() {
           {/* ═══════════════ FILES ═══════════════ */}
           {tab === 'files' && (
             <div className="space-y-4">
-              <section className={cn(card, 'flex flex-wrap items-center gap-3 p-3.5')}>
-                <label className={cn(primaryButton, 'relative cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2', uploading ? 'cursor-not-allowed opacity-50' : 'hover:bg-indigo-700')}>
-                  <Upload size={15} />
-                  {uploading ? 'Uploading…' : 'Upload file'}
-                  <input type="file" className="sr-only" onChange={handleFileUpload} disabled={uploading} />
-                </label>
-                <div className="relative min-w-0 basis-full sm:flex-1">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+              <SectionCard
+                title="Project files"
+                description={`${formatBytes(totalFileSize)} · ${visibleFiles.length} of ${files.length} files`}
+                icon={FileText}
+                tone="amber"
+                action={
+                  <label className={cn(primaryButton, 'relative cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2', uploading ? 'cursor-not-allowed opacity-50' : '')}>
+                    <Upload size={15} />
+                    {uploading ? 'Uploading…' : 'Upload file'}
+                    <input type="file" className="sr-only" onChange={handleFileUpload} disabled={uploading} />
+                  </label>
+                }
+              >
+                <div className="relative min-w-0">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-500" aria-hidden="true" />
                   <input
                     className={cn(workspaceField, 'pl-10')} style={{ paddingInlineStart: 44 }}
                     aria-label="Search project files"
@@ -1993,59 +1937,49 @@ export default function ProjectWorkspace() {
                     onChange={(e) => setFileSearch(e.target.value)}
                   />
                 </div>
-                <span className="text-xs text-neutral-500">
-                  <span className="font-semibold text-neutral-700 dark:text-neutral-200">{formatBytes(totalFileSize)}</span> · {visibleFiles.length} of {files.length} files
-                </span>
-              </section>
+              </SectionCard>
 
               <section className={cn(card, 'overflow-hidden')}>
                 {visibleFiles.length > 0 ? (
-                  <ul className="divide-y divide-neutral-100 dark:divide-white/[0.06]">
+                  <ul className="divide-y divide-neutral-100 dark:divide-white/[0.07]">
                     {visibleFiles.map((f) => {
-                        const { Icon } = getFileIcon(f.mime_type);
-                        return (
-                          <li
-                            key={f.id}
-                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.04] sm:px-5"
-                          >
-                            <div className="flex min-w-0 items-center gap-3">
-                              <span className="flex h-10 w-10 items-center justify-center rounded-[20px] bg-neutral-100 text-neutral-500 dark:bg-white/[0.06]">
-                                <Icon size={18} />
-                              </span>
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">
-                                  {f.original_name}
-                                </p>
-                                <p className="text-xs text-neutral-400">
-                                  {f.uploader?.full_name || 'Unknown'} · {formatDate(f.created_at)}
-                                  {f.size_bytes && ` · ${formatBytes(f.size_bytes)}`}
-                                </p>
-                              </div>
+                      const { Icon, tone } = getFileIcon(f.mime_type);
+                      return (
+                        <li
+                          key={f.id}
+                          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.04] sm:px-5"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
+                              <Icon size={18} aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">{f.original_name}</p>
+                              <p className={cn('text-xs', muted)}>
+                                {f.uploader?.full_name || 'Unknown'} · {formatDate(f.created_at)}
+                                {f.size_bytes && ` · ${formatBytes(f.size_bytes)}`}
+                              </p>
                             </div>
-                            <div className="flex gap-1">
-                              <button
-                                type="button"
-                                onClick={() => handleDownload(f.id)}
-                                aria-label="Download file"
-                                className={iconButton}
-                              >
-                                <Download size={16} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setFileAction({ kind: 'delete', status: 'confirm', id: f.id, name: f.original_name || 'Project file' })}
-                                aria-label="Delete file"
-                                className={cn(iconButton, 'border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-950')}
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </div>
-                          </li>
-                        );
-                      })}
+                          </div>
+                          <div className="flex gap-1.5">
+                            <button type="button" onClick={() => handleDownload(f.id)} aria-label="Download file" className={iconButton}>
+                              <Download size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFileAction({ kind: 'delete', status: 'confirm', id: f.id, name: f.original_name || 'Project file' })}
+                              aria-label="Delete file"
+                              className={cn(iconButton, 'border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-950')}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
-                  <EmptyState icon={FileText}
+                  <EmptyState icon={FileText} tone="amber"
                     title={filesFailed ? 'Could not load files' : !filesRes ? 'Loading files…' : files.length ? 'No matching files' : 'No files yet'}
                     hint={filesFailed ? 'Use Refresh to try again.' : files.length ? 'Try a different file name.' : filesRes ? 'Upload PDFs, images, docs or zips (max 20 MB).' : undefined} />
                 )}
@@ -2056,55 +1990,21 @@ export default function ProjectWorkspace() {
           {/* ═══════════════ LINKS ═══════════════ */}
           {tab === 'links' && (
             <div className="space-y-4">
-              <section className={cn(card, 'p-5')}>
-                <div className="mb-4 flex items-center gap-3">
-                  <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
-                    <Link2 aria-hidden="true" size={17} />
-                  </span>
-                  <h2 className="text-base font-semibold text-slate-950 dark:text-white">Add a project link</h2>
-                </div>
+              <SectionCard title="Add a project link" description="Repos, demos, docs and design files." icon={Link2} tone="violet">
                 <div className="workspace-link-form grid gap-3">
-                  <input
-                    className={workspaceField}
-                    aria-label="Link label"
-                    placeholder="Label"
-                    value={newLink.label}
-                    onChange={(e) => setNewLink({ ...newLink, label: e.target.value })}
-                  />
-                  <input
-                    className={workspaceField}
-                    aria-label="Link URL"
-                    placeholder="https://…"
-                    value={newLink.url}
-                    onChange={(e) => setNewLink({ ...newLink, url: e.target.value })}
-                  />
-                  <select
-                    className={workspaceField}
-                    aria-label="Link type"
-                    value={newLink.link_type}
-                    onChange={(e) => setNewLink({ ...newLink, link_type: e.target.value })}
-                  >
+                  <input className={workspaceField} aria-label="Link label" placeholder="Label" value={newLink.label} onChange={(e) => setNewLink({ ...newLink, label: e.target.value })} />
+                  <input className={workspaceField} aria-label="Link URL" placeholder="https://…" value={newLink.url} onChange={(e) => setNewLink({ ...newLink, url: e.target.value })} />
+                  <select className={workspaceField} aria-label="Link type" value={newLink.link_type} onChange={(e) => setNewLink({ ...newLink, link_type: e.target.value })}>
                     {Object.entries(LINK_TYPES).map(([value, { label }]) => (
                       <option key={value} value={value}>{label}</option>
                     ))}
                   </select>
-                  <input
-                    className={workspaceField}
-                    aria-label="Link description"
-                    placeholder="Description (optional)"
-                    value={newLink.description}
-                    onChange={(e) => setNewLink({ ...newLink, description: e.target.value })}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddLink}
-                    disabled={!newLink.label || !newLink.url}
-                    className={primaryButton}
-                  >
+                  <input className={workspaceField} aria-label="Link description" placeholder="Description (optional)" value={newLink.description} onChange={(e) => setNewLink({ ...newLink, description: e.target.value })} />
+                  <button type="button" onClick={handleAddLink} disabled={!newLink.label || !newLink.url} className={primaryButton}>
                     <Plus size={15} /> Add link
                   </button>
                 </div>
-              </section>
+              </SectionCard>
 
               {links.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2117,7 +2017,7 @@ export default function ProjectWorkspace() {
               )}
               {visibleLinks.length === 0 ? (
                 <section className={cn(card, 'px-4')}>
-                  <EmptyState icon={Link2}
+                  <EmptyState icon={Link2} tone="violet"
                     title={linksFailed ? 'Could not load links' : !linksRes ? 'Loading links…' : links.length ? 'No links of this type' : 'No links yet'}
                     hint={linksFailed ? 'Use Refresh to try again.' : links.length ? 'Choose another link type.' : linksRes ? 'Add GitHub repos, demos, docs or design files.' : undefined} />
                 </section>
@@ -2132,20 +2032,18 @@ export default function ProjectWorkspace() {
                         href={l.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={cn(card, workspaceHover, focus, 'flex items-start gap-3 p-4')}
+                        className={cn(card, cardTint[cfg.tone], workspaceHover, focus, 'group flex items-start gap-3 p-4')}
                       >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[20px] border border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-white/10 dark:bg-white/[0.05]">
-                          <Icon size={18} />
+                        <span className={cn(iconBox, 'h-10 w-10', TONES[cfg.tone])}>
+                          <Icon size={18} aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <span className={cn('mb-1 inline-flex rounded-full px-2 py-0.5 text-xs', TONES.violet)}>{cfg.label}</span>
-                          <p className="break-words font-medium text-neutral-900 dark:text-white">{l.label}</p>
-                          {l.description && (
-                            <p className="mt-0.5 text-xs text-neutral-500">{l.description}</p>
-                          )}
+                          <span className={cn('mb-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium', TONES[cfg.tone])}>{cfg.label}</span>
+                          <p className="break-words font-semibold text-neutral-900 dark:text-white">{l.label}</p>
+                          {l.description && <p className={cn('mt-0.5 text-xs', muted)}>{l.description}</p>}
                           <p className="mt-1 truncate text-xs text-sky-600 dark:text-sky-400">{l.url}</p>
                         </div>
-                        <ExternalLink size={14} className="shrink-0 text-neutral-400" />
+                        <ExternalLink size={14} aria-hidden="true" className="shrink-0 text-neutral-400 motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
                       </a>
                     );
                   })}
@@ -2156,44 +2054,45 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ ACTIVITY ═══════════════ */}
           {tab === 'activity' && (
-            <section className={cn(card, 'p-5')}>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2.5 text-base font-semibold">
-                  <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}><Activity size={17} aria-hidden="true" /></span>
-                  Activity timeline
-                </h2>
-                {activity.length > 0 && <input type="search" aria-label="Search project activity" placeholder="Search names or events…" value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)} className={cn(workspaceField, 'sm:w-56')} />}
-              </div>
+            <SectionCard
+              title="Activity timeline"
+              description="Everything that happened in this project."
+              icon={Activity}
+              tone="orange"
+              action={activity.length > 0 ? (
+                <input type="search" aria-label="Search project activity" placeholder="Search names or events…" value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)} className={cn(workspaceField, 'min-h-10 sm:w-56')} />
+              ) : null}
+            >
               {visibleActivity.length === 0 ? (
                 <EmptyState
                   icon={Activity}
+                  tone="orange"
                   title={activityFailed ? 'Could not load activity' : !activityRes ? 'Loading activity…' : activity.length ? 'No matching events' : 'No activity yet'}
                   hint={activityFailed ? 'Use Refresh to try again.' : activity.length ? 'Try a different name or event.' : activityRes ? 'Updates to tasks, files, members and reviews will appear here.' : undefined}
                 />
               ) : (
-                <ul className="divide-y divide-slate-100 dark:divide-white/10">
-                  {visibleActivity.map((a) => (
-                    <li key={a.id} className="relative flex min-w-0 gap-3 py-3 pl-2 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-indigo-100 dark:before:bg-indigo-400/20">
-                      <span className={cn(iconBox, 'h-9 w-9 shrink-0 rounded-xl', TONES.sky)}>
+                <ul>
+                  {visibleActivity.map((a, index) => (
+                    <li key={a.id} className="relative flex min-w-0 gap-3 pb-5 last:pb-0">
+                      {index < visibleActivity.length - 1 && (
+                        <span className="absolute left-[17px] top-9 h-[calc(100%-1.5rem)] w-px bg-neutral-200 dark:bg-white/10" aria-hidden="true" />
+                      )}
+                      <span className={cn(iconBox, 'relative h-9 w-9', TONES.sky)}>
                         <Activity size={16} aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-neutral-700 dark:text-neutral-200">
-                          <span className="font-semibold">{a.actor?.full_name || 'Someone'}</span>{' '}
-                          <span className="text-neutral-500">
-                            {a.action?.replace(/\./g, ' ').replace(/_/g, ' ')}
-                          </span>
-                          {a.metadata?.title && (
-                            <span className="font-medium"> — {a.metadata.title}</span>
-                          )}
+                          <span className="font-semibold text-neutral-900 dark:text-white">{a.actor?.full_name || 'Someone'}</span>{' '}
+                          <span className={muted}>{a.action?.replace(/\./g, ' ').replace(/_/g, ' ')}</span>
+                          {a.metadata?.title && <span className="font-medium"> — {a.metadata.title}</span>}
                         </p>
-                        <p className="mt-0.5 text-xs text-neutral-400">{formatDate(a.created_at)}</p>
+                        <p className={cn('mt-0.5 text-xs', muted)}>{formatDate(a.created_at)}</p>
                       </div>
                     </li>
                   ))}
                 </ul>
               )}
-            </section>
+            </SectionCard>
           )}
         </div>
       </div>
