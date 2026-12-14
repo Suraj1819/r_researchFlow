@@ -261,17 +261,6 @@ function SolidMenuIcon({ size = 20, className }) {
   );
 }
 
-function SolidGridMoreIcon({ size = 22, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <rect x="3.5" y="3.5" width="7" height="7" rx="2.2" />
-      <rect x="13.5" y="3.5" width="7" height="7" rx="2.2" />
-      <rect x="3.5" y="13.5" width="7" height="7" rx="2.2" />
-      <rect x="13.5" y="13.5" width="7" height="7" rx="2.2" />
-    </svg>
-  );
-}
-
 function SolidCloseIcon({ size = 19, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -391,7 +380,7 @@ function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
           const showBadge = isNotifications && unreadCount > 0;
 
           return (
-            <li key={to}>
+            <li key={to} className="min-w-0">
               <NavLink
                 to={to}
                 end={
@@ -415,7 +404,7 @@ function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
                     'relative flex touch-manipulation items-center rounded-full font-medium transition-colors duration-150 active:bg-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:active:bg-zinc-700',
                     iconOnly
                       ? 'mx-auto h-11 w-11 justify-center'
-                      : 'min-h-11 w-full gap-3 px-3.5 py-2.5 text-sm',
+                      : 'min-h-11 w-full gap-2.5 px-2.5 py-1.5 text-sm',
                     isActive
                       ? 'bg-zinc-200 font-semibold text-zinc-950 hover:bg-zinc-200 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-700'
                       : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white',
@@ -424,11 +413,15 @@ function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
               >
                 {({ isActive }) => (
                   <>
-                    <span className="relative inline-flex shrink-0 items-center justify-center">
-                      <Icon
-                        size={iconOnly ? 21 : 20}
-                        className={isActive ? 'text-zinc-800 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400'}
-                      />
+                    <span
+                      className={cn(
+                        'relative grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none',
+                        isActive
+                          ? 'bg-white text-zinc-950 dark:bg-zinc-900 dark:text-zinc-100'
+                          : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300',
+                      )}
+                    >
+                      <Icon size={iconOnly ? 19 : 18} />
                       {showBadge && iconOnly && (
                         <span
                           aria-hidden="true"
@@ -592,10 +585,16 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }
                       )}
                     >
                       <span className="flex items-center gap-3 font-medium">
-                        <Icon
-                          size={19}
-                          className={active ? 'text-white' : 'text-zinc-400 dark:text-zinc-500'}
-                        />
+                        <span
+                          className={cn(
+                            'grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors duration-150 motion-reduce:transition-none',
+                            active
+                              ? 'bg-white/15 text-white dark:bg-zinc-900/10 dark:text-zinc-950'
+                              : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+                          )}
+                        >
+                          <Icon size={17} />
+                        </span>
                         {item.label}
                       </span>
                       <span
@@ -889,7 +888,7 @@ export default function AppLayout() {
   }
 
   const circularIconButtonClass =
-    'inline-flex shrink-0 touch-manipulation items-center justify-center rounded-full border border-zinc-200/90 bg-white text-zinc-700 shadow-2xs transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 ';
+    'inline-flex shrink-0 touch-manipulation items-center justify-center rounded-full border border-zinc-200/90 bg-white text-zinc-700 shadow-2xs transition-[background-color,color,transform] duration-150 hover:bg-zinc-100 active:scale-95 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 ';
 
   function SidebarBody({ isMobile = false }) {
     const showIconsOnly = isMobile ? false : iconOnly;
@@ -1067,7 +1066,7 @@ export default function AppLayout() {
                 >
                   {theme === 'dark' ? (
                     <>
-                      <SolidSunIcon size={isMobile ? 20 : 17} className="text-amber-400" />
+                      <SolidSunIcon size={isMobile ? 20 : 17} className="text-zinc-700 dark:text-zinc-200" />
                       <span>Light</span>
                     </>
                   ) : (
@@ -1126,7 +1125,7 @@ export default function AppLayout() {
                 className={cn(circularIconButtonClass, 'h-9.5 w-9.5')}
               >
                 {theme === 'dark' ? (
-                  <SolidSunIcon size={18} className="text-amber-400" />
+                  <SolidSunIcon size={18} className="text-zinc-700 dark:text-zinc-200" />
                 ) : (
                   <SolidMoonIcon size={18} />
                 )}
@@ -1405,7 +1404,7 @@ export default function AppLayout() {
                 aria-label="Toggle theme"
               >
                 {theme === 'dark' ? (
-                  <SolidSunIcon size={21} className="text-amber-400" />
+                  <SolidSunIcon size={21} className="text-zinc-700 dark:text-zinc-200" />
                 ) : (
                   <SolidMoonIcon size={21} />
                 )}
@@ -1460,14 +1459,12 @@ export default function AppLayout() {
         </div>
       </div>
 
-      {user?.id && <ResearchFlowChat key={user.id} workspace="student" />}
-
-      {/* Persistent Anchored Mobile Bottom Navigation Bar */}
+      {/* Mobile dock */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed inset-x-0 bottom-0 z-40 transform-gpu border-t border-zinc-200/90 bg-white px-2 pt-2 pb-[calc(0.65rem+env(safe-area-inset-bottom))] shadow-[0_-6px_24px_-8px_rgba(0,0,0,0.09)] dark:border-zinc-800/90 dark:bg-zinc-950 lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 px-2.5 lg:hidden"
       >
-        <ul className="mx-auto grid max-w-lg grid-cols-5 items-center gap-1">
+        <ul className="pointer-events-auto mx-auto grid max-w-[26rem] grid-cols-5 items-center gap-1 rounded-[1.6rem] border border-zinc-200/90 bg-white/95 p-1.5 shadow-[0_10px_30px_-12px_rgba(24,24,27,0.32)] backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95 dark:shadow-black/50">
           {MOBILE_BOTTOM_TABS.map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
               <NavLink
@@ -1475,10 +1472,10 @@ export default function AppLayout() {
                 end={end}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex touch-manipulation flex-col items-center justify-center gap-1.5 rounded-2xl py-1.5 text-xs font-medium transition-all duration-150',
+                    'group relative flex min-h-[3.35rem] touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl px-0.5 pb-1.5 pt-1 text-[10px] font-medium leading-none transition-[background-color,color,box-shadow] duration-200 ease-out motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500',
                     isActive
-                      ? 'font-bold text-zinc-950 dark:text-white'
-                      : 'text-zinc-500 dark:text-zinc-400 ',
+                      ? 'bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50'
+                      : 'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-900',
                   )
                 }
               >
@@ -1486,52 +1483,26 @@ export default function AppLayout() {
                   <>
                     <span
                       className={cn(
-                        'flex h-9 w-12 items-center justify-center rounded-full transition-all duration-150',
+                        'grid h-8 w-8 shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-150 group-active:scale-90 motion-reduce:transition-none',
                         isActive
-                          ? 'bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-zinc-100'
-                          : 'bg-transparent',
+                          ? 'bg-white text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50'
+                          : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300',
                       )}
                     >
-                      <Icon size={22} />
+                      <Icon size={20} />
                     </span>
-                    <span className="leading-none">{label}</span>
+                    <span className="max-w-full truncate leading-none">{label}</span>
                   </>
                 )}
               </NavLink>
             </li>
           ))}
 
-          <li>
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="More navigation options"
-              className={cn(
-                'relative flex w-full touch-manipulation flex-col items-center justify-center gap-1.5 rounded-2xl py-1.5 text-xs font-medium transition-all duration-150',
-                mobileOpen
-                  ? 'font-bold text-zinc-950 dark:text-white'
-                  : 'text-zinc-500 dark:text-zinc-400 ',
-              )}
-            >
-              <span
-                className={cn(
-                  'relative flex h-9 w-12 items-center justify-center rounded-full transition-all duration-150',
-                  mobileOpen
-                    ? 'bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-zinc-100'
-                    : 'bg-transparent',
-                )}
-              >
-                <SolidGridMoreIcon size={22} />
-                {unreadCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute right-2.5 top-1.5 h-2.5 w-2.5 rounded-full bg-zinc-900 ring-2 ring-white dark:bg-zinc-200 dark:ring-[#0e0e11]"
-                  />
-                )}
-              </span>
-              <span className="leading-none">More</span>
-            </button>
-          </li>
+          {user?.id && (
+            <li className="min-w-0">
+              <ResearchFlowChat key={user.id} workspace="student" mobileNav />
+            </li>
+          )}
         </ul>
       </nav>
     </div>
