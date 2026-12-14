@@ -6,6 +6,7 @@ import {
   BookOpen,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   FileText,
   FolderKanban,
@@ -15,7 +16,6 @@ import {
   Menu,
   MessageSquare,
   Moon,
-  Sparkles,
   Sun,
   Users,
   Workflow,
@@ -48,42 +48,42 @@ const features = [
     tone: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
     title: 'Project management',
     description: 'Milestones, tasks and owners in one structured dashboard.',
-    href: '/#features',
+    href: '/#modules',
   },
   {
     icon: Users,
     tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-200',
     title: 'Team collaboration',
     description: 'Invite members with clear, role-aware access.',
-    href: '/#features',
+    href: '/#modules',
   },
   {
     icon: FileText,
     tone: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
     title: 'Documents & files',
     description: 'Versioned library tied to every milestone.',
-    href: '/#features',
+    href: '/#modules',
   },
   {
     icon: ClipboardCheck,
     tone: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
     title: 'Faculty review',
     description: 'Approve, request changes or reject with feedback.',
-    href: '/#features',
+    href: '/#modules',
   },
   {
     icon: FolderOpen,
     tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-200',
     title: 'Submission groups',
     description: 'Cohorts by year, branch, semester and deadline.',
-    href: '/#groups',
+    href: '/#roles',
   },
   {
     icon: CalendarDays,
     tone: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
     title: 'Supervision meetings',
     description: 'Schedule online or in-person sessions with notes.',
-    href: '/#supervision',
+    href: '/#workflow',
   },
 ];
 
@@ -97,10 +97,7 @@ function FeatureMegaMenu({ open, onClose }) {
   if (!open) return null;
 
   return (
-    <div
-      className="absolute inset-x-0 top-full z-50 mx-auto w-full max-w-[860px] pt-2"
-      onMouseLeave={onClose}
-    >
+    <div id="public-feature-panel" className="absolute inset-x-0 top-full z-50 mx-auto w-full max-w-[860px] pt-3">
       <div
         className={cn(
           'max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-[24px] border border-slate-200 bg-white',
@@ -111,15 +108,9 @@ function FeatureMegaMenu({ open, onClose }) {
         <div className="grid lg:grid-cols-[1fr_220px]">
           {/* Feature grid */}
           <div className="p-3 sm:p-4">
-            <div className="mb-3 flex items-center justify-between px-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
-                Platform features
-              </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-200">
-                <Sparkles size={11} />
-                All-in-one
-              </span>
-            </div>
+            <h2 className="mb-3 px-2 text-sm font-semibold text-zinc-950 dark:text-white">
+              Explore features
+            </h2>
 
             <div className="grid gap-1.5 sm:grid-cols-2">
               {features.map((item) => {
@@ -129,11 +120,11 @@ function FeatureMegaMenu({ open, onClose }) {
                     key={item.title}
                     href={item.href}
                     onClick={onClose}
-                    className="group flex gap-3 rounded-[16px] border border-transparent p-3 transition hover:border-slate-200 hover:bg-neutral-50 dark:hover:border-white/10 dark:hover:bg-white/[0.04]"
+                    className="group flex gap-3 rounded-xl border border-transparent p-3 transition hover:border-slate-200 hover:bg-neutral-50 dark:hover:border-white/10 dark:hover:bg-white/[0.04]"
                   >
                     <span
                       className={cn(
-                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] transition group-hover:scale-[1.03]',
+                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition group-hover:scale-[1.03]',
                         item.tone,
                       )}
                     >
@@ -160,7 +151,7 @@ function FeatureMegaMenu({ open, onClose }) {
           {/* Premium side panel */}
           <div className="flex flex-col justify-between border-t border-neutral-100 bg-slate-50 p-5 dark:border-white/[0.06] dark:bg-white/[0.04] lg:border-l lg:border-t-0">
             <div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-[16px] bg-indigo-600 text-white dark:bg-indigo-500 dark:text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white dark:bg-indigo-500 dark:text-white">
                 <MessageSquare size={18} strokeWidth={1.75} />
               </span>
               <p className="mt-4 text-sm font-semibold text-neutral-900 dark:text-white">
@@ -191,7 +182,7 @@ function FeatureMegaMenu({ open, onClose }) {
             <a
               href="/#modules"
               onClick={onClose}
-              className="mt-6 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[16px] bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600"
+              className="mt-6 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600"
             >
               Explore all modules
               <ArrowRight size={13} />
@@ -199,30 +190,6 @@ function FeatureMegaMenu({ open, onClose }) {
           </div>
         </div>
 
-        {/* Bottom bar */}
-        <div className="flex flex-col gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.06]">
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Built for students, team leads and faculty supervisors.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/auth?tab=student-register"
-              onClick={onClose}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-800 transition hover:text-neutral-500 dark:text-neutral-200 dark:hover:text-neutral-400"
-            >
-              Create account
-              <ArrowRight size={12} />
-            </Link>
-            <span className="text-neutral-300 dark:text-neutral-600">·</span>
-            <Link
-              to="/auth?tab=student-login"
-              onClick={onClose}
-              className="text-xs font-medium text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
-            >
-              Sign in
-            </Link>
-          </div>
-        </div>
       </div>
     </div>
   );
@@ -233,43 +200,49 @@ export default function PublicHeader() {
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [featuresOpen, setFeaturesOpen] = useState(false);
-  const closeTimer = useRef(null);
-
+  const headerRef = useRef(null);
+  const featuresButtonRef = useRef(null);
+  const mobileButtonRef = useRef(null);
   const dark = theme === 'dark';
 
   useEffect(() => {
     setMenuOpen(false);
     setFeaturesOpen(false);
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.hash, location.search]);
+
+  useEffect(() => {
+    if (!featuresOpen && !menuOpen) return;
+
+    function dismissOnOutsidePress(event) {
+      if (!headerRef.current?.contains(event.target)) {
+        setFeaturesOpen(false);
+        setMenuOpen(false);
+      }
+    }
+
+    function dismissOnEscape(event) {
+      if (event.key !== 'Escape') return;
+      setFeaturesOpen(false);
+      setMenuOpen(false);
+      (featuresOpen ? featuresButtonRef : mobileButtonRef).current?.focus();
+    }
+
+    document.addEventListener('pointerdown', dismissOnOutsidePress);
+    document.addEventListener('keydown', dismissOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOnOutsidePress);
+      document.removeEventListener('keydown', dismissOnEscape);
+    };
+  }, [featuresOpen, menuOpen]);
 
   function closeMenu() {
     setMenuOpen(false);
-  }
-
-  function openFeatures() {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setFeaturesOpen(true);
-  }
-
-  function scheduleCloseFeatures() {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setFeaturesOpen(false), 180);
-  }
-
-  function closeFeatures() {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
     setFeaturesOpen(false);
   }
 
-  useEffect(() => {
-    return () => {
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-    };
-  }, []);
-
   return (
-    <header className="sticky top-0 z-50 w-full bg-slate-50 px-2 py-2 dark:bg-neutral-950 sm:px-4">
-      <div className="relative mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 rounded-[24px] border border-slate-200 bg-white px-2.5 py-1.5 shadow-sm dark:border-white/10 dark:bg-indigo-600 sm:gap-4 sm:px-4">
+    <header ref={headerRef} className="sticky top-0 z-50 w-full bg-zinc-50 px-2 py-2 dark:bg-zinc-950 sm:px-4">
+      <div className="relative mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-2 rounded-[22px] border border-zinc-200 bg-white px-3 py-2 shadow-sm dark:border-white/10 dark:bg-zinc-900 sm:gap-4 sm:px-4">
         <Link
           to="/"
           onClick={closeMenu}
@@ -281,24 +254,19 @@ export default function PublicHeader() {
             <span className="block truncate text-sm font-semibold leading-5 tracking-tight text-slate-950 dark:text-white sm:text-base">
               ResearchFlow
             </span>
-            <span className="hidden truncate text-xs leading-4 text-slate-600 dark:text-neutral-400 sm:block">
-              Workspace for Everyone
-            </span>
           </span>
         </Link>
 
         <nav className="hidden items-center gap-1 xl:flex" aria-label="Primary">
-          <div
-            onMouseEnter={openFeatures}
-            onMouseLeave={scheduleCloseFeatures}
-          >
+          <div>
             <button
               type="button"
               onClick={() => setFeaturesOpen((v) => !v)}
               aria-expanded={featuresOpen}
-              aria-haspopup="true"
+              ref={featuresButtonRef}
+              aria-controls={featuresOpen ? "public-feature-panel" : undefined}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-[16px] px-3 py-2 text-sm font-medium transition',
+                'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500',
                 featuresOpen
                   ? 'bg-indigo-50 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200'
                   : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white',
@@ -306,21 +274,22 @@ export default function PublicHeader() {
             >
               <LayoutGrid size={15} strokeWidth={1.75} />
               Features
+              <ChevronDown size={14} className={cn('transition-transform', featuresOpen && 'rotate-180')} />
             </button>
-            <FeatureMegaMenu open={featuresOpen} onClose={closeFeatures} />
+            <FeatureMegaMenu open={featuresOpen} onClose={closeMenu} />
           </div>
 
           {simpleNav.map((item) => {
             const Icon = item.icon;
             const className = cn(
-              'inline-flex items-center gap-1.5 rounded-[16px] px-3 py-2 text-sm font-medium transition',
+              'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500',
               'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900',
               'dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white',
             );
 
             if (item.to) {
               return (
-                <Link key={item.label} to={item.to} className={className}>
+                <Link key={item.label} to={item.to} onClick={closeMenu} className={className}>
                   <Icon size={15} strokeWidth={1.75} />
                   {item.label}
                 </Link>
@@ -328,7 +297,7 @@ export default function PublicHeader() {
             }
 
             return (
-              <a key={item.label} href={item.href} className={className}>
+              <a key={item.label} href={item.href} onClick={closeMenu} className={className}>
                 <Icon size={15} strokeWidth={1.75} />
                 {item.label}
               </a>
@@ -342,21 +311,21 @@ export default function PublicHeader() {
             onClick={toggleTheme}
             aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
             title={dark ? 'Light mode' : 'Dark mode'}
-            className="flex h-10 w-10 items-center justify-center rounded-[16px] border border-slate-200 text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/[0.06]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/[0.06]"
           >
             {dark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
 
           <Link
             to="/auth?tab=student-login"
-            className="hidden h-10 items-center justify-center rounded-[16px] px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 sm:inline-flex dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+            className="hidden h-10 items-center justify-center rounded-xl px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 sm:inline-flex dark:text-neutral-300 dark:hover:bg-white/[0.06]"
           >
             Sign in
           </Link>
 
           <Link
             to="/auth?tab=student-register"
-            className="hidden h-10 items-center justify-center gap-1.5 rounded-[16px] bg-indigo-600 px-3.5 text-sm font-medium text-white transition hover:bg-indigo-700 sm:inline-flex dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600"
+            className="hidden h-10 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-3.5 text-sm font-semibold text-white transition hover:bg-zinc-800 sm:inline-flex dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             Get started
             <ArrowRight size={15} />
@@ -364,10 +333,15 @@ export default function PublicHeader() {
 
           <button
             type="button"
-            onClick={() => setMenuOpen((open) => !open)}
+            ref={mobileButtonRef}
+            aria-controls={menuOpen ? "public-mobile-nav" : undefined}
+            onClick={() => {
+              setFeaturesOpen(false);
+              setMenuOpen((open) => !open);
+            }}
             aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
             aria-expanded={menuOpen}
-            className="flex h-10 w-10 items-center justify-center rounded-[16px] border border-slate-200 text-neutral-800 xl:hidden dark:border-white/10 dark:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-neutral-800 xl:hidden dark:border-white/10 dark:text-white"
           >
             {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
@@ -376,16 +350,10 @@ export default function PublicHeader() {
 
       {menuOpen ? (
         <div className="mx-auto mt-2 max-h-[min(75dvh,640px)] max-w-7xl overflow-y-auto rounded-[24px] border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-4 xl:hidden dark:border-white/10 dark:bg-neutral-950">
-          <nav className="mx-auto flex max-w-7xl flex-col gap-1" aria-label="Mobile">
-            <div className="mb-1 flex items-center justify-between px-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                Features
-              </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-200">
-                <Sparkles size={10} />
-                Premium
-              </span>
-            </div>
+          <nav id="public-mobile-nav" className="mx-auto flex max-w-7xl flex-col gap-1" aria-label="Mobile">
+            <h2 className="px-3 pb-1 pt-2 text-sm font-semibold text-zinc-950 dark:text-white">
+              Features
+            </h2>
 
             {features.map((item) => {
               const Icon = item.icon;
@@ -394,11 +362,11 @@ export default function PublicHeader() {
                   key={item.title}
                   href={item.href}
                   onClick={closeMenu}
-                  className="flex gap-3 rounded-[16px] px-3 py-2.5 transition hover:bg-neutral-50 dark:hover:bg-white/[0.06]"
+                  className="flex gap-3 rounded-xl px-3 py-2.5 transition hover:bg-neutral-50 dark:hover:bg-white/[0.06]"
                 >
                   <span
                     className={cn(
-                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-[16px]',
+                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
                       item.tone,
                     )}
                   >
@@ -421,7 +389,7 @@ export default function PublicHeader() {
             {simpleNav.map((item) => {
               const Icon = item.icon;
               const className =
-                'inline-flex items-center gap-2.5 rounded-[16px] px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-white/[0.06]';
+                'inline-flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-white/[0.06]';
 
               if (item.to) {
                 return (
@@ -455,7 +423,7 @@ export default function PublicHeader() {
             <Link
               to="/auth?tab=student-login"
               onClick={closeMenu}
-              className="inline-flex items-center rounded-[16px] px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
+              className="inline-flex items-center rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
             >
               Sign in
             </Link>
@@ -463,7 +431,7 @@ export default function PublicHeader() {
             <Link
               to="/auth?tab=student-register"
               onClick={closeMenu}
-              className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-medium text-white dark:bg-indigo-500 dark:text-white"
+              className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 text-sm font-semibold text-white dark:bg-white dark:text-zinc-950"
             >
               Create account
               <ArrowRight size={15} />

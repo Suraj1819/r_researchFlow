@@ -5,39 +5,94 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ClipboardCheck,
-  Eye,
-  EyeOff,
-  FolderKanban,
-  GraduationCap,
-  Hash,
-  Contact,
-  Info,
-  LifeBuoy,
-  Loader2,
-  LockKeyhole,
-  Mail,
-  Monitor,
-  Moon,
-  ShieldCheck,
-  Sun,
-  User,
-  UserPlus,
-  Users,
-} from 'lucide-react';
 
 import { useAuth } from '../../features/auth/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
+import { BrandMark } from './ResearchFlowAuthFrame';
+
+function solidIcon(glyph) {
+  return function AuthIcon({ size = 16, className }) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+        {glyph}
+      </svg>
+    );
+  };
+}
+
+const ArrowLeft = solidIcon(<>
+  <g transform="translate(24 0) scale(-1 1)"><path d="M13.22 5.47a1.1 1.1 0 0 1 1.56 0l5.5 5.5a1.1 1.1 0 0 1 0 1.56l-5.5 5.5a1.1 1.1 0 1 1-1.56-1.56l3.62-3.62H4.5a1.1 1.1 0 1 1 0-2.2h12.34l-3.62-3.62a1.1 1.1 0 0 1 0-1.56Z" /></g>
+</>);
+const ArrowRight = solidIcon(<>
+  <path d="M13.22 5.47a1.1 1.1 0 0 1 1.56 0l5.5 5.5a1.1 1.1 0 0 1 0 1.56l-5.5 5.5a1.1 1.1 0 1 1-1.56-1.56l3.62-3.62H4.5a1.1 1.1 0 1 1 0-2.2h12.34l-3.62-3.62a1.1 1.1 0 0 1 0-1.56Z" />
+</>);
+const Check = solidIcon(<>
+  <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" />
+</>);
+const ClipboardCheck = solidIcon(<>
+  <path fillRule="evenodd" clipRule="evenodd" d="M5.25 3.25A2.75 2.75 0 0 0 2.5 6v12a2.75 2.75 0 0 0 2.75 2.75h13.5A2.75 2.75 0 0 0 21.5 18V6a2.75 2.75 0 0 0-2.75-2.75H5.25Zm5.28 5.22a.9.9 0 0 1 0 1.28l-2.3 2.3a.9.9 0 0 1-1.28 0l-1.1-1.1a.9.9 0 1 1 1.28-1.28l.46.46 1.66-1.66a.9.9 0 0 1 1.28 0Zm2.22.63a.9.9 0 0 1 .9-.9h4.5a.9.9 0 1 1 0 1.8h-4.5a.9.9 0 0 1-.9-.9Zm-2.22 4.62a.9.9 0 0 1 0 1.28l-2.3 2.3a.9.9 0 0 1-1.28 0l-1.1-1.1a.9.9 0 1 1 1.28-1.28l.46.46 1.66-1.66a.9.9 0 0 1 1.28 0Zm2.22.63a.9.9 0 0 1 .9-.9h4.5a.9.9 0 1 1 0 1.8h-4.5a.9.9 0 0 1-.9-.9Z" />
+</>);
+const Eye = solidIcon(<>
+  <path fillRule="evenodd" d="M12 4.5C6.7 4.5 3 8.2 1 12c2 3.8 5.7 7.5 11 7.5S21 15.8 23 12c-2-3.8-5.7-7.5-11-7.5Zm0 3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" />
+</>);
+const EyeOff = solidIcon(<>
+  <path d="M3 2 22 21l-1.5 1.5-4-4A11 11 0 0 1 12 19.5C6.7 19.5 3 15.8 1 12a17 17 0 0 1 4.1-5.1L1.5 3.5 3 2Zm5.3 8.1A4.5 4.5 0 0 0 14 15.8l-1.6-1.6a2.5 2.5 0 0 1-2.5-2.5l-1.6-1.6ZM12 4.5c5.3 0 9 3.7 11 7.5a16 16 0 0 1-3.1 4.2l-3.4-3.4A4.5 4.5 0 0 0 11.2 7.5L8.6 5A11 11 0 0 1 12 4.5Z" />
+</>);
+const FolderKanban = solidIcon(<>
+  <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" />
+</>);
+const GraduationCap = solidIcon(<>
+  <path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" />
+</>);
+const Hash = solidIcon(<>
+  <path d="M9 3h2.3l-.8 4.5h4.4l.8-4.5H18l-.8 4.5H21v2.3h-4.2l-.8 4.4h4v2.3h-4.4l-.8 4.5h-2.3l.8-4.5H9l-.8 4.5H6l.8-4.5H3v-2.3h4.2L8 9.8H4V7.5h4.4L9 3Zm1.2 6.8-.8 4.4h4.4l.8-4.4h-4.4Z" />
+</>);
+const Contact = solidIcon(<>
+  <path fillRule="evenodd" d="M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm5 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm-4 10h8c0-2-1.8-3.3-4-3.3S5 15 5 17Zm10-8h4V7h-4v2Zm0 5h4v-2h-4v2Z" />
+</>);
+const Info = solidIcon(<>
+  <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" />
+</>);
+const LifeBuoy = solidIcon(<>
+  <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5 6.5l3 3 1.5-1.5-3-3L5 6.5Zm13.9 0-1.5-1.5-3 3 1.5 1.5 3-3ZM5 17.5 6.5 19l3-3L8 14.5l-3 3Zm13.9 0-3-3-1.5 1.5 3 3 1.5-1.5Z" />
+</>);
+const Loader2 = solidIcon(<>
+  <path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" />
+</>);
+const LockKeyhole = solidIcon(<>
+  <path fillRule="evenodd" clipRule="evenodd" d="M8.5 7.5a3.5 3.5 0 1 1 7 0V9h.75A2.75 2.75 0 0 1 19 11.75v6.5A2.75 2.75 0 0 1 16.25 21h-8.5A2.75 2.75 0 0 1 5 18.25v-6.5A2.75 2.75 0 0 1 7.75 9H8.5V7.5Zm2 1.5h3V7.5a1.5 1.5 0 0 0-3 0V9Zm1.5 4.25a1.25 1.25 0 0 1 .75 2.25v1.25a.75.75 0 0 1-1.5 0V15.5a1.25 1.25 0 0 1 .75-2.25Z" />
+</>);
+const Mail = solidIcon(<>
+  <path fillRule="evenodd" d="M4 4h16a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 20 20H4a2.5 2.5 0 0 1-2.5-2.5v-11A2.5 2.5 0 0 1 4 4Zm.5 3.5L12 13l7.5-5.5-1-1.5-6.5 4.8L5.5 6l-1 1.5Z" />
+</>);
+const Monitor = solidIcon(<>
+  <path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-7v2h4v2H7v-2h4v-2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+</>);
+const Moon = solidIcon(<>
+  <path d="M20.8 15.6A9.3 9.3 0 0 1 8.4 3.2a9.7 9.7 0 1 0 12.4 12.4Z" />
+</>);
+const ShieldCheck = solidIcon(<>
+  <path fillRule="evenodd" clipRule="evenodd" d="M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z" />
+</>);
+const Sun = solidIcon(<>
+  <circle cx="12" cy="12" r="5.2" /><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM3.5 5l1.5-1.5 2.8 2.8-1.5 1.5zM16.2 17.7l1.5-1.5 2.8 2.8-1.5 1.5zM16.2 6.3 19 3.5 20.5 5l-2.8 2.8zM3.5 19l2.8-2.8 1.5 1.5L5 20.5z" />
+</>);
+const User = solidIcon(<>
+  <path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" />
+</>);
+const UserPlus = solidIcon(<>
+  <path d="M8.75 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM2 19c0-3.4 2.9-5.5 6.75-5.5 1.85 0 3.45.48 4.65 1.34V21H3.5A1.5 1.5 0 0 1 2 19.5V19Zm15-7h2v3.5h3.5v2H19V21h-2v-3.5h-3.5v-2H17V12Z" />
+</>);
+const Users = solidIcon(<>
+  <path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" />
+</>);
+
 
 /* ------------------------------------------------------------------ */
 /* Validation                                                         */
 /* ------------------------------------------------------------------ */
-import { BrandMark } from './ResearchFlowAuthFrame';
+
 
 async function loadRegistrationDepartments() {
   const { data, error } = await supabase
@@ -92,7 +147,6 @@ const tabs = {
     subtitle: 'Sign in to continue your research journey.',
     heading: 'Student login',
     note: 'Your tasks, files, and supervisor feedback are waiting for you.',
-    accent: 'sky',
     icon: GraduationCap,
   },
   'student-register': {
@@ -100,59 +154,33 @@ const tabs = {
     subtitle: 'Set up your student account to get started.',
     heading: 'Student registration',
     note: 'We will send a verification link to your email after you register.',
-    accent: 'emerald',
     icon: UserPlus,
   },
-  'staff-login': {
-    title: 'Staff portal',
+  'faculty-login': {
+    title: 'Faculty portal',
     subtitle: 'Sign in to manage research projects and students.',
-    heading: 'Faculty and staff login',
+    heading: 'Faculty login',
     note: 'For faculty, reviewers, and coordinators. Students should use Student login.',
-    accent: 'violet',
     icon: ClipboardCheck,
   },
 };
 
-const ACCENTS = {
-  sky: {
-    chip: 'bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100 dark:bg-sky-500/10 dark:text-sky-400 dark:ring-sky-500/20',
-    soft: 'border-sky-200 bg-sky-50/60 dark:border-sky-500/20 dark:bg-sky-500/5',
-    icon: 'text-sky-600 dark:text-sky-400',
-    focus:
-      'focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 dark:focus:border-sky-400 dark:focus:ring-sky-400/10',
-  },
-  emerald: {
-    chip: 'bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/20',
-    soft: 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-500/20 dark:bg-emerald-500/5',
-    icon: 'text-emerald-600 dark:text-emerald-400',
-    focus:
-      'focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:focus:border-emerald-400 dark:focus:ring-emerald-400/10',
-  },
-  violet: {
-    chip: 'bg-violet-50 text-violet-600 ring-1 ring-inset ring-violet-100 dark:bg-violet-500/10 dark:text-violet-400 dark:ring-violet-500/20',
-    soft: 'border-violet-200 bg-violet-50/60 dark:border-violet-500/20 dark:bg-violet-500/5',
-    icon: 'text-violet-600 dark:text-violet-400',
-    focus:
-      'focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10 dark:focus:border-violet-400 dark:focus:ring-violet-400/10',
-  },
-};
+const messageSurface =
+  'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200';
 
 const highlights = [
   {
     icon: FolderKanban,
-    chip: 'border-sky-400/20 bg-sky-400/10 text-sky-300',
     title: 'Structured workflows',
     text: 'Stay on top of submissions, tasks, and milestones.',
   },
   {
     icon: Users,
-    chip: 'border-violet-400/20 bg-violet-400/10 text-violet-300',
     title: 'Better collaboration',
     text: 'Keep students and supervisors aligned.',
   },
   {
     icon: ShieldCheck,
-    chip: 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300',
     title: 'Secure access',
     text: 'Role-aware access for your authorized account.',
   },
@@ -209,7 +237,7 @@ function ThemeToggle() {
 
   return (
     <div
-      role="radiogroup"
+      role="group"
       aria-label="Theme"
       className="inline-flex items-center gap-0.5 rounded-full border border-neutral-200 bg-neutral-50 p-1 dark:border-neutral-800 dark:bg-neutral-950"
     >
@@ -219,15 +247,14 @@ function ThemeToggle() {
           <button
             key={value}
             type="button"
-            role="radio"
-            aria-checked={selected}
+            aria-pressed={selected}
             aria-label={label}
             title={label}
             onClick={() => choose(value)}
             className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500',
+              'flex h-9 w-9 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500',
               selected
-                ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-white'
+                ? 'bg-zinc-950 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white',
             )}
           >
@@ -242,21 +269,30 @@ function ThemeToggle() {
 /* ------------------------------------------------------------------ */
 /* Form helpers                                                       */
 /* ------------------------------------------------------------------ */
+const authCard =
+  'min-w-0 rounded-[18px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-800 dark:shadow-none sm:rounded-[22px]';
+
+const iconBox =
+  'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300';
+
+const actionButton =
+  'inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-full border border-[#3D5875] bg-[#3D5875] px-5 text-sm font-semibold text-white transition-colors enabled:hover:bg-[#304861] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] dark:enabled:hover:bg-[#405976]';
+
 const labelClass = 'text-sm font-medium text-neutral-800 dark:text-neutral-200';
 
-function inputClasses(accent, hasError) {
+function inputClasses(hasError) {
   return cn(
-    'min-h-12 w-full rounded-full border bg-white px-4 py-2.5 text-base sm:text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 dark:bg-neutral-950 dark:text-white dark:placeholder:text-neutral-600',
+    'min-h-12 w-full rounded-[20px] border bg-zinc-50 px-4 py-2.5 text-base sm:text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500',
     hasError
-      ? 'border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10 dark:border-red-500/40'
+      ? 'border-zinc-600 focus:border-zinc-700 focus:ring-2 focus:ring-zinc-500/20 dark:border-zinc-400 dark:focus:border-zinc-300'
       : cn(
-          'border-neutral-200 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700',
-          ACCENTS[accent].focus,
+          'border-zinc-200 hover:border-zinc-300 dark:border-zinc-600 dark:hover:border-zinc-500',
+          'focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500/20 dark:focus:border-zinc-400',
         ),
   );
 }
 
-function FormField({ id, label, error, optional = false, icon: Icon, accent, children }) {
+function FormField({ id, label, error, optional = false, icon: Icon, children }) {
   return (
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-3">
@@ -276,7 +312,7 @@ function FormField({ id, label, error, optional = false, icon: Icon, accent, chi
             size={16}
             className={cn(
               'pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2',
-              accent ? ACCENTS[accent].icon : 'text-neutral-400',
+              'text-zinc-500 dark:text-zinc-400',
             )}
           />
         )}
@@ -287,8 +323,9 @@ function FormField({ id, label, error, optional = false, icon: Icon, accent, chi
         <p
           id={`${id}-error`}
           role="alert"
-          className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
+          className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200"
         >
+          <Info size={13} className="mt-px shrink-0" />
           {error.message}
         </p>
       )}
@@ -303,7 +340,6 @@ function PasswordField({
   registerProps,
   visible,
   onToggle,
-  accent,
   autoComplete,
   placeholder = 'Enter your password',
 }) {
@@ -313,7 +349,6 @@ function PasswordField({
       label={label}
       error={error}
       icon={LockKeyhole}
-      accent={accent}
     >
       <input
         id={id}
@@ -323,14 +358,14 @@ function PasswordField({
         autoComplete={autoComplete}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={cn(inputClasses(accent, Boolean(error)), 'pl-10 pr-14')}
+        className={cn(inputClasses(Boolean(error)), 'pl-10 pr-14')}
       />
 
       <button
         type="button"
         onClick={onToggle}
         aria-label={visible ? 'Hide password' : 'Show password'}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-white"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 transition hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-white"
       >
         {visible ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
@@ -349,11 +384,11 @@ function PasswordStrength({ value = '' }) {
   const score = value ? rules.filter((r) => r.ok).length + bonus : 0;
 
   const meta = [
-    { label: 'Password strength', bar: 'bg-red-500' },
-    { label: 'Weak', bar: 'bg-red-500' },
-    { label: 'Fair', bar: 'bg-amber-500' },
-    { label: 'Good', bar: 'bg-sky-500' },
-    { label: 'Strong', bar: 'bg-emerald-500' },
+    { label: 'Password strength', bar: 'bg-zinc-500' },
+    { label: 'Weak', bar: 'bg-zinc-500' },
+    { label: 'Fair', bar: 'bg-zinc-500' },
+    { label: 'Good', bar: 'bg-zinc-600' },
+    { label: 'Strong', bar: 'bg-zinc-700' },
   ][score];
 
   return (
@@ -385,11 +420,11 @@ function PasswordStrength({ value = '' }) {
               className={cn(
                 'flex h-3.5 w-3.5 items-center justify-center rounded-full',
                 rule.ok
-                  ? 'bg-emerald-500 text-white'
+                  ? 'bg-zinc-700 text-white'
                   : 'border border-neutral-300 dark:border-neutral-700',
               )}
             >
-              {rule.ok && <Check size={9} strokeWidth={3} />}
+              {rule.ok && <Check size={9} />}
             </span>
             {rule.label}
           </li>
@@ -402,13 +437,17 @@ function PasswordStrength({ value = '' }) {
 /* ------------------------------------------------------------------ */
 /* Page                                                               */
 /* ------------------------------------------------------------------ */
+function normalizeAuthTab(tab) {
+  return tab === 'staff-login' ? 'faculty-login' : tab;
+}
+
 export default function AuthPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { signIn, signUp, isAuthenticated, role } = useAuth();
 
-  const initialTab = searchParams.get('tab');
+  const initialTab = normalizeAuthTab(searchParams.get('tab'));
   const [activeTab, setActiveTab] = useState(
     Object.hasOwn(tabs, initialTab) ? initialTab : 'student-login',
   );
@@ -430,7 +469,7 @@ export default function AuthPage() {
     staleTime: 60_000,
     retry: false,
   });
-  const isStaff = activeTab === 'staff-login';
+  const isFaculty = activeTab === 'faculty-login';
 
   const schema = isRegister ? registerSchema : loginSchema;
 
@@ -456,7 +495,7 @@ export default function AuthPage() {
   const passwordValue = watch('password');
 
   useEffect(() => {
-    const queryTab = searchParams.get('tab');
+    const queryTab = normalizeAuthTab(searchParams.get('tab'));
 
     if (Object.hasOwn(tabs, queryTab) && queryTab !== activeTab) {
       setActiveTab(queryTab);
@@ -489,7 +528,7 @@ export default function AuthPage() {
     try {
       if (isRegister) {
         if (!departments.some(({ code }) => code === values.branch)) {
-          toast.error('Select an available branch before registering.');
+          toast('Select an available branch before registering.');
           return;
         }
         const { data, error } = await signUp({
@@ -505,7 +544,7 @@ export default function AuthPage() {
         });
 
         if (error) {
-          toast.error(error.message || 'Unable to create your account.');
+          toast(error.message || 'Unable to create your account.');
           return;
         }
 
@@ -525,21 +564,21 @@ export default function AuthPage() {
 
           if (profileError) {
             console.error('Profile update error:', profileError);
-            toast.warning(
+            toast(
               'Account created, but some profile details may need updating.',
             );
           }
         }
 
         if (!session) {
-          toast.success('Account created. Please verify your email.');
+          toast('Account created. Please verify your email.');
           navigate('/verify-email', {
             state: { email: values.email.trim() },
           });
           return;
         }
 
-        toast.success('Account created successfully.');
+        toast('Account created successfully.');
         navigate('/app/dashboard', { replace: true });
         return;
       }
@@ -550,20 +589,20 @@ export default function AuthPage() {
       });
 
       if (error) {
-        toast.error(
+        toast(
           error.message || 'Unable to sign in. Check your credentials.',
         );
         return;
       }
 
-      if (isStaff) {
+      if (isFaculty) {
         const {
           data: { user },
           error: userError,
         } = await supabase.auth.getUser();
 
         if (userError || !user) {
-          toast.error('Unable to verify your account.');
+          toast('Unable to verify your account.');
           await supabase.auth.signOut();
           return;
         }
@@ -575,7 +614,7 @@ export default function AuthPage() {
           .maybeSingle();
 
         if (profileError || !profile) {
-          toast.error('Your staff profile could not be found.');
+          toast('Your faculty profile could not be found.');
           await supabase.auth.signOut();
           return;
         }
@@ -585,170 +624,108 @@ export default function AuthPage() {
         } else if (profile.role === 'faculty' || profile.role === 'reviewer') {
           navigate('/faculty/dashboard', { replace: true });
         } else {
-          toast.error('This account does not have staff access.');
+          toast('This account does not have faculty portal access.');
           await supabase.auth.signOut();
         }
 
         return;
       }
 
-      toast.success('Signed in successfully.');
+      toast('Signed in successfully.');
       navigate('/app/dashboard', { replace: true });
     } catch (error) {
       console.error('Authentication error:', error);
-      toast.error(error?.message || 'Something went wrong. Please try again.');
+      toast(error?.message || 'Something went wrong. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const currentContent = tabs[activeTab] || tabs['student-login'];
-  const accent = currentContent.accent;
-  const A = ACCENTS[accent];
   const HeadingIcon = currentContent.icon;
 
   const tabList = [
     { id: 'student-login', label: 'Student login' },
     { id: 'student-register', label: 'Register' },
-    { id: 'staff-login', label: 'Staff' },
+    { id: 'faculty-login', label: 'Faculty' },
   ];
 
   const submitLabel = isRegister
     ? 'Create account'
-    : isStaff
-      ? 'Sign in to staff portal'
+    : isFaculty
+      ? 'Sign in to Faculty portal'
       : 'Sign in to your account';
 
   return (
-    // lg: exactly one screen tall, no page scroll. Below lg the layout stacks and may scroll.
-    <main className="relative flex min-h-svh flex-col overflow-hidden bg-slate-50 text-neutral-900 transition-colors dark:bg-neutral-950 dark:text-white lg:h-svh">
-      {/* Background decoration */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-sky-200/40 blur-3xl dark:bg-sky-500/10" />
-        <div className="absolute -bottom-48 -right-40 h-[30rem] w-[30rem] rounded-full bg-violet-200/40 blur-3xl dark:bg-violet-500/10" />
+    <main className="flex min-h-svh flex-col bg-zinc-50 text-zinc-950 dark:bg-zinc-900 dark:text-white lg:h-svh">
+      <section className="mx-auto flex w-full max-w-6xl flex-1 items-center px-3 py-4 sm:px-6 lg:min-h-0">
+        <div className="mx-auto grid w-full max-w-xl gap-3 lg:h-[min(46rem,calc(100svh-2rem))] lg:max-w-none lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-4">
+          <aside className={cn(authCard, 'hidden min-h-0 flex-col overflow-y-auto p-6 lg:flex xl:p-8')}>
+            <Link
+              to="/"
+              aria-label="ResearchFlow home"
+              className="inline-flex w-fit items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-500"
+            >
+              <BrandMark size={48} />
+              <span className="text-lg font-bold tracking-tight">ResearchFlow</span>
+            </Link>
 
-        <div
-          className="absolute inset-0 opacity-[0.025] dark:opacity-[0.04]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
-            backgroundSize: '42px 42px',
-          }}
-        />
-      </div>
-
-      <section className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center justify-center px-4 py-6 sm:px-8 lg:min-h-0 lg:px-12 lg:py-3">
-        <div className="grid w-full max-w-5xl overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-[0_24px_80px_-30px_rgba(0,0,0,0.18)] dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-black/30 lg:h-[min(46rem,calc(100svh-1.5rem))] lg:grid-cols-[0.85fr_1.15fr]">
-          {/* ============ Left information panel ============ */}
-          <aside className="relative hidden min-h-0 flex-col justify-between overflow-hidden bg-indigo-950 p-9 text-white dark:bg-indigo-950 lg:flex">
-            <div className="pointer-events-none absolute -right-24 -top-20 h-72 w-72 rounded-full border border-white/10" />
-            <div className="pointer-events-none absolute -right-12 -top-8 h-48 w-48 rounded-full border border-white/10" />
-            <div className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full border border-white/10" />
-
-            <div className="relative">
-              <Link
-                to="/"
-                aria-label="ResearchFlow home"
-                className="group inline-flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-4 focus-visible:ring-offset-neutral-950"
-              >
-                <BrandMark />
-                <span>
-                  <span className="block text-base font-bold tracking-tight">
-                    ResearchFlow
-                  </span>
-                  <span className="block text-[11px] text-neutral-400">
-                    Research management platform
-                  </span>
-                </span>
-              </Link>
-
-              <h1 className="mt-10 max-w-sm text-4xl font-semibold leading-[1.15] tracking-tight [@media(max-height:760px)]:mt-6 [@media(max-height:760px)]:text-3xl">
-                Turn your
-                <br />
-                research into
-                <br />
-                real progress.
-              </h1>
-
-              <p className="mt-5 max-w-sm text-sm leading-7 text-neutral-400 [@media(max-height:760px)]:hidden">
-                Plan projects, track milestones, collaborate with your
-                supervisor, and keep every important document in one place.
+            <div className="mt-8">
+              <h2 className="text-2xl font-bold tracking-tight xl:text-3xl">Your academic workspace</h2>
+              <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+                Manage projects, submissions and faculty feedback in one place.
               </p>
             </div>
 
-            <div className="relative space-y-4">
-              {highlights.map(({ icon: Icon, chip, title, text }) => (
-                <div key={title} className="flex items-start gap-3">
-                  <span
-                    className={cn(
-                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
-                      chip,
-                    )}
-                  >
-                    <Icon size={17} />
+            <ul className="mt-6 grid gap-2.5">
+              {highlights.map(({ icon: FeatureIcon, title, text }) => (
+                <li
+                  key={title}
+                  className="flex items-start gap-3 rounded-[18px] border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-700 dark:bg-zinc-900"
+                >
+                  <span className={cn(iconBox, 'h-10 w-10')}>
+                    <FeatureIcon size={19} />
                   </span>
-                  <div>
-                    <p className="text-sm font-medium">{title}</p>
-                    <p className="mt-0.5 text-xs leading-5 text-indigo-200">
-                      {text}
-                    </p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{title}</p>
+                    <p className="mt-0.5 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{text}</p>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
-
-            <div className="relative border-t border-white/10 pt-4 text-xs text-neutral-500">
-              ResearchFlow · Project lifecycle management
-            </div>
+            </ul>
           </aside>
 
-          {/* ============ Right authentication panel ============ */}
-          <div className="min-h-0 min-w-0 p-5 sm:p-8 lg:overflow-y-auto lg:px-9 lg:py-5">
+          <div className={cn(authCard, 'min-h-0 p-4 sm:p-6 lg:overflow-y-auto lg:px-7')}>
             <div className="flex min-h-full flex-col">
-              {/* Card top bar: Back to Home + Theme toggle */}
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-700">
                 <Link
                   to="/"
-                  className="group inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-sm font-medium text-neutral-700 transition hover:border-neutral-400 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-neutral-600 dark:hover:text-white"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3.5 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                 >
-                  <ArrowLeft
-                    size={15}
-                    className="transition-transform group-hover:-translate-x-0.5"
-                  />
-                  Back to Home
+                  <ArrowLeft size={15} />
+                  Home
                 </Link>
-
                 <ThemeToggle />
               </div>
 
-              {/* Content stays centred in the card; scrolls inside only on very short screens */}
-              <div className="my-auto py-3 [@media(max-height:700px)]:py-1">
-                {/* Mobile brand */}
-                <div className="mb-5 flex items-center gap-3 lg:hidden">
-                  <BrandMark />
-                  <div>
-                    <p className="font-bold tracking-tight">ResearchFlow</p>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                      Research management platform
-                    </p>
-                  </div>
+              <div className="my-auto py-4">
+                <div className="mb-4 flex items-center gap-2.5 lg:hidden">
+                  <BrandMark size={30} />
+                  <span className="text-sm font-bold tracking-tight">ResearchFlow</span>
                 </div>
 
                 {/* Heading */}
                 <div className="mb-3 flex items-center gap-3.5">
                   <span
-                    className={cn(
-                      'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl',
-                      A.chip,
-                    )}
+                    className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14')}
                   >
-                    <HeadingIcon size={20} strokeWidth={1.8} />
+                    <HeadingIcon size={24} />
                   </span>
 
                   <div className="min-w-0">
-                    <h2 className="text-2xl font-semibold tracking-tight">
+                    <h1 className="text-xl font-bold tracking-tight sm:text-3xl">
                       {currentContent.title}
-                    </h2>
+                    </h1>
                     <p className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400 [@media(max-height:640px)]:hidden">
                       {currentContent.subtitle}
                     </p>
@@ -757,26 +734,28 @@ export default function AuthPage() {
 
                 {/* Tabs */}
                 <div
-                  role="tablist"
+                  role="group"
                   aria-label="Account access"
-                  className="mb-3 grid grid-cols-3 rounded-[24px] border border-neutral-200 bg-neutral-100/80 p-1 dark:border-neutral-800 dark:bg-neutral-950"
+                  className="mb-4 grid grid-cols-3 gap-0.5 rounded-[18px] border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-900"
                 >
                   {tabList.map(({ id, label }) => {
                     const selected = activeTab === id;
+                    const TabIcon = tabs[id].icon;
                     return (
                       <button
                         key={id}
                         type="button"
-                        role="tab"
-                        aria-selected={selected}
+                        aria-pressed={selected}
+                        disabled={isSubmitting}
                         onClick={() => switchTab(id)}
                         className={cn(
-                          'min-h-10 rounded-full px-2 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 sm:text-sm',
+                          'flex min-h-10 items-center justify-center gap-1.5 rounded-full px-1.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 sm:text-sm',
                           selected
-                            ? 'bg-white text-neutral-950 shadow-sm dark:bg-neutral-800 dark:text-white'
+                            ? 'bg-[#3D5875] text-white dark:bg-[#4B6582]'
                             : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white',
                         )}
                       >
+                        <TabIcon size={14} className="hidden shrink-0 sm:block" />
                         {label}
                       </button>
                     );
@@ -787,10 +766,10 @@ export default function AuthPage() {
                 <div
                   className={cn(
                     'mb-3 flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 [@media(max-height:800px)]:hidden',
-                    A.soft,
+                    messageSurface,
                   )}
                 >
-                  <Info size={16} className={cn('mt-0.5 shrink-0', A.icon)} />
+                  <Info size={16} className="mt-0.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                   <p className="text-xs leading-5 text-neutral-600 dark:text-neutral-400">
                     <span className="font-semibold text-neutral-900 dark:text-white">
                       {currentContent.heading}.
@@ -803,6 +782,7 @@ export default function AuthPage() {
                 <form
                   onSubmit={handleSubmit(onSubmit)}
                   className="space-y-3"
+                  aria-busy={isSubmitting}
                   noValidate
                 >
                   {isRegister && (
@@ -813,7 +793,6 @@ export default function AuthPage() {
                           label="Full name"
                           error={errors.fullName}
                           icon={User}
-                          accent={accent}
                         >
                           <input
                             id="fullName"
@@ -824,7 +803,7 @@ export default function AuthPage() {
                             aria-invalid={Boolean(errors.fullName)}
                               aria-describedby={errors.fullName ? "fullName-error" : undefined}
                             className={cn(
-                              inputClasses(accent, Boolean(errors.fullName)),
+                              inputClasses(Boolean(errors.fullName)),
                               'pl-10',
                             )}
                           />
@@ -835,7 +814,6 @@ export default function AuthPage() {
                           label="Email address"
                           error={errors.email}
                           icon={Mail}
-                          accent={accent}
                         >
                           <input
                             id="email"
@@ -846,7 +824,7 @@ export default function AuthPage() {
                             aria-invalid={Boolean(errors.email)}
                               aria-describedby={errors.email ? "email-error" : undefined}
                             className={cn(
-                              inputClasses(accent, Boolean(errors.email)),
+                              inputClasses(Boolean(errors.email)),
                               'pl-10',
                             )}
                           />
@@ -859,7 +837,6 @@ export default function AuthPage() {
                           label="Registration no."
                           error={errors.registration_number}
                           icon={Contact}
-                          accent={accent}
                           optional
                         >
                           <input
@@ -868,7 +845,7 @@ export default function AuthPage() {
                             type="text"
                             placeholder="e.g. 220..."
                             autoComplete="off"
-                            className={cn(inputClasses(accent, false), 'pl-10')}
+                            className={cn(inputClasses(false), 'pl-10')}
                           />
                         </FormField>
 
@@ -877,7 +854,6 @@ export default function AuthPage() {
                           label="Roll number"
                           error={errors.roll_number}
                           icon={Hash}
-                          accent={accent}
                           optional
                         >
                           <input
@@ -886,12 +862,12 @@ export default function AuthPage() {
                             type="text"
                             placeholder="Enter roll number"
                             autoComplete="off"
-                            className={cn(inputClasses(accent, false), 'pl-10')}
+                            className={cn(inputClasses(false), 'pl-10')}
                           />
                         </FormField>
                       </div>
 
-                      <FormField id="branch" label="Branch" error={errors.branch} icon={GraduationCap} accent={accent}>
+                      <FormField id="branch" label="Branch" error={errors.branch} icon={GraduationCap}>
                         <select
                           id="branch"
                           {...register('branch')}
@@ -899,7 +875,7 @@ export default function AuthPage() {
                           disabled={isSubmitting || !departments.length}
                           aria-invalid={Boolean(errors.branch)}
                           aria-describedby={errors.branch ? 'branch-error' : undefined}
-                          className={cn(inputClasses(accent, Boolean(errors.branch)), 'pl-10 pr-5 disabled:opacity-60')}
+                          className={cn(inputClasses(Boolean(errors.branch)), 'pl-10 pr-5 disabled:opacity-60')}
                         >
                           <option value="" disabled>{departmentsLoading && !departments.length ? 'Loading branches…' : 'Select branch'}</option>
                           {departments.map(({ code, name }) => (
@@ -908,12 +884,12 @@ export default function AuthPage() {
                         </select>
                       </FormField>
                       {!departmentsLoading && !departments.length && (
-                        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                        <div role="status" className={cn(messageSurface, 'flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2 text-xs')}>
                           <span>{departmentsFailed ? 'Could not load branches.' : 'No active branches are available.'}</span>
                           <button
                             type="button"
                             onClick={() => reloadDepartments()}
-                            className="rounded-md font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            className="rounded-md font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500"
                           >
                             Retry
                           </button>
@@ -928,7 +904,6 @@ export default function AuthPage() {
                           registerProps={register('password')}
                           visible={showPassword}
                           onToggle={() => setShowPassword((value) => !value)}
-                          accent={accent}
                           autoComplete="new-password"
                           placeholder="Create a password"
                         />
@@ -942,7 +917,6 @@ export default function AuthPage() {
                           onToggle={() =>
                             setShowConfirmPassword((value) => !value)
                           }
-                          accent={accent}
                           autoComplete="new-password"
                           placeholder="Enter it again"
                         />
@@ -959,7 +933,6 @@ export default function AuthPage() {
                         label="Email address"
                         error={errors.email}
                         icon={Mail}
-                        accent={accent}
                       >
                         <input
                           id="email"
@@ -970,7 +943,7 @@ export default function AuthPage() {
                           aria-invalid={Boolean(errors.email)}
                               aria-describedby={errors.email ? "email-error" : undefined}
                           className={cn(
-                            inputClasses(accent, Boolean(errors.email)),
+                            inputClasses(Boolean(errors.email)),
                             'pl-10',
                           )}
                         />
@@ -983,7 +956,6 @@ export default function AuthPage() {
                         registerProps={register('password')}
                         visible={showPassword}
                         onToggle={() => setShowPassword((value) => !value)}
-                        accent={accent}
                         autoComplete="current-password"
                         placeholder="Enter your password"
                       />
@@ -1002,12 +974,12 @@ export default function AuthPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting || (isRegister && !departments.length)}
-                    className="group flex w-full items-center justify-center gap-2 rounded-full bg-indigo-600 px-5 py-3 [@media(max-height:700px)]:py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500 dark:focus-visible:ring-indigo-400/25"
+                    className={cn(actionButton, 'group w-full')}
                   >
                     {isSubmitting ? (
                       <>
-                        <Loader2 size={17} className="animate-spin" />
-                        Please wait...
+                        <Loader2 size={17} className="motion-safe:animate-spin" />
+                        {isRegister ? 'Creating account…' : 'Signing in…'}
                       </>
                     ) : (
                       <>
@@ -1028,6 +1000,7 @@ export default function AuthPage() {
                       Already have an account?{' '}
                       <button
                         type="button"
+                        disabled={isSubmitting}
                         onClick={() => switchTab('student-login')}
                         className="font-semibold text-neutral-900 underline-offset-4 hover:underline dark:text-white"
                       >
@@ -1036,19 +1009,20 @@ export default function AuthPage() {
                     </p>
                   ) : (
                     <p className="text-center text-sm text-neutral-500 dark:text-neutral-400">
-                      {isStaff
+                      {isFaculty
                         ? 'Are you a student? '
                         : "Don't have an account? "}
                       <button
                         type="button"
+                        disabled={isSubmitting}
                         onClick={() =>
                           switchTab(
-                            isStaff ? 'student-login' : 'student-register',
+                            isFaculty ? 'student-login' : 'student-register',
                           )
                         }
                         className="font-semibold text-neutral-900 underline-offset-4 hover:underline dark:text-white"
                       >
-                        {isStaff ? 'Student login' : 'Create an account'}
+                        {isFaculty ? 'Student login' : 'Create an account'}
                       </button>
                     </p>
                   )}
@@ -1057,14 +1031,14 @@ export default function AuthPage() {
                     <span className="inline-flex items-center gap-1.5">
                       <ShieldCheck
                         size={14}
-                        className="text-emerald-600 dark:text-emerald-400"
+                        className="text-zinc-500 dark:text-zinc-400"
                       />
                       Secure authentication
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <LifeBuoy
                         size={14}
-                        className="text-sky-600 dark:text-sky-400"
+                        className="text-zinc-500 dark:text-zinc-400"
                       />
                       Need help? Contact your coordinator
                     </span>

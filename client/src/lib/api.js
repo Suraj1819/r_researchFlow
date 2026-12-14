@@ -710,6 +710,15 @@ export const api = {
       }
     ),
 
+  reviewGroupSubmission: (groupId, submissionId, data) =>
+    request(
+      `/groups/${encodeURIComponent(groupId)}/submissions/${encodeURIComponent(submissionId)}/review`,
+      {
+        method: 'POST',
+        body: jsonBody(data),
+      }
+    ),
+
   reviewGroupResubmission: (groupId, submissionId, data) =>
     request(
       `/groups/${encodeURIComponent(groupId)}/submissions/${encodeURIComponent(submissionId)}/resubmission-review`,
