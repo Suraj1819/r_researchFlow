@@ -1471,6 +1471,7 @@ export default function GroupSubmitPage() {
   const [form, setForm] = useState(initialForm);
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [projectFiles, setProjectFiles] = useState([]);
@@ -1573,30 +1574,6 @@ export default function GroupSubmitPage() {
     !isResubmissionApproved &&
     !isAccepted;
 
-  useEffect(() => {
-    const draft = state?.assistantSubmissionDraft;
-    if (!draft || isLoading) return;
-
-    navigate(`${pathname}${hash}`, { replace: true, state: null });
-    if (isError || !joined || isLocked || saving) {
-      toast.error('Open an editable submission before applying the AI draft.');
-      return;
-    }
-
-    dirtyRef.current = true;
-    const allowed = [
-      'department', 'github_url', 'linkedin_url', 'project_title',
-      'project_summary', 'problem_statement', 'start_date',
-    ];
-    setForm((previous) => {
-      const additions = allowed
-        .filter((key) => !previous[key]?.trim() && typeof draft[key] === 'string' && draft[key].trim())
-        .map((key) => [key, draft[key]]);
-      return { ...previous, ...Object.fromEntries(additions) };
-    });
-    setIsDirty(true);
-  }, [hash, isError, isLoading, isLocked, joined, navigate, pathname, saving, state]);
-
   useLayoutEffect(() => {
     if (hash) return undefined;
 
@@ -1611,6 +1588,14 @@ export default function GroupSubmitPage() {
     const frame = window.requestAnimationFrame(resetScroll);
     return () => window.cancelAnimationFrame(frame);
   }, [groupId, hash]);
+
+  useEffect(() => {
+    if (isLoading || isError || !['#section-team', '#section-overview', '#section-ppt'].includes(hash)) return undefined;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, isLoading, isError]);
 
   useEffect(() => {
     if (hash !== '#request-approval' || !joined || isLoading || isError) return;
@@ -1832,54 +1817,33 @@ export default function GroupSubmitPage() {
     }
   };
 
-  const save = async (submit = false) => {
-    if (!joined) {
-      toast.error('Please join the group before submitting your project');
-      return;
-    }
+  const getSubmissionIssue = (submit) => {
+    if (isLoading || isError) return { message: 'Wait for the group form to load.' };
+    if (!joined) return { message: 'Please join the group before submitting your project.' };
+    if (isLocked) return { message: 'Your submission is locked. Request faculty approval first.' };
+    if (savingRef.current || uploading) return { message: 'Wait for the current save or upload to finish.' };
+    if (!form.team_name.trim()) return { message: 'Please enter your team name.', section: 'section-team' };
+    if (!form.project_title.trim()) return { message: 'Please enter your project title.', section: 'section-overview' };
+    if (!submit) return null;
 
-    if (isLocked) {
-      toast.error('Your submission is locked. Request faculty approval first.');
-      return;
+    if (!form.members.some((member) => member.name.trim()) && !form.member_names.trim()) {
+      return { message: 'Please enter at least one team member.', section: 'section-team' };
     }
-
-    if (!form.team_name.trim()) {
-      toast.error('Please enter your team name');
-      scrollToSection('section-team');
-      return;
+    if (!submission?.ppt_name) {
+      return { message: 'Please upload your presentation before submitting.', section: 'section-ppt' };
     }
+    return null;
+  };
 
-    if (!form.project_title.trim()) {
-      toast.error('Please enter your project title');
-      scrollToSection('section-overview');
-      return;
+  const save = async (submit = false, { stayOnPage = false } = {}) => {
+    const issue = getSubmissionIssue(submit);
+    if (issue) {
+      toast.error(issue.message);
+      if (issue.section) scrollToSection(issue.section);
+      return { error: issue.message };
     }
 
     const memberNames = form.members.map((member) => member.name.trim()).filter(Boolean);
-
-    if (submit && memberNames.length === 0 && !form.member_names.trim()) {
-      toast.error('Please enter at least one team member');
-      scrollToSection('section-team');
-      return;
-    }
-
-    if (
-      submit &&
-      form.members.some(
-        (member) =>
-          member.name.trim() && (!member.registration_no.trim() || !member.roll_no.trim()),
-      )
-    ) {
-      toast.error('Enter the registration number and roll number for each team member.');
-      scrollToSection('section-team');
-      return;
-    }
-
-    if (submit && !submission?.ppt_name) {
-      toast.error('Please upload your presentation before submitting');
-      scrollToSection('section-ppt');
-      return;
-    }
 
     const projectDetails = [
       form.project_summary.trim(),
@@ -1893,7 +1857,10 @@ export default function GroupSubmitPage() {
       form.faculty_name.trim() ? `Faculty supervisor: ${form.faculty_name.trim()}` : '',
       form.department.trim() ? `Department: ${form.department.trim()}` : '',
       form.start_date.trim() ? `Project start date: ${form.start_date.trim()}` : '',
-      ...form.members.map((member, index) => {
+      ...form.members.filter((member) =>
+        [member.name, member.registration_no, member.roll_no, member.email, member.phone]
+          .some((value) => value.trim()),
+      ).map((member, index) => {
         const values = [
           member.name && `Name: ${member.name.trim()}`,
           member.registration_no && `Registration No: ${member.registration_no.trim()}`,
@@ -1911,6 +1878,7 @@ export default function GroupSubmitPage() {
       .filter(Boolean)
       .join('\n\n');
 
+    savingRef.current = true;
     setSaving(true);
 
     try {
@@ -1934,44 +1902,28 @@ export default function GroupSubmitPage() {
       toast.success(submit ? 'Project submitted to faculty' : 'Draft saved successfully');
       dirtyRef.current = false;
       setIsDirty(false);
-      await invalidateAll();
-      navigate('/app/groups');
+      void invalidateAll();
+      if (!stayOnPage) navigate('/app/groups');
+      return { success: true };
     } catch (err) {
-      toast.error(errorMessage(err, 'Unable to save your project'), { duration: 6000 });
+      const message = err?.code === 'INVALID_TEAM_MEMBER'
+        ? 'The database still requires profile matching for team members. The submission was not saved.'
+        : errorMessage(err, 'Unable to save your project');
+      if (err?.code === 'INVALID_TEAM_MEMBER') scrollToSection('section-team');
+      toast.error(message, { duration: 6000 });
       console.error('Project submission failed:', err);
+      return { error: message };
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
   const openSubmitConfirm = () => {
-    if (!joined) {
-      toast.error('Please join the group before submitting your project');
-      return;
-    }
-    if (isLocked) {
-      toast.error('Your submission is locked. Request faculty approval first.');
-      return;
-    }
-    if (!form.team_name.trim()) {
-      toast.error('Please enter your team name');
-      scrollToSection('section-team');
-      return;
-    }
-    if (!form.project_title.trim()) {
-      toast.error('Please enter your project title');
-      scrollToSection('section-overview');
-      return;
-    }
-    const memberNames = form.members.map((m) => m.name.trim()).filter(Boolean);
-    if (memberNames.length === 0 && !form.member_names.trim()) {
-      toast.error('Please enter at least one team member');
-      scrollToSection('section-team');
-      return;
-    }
-    if (!submission?.ppt_name) {
-      toast.error('Please upload your presentation before submitting');
-      scrollToSection('section-ppt');
+    const issue = getSubmissionIssue(true);
+    if (issue) {
+      toast.error(issue.message);
+      if (issue.section) scrollToSection(issue.section);
       return;
     }
     setShowSubmitConfirm(true);
@@ -1981,6 +1933,107 @@ export default function GroupSubmitPage() {
     setShowSubmitConfirm(false);
     save(true);
   };
+
+  const appliedDraftRef = useRef(null);
+  const draftReceiptRef = useRef(null);
+
+  useEffect(() => {
+    const draft = state?.assistantSubmissionDraft;
+    if (!draft || isLoading || appliedDraftRef.current === draft) return;
+
+    appliedDraftRef.current = draft;
+    navigate(`${pathname}${hash}`, { replace: true, state: null });
+    if (isError || !joined || isLocked) {
+      window.dispatchEvent(new CustomEvent('researchflow:group-draft-applied', {
+        detail: { groupId, error: 'This submission is unavailable for editing.' },
+      }));
+      return;
+    }
+
+    const next = { ...form, members: form.members.map((member) => ({ ...member })) };
+    let count = 0;
+    const keys = ['team_name', 'project_title', 'project_summary', 'problem_statement',
+      'objectives', 'methodology', 'expected_outcome', 'technologies', 'github_url',
+      'demo_url', 'linkedin_url', 'start_date', 'project_domain', 'project_type', 'department', 'faculty_name'];
+    for (const key of keys) {
+      const current = form[key].trim();
+      const placeholder = (key === 'team_name' && current === 'My Team') ||
+        (key === 'project_title' && current === 'Untitled project');
+      const value = draft.fields?.[key];
+      if ((draft.overwrite || !current || placeholder) && typeof value === 'string' && value.trim() && current !== value) {
+        next[key] = value;
+        count += 1;
+      }
+    }
+    for (const person of draft.members || []) {
+      const member = next.members.find((row) =>
+        (person.registration_no && row.registration_no.trim() === person.registration_no.trim()) ||
+        row.name.trim().toLowerCase() === person.name.trim().toLowerCase(),
+      ) || next.members.find((row) => !row.name.trim() && !row.registration_no.trim() && !row.roll_no.trim());
+      if (!member) continue;
+      for (const key of ['name', 'registration_no', 'roll_no', 'branch', 'semester', 'email']) {
+        if (!member[key].trim() && typeof person[key] === 'string' && person[key].trim()) {
+          member[key] = person[key];
+          count += 1;
+        }
+      }
+    }
+
+    if (count > 0) {
+      dirtyRef.current = true;
+      setIsDirty(true);
+    }
+    draftReceiptRef.current = { form: next, count, prepare: state?.assistantPrepareAfterDraft };
+    setForm(next);
+  }, [state, pathname, hash, navigate, isLoading, isError, joined, isLocked, form, groupId]);
+
+  const assistantSubmissionRef = useRef(null);
+  useLayoutEffect(() => {
+    const snapshot = JSON.stringify([form, submission?.id, submission?.updated_at, submission?.ppt_name]);
+    assistantSubmissionRef.current = {
+      snapshot, title: form.project_title, groupTitle: group?.title || group?.name,
+      getSubmissionIssue, save,
+    };
+  });
+
+  useEffect(() => {
+    const receipt = draftReceiptRef.current;
+    if (!receipt || receipt.form !== form) return;
+
+    draftReceiptRef.current = null;
+    const detail = { groupId, count: receipt.count };
+    if (receipt.prepare) {
+      const current = assistantSubmissionRef.current;
+      const issue = current.getSubmissionIssue(true);
+      if (issue) detail.error = issue.message;
+      else detail.review = { snapshot: current.snapshot, title: current.title, groupTitle: current.groupTitle };
+    }
+    window.dispatchEvent(new CustomEvent('researchflow:group-draft-applied', { detail }));
+  }, [form, groupId]);
+
+  useEffect(() => {
+    function handleAssistantSubmission(event) {
+      const detail = event.detail;
+      if (detail?.groupId !== groupId || typeof detail.respond !== 'function') return;
+
+      const current = assistantSubmissionRef.current;
+      const issue = current.getSubmissionIssue(detail.operation !== 'save_draft');
+      if (issue) {
+        detail.respond({ error: issue.message });
+      } else if (detail.operation === 'save_draft') {
+        detail.respond(current.save(false, { stayOnPage: true }));
+      } else if (detail.operation === 'prepare') {
+        detail.respond({ snapshot: current.snapshot, title: current.title, groupTitle: current.groupTitle });
+      } else if (detail.operation === 'submit' && detail.snapshot !== current.snapshot) {
+        detail.respond({ error: 'The draft changed. Ask me to submit it again to confirm the latest version.' });
+      } else if (detail.operation === 'submit') {
+        detail.respond(current.save(true));
+      }
+    }
+
+    window.addEventListener('researchflow:group-submit', handleAssistantSubmission);
+    return () => window.removeEventListener('researchflow:group-submit', handleAssistantSubmission);
+  }, [groupId]);
 
   const requestResubmission = async () => {
     if (!canRequestResubmission || requestingResubmission) return;
@@ -2410,7 +2463,7 @@ export default function GroupSubmitPage() {
       ref={pageRef}
       className={cn(
         'group-submission w-full min-w-0 space-y-3 sm:space-y-5 sm:pb-8',
-        joined ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))]' : 'pb-6',
+        joined ? 'pb-[calc(6.75rem+env(safe-area-inset-bottom))] sm:pb-8' : 'pb-6',
       )}
     >
       <style>{layoutStyles}</style>
@@ -3813,63 +3866,80 @@ export default function GroupSubmitPage() {
               </div>
             </div>
 
-            {/* Sticky Mobile Bottom Action Bar / Desktop Footer */}
             <div
               aria-label="Submission actions"
-              className={cn(
-                'fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-zinc-200 bg-white/95 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-md dark:border-zinc-700/60 dark:bg-zinc-900/95 sm:static sm:flex-wrap sm:justify-end sm:bg-zinc-50/60 sm:p-6 sm:backdrop-blur-none sm:dark:bg-zinc-800/40',
-                isLocked || isAccepted
-                  ? 'justify-center'
-                  : 'max-sm:grid max-sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:justify-end',
-                canReviseRejectedSubmission && 'sm:flex-wrap',
-              )}
+              className="fixed inset-x-0 bottom-[calc(5.1rem+env(safe-area-inset-bottom))] z-30 border-t border-zinc-200 bg-white/95 p-3 backdrop-blur-md dark:border-zinc-700/60 dark:bg-zinc-900/95 sm:static sm:bg-zinc-50/60 sm:p-6 sm:backdrop-blur-none sm:dark:bg-zinc-800/40"
             >
               {isAccepted ? (
-                <span className="inline-flex items-center gap-2 rounded-full bg-zinc-50 px-4 py-2 text-sm font-semibold text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-300">
-                  <BadgeCheck size={16} className={ICON_TONE.emerald} />
-                  Accepted
-                </span>
-              ) : isRejected && (isLocked || teamReadOnly) ? (
-                <StatusBadge status={statusInfo} />
-              ) : isSubmitted && (isLocked || teamReadOnly) ? (
-                <StatusBadge status={statusInfo} />
+                <div className="flex justify-center sm:justify-end">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-zinc-50 px-4 py-2 text-sm font-semibold text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-300">
+                    <BadgeCheck size={16} className={ICON_TONE.emerald} />
+                    Accepted
+                  </span>
+                </div>
+              ) : ((isRejected || isSubmitted) && (isLocked || teamReadOnly)) ? (
+                <div className="flex justify-center sm:justify-end">
+                  <StatusBadge status={statusInfo} />
+                </div>
               ) : (
-                <>
-                  {canReviseRejectedSubmission && (
-                    <div className="flex w-full justify-start sm:w-auto sm:justify-center">
-                      <StatusBadge status={statusInfo} />
+                <div className="relative mx-auto w-full max-w-lg sm:mr-0 sm:max-w-md">
+                  {showSubmitConfirm && (
+                    <div
+                      id="submit-confirmation"
+                      role="group"
+                      aria-label={canResubmit ? 'Confirm resubmission' : 'Confirm submission'}
+                      className="absolute inset-x-0 bottom-full z-10 mb-3 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 sm:grid-cols-[1fr_auto] sm:items-center sm:p-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                          {canResubmit ? 'Resubmit to faculty?' : 'Submit to faculty?'}
+                        </p>
+                        <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                          Send this version for faculty review.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button type="button" onClick={() => setShowSubmitConfirm(false)}
+                          className="min-h-11 rounded-xl border border-zinc-200 px-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">
+                          No
+                        </button>
+                        <button type="button" onClick={confirmSubmit} disabled={saving || uploading || isLocked}
+                          className="min-h-11 whitespace-nowrap rounded-xl bg-zinc-900 px-3 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900">
+                          Yes, submit
+                        </button>
+                      </div>
                     </div>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => save(false)}
-                    disabled={saving || uploading || isLocked}
-                    className={cn(
-                      secondaryButton,
-                      'min-h-12 justify-center px-3 text-center text-sm sm:min-h-11 sm:px-4',
-                      canReviseRejectedSubmission && 'max-sm:hidden',
-                    )}
-                  >
-                    <Save size={16} />
-                    Save draft
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openSubmitConfirm}
-                    disabled={saving || uploading || isLocked}
-                    className={cn(
-                      primaryButton,
-                      'min-h-12 gap-1.5 px-3 text-center leading-tight sm:min-h-11 sm:px-5',
-                    )}
-                  >
-                    {saving ? (
-                      <Loader2 size={16} className="shrink-0 animate-spin" />
-                    ) : (
-                      <SendHorizonal size={16} className="shrink-0" />
-                    )}
-                    <span>{canResubmit ? 'Resubmit to Faculty' : 'Submit to Faculty'}</span>
-                  </button>
-                </>
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-stretch gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowSubmitConfirm(false);
+                        void save(false);
+                      }}
+                      disabled={saving || uploading || isLocked}
+                      className={cn(secondaryButton, 'min-h-12 min-w-0 justify-center px-2.5 text-center text-xs sm:text-sm')}
+                    >
+                      <Save size={16} className="shrink-0" />
+                      <span>Save Draft</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openSubmitConfirm}
+                      disabled={saving || uploading || isLocked}
+                      aria-expanded={showSubmitConfirm}
+                      aria-controls={showSubmitConfirm ? 'submit-confirmation' : undefined}
+                      className={cn(primaryButton, 'min-h-12 min-w-0 gap-1.5 px-2.5 text-center text-xs leading-tight sm:text-sm')}
+                    >
+                      {saving ? (
+                        <Loader2 size={16} className="shrink-0 animate-spin" />
+                      ) : (
+                        <SendHorizonal size={16} className="shrink-0" />
+                      )}
+                      <span>{canResubmit ? 'Resubmit to Faculty' : 'Submit to Faculty'}</span>
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           </section>
@@ -3972,42 +4042,6 @@ export default function GroupSubmitPage() {
           </>
         }
       />
-
-      <Modal
-        open={showSubmitConfirm}
-        onClose={() => setShowSubmitConfirm(false)}
-        title={canResubmit ? 'Resubmit to faculty?' : 'Submit to faculty?'}
-        description="Check your details before sending this version for faculty review."
-        icon={UploadCloud}
-        tone="success"
-        footer={
-          <>
-            <button type="button" onClick={() => setShowSubmitConfirm(false)} className={secondaryButton}>
-              Cancel
-            </button>
-            <button type="button" onClick={confirmSubmit} className={primaryButton}>
-              <SendHorizonal size={16} />
-              {canResubmit ? 'Confirm resubmission' : 'Confirm submission'}
-            </button>
-          </>
-        }
-      >
-        <ul className="space-y-2">
-          {submitChecklist.map((item) => (
-            <li
-              key={item.label}
-              className="flex items-center gap-2.5 text-sm text-zinc-700 dark:text-zinc-200"
-            >
-              {item.done ? (
-                <CheckCircle2 size={16} className="shrink-0 text-zinc-600 dark:text-zinc-400" />
-              ) : (
-                <AlertCircle size={16} className="shrink-0 text-zinc-600 dark:text-zinc-400" />
-              )}
-              {item.label}
-            </li>
-          ))}
-        </ul>
-      </Modal>
 
       <Modal
         open={showResetConfirm}
