@@ -292,6 +292,15 @@ async function downloadGroupFilesZip(groupId) {
 }
 
 export const api = {
+  transcribeWorkspaceAudio: (audio, language, signal) => {
+    const formData = new FormData();
+    formData.append('audio', audio, 'recording');
+    formData.append('language', language);
+    return request('/ai/transcribe', { method: 'POST', body: formData, signal });
+  },
+
+  askWorkspaceAssistant: (data, signal) =>
+    request('/ai/chat', { method: 'POST', body: jsonBody(data), signal }),
   // Projects
   createDraft: (data) =>
     request('/projects/drafts', {
@@ -669,6 +678,9 @@ export const api = {
   // Submission groups
   listGroups: () =>
     request('/groups'),
+
+  draftGroupWithAI: (data) =>
+    request('/groups/ai-draft', { method: 'POST', body: jsonBody(data) }),
 
   createGroup: (data) =>
     request('/groups', {

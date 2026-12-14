@@ -1,3 +1,4 @@
+import ResearchFlowChat from '../ai/ResearchFlowChat.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Outlet,
@@ -716,6 +717,7 @@ export default function FacultyLayout() {
         <main className="min-w-0 flex-1">
           <div className="w-full min-w-0 px-3 pb-6 pt-2 sm:px-4">
             <Outlet />
+              {user?.id && <ResearchFlowChat key={user.id} workspace="faculty" />}
           </div>
         </main>
       </div>

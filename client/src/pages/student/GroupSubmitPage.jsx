@@ -1533,7 +1533,7 @@ export default function GroupSubmitPage() {
     group?.project_submission ??
     null;
 
-  const { hash } = useLocation();
+  const { hash, pathname, state } = useLocation();
   const approvalSectionRef = useRef(null);
   const joined = getMembershipState(data);
   const teamReadOnly = Boolean(responseData?.team_read_only);
@@ -1572,6 +1572,30 @@ export default function GroupSubmitPage() {
     !isResubmissionPending &&
     !isResubmissionApproved &&
     !isAccepted;
+
+  useEffect(() => {
+    const draft = state?.assistantSubmissionDraft;
+    if (!draft || isLoading) return;
+
+    navigate(`${pathname}${hash}`, { replace: true, state: null });
+    if (isError || !joined || isLocked || saving) {
+      toast.error('Open an editable submission before applying the AI draft.');
+      return;
+    }
+
+    dirtyRef.current = true;
+    const allowed = [
+      'department', 'github_url', 'linkedin_url', 'project_title',
+      'project_summary', 'problem_statement', 'start_date',
+    ];
+    setForm((previous) => {
+      const additions = allowed
+        .filter((key) => !previous[key]?.trim() && typeof draft[key] === 'string' && draft[key].trim())
+        .map((key) => [key, draft[key]]);
+      return { ...previous, ...Object.fromEntries(additions) };
+    });
+    setIsDirty(true);
+  }, [hash, isError, isLoading, isLocked, joined, navigate, pathname, saving, state]);
 
   useLayoutEffect(() => {
     if (hash) return undefined;

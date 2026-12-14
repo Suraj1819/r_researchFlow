@@ -1,3 +1,4 @@
+import { mergePrefill, useAssistantPrefill } from '../../lib/assistantPrefill';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Controller, useForm } from 'react-hook-form';
@@ -251,13 +252,29 @@ export default function ProfilePage() {
   const fileRef = useRef(null);
   const photoMenuRef = useRef(null);
 
-  const { control, register, handleSubmit, reset } = useForm({
+  const { control, register, handleSubmit, reset, getValues, setValue } = useForm({
     defaultValues: getFormValues(null),
   });
 
   useEffect(() => {
     if (!isEditing) reset(getFormValues(profile));
   }, [isEditing, profile, reset]);
+
+  useAssistantPrefill(profile ? 'profile' : null, (draft) => {
+    const saved = getFormValues(profile);
+    const current = isEditing ? { ...saved, ...getValues() } : saved;
+    const next = mergePrefill(current, draft);
+    const fields = Object.keys(saved).filter((key) => next[key] !== current[key]);
+
+    if (fields.length) {
+      setIsEditing(true);
+      for (const key of fields) {
+        setValue(key, next[key], { shouldDirty: true, shouldValidate: true });
+      }
+    }
+
+    return fields.filter((key) => getValues(key) === next[key]);
+  }, user?.id);
 
   useEffect(() => {
     const handleOutsideClick = (event) => {

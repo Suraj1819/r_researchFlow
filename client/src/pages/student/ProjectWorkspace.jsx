@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
@@ -944,7 +944,17 @@ const COLUMN_HEADER = {
 export default function ProjectWorkspace() {
   const { projectId } = useParams();
   const workspaceRef = useRef(null);
-  const [tab, setTab] = useState('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const tab = ALL_NAV_ITEMS.some(({ id }) => id === requestedTab) ? requestedTab : 'overview';
+  const setTab = (nextTab) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextTab === 'overview') next.delete('tab');
+      else next.set('tab', nextTab);
+      return next;
+    }, { replace: true });
+  };
   const queryClient = useQueryClient();
   const { user } = useAuth();
 

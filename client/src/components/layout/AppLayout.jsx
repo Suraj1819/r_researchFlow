@@ -1,3 +1,4 @@
+import ResearchFlowChat from '../ai/ResearchFlowChat.jsx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, NavLink, Link, useNavigate, useLocation, matchPath } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1458,6 +1459,8 @@ export default function AppLayout() {
           </main>
         </div>
       </div>
+
+      {user?.id && <ResearchFlowChat key={user.id} workspace="student" />}
 
       {/* Persistent Anchored Mobile Bottom Navigation Bar */}
       <nav

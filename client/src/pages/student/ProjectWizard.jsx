@@ -1,3 +1,5 @@
+import { useAuth } from '../../features/auth/AuthContext';
+import { mergePrefill, useAssistantPrefill } from '../../lib/assistantPrefill';
 import { cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -782,6 +784,7 @@ async function loadActiveDepartments() {
 }
 
 export default function ProjectWizard() {
+  const { user } = useAuth();
   const {
     data: departments = [],
     isFetching: departmentsLoading,
@@ -942,6 +945,19 @@ export default function ProjectWizard() {
     setForm((previous) => ({ ...previous, [key]: value }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
   };
+
+  useAssistantPrefill(!projectId && !currentId ? 'project' : null, (draft) => {
+    const next = mergePrefill(form, {
+      overwrite: draft.overwrite,
+      fields: {
+        title: draft.fields?.title?.slice(0, 200),
+        short_description: draft.fields?.description?.slice(0, 500),
+      },
+    });
+    const changed = ['title', 'short_description'].filter((key) => next[key] !== form[key]);
+    for (const key of changed) updateField(key, next[key]);
+    return changed;
+  }, user?.id);
 
   const updateMember = (index, key, value) => {
     setMembers((previous) =>

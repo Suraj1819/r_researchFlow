@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { api } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
@@ -340,6 +340,14 @@ async function loadActiveDepartments() {
   return data || [];
 }
 
+function toLocalDateTimeInput(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return '';
+  const localTime = date.getTime() - date.getTimezoneOffset() * 60_000;
+  return new Date(localTime).toISOString().slice(0, 16);
+}
+
 export default function CreateGroupPage() {
   const pageRef = useRef(null);
 
@@ -368,6 +376,7 @@ export default function CreateGroupPage() {
     retry: false,
   });
   const navigate = useNavigate();
+  const location = useLocation();
   const [saving, setSaving] = useState(false);
 
   const emptyForm = {
@@ -394,6 +403,55 @@ export default function CreateGroupPage() {
     submission_deadline: '',
   });
 
+  const [assistantDraft, setAssistantDraft] = useState(null);
+  const groupFormRef = useRef(null);
+  const submittedDraftRef = useRef(null);
+  const submittingRef = useRef(false);
+
+  useEffect(() => {
+    const draft = location.state?.assistantGroupDraft;
+    if (!draft) return;
+
+    setAssistantDraft(draft);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate]);
+
+  useEffect(() => {
+    if (!assistantDraft || loadingDepartments) return;
+
+    const branch = departments.find(({ code }) =>
+      code.toLowerCase() === assistantDraft.branch?.trim().toLowerCase(),
+    )?.code ?? '';
+    const filledForm = {
+      title: assistantDraft.title ?? '',
+      description: assistantDraft.description ?? '',
+      academic_year: assistantDraft.academic_year ?? '',
+      session_year: assistantDraft.session_year ?? '',
+      semester: assistantDraft.semester ?? '',
+      branch,
+      coordinator_name: assistantDraft.coordinator_name ?? '',
+      starts_at: toLocalDateTimeInput(assistantDraft.starts_at),
+      submission_deadline: toLocalDateTimeInput(assistantDraft.submission_deadline),
+    };
+
+    setForm(filledForm);
+    setAssistantDraft(null);
+
+    if (!branch || departmentError) {
+      toast.error('Select an active branch to submit this draft.');
+      return;
+    }
+
+    submittedDraftRef.current = filledForm;
+  }, [assistantDraft, departments, departmentError, loadingDepartments]);
+
+  useEffect(() => {
+    if (submittedDraftRef.current !== form) return;
+
+    submittedDraftRef.current = null;
+    groupFormRef.current?.requestSubmit();
+  }, [form]);
+
   const set = (key) => (event) => {
     setForm((previous) => ({
       ...previous,
@@ -419,6 +477,7 @@ export default function CreateGroupPage() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (submittingRef.current) return;
 
     if (!form.title.trim()) {
       toast.error('Please enter a group title');
@@ -470,6 +529,7 @@ export default function CreateGroupPage() {
         : null,
     };
 
+    submittingRef.current = true;
     setSaving(true);
 
     try {
@@ -482,8 +542,9 @@ export default function CreateGroupPage() {
       toast.success('Group created successfully. Matching students notified.');
       navigate(`/faculty/groups/${response.group.id}`);
     } catch (error) {
-      toast.error(error.message || 'Failed to create group');
+      toast.error(error.message || 'Failed to create group. Check Groups before retrying.');
     } finally {
+      submittingRef.current = false;
       setSaving(false);
     }
   };
@@ -598,7 +659,7 @@ export default function CreateGroupPage() {
         </div>
       </div>
 
-      <form onSubmit={submit} className="faculty-group-form grid items-start gap-5">
+      <form ref={groupFormRef} onSubmit={submit} className="faculty-group-form grid items-start gap-5">
         <div className="min-w-0 space-y-5">
           {/* Section 1 */}
           <section id="group-information" className={cn(card, 'scroll-mt-28 space-y-5 p-5 sm:p-6')}>

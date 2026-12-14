@@ -1,3 +1,4 @@
+import aiRouter from './ai.js';
 
 import { Router } from 'express';
 import meRouter from './me.js';
@@ -18,6 +19,7 @@ const router = Router();
 
 router.use('/health', healthRouter);
 router.use('/me', meRouter);
+router.use('/ai', aiRouter);
 
 // Projects
 router.use('/projects', projectsRouter);

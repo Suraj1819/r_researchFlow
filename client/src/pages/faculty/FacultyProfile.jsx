@@ -1,3 +1,4 @@
+import { mergePrefill, useAssistantPrefill } from '../../lib/assistantPrefill';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -153,7 +154,7 @@ export default function FacultyProfile() {
   const fileRef = useRef(null);
   const photoMenuRef = useRef(null);
 
-  const { register, handleSubmit, reset } = useForm({
+  const { register, handleSubmit, reset, getValues, setValue } = useForm({
     defaultValues: getFormValues(null),
   });
 
@@ -162,6 +163,22 @@ export default function FacultyProfile() {
       reset(getFormValues(profile));
     }
   }, [profile, reset]);
+
+  useAssistantPrefill(profile ? 'profile' : null, (draft) => {
+    const saved = getFormValues(profile);
+    const current = isEditing ? { ...saved, ...getValues() } : saved;
+    const next = mergePrefill(current, draft);
+    const fields = Object.keys(saved).filter((key) => next[key] !== current[key]);
+
+    if (fields.length) {
+      setIsEditing(true);
+      for (const key of fields) {
+        setValue(key, next[key], { shouldDirty: true, shouldValidate: true });
+      }
+    }
+
+    return fields.filter((key) => getValues(key) === next[key]);
+  }, user?.id);
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
