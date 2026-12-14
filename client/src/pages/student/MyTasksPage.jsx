@@ -1,112 +1,150 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowDownUp,
-  ArrowUpRight,
-  CheckCircle2,
-  CheckSquare,
-  ChevronRight,
-  Home,
-  CircleDot,
-  Clock3,
-  Filter,
-  Flag,
-  Inbox,
-  Layers,
-  ListChecks,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  Target,
-  X,
-} from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { toast } from 'sonner';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { cn, formatDate } from '../../lib/utils';
+import { useAuth } from '../../features/auth/AuthContext';
+import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 
-/* -------------------------------------------------------
-   Styles (neutral cards, coloured icons) — matches Projects page
-------------------------------------------------------- */
-
-const layoutStyles = `
-  :where(main, [role="main"]):has(.workspace-page),
-  :where(main, [role="main"]) :where(div, section, article):has(.workspace-page),
-  :where(div, section, article):has(> .workspace-page) {
-    min-inline-size: 0;
-    max-inline-size: none !important;
-  }
-
-  :where(main, [role="main"]) :where(div, section, article):has(.workspace-page),
-  :where(div, section, article):has(> .workspace-page) {
-    padding-block-start: 0 !important;
-  }
-
-  .workspace-page {
-    padding-block-start: 0.5rem;
-    box-sizing: border-box;
-    container: workspace-page / inline-size;
-    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
-    overflow-wrap: anywhere;
-  }
-
-  .dashboard-panel { border-radius: 24px; }
-
-  @container workspace-page (max-width: 24rem) {
-    .workspace-metric-grid { grid-template-columns: minmax(0, 1fr); }
-  }
-`;
-
-const BRAND = {
-  name: 'ProjectHub',
-  tagline: 'Student project workspace',
-};
-
-function BrandMark({ size = 40, className }) {
+function Icon({ children, size = 16, className }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label={`${BRAND.name} logo`}
-      className={cn('shrink-0', className)}
-    >
-      <rect width="48" height="48" rx="14" fill="#4f46e5" />
-      {/* stacked layers = modules of a project */}
-      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      {children}
     </svg>
   );
 }
 
+const AlertCircle = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></Icon>
+);
+
+const AlertTriangle = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M10.3 3.5a2 2 0 0 1 3.4 0l8.2 14A2.3 2.3 0 0 1 20 21H4a2.3 2.3 0 0 1-1.9-3.5ZM11 8v6h2V8Zm1 8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" />
+  </Icon>
+);
+
+const ArrowDownUp = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M7 2l5 5-1.5 1.5L8 6v13H6V6L3.5 8.5 2 7Zm9 3h2v13l2.5-2.5L22 17l-5 5-5-5 1.5-1.5L16 18Z" />
+  </Icon>
+);
+
+const ArrowUpRight = (p) => (
+  <Icon {...p}><path d="M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z" /></Icon>
+);
+
+const CheckCircle2 = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></Icon>
+);
+
+const CheckSquare = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm12 5-6.5 6.5L7 10l-1.5 1.5 5 5L18.5 8.5Z" />
+  </Icon>
+);
+
+const CircleDot = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 5.75a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z" /></Icon>
+);
+
+const Clock3 = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></Icon>
+);
+
+const Filter = (p) => (
+  <Icon {...p}><path d="M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z" /></Icon>
+);
+
+const Flag = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M3 2h2v2h16l-3 5 3 5H5v8H3Z" />
+  </Icon>
+);
+
+const Inbox = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M5 3h14l3 10v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6Zm1.5 2-2 7h4l1.5 3h4l1.5-3h4l-2-7Z" />
+  </Icon>
+);
+
+const Layers = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z" />
+  </Icon>
+);
+
+const ListChecks = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M3 5l2 2 3-4 1.5 1.5L5 10 1.5 6.5Zm8 1h11v2H11ZM3 15l2 2 3-4 1.5 1.5L5 20l-3.5-3.5Zm8 1h11v2H11Z" />
+  </Icon>
+);
+
+const Loader2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z" />
+  </Icon>
+);
+
+const RefreshCw = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
+);
+
+const RotateCcw = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z" /></Icon>
+);
+
+const Search = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" /></Icon>
+);
+
+const Target = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />
+  </Icon>
+);
+
+const Trash2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z" />
+  </Icon>
+);
+
+/* -------------------------------------------------------
+   Styles
+------------------------------------------------------- */
+
+const breadcrumbItems = [{ label: 'My Tasks', icon: CheckSquare }];
+const pageClass = 'my-tasks-page w-full min-w-0 space-y-3 break-words pb-6 sm:space-y-5 sm:pb-8';
+
+const layoutStyles = `
+  .my-tasks-page {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: none;
+    container: my-tasks / inline-size;
+    padding-block-start: 0.35rem;
+    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
+    overflow-wrap: anywhere;
+  }
+  .task-card { border-radius: 18px; }
+  @media (min-width: 640px) {
+    .task-card { border-radius: 22px; }
+  }
+  .task-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @container my-tasks (min-width: 47rem) {
+    .task-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+`;
+
 const card =
-  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#161616]';
+  'task-card min-w-0 rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-800 dark:shadow-none';
 
-const metricSurface = {
-  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-400/20',
-  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-400/20',
-  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-400/20',
-  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-400/20',
-  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-400/20',
-  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-400/20',
-};
+const muted = 'text-zinc-500 dark:text-zinc-400';
 
-const muted = 'text-slate-600 dark:text-neutral-400';
-
-const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
-
-const TONES = {
-  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
-  red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
-};
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-full';
 
 const ICON = {
   sky: 'text-sky-600 dark:text-sky-300',
@@ -115,17 +153,24 @@ const ICON = {
   orange: 'text-orange-600 dark:text-orange-300',
   violet: 'text-violet-600 dark:text-violet-300',
   red: 'text-red-600 dark:text-red-300',
-  neutral: 'text-neutral-500 dark:text-neutral-400',
+  neutral: 'text-zinc-500 dark:text-zinc-400',
 };
 
-const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
+const buttonBase =
+  'inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
-const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
+const primaryButton = cn(
+  buttonBase,
+  'border border-zinc-300 bg-zinc-200 text-zinc-900 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-100',
+);
+
+const secondaryButton = cn(
+  buttonBase,
+  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
+);
 
 const fieldClass =
-  'rounded-[20px] min-h-11 w-full min-w-0 border border-slate-300 bg-white py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-[#101010] dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:text-sm';
+  'min-h-11 w-full min-w-0 rounded-full border border-zinc-200 bg-zinc-50 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm px-4 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-zinc-500 aria-[invalid=true]:focus:ring-zinc-500/15';
 
 /* -------------------------------------------------------
    Status / Priority config
@@ -136,25 +181,25 @@ const STATUS = {
     label: 'To do',
     icon: CircleDot,
     tone: 'neutral',
-    bar: 'bg-neutral-400 dark:bg-neutral-500',
+    bar: 'bg-zinc-400 dark:bg-zinc-500',
   },
   in_progress: {
     label: 'In progress',
     icon: Clock3,
     tone: 'sky',
-    bar: 'bg-sky-500',
+    bar: 'bg-zinc-500',
   },
   blocked: {
     label: 'Blocked',
     icon: AlertTriangle,
-    tone: 'orange',
-    bar: 'bg-orange-500',
+    tone: 'red',
+    bar: 'bg-zinc-500',
   },
   completed: {
     label: 'Completed',
     icon: CheckCircle2,
     tone: 'emerald',
-    bar: 'bg-emerald-500',
+    bar: 'bg-zinc-500',
   },
 };
 
@@ -183,13 +228,13 @@ const PRIORITY = {
 
 const DUE_STYLE = {
   overdue:
-    'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300',
+    'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-500/20 dark:bg-zinc-500/10 dark:text-zinc-300',
   today:
-    'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-300',
+    'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-500/20 dark:bg-zinc-500/10 dark:text-zinc-300',
   soon:
-    'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300',
+    'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-500/20 dark:bg-zinc-500/10 dark:text-zinc-300',
   normal:
-    'border-neutral-200 bg-neutral-100 text-neutral-600 dark:border-white/10 dark:bg-white/10 dark:text-neutral-300',
+    'border-zinc-200 bg-zinc-100 text-zinc-600 dark:border-white/10 dark:bg-white/10 dark:text-zinc-300',
 };
 
 function normalizeStatus(status) {
@@ -258,7 +303,7 @@ function SelectFilter({ label, value, onChange, options, icon: Icon }) {
         <ArrowDownUp
           aria-hidden="true"
           size={14}
-          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400"
+          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
         />
       </div>
     </label>
@@ -267,16 +312,16 @@ function SelectFilter({ label, value, onChange, options, icon: Icon }) {
 
 function StatCard({ label, value, hint, icon: Icon, tone }) {
   return (
-    <div className={cn(card, metricSurface[tone], 'flex min-w-0 items-start justify-between gap-3 p-5')}>
+    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-4')}>
       <div className="min-w-0">
         <p className={cn('text-sm', muted)}>{label}</p>
-        <p className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
+        <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-white">
           {value}
         </p>
         {hint && <p className={cn('mt-1 text-xs', muted)}>{hint}</p>}
       </div>
 
-      <div className={cn(iconBox, 'h-11 w-11', TONES[tone])}>
+      <div className={cn(iconBox, 'h-11 w-11', ICON[tone])}>
         <Icon size={19} />
       </div>
     </div>
@@ -288,7 +333,7 @@ function StatusBadge({ statusKey }) {
   const Icon = meta.icon;
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:border-white/10 dark:text-neutral-200">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:border-white/10 dark:text-zinc-200">
       <Icon size={12} className={ICON[meta.tone]} />
       {meta.label}
     </span>
@@ -300,10 +345,7 @@ function PriorityBadge({ priorityKey }) {
 
   return (
     <span
-      className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1 text-xs font-medium dark:border-white/10',
-        TONES[meta.tone],
-      )}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-medium dark:border-white/10"
     >
       <Flag size={11} className={ICON[meta.tone]} />
       {meta.label}
@@ -318,25 +360,23 @@ function TaskCard({ task }) {
   const due = getDueInfo(task.due_date, statusKey);
   const projectName = task.project?.title || 'Project';
   const projectCode = task.project?.project_code;
-  const overdue = isOverdue(task);
 
   return (
     <Link
       to={`/app/projects/${task.project_id}?tab=tasks`}
       className={cn(
         card,
-        'group block min-w-0 p-5 transition-[transform,box-shadow,border-color] duration-200 hover:border-neutral-300 hover:shadow-md focus-within:ring-2 focus-within:ring-indigo-500/25 motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20',
-        overdue && 'border-red-200 dark:border-red-500/30',
+        'block min-w-0 p-3.5 sm:p-5 focus-within:ring-2 focus-within:ring-zinc-500/25 motion-reduce:transition-none',
       )}
     >
       <div className="flex min-w-0 items-start gap-3">
-        <div className={cn(iconBox, 'mt-0.5 h-10 w-10', TONES[status.tone])}>
+        <div className={cn(iconBox, 'mt-0.5 h-10 w-10', ICON[status.tone])}>
           <status.icon size={18} />
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h3 className="break-words text-base font-semibold leading-6 text-neutral-900 dark:text-white">
+            <h3 className="break-words text-base font-semibold leading-6 text-zinc-900 dark:text-white">
               {task.title || 'Untitled task'}
             </h3>
             <PriorityBadge priorityKey={priorityKey} />
@@ -350,17 +390,17 @@ function TaskCard({ task }) {
 
           <div className={cn('mt-3 flex min-w-0 items-center gap-2 text-sm', muted)}>
             <Target size={15} className={cn('shrink-0', ICON.violet)} />
-            <span className="truncate font-medium text-neutral-700 dark:text-neutral-300">
+            <span className="truncate font-medium text-zinc-700 dark:text-zinc-300">
               {projectName}
             </span>
             {projectCode && (
-              <span className="shrink-0 font-mono text-xs text-neutral-400">
+              <span className="shrink-0 font-mono text-xs text-zinc-400">
                 {projectCode}
               </span>
             )}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4 dark:border-white/[0.06]">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4 dark:border-white/[0.06]">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge statusKey={statusKey} />
 
@@ -379,7 +419,7 @@ function TaskCard({ task }) {
 
             <ArrowUpRight
               size={16}
-              className="shrink-0 text-neutral-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-neutral-900 dark:group-hover:text-white"
+              className="shrink-0 text-zinc-400 "
             />
           </div>
         </div>
@@ -395,13 +435,13 @@ function EmptyState({ filtered = false, onClear }) {
         className={cn(
           iconBox,
           'mx-auto h-14 w-14 rounded-2xl',
-          filtered ? TONES.sky : TONES.violet,
+          filtered ? ICON.sky : ICON.violet,
         )}
       >
         {filtered ? <Search size={25} /> : <CheckSquare size={25} />}
       </div>
 
-      <h3 className="mt-4 font-semibold text-neutral-900 dark:text-white">
+      <h3 className="mt-4 font-semibold text-zinc-900 dark:text-white">
         {filtered ? 'No tasks match your filters' : 'No tasks assigned yet'}
       </h3>
 
@@ -426,36 +466,38 @@ function EmptyState({ filtered = false, onClear }) {
   );
 }
 
-function TaskSkeleton() {
+function TaskSkeleton({ pageRef }) {
   return (
-    <div className="workspace-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className={pageClass}>
       <style>{layoutStyles}</style>
-      <PageBreadcrumb />
+      <div className="hidden lg:contents">
+        <StudentGroupBreadcrumb items={breadcrumbItems} />
+      </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
-          <div className="h-4 w-32 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
-          <div className="h-9 w-48 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
-          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-neutral-100 dark:bg-[#1c1c1c]" />
+          <div className="h-4 w-32 animate-pulse rounded bg-zinc-200 dark:bg-white/10" />
+          <div className="h-9 w-48 animate-pulse rounded bg-zinc-200 dark:bg-white/10" />
+          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-zinc-100 dark:bg-zinc-800" />
         </div>
-        <div className="h-11 w-28 animate-pulse rounded-xl bg-neutral-100 dark:bg-[#1c1c1c]" />
+        <div className="h-11 w-28 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800" />
       </div>
 
-      <div className="workspace-metric-grid grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="task-metrics hidden gap-3 md:grid md:gap-4">
         {[1, 2, 3, 4].map((item) => (
           <div
             key={item}
-            className={cn(card, 'h-28 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')}
+            className={cn(card, 'h-28 animate-pulse bg-zinc-50 dark:bg-zinc-800')}
           />
         ))}
       </div>
 
-      <div className={cn(card, 'h-56 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')} />
+      <div className={cn(card, 'hidden h-56 animate-pulse md:block bg-zinc-50 dark:bg-zinc-800')} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {[1, 2, 3, 4].map((item) => (
           <div
             key={item}
-            className={cn(card, 'h-40 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')}
+            className={cn(card, 'h-40 animate-pulse bg-zinc-50 dark:bg-zinc-800')}
           />
         ))}
       </div>
@@ -467,40 +509,156 @@ function TaskSkeleton() {
    Page
 ------------------------------------------------------- */
 
-function PageBreadcrumb() {
+function TaskCompletion({ stats }) {
+  const total = stats.total;
+  const completion = total ? Math.round((stats.completed / total) * 100) : 0;
+  const segments = [
+    { key: 'completed', label: 'Completed', color: '#10b981' },
+    { key: 'in_progress', label: 'In progress', color: '#0ea5e9' },
+    { key: 'blocked', label: 'Blocked', color: '#ef4444' },
+    { key: 'todo', label: 'To do / other', color: 'var(--pending-track)' },
+  ];
+  const remaining = total - stats.completed - stats.in_progress - stats.blocked;
+  let offset = 0;
+  const chart = segments.map((segment) => {
+    const count = segment.key === 'todo' ? remaining : stats[segment.key];
+    const width = total ? (count / total) * 100 : 0;
+    const start = offset;
+    offset += width;
+    return { ...segment, count, width, start, end: offset };
+  });
+  const gradient = chart.filter(({ width }) => width > 0)
+    .map(({ color, start, end }) => `${color} ${start}% ${end}%`).join(',');
+
   return (
-    <header className={cn(card, 'dashboard-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
-      <BrandMark size={32} className="sm:h-9 sm:w-9" />
-      <div className="hidden min-w-0 md:block">
-        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
-        <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
+    <section className={cn(card, 'hidden p-3.5 sm:p-5 md:block [--pending-track:#e4e4e7] dark:[--pending-track:#52525b]')} aria-labelledby="task-completion-title">
+      <div className="mb-4">
+        <h2 id="task-completion-title" className="font-semibold text-zinc-950 dark:text-white">Task completion</h2>
+        <p className={cn('mt-1 text-xs sm:text-sm', muted)}>{stats.completed} of {total} completed</p>
       </div>
 
-      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
+      <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-5">
+        <div
+          className="grid h-24 w-24 shrink-0 place-items-center rounded-full sm:h-28 sm:w-28"
+          style={{ background: gradient ? `conic-gradient(${gradient})` : 'var(--pending-track)' }}
+          role="img"
+          aria-label={`${completion}% completed`}
+        >
+          <div className="grid h-[76%] w-[76%] place-items-center rounded-full bg-white text-xl font-semibold tabular-nums text-zinc-950 dark:bg-zinc-800 dark:text-white">
+            {completion}%
+          </div>
+        </div>
 
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
-          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
-            <Home aria-hidden="true" size={14} className="text-slate-400" />
-            <span>Workspace</span>
-          </li>
-          <li className="inline-flex min-w-0 items-center gap-1">
-            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
-            <span
-              aria-current="page"
-              className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
-            >
-              <CheckSquare aria-hidden="true" size={14} className="shrink-0" />
-              <span>My Tasks</span>
-            </span>
-          </li>
-        </ol>
-      </nav>
-    </header>
+        <div className="min-w-[9rem] flex-1">
+          <div className="flex h-2.5 overflow-hidden rounded-full bg-[var(--pending-track)]" aria-hidden="true">
+            {chart.map(({ key, width, color }) => (
+              <span key={key} style={{ width: `${width}%`, backgroundColor: color }} />
+            ))}
+          </div>
+          <ul className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+            {chart.map(({ key, label, count, color }) => (
+              <li key={key} className={cn('flex items-center gap-2', muted)}>
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                <span>{label}</span>
+                <span className="font-semibold tabular-nums text-zinc-950 dark:text-white">{count}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DeleteTasksDialog({ count, pending, error, onClose, onConfirm }) {
+  const dialogRef = useRef(null);
+  const cancelRef = useRef(null);
+  const isOpen = count > 0;
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    cancelRef.current?.focus();
+    return () => dialog.close();
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  return createPortal(
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="delete-tasks-title"
+      aria-describedby="delete-tasks-description"
+      aria-busy={pending}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!pending) onClose();
+      }}
+      className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-[22px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-xl backdrop:bg-zinc-700/35 dark:backdrop:bg-zinc-900/50 dark:border-white/10 dark:bg-zinc-800 dark:text-white sm:rounded-[28px]"
+    >
+      <div className="flex items-start gap-3 border-b border-zinc-100 bg-zinc-50/75 p-4 dark:border-zinc-500/25 dark:bg-zinc-800 sm:p-5">
+        <span className={cn(iconBox, 'h-11 w-11 rounded-full', ICON.red)}>
+          <Trash2 size={20} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 id="delete-tasks-title" className="text-lg font-semibold">
+            Delete {count} {count === 1 ? 'task' : 'tasks'}?
+          </h2>
+          <p id="delete-tasks-description" className={cn('mt-1 text-sm leading-5', muted)}>
+            This permanently deletes the selected tasks you created and assigned to yourself.
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-3 p-4 sm:p-5">
+        {error && (
+          <p role="alert" className="break-words rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-800 dark:border-zinc-500/30 dark:bg-zinc-700/50 dark:text-zinc-200">
+            {error}
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+          <button ref={cancelRef} type="button" onClick={onClose} disabled={pending} className={secondaryButton}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={pending}
+            className={cn(primaryButton, 'min-w-0 px-3')}
+          >
+            {pending && <Loader2 size={15} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />}
+            {pending ? 'Deleting…' : error ? 'Retry delete' : 'Delete tasks'}
+          </button>
+        </div>
+      </div>
+    </dialog>,
+    document.body,
   );
 }
 
 export default function MyTasksPage() {
+  const pageRef = useRef(null);
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const [pendingDeleteIds, setPendingDeleteIds] = useState([]);
+
+  useLayoutEffect(() => {
+    function resetScroll() {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      // The app shell can scroll independently of the browser window.
+      for (let parent = pageRef.current?.parentElement; parent; parent = parent.parentElement) {
+        if (parent.scrollTop !== 0) parent.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+
+    resetScroll();
+    const frame = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
   const {
     data,
     isLoading,
@@ -518,6 +676,56 @@ export default function MyTasksPage() {
     : Array.isArray(data)
       ? data
       : [];
+
+  const deletableTaskIds = tasks
+    .filter((task) => user?.id && task.assigned_to === user.id && task.created_by === user.id)
+    .map((task) => task.id)
+    .filter(Boolean);
+
+  const bulkDelete = useMutation({
+    mutationFn: async (taskIds) => {
+      if (typeof api.deleteMyTasks !== 'function') {
+        throw new Error('Task deletion is unavailable in this version. Update client/src/lib/api.js.');
+      }
+
+      const result = await api.deleteMyTasks(taskIds);
+      if (!Number.isInteger(result?.deleted_count)) {
+        throw new Error('The delete endpoint returned an unexpected response. Expected a JSON deleted_count.');
+      }
+      return result;
+    },
+    onSuccess: async ({ deleted_count: deletedCount }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['my-tasks'] }),
+        queryClient.invalidateQueries({ queryKey: ['student-dashboard-tasks'] }),
+        queryClient.invalidateQueries({ queryKey: ['tasks'] }),
+        queryClient.invalidateQueries({ queryKey: ['progress'] }),
+      ]);
+      if (deletedCount) {
+        toast.success(`${deletedCount} ${deletedCount === 1 ? 'task' : 'tasks'} deleted.`);
+      } else {
+        toast.info('No matching tasks were available to delete.');
+      }
+      setPendingDeleteIds([]);
+    },
+  });
+
+  const deleteError = bulkDelete.error;
+  const deleteErrorDetails = deleteError
+    ? [deleteError.status ? `HTTP ${deleteError.status}` : null, deleteError.code, deleteError.message]
+      .filter(Boolean).join(' ·')
+    : '';
+
+  function openDeleteDialog() {
+    if (!deletableTaskIds.length || bulkDelete.isPending) return;
+    bulkDelete.reset();
+    setPendingDeleteIds(deletableTaskIds);
+  }
+
+  async function refreshTasks() {
+    const result = await refetch({ cancelRefetch: false });
+    if (result.isError) toast.error('Could not refresh your tasks.');
+  }
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -587,7 +795,7 @@ export default function MyTasksPage() {
           task.project?.project_code,
         ]
           .filter(Boolean)
-          .join(' ')
+          .join('')
           .toLowerCase();
 
         if (!searchable.includes(query)) return false;
@@ -655,46 +863,74 @@ export default function MyTasksPage() {
     setSort('due_asc');
   }
 
-  if (isLoading) return <TaskSkeleton />;
+  useEffect(() => {
+    const desktopControls = window.matchMedia('(min-width: 768px)');
+
+    function resetHiddenFilters(event) {
+      if (event.matches) return;
+      setSearch('');
+      setStatusFilter('all');
+      setPriorityFilter('all');
+      setProjectFilter('all');
+      setShowCompleted(true);
+      setSort('due_asc');
+    }
+
+    desktopControls.addEventListener('change', resetHiddenFilters);
+    return () => desktopControls.removeEventListener('change', resetHiddenFilters);
+  }, []);
+
+  if (isLoading) return <TaskSkeleton pageRef={pageRef} />;
 
   const dash = Boolean(isError);
 
   return (
-    <div className="workspace-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className={pageClass}>
       <style>{layoutStyles}</style>
       {/* Header */}
-      <PageBreadcrumb />
-      <section className={cn(card, 'border-indigo-100 bg-indigo-50/70 p-4 dark:border-white/10 dark:bg-[#161616] sm:p-6')}>
+      <div className="hidden lg:contents">
+        <StudentGroupBreadcrumb items={breadcrumbItems} />
+      </div>
+      <section className={cn(card, 'p-3.5 sm:p-6')}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
-              My Tasks
-            </h1>
-            <p className={cn('mt-2 max-w-2xl text-sm leading-6', muted)}>
-              Track your assigned work, manage deadlines and see what needs your attention.
-            </p>
+          <div className="flex min-w-0 items-start gap-3">
+            <span className={cn(iconBox, 'h-11 w-11 rounded-full sm:h-14 sm:w-14', ICON.violet)}>
+              <ListChecks size={23} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">My Tasks</h1>
+              <p className={cn('mt-1 text-sm leading-5 sm:leading-6', muted)}>
+                Track assigned tasks and deadlines.
+              </p>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className={secondaryButton}
-          >
-            <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
-            Refresh
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={refreshTasks} disabled={isFetching || bulkDelete.isPending} className={secondaryButton}>
+              <RefreshCw size={15} aria-hidden="true" className={isFetching ? 'motion-safe:animate-spin' : ''} />
+              {isFetching ? 'Refreshing…' : 'Refresh'}
+            </button>
+            <button
+              type="button"
+              onClick={openDeleteDialog}
+              disabled={!deletableTaskIds.length || isFetching || bulkDelete.isPending}
+              className={cn(secondaryButton, 'border-zinc-200 text-zinc-700 dark:border-zinc-500/30 dark:text-zinc-300')}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              {bulkDelete.isPending ? 'Deleting…' : 'Delete all tasks'}
+            </button>
+          </div>
         </div>
       </section>
 
       {/* Error */}
       {isError && (
         <div className={cn(card, 'flex items-start gap-3 p-4 text-sm')}>
-          <span className={cn(iconBox, 'h-9 w-9', TONES.red)}>
+          <span className={cn(iconBox, 'h-9 w-9', ICON.red)}>
             <AlertCircle size={16} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-neutral-900 dark:text-white">
+            <p className="font-semibold text-zinc-900 dark:text-white">
               Unable to load your tasks
             </p>
             <p className={cn('mt-1 break-words', muted)}>
@@ -702,7 +938,7 @@ export default function MyTasksPage() {
             </p>
             <button
               type="button"
-              onClick={() => refetch()}
+              onClick={refreshTasks}
               disabled={isFetching}
               className={cn(secondaryButton, 'mt-3 min-h-9 text-xs')}
             >
@@ -714,7 +950,7 @@ export default function MyTasksPage() {
       )}
 
       {/* Stats */}
-      <section className="workspace-metric-grid grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <section className="task-metrics hidden gap-3 md:grid md:gap-4">
         <StatCard
           label="Assigned to me"
           value={dash ? '—' : stats.total}
@@ -734,7 +970,7 @@ export default function MyTasksPage() {
           value={dash ? '—' : stats.in_progress}
           hint={`${stats.blocked} blocked`}
           icon={Clock3}
-          tone="amber"
+          tone="sky"
         />
         <StatCard
           label="Overdue"
@@ -745,36 +981,21 @@ export default function MyTasksPage() {
         />
       </section>
 
-      {!dash && stats.total > 0 && (
-        <section className={cn(card, 'p-3.5 sm:p-5')} aria-label="Task completion">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-            <span className="font-semibold text-slate-950 dark:text-white">Task completion</span>
-            <span className={muted}>{stats.completed} of {stats.total} completed</span>
-          </div>
-          <div
-            role="progressbar"
-            aria-label="Task completion"
-            aria-valuemin={0}
-            aria-valuemax={stats.total}
-            aria-valuenow={stats.completed}
-            className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
-          >
-            <div
-              className="h-full rounded-full bg-indigo-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-indigo-400"
-              style={{ width: `${(stats.completed / stats.total) * 100}%` }}
-            />
-          </div>
-        </section>
-      )}
+      {!dash && <TaskCompletion stats={stats} />}
+
+      <nav aria-label="My Tasks navigation" className="hidden flex-wrap gap-2 md:flex">
+        <a href="#task-filters" className={secondaryButton}><Filter size={15} aria-hidden="true" /> Filters</a>
+        <a href="#your-tasks" className={secondaryButton}><ListChecks size={15} aria-hidden="true" /> Your tasks</a>
+      </nav>
 
       {/* Filters */}
-      <section className={cn(card, 'space-y-4 p-4 sm:p-5')}>
+      <section id="task-filters" className={cn(card, 'hidden scroll-mt-20 space-y-4 p-4 sm:p-5 md:block')}>
         <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}>
+          <span className={cn(iconBox, 'h-9 w-9', ICON.sky)}>
             <Filter size={16} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-neutral-900 dark:text-white">
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
               Find a task
             </h2>
             <p className={cn('text-sm', muted)}>
@@ -786,7 +1007,7 @@ export default function MyTasksPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="text-sm font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+              className="text-sm font-medium text-zinc-600 dark:text-zinc-300 "
             >
               Clear all
             </button>
@@ -795,19 +1016,15 @@ export default function MyTasksPage() {
 
         <div>
           <label htmlFor="task-search" className={cn('mb-1.5 block text-xs font-medium', muted)}>Search</label>
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              size={16}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-500"
-            />
+          <div className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-zinc-700 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
+            <Search size={16} className="pointer-events-none shrink-0" />
             <input
               id="task-search"
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search title, description, project or project ID..."
-              className={cn(fieldClass, 'pl-11 pr-4')}
+              placeholder="Search tasks by title or project…"
+              className="min-h-10 min-w-0 flex-1 appearance-none bg-transparent p-0 text-base text-inherit outline-none placeholder:text-zinc-500 dark:placeholder:text-zinc-400 sm:text-sm"
             />
           </div>
         </div>
@@ -870,15 +1087,15 @@ export default function MyTasksPage() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4 dark:border-white/[0.06]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4 dark:border-white/[0.06]">
           <label className={cn('inline-flex cursor-pointer items-center gap-2 text-sm', muted)}>
             <input
               type="checkbox"
               checked={showCompleted}
               onChange={(event) => setShowCompleted(event.target.checked)}
-              className="h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-400 dark:border-white/20 dark:bg-[#161616]"
+              className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-400 dark:border-white/20 dark:bg-zinc-800"
             />
-            <span className="text-neutral-600 dark:text-neutral-300">Show completed tasks</span>
+            <span className="text-zinc-600 dark:text-zinc-300">Show completed tasks</span>
           </label>
 
           <span className={cn('text-sm', muted)}>
@@ -888,13 +1105,13 @@ export default function MyTasksPage() {
       </section>
 
       {/* Tasks list */}
-      <section className="space-y-4">
+      <section id="your-tasks" className="scroll-mt-20 space-y-4">
         <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'h-9 w-9', TONES.emerald)}>
+          <span className={cn(iconBox, 'h-9 w-9', ICON.emerald)}>
             <ListChecks size={17} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-neutral-900 dark:text-white">
+            <h2 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">
               Your tasks
             </h2>
             <p className={cn('text-sm', muted)}>
@@ -920,16 +1137,16 @@ export default function MyTasksPage() {
               return (
                 <div key={statusKey} className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <span className={cn(iconBox, 'h-7 w-7', TONES[config.tone])}>
+                    <span className={cn(iconBox, 'h-7 w-7', ICON[config.tone])}>
                       <StatusIcon size={14} />
                     </span>
-                    <h2 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
+                    <h2 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                       {config.label}
                     </h2>
-                    <span className="rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                    <span className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
                       {groupTasks.length}
                     </span>
-                    <div className="h-px flex-1 bg-neutral-200 dark:bg-white/10" />
+                    <div className="h-px flex-1 bg-zinc-200 dark:bg-white/10" />
                   </div>
 
                   <div className="grid min-w-0 gap-4 lg:grid-cols-2">
@@ -944,13 +1161,13 @@ export default function MyTasksPage() {
             {filteredTasks.some((task) => !STATUS[normalizeStatus(task.status)]) && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className={cn(iconBox, 'h-7 w-7', TONES.neutral)}>
+                  <span className={cn(iconBox, 'h-7 w-7', ICON.neutral)}>
                     <Layers size={14} />
                   </span>
-                  <h2 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
+                  <h2 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                     Other statuses
                   </h2>
-                  <div className="h-px flex-1 bg-neutral-200 dark:bg-white/10" />
+                  <div className="h-px flex-1 bg-zinc-200 dark:bg-white/10" />
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-2">
@@ -965,6 +1182,16 @@ export default function MyTasksPage() {
           </div>
         ) : null}
       </section>
+
+      <DeleteTasksDialog
+        count={pendingDeleteIds.length}
+        pending={bulkDelete.isPending}
+        error={deleteErrorDetails}
+        onClose={() => setPendingDeleteIds([])}
+        onConfirm={() => {
+          if (pendingDeleteIds.length && !bulkDelete.isPending) bulkDelete.mutate(pendingDeleteIds);
+        }}
+      />
     </div>
   );
 }

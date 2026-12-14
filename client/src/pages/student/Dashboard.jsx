@@ -1,195 +1,160 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+/* Dashboard restyled to match StudentGroupsPage's matte black design language. */
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity,
-  LayoutDashboard,
-  AlertCircle,
-  ArrowRight,
-  Bell,
-  CalendarDays,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Home,
-  Clock,
-  ClipboardList,
-  FileText,
-  FolderKanban,
-  FolderOpen,
-  Flag,
-  GraduationCap,
-  Loader2,
-  Pause,
-  Play,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Timer as TimerIcon,
-  Users,
-  ExternalLink,
-  Globe,
-  Linkedin,
-  Github,
-  UserRound,
-  Mail,
-  User,
-  Target,
-  Lightbulb,
-  Sparkles,
-  Settings,
-  TrendingUp,
-  MessageSquare,
-  BookOpen,
+  Activity, AlertCircle, ArrowRight, Bell, CalendarDays, Check, CheckCircle2,
+  ChevronLeft, ChevronRight, Clock, ClipboardList, Code2, FileText, FolderKanban,
+  FolderOpen, Flag, GraduationCap, Loader2, LayoutDashboard, Pause, Play, Plus,
+  RefreshCw, RotateCcw, Search, Timer as TimerIcon, Trash2, Users, ExternalLink,
+  Globe, Linkedin, Github, UserRound, Mail, Target, Settings, TrendingUp, BookOpen,
   Hash,
-} from 'lucide-react';
+} from './DashboardSolidIcons';
 
+import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
 import { formatDate, cn } from '../../lib/utils';
 import { supabase } from '../../lib/supabase';
 
-/* -------------------------------------------------------
-   Dashboard styles
-------------------------------------------------------- */
+const dashboardBreadcrumb = [{ label: 'Dashboard', icon: LayoutDashboard }];
 
 const dashboardStyles = `
-  :where(main, [role="main"]):has(.student-dashboard),
-  :where(main, [role="main"]) :where(div, section, article):has(.student-dashboard),
-  :where(div, section, article):has(> .student-dashboard) {
-    min-inline-size: 0;
-    max-inline-size: none !important;
-  }
-
-  :where(main, [role="main"]) :where(div, section, article):has(.student-dashboard),
-  :where(div, section, article):has(> .student-dashboard) {
-    padding-block-start: 0 !important;
-  }
-
   .student-dashboard {
-    padding-block-start: 0.5rem;
+    padding-block-start: 0.35rem;
+    inline-size: 100%;
+    max-inline-size: none;
     box-sizing: border-box;
     container: student-dashboard / inline-size;
-    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
     overflow-wrap: anywhere;
   }
 
-  .dashboard-insights {
-    grid-template-columns: minmax(0, 1fr);
+  .student-dashboard .dash-card { border-radius: 18px; }
+  @media (min-width: 640px) {
+    .student-dashboard .dash-card { border-radius: 22px; }
+  }
+  .student-dashboard .dash-icon { border-radius: 9999px; }
+  .dash-panel { border-radius: clamp(1rem, 3cqi, 1.5rem); }
+  .dash-option { border-radius: clamp(0.875rem, 2.5cqi, 1.25rem); }
+
+  .student-dashboard button { border-radius: 9999px; }
+
+  .student-dashboard :is(button, a, input:not(.dashboard-search-input)):focus-visible {
+    outline: 2px solid #71717a;
+    outline-offset: 2px;
   }
 
-  @container student-dashboard (min-width: 20rem) {
+  /* The rounded search wrapper owns the focus indicator. */
+  .student-dashboard .dashboard-search-input,
+  .student-dashboard .dashboard-search-input:focus {
+    border: 0;
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* KPI cards: 1 -> 2 -> 4 cols */
+  .dashboard-metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  @media (min-width: 640px) {
+    .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  }
+  @media (min-width: 1024px) {
+    .dashboard-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  /* Stats cards: DESKTOP ONLY */
+  .dashboard-stats {
+    display: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  @media (min-width: 1024px) {
+    .dashboard-stats { display: grid; }
+  }
+
+  .dashboard-insights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @container student-dashboard (max-width: 21.99rem) {
+    .dashboard-insights { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container student-dashboard (min-width: 22rem) {
     .dashboard-insights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-
   @container student-dashboard (min-width: 46rem) {
     .dashboard-insights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
-
   @container student-dashboard (min-width: 68rem) {
     .dashboard-insights { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   }
 
-  @container student-dashboard (max-width: 28rem) {
-    .dashboard-week-day { border-radius: 9px; padding-block: 0.4rem; }
-    .dashboard-week-day span:first-child { font-size: 0.5625rem; }
+  /* Sticky breadcrumb on desktop only */
+
+  /* Mobile-only: hide insights, reorder blocks */
+  @media (max-width: 1023.98px) {
+    .dashboard-insights-section { display: none !important; }
+    .dashboard-mobile-reorder { display: block; }
   }
-
-  .dashboard-panel { border-radius: 24px; }
-
-  .dashboard-metrics { grid-template-columns: minmax(0, 1fr); }
-
-  @container student-dashboard (min-width: 27rem) {
-    .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  @container student-dashboard (min-width: 62rem) {
-    .dashboard-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (min-width: 1024px) {
+    .dashboard-mobile-reorder { display: none !important; }
   }
 `;
 
-const BRAND = {
-  name: 'ProjectHub',
-  tagline: 'Student project workspace',
-};
-
-function BrandMark({ size = 40, className }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label={`${BRAND.name} logo`}
-      className={cn('shrink-0', className)}
-    >
-      <rect width="48" height="48" rx="14" fill="#4f46e5" />
-      {/* stacked layers = modules of a project */}
-      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 const card =
-  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
+  'dash-card min-w-0 rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-800 dark:shadow-none';
 
-const dashboardCardHover =
-  'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
+const muted = 'text-zinc-500 dark:text-zinc-400';
+const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
+const iconBox =
+  'dash-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
 
-const cardTint = {
-  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
-  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
-  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
-  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
-  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
-  neutral: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
-};
+const neutralIcon = 'text-zinc-600 dark:text-zinc-300';
+const neutralTone = cn('bg-zinc-100 dark:bg-zinc-800', neutralIcon);
 
-const muted = 'text-slate-600 dark:text-neutral-400';
-
-const heading = 'font-semibold tracking-tight text-neutral-900 dark:text-white';
-
-const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
-
-/* Coloured icon backgrounds (cards and borders stay neutral) */
 const TONES = {
-  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
-  red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
+  sky: neutralTone,
+  emerald: neutralTone,
+  amber: neutralTone,
+  violet: neutralTone,
+  red: neutralTone,
+  neutral: neutralTone,
 };
 
-/* Coloured plain icons (no background) */
 const ICON = {
-  sky: 'text-sky-600 dark:text-sky-300',
-  violet: 'text-indigo-600 dark:text-indigo-300',
-  amber: 'text-amber-600 dark:text-amber-300',
+  sky: neutralIcon,
+  violet: neutralIcon,
+  amber: neutralIcon,
+  emerald: neutralIcon,
+  red: neutralIcon,
 };
 
-const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
+const buttonBase =
+  'inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
-const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
+const primaryButton = cn(
+  buttonBase,
+  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
+);
+
+const secondaryButton = cn(
+  buttonBase,
+  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ',
+);
 
 const linkAction =
-  'inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 transition hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white';
+  'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-zinc-700 transition-colors dark:text-zinc-300 sm:text-sm';
+
+const fieldClass =
+  'min-h-11 w-full min-w-0 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm';
 
 /* -------------------------------------------------------
    Helpers
 ------------------------------------------------------- */
 
 function getInitials(name) {
-  return String(name || 'Student')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || '')
-    .join('');
+  return String(name || 'Student').trim().split(/\s+/).filter(Boolean).slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '').join('');
 }
 
 function getGreeting() {
@@ -202,82 +167,60 @@ function getGreeting() {
 function getArray(data, keys = []) {
   if (Array.isArray(data)) return data;
   if (!data || typeof data !== 'object') return [];
-
-  for (const key of keys) {
-    if (Array.isArray(data[key])) return data[key];
-  }
-
+  for (const key of keys) if (Array.isArray(data[key])) return data[key];
   if (data.data && typeof data.data === 'object') {
-    for (const key of keys) {
-      if (Array.isArray(data.data[key])) return data.data[key];
-    }
+    for (const key of keys) if (Array.isArray(data.data[key])) return data.data[key];
   }
-
   return [];
 }
 
 function normalizeStatus(status, fallback = 'pending') {
-  return String(status || fallback)
-    .trim()
-    .toLowerCase()
-    .replaceAll('_', ' ')
-    .replaceAll('-', ' ');
+  return String(status || fallback).trim().toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ');
 }
 
 function getProjectTitle(project) {
   return project?.title || project?.name || project?.project_title || 'Untitled project';
 }
-
 function getProjectStatus(project) {
   return normalizeStatus(project?.status || project?.project_status, 'in progress');
 }
-
 function getTaskStatus(task) {
   return normalizeStatus(task?.status || task?.state, 'pending');
 }
-
 function getTaskTitle(task) {
   return task?.title || task?.name || task?.description || 'Project task';
 }
-
 function getTaskDeadline(task) {
   return task?.due_date || task?.deadline || task?.submission_deadline || task?.next_deadline || null;
 }
-
 function getProjectDeadline(project) {
   return project?.submission_deadline || project?.deadline || project?.due_date || project?.next_deadline || null;
 }
-
 function getProgress(project) {
   const raw = project?.progress ?? project?.progress_percentage ?? project?.completion_percentage ?? 0;
   const value = Number(raw);
   if (!Number.isFinite(value)) return 0;
   return Math.round(Math.min(100, Math.max(0, value)));
 }
-
 function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
-
 function dayKey(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
-
 function toDate(value) {
   if (!value) return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
-
 function daysFromToday(deadline) {
   const date = toDate(deadline);
   if (!date) return null;
   return Math.round((startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / 86400000);
 }
-
 function getDeadlineLabel(deadline) {
   const diff = daysFromToday(deadline);
   if (diff === null) return null;
@@ -286,22 +229,18 @@ function getDeadlineLabel(deadline) {
   if (diff === 1) return 'Due tomorrow';
   return `${diff} days left`;
 }
-
 function isCompletedStatus(status) {
   return ['completed', 'complete', 'approved', 'accepted', 'done'].includes(normalizeStatus(status));
 }
-
 function isInactiveProject(status) {
   return ['completed', 'complete', 'archived', 'rejected', 'cancelled'].includes(normalizeStatus(status));
 }
-
 function isUnreadNotification(notification) {
   if (typeof notification?.is_read === 'boolean') return !notification.is_read;
   if (typeof notification?.read === 'boolean') return !notification.read;
   if (typeof notification?.read_at !== 'undefined') return !notification.read_at;
   return true;
 }
-
 function sortByDateAscending(items, getDate) {
   return [...items].sort((a, b) => {
     const dateA = getDate(a);
@@ -316,7 +255,6 @@ function sortByDateAscending(items, getDate) {
     return tA - tB;
   });
 }
-
 function sortByRecent(items) {
   return [...items].sort((a, b) => {
     const dA = new Date(a?.updated_at || a?.created_at || 0).getTime();
@@ -324,7 +262,6 @@ function sortByRecent(items) {
     return (Number.isFinite(dB) ? dB : 0) - (Number.isFinite(dA) ? dA : 0);
   });
 }
-
 function formatTimer(totalSeconds) {
   const s = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(s / 3600);
@@ -334,7 +271,6 @@ function formatTimer(totalSeconds) {
   const ss = String(sec).padStart(2, '0');
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
-
 function playBeep() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -352,9 +288,31 @@ function playBeep() {
       osc.stop(ctx.currentTime + offset + 0.2);
     });
     setTimeout(() => ctx.close?.(), 1500);
-  } catch {
-    /* sound is optional */
-  }
+  } catch { /* sound is optional */ }
+}
+
+const DEFAULT_CHECKLIST = [
+  { id: 'chk-1', text: 'Push latest project code to repository', done: false },
+  { id: 'chk-2', text: 'Review assigned milestone deadlines', done: false },
+  { id: 'chk-3', text: 'Update weekly progress report', done: false },
+];
+function readChecklist() {
+  if (typeof window === 'undefined') return DEFAULT_CHECKLIST;
+  try {
+    const raw = localStorage.getItem('rf-dashboard-checklist');
+    if (!raw) return DEFAULT_CHECKLIST;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : DEFAULT_CHECKLIST;
+  } catch { return DEFAULT_CHECKLIST; }
+}
+function readTodayFocusCount() {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = localStorage.getItem('rf-focus-sessions');
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    return parsed?.date === dayKey(new Date()) ? Number(parsed.count) || 0 : 0;
+  } catch { return 0; }
 }
 
 /* -------------------------------------------------------
@@ -363,74 +321,67 @@ function playBeep() {
 
 function SectionCard({ title, description, action, children, className = '', icon: Icon, tone = 'violet' }) {
   return (
-    <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
-      <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[tone] || cardTint.neutral)}>
-        <div className="flex min-w-0 items-start gap-3">
+    <section className={cn(card, 'flex min-w-0 flex-col p-3.5 sm:p-5', className)}>
+      <div className="mb-3 flex min-w-0 flex-wrap items-start justify-between gap-2 sm:mb-4 sm:gap-3">
+        <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
           {Icon && (
-            <span className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
-              <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+            <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', TONES[tone])}>
+              <Icon aria-hidden="true" size={18} />
             </span>
           )}
-          <div className="min-w-0">
-            <h2 className={cn('text-base', heading)}>{title}</h2>
-            {description && <p className={cn('mt-0.5 text-xs leading-5 sm:text-[13px]', muted)}>{description}</p>}
+          <div className="min-w-0 flex-1">
+            <h2 className={cn('text-sm sm:text-base', heading)}>{title}</h2>
+            {description && (
+              <p className={cn('mt-0.5 line-clamp-2 text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
+                {description}
+              </p>
+            )}
           </div>
         </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? <div className="max-w-full shrink-0">{action}</div> : null}
       </div>
-      <div className="flex-1 p-4 sm:p-5">{children}</div>
+      <div className="flex-1">{children}</div>
     </section>
   );
 }
 
 function StatCard({ label, value, description, icon: Icon, tone = 'neutral' }) {
   return (
-    <article className={cn(card, cardTint[tone] || cardTint.neutral, dashboardCardHover, 'min-w-0 p-4 sm:p-5')}>
-      <div className="flex items-start justify-between gap-3">
+    <article className={cn(card, 'min-w-0 p-3.5 sm:p-5')}>
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
         <div className="min-w-0">
-          <p className={cn('text-sm', muted)}>{label}</p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
+          <p className={cn('text-sm font-medium', muted)}>{label}</p>
+          <p className="mt-1.5 break-words text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:mt-2 sm:text-3xl">
             {value}
           </p>
         </div>
-
-        <div className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
-          <Icon size={18} />
+        <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11', TONES[tone])}>
+          <Icon aria-hidden="true" size={20} />
         </div>
       </div>
-
-      {description && <p className={cn('mt-3 text-xs leading-5', muted)}>{description}</p>}
+      {description && (
+        <p className={cn('mt-1 text-xs leading-5 sm:mt-2 sm:text-sm', muted)}>{description}</p>
+      )}
     </article>
   );
 }
 
-function ProgressRing({ percent, size = 64, stroke = 6 }) {
+function ProgressRing({ percent, size = 56, stroke = 6 }) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (percent / 100) * circumference;
-
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-label="Focus score out of 100" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar"
+      aria-label="Focus score out of 100" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400"
-        />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke}
+          className="stroke-zinc-200 dark:stroke-zinc-700" />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke}
+          strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset}
+          className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400" />
       </svg>
-      <span
-        className={cn(
-          'absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-slate-950 dark:text-white',
-          size < 48 ? 'text-[10px]' : 'text-sm',
-        )}
-      >
+      <span className={cn('absolute inset-0 flex items-center justify-center font-bold tabular-nums text-zinc-950 dark:text-white',
+        size < 48 ? 'text-[10px]' : 'text-sm')}>
         {percent}%
       </span>
     </div>
@@ -439,27 +390,18 @@ function ProgressRing({ percent, size = 64, stroke = 6 }) {
 
 function ProgressBar({ value, label, barClass = 'bg-indigo-600 dark:bg-indigo-400' }) {
   const progress = Math.min(100, Math.max(0, Number(value) || 0));
-
   return (
-    <div
-      className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
-      role="progressbar"
-      aria-label={label || 'Progress'}
-      aria-valuenow={progress}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <div
-        className={cn('h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none', barClass)}
-        style={{ width: `${progress}%` }}
-      />
+    <div className="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
+      role="progressbar" aria-label={label || 'Progress'} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cn('h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none', barClass)}
+        style={{ width: `${progress}%` }} />
     </div>
   );
 }
 
 function StatusPill({ status }) {
   return (
-    <span className="inline-flex max-w-full items-center rounded-full border border-neutral-200 px-2.5 py-0.5 text-xs font-medium capitalize text-neutral-600 dark:border-white/10 dark:text-neutral-300">
+    <span className="inline-flex max-w-full items-center rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold capitalize text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
       <span className="truncate">{normalizeStatus(status)}</span>
     </span>
   );
@@ -467,12 +409,12 @@ function StatusPill({ status }) {
 
 function EmptyState({ icon: Icon = FolderOpen, title, description, action, tone = 'neutral' }) {
   return (
-    <div className="flex flex-col items-center justify-center py-8 text-center">
-      <div className={cn(iconBox, 'h-12 w-12 rounded-[24px]', TONES[tone])}>
-        <Icon size={21} />
+    <div className="flex flex-col items-center justify-center py-6 text-center sm:py-8">
+      <div className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14', TONES[tone])}>
+        <Icon size={22} />
       </div>
-      <h3 className={cn('mt-3 text-sm', heading)}>{title}</h3>
-      <p className={cn('mt-1 max-w-sm text-sm leading-6', muted)}>{description}</p>
+      <h3 className={cn('mt-3 text-sm sm:text-base', heading)}>{title}</h3>
+      <p className={cn('mt-1 max-w-sm text-xs leading-5 sm:text-sm sm:leading-6', muted)}>{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -480,21 +422,19 @@ function EmptyState({ icon: Icon = FolderOpen, title, description, action, tone 
 
 function LoadingState() {
   return (
-    <div className="space-y-6">
-      <div className="dashboard-metrics grid gap-3 sm:gap-4">
+    <div className="space-y-3 sm:space-y-5" aria-busy="true" aria-label="Loading dashboard">
+      <div className="dashboard-metrics">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className={cn(card, 'h-28 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
+          <div key={i} className={cn(card, 'h-24 animate-pulse bg-zinc-100 dark:bg-zinc-800 sm:h-28')} />
         ))}
       </div>
-
-      <div className="grid gap-5 xl:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 xl:grid-cols-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className={cn(card, 'h-72 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
+          <div key={i} className={cn(card, 'h-56 animate-pulse bg-zinc-100 dark:bg-zinc-800 sm:h-64')} />
         ))}
       </div>
-
-      <div className={cn(card, 'flex min-h-24 items-center justify-center gap-3 p-6')}>
-        <Loader2 size={20} className="animate-spin text-neutral-400" />
+      <div className={cn(card, 'flex min-h-20 items-center justify-center gap-3 p-5')}>
+        <Loader2 size={18} className="animate-spin text-zinc-400" />
         <span className={cn('text-sm', muted)}>Loading your workspace...</span>
       </div>
     </div>
@@ -503,12 +443,12 @@ function LoadingState() {
 
 function ErrorState({ error, onRetry }) {
   return (
-    <div className={cn(card, 'p-6 text-center sm:p-10')}>
+    <div className={cn(card, 'mx-auto max-w-xl p-5 text-center sm:p-8')}>
       <div className={cn(iconBox, 'mx-auto h-12 w-12', TONES.red)}>
-        <AlertCircle size={21} />
+        <AlertCircle size={22} />
       </div>
-      <h2 className={cn('mt-4 text-lg', heading)}>Could not load dashboard</h2>
-      <p className={cn('mx-auto mt-2 max-w-md text-sm leading-6', muted)}>
+      <h2 className={cn('mt-4 text-base sm:text-lg', heading)}>Could not load dashboard</h2>
+      <p className={cn('mx-auto mt-2 max-w-md text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
         {error?.message || 'Something went wrong while loading your data.'}
       </p>
       <button type="button" onClick={onRetry} className={cn(primaryButton, 'mt-5')}>
@@ -519,42 +459,12 @@ function ErrorState({ error, onRetry }) {
   );
 }
 
-function QuickAction({ to, icon: Icon, title, description, badge, tone = 'neutral' }) {
-  return (
-    <Link
-      to={to}
-      className={cn(cardTint[tone] || cardTint.neutral, dashboardCardHover, 'group flex min-w-0 items-center gap-3 rounded-[20px] border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500')}
-    >
-      <div className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
-        <Icon size={18} />
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-neutral-900 dark:text-white">{title}</p>
-        <p className={cn('mt-0.5 text-xs leading-5', muted)}>{description}</p>
-      </div>
-
-      {badge > 0 && (
-        <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-semibold text-white dark:bg-white dark:text-neutral-900">
-          {badge}
-        </span>
-      )}
-
-      <ChevronRight size={16} className="shrink-0 text-neutral-400 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
-    </Link>
-  );
-}
-
-/* -------------------------------------------------------
-   Live clock
-------------------------------------------------------- */
-
 function WorkspaceInsights({ items }) {
   return (
-    <section className={cn(card, 'p-3 sm:p-5')} aria-label="Workspace insights">
+    <section className={cn(card, 'p-3.5 sm:p-5')} aria-label="Workspace insights">
       <div className="mb-3 flex items-center gap-2.5 sm:mb-4">
-        <span className={cn(iconBox, 'h-8 w-8 sm:h-10 sm:w-10', TONES.violet)}>
-          <Activity aria-hidden="true" size={17} />
+        <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', TONES.violet)}>
+          <Activity aria-hidden="true" size={18} />
         </span>
         <h2 className={cn('text-sm sm:text-base', heading)}>Workspace insights</h2>
       </div>
@@ -562,33 +472,31 @@ function WorkspaceInsights({ items }) {
         {items.map(({ label, value, detail, progress, icon: Icon, tone, to }) => {
           const content = (
             <>
-              <dt className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:gap-2 sm:text-sm">
-                <span className={cn(iconBox, 'h-6 w-6 rounded-[9px] sm:h-8 sm:w-8 sm:rounded-[11px]', TONES[tone])}>
+              <dt className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 sm:gap-2 sm:text-sm">
+                <span className={cn(iconBox, 'h-7 w-7 sm:h-8 sm:w-8', TONES[tone])}>
                   <Icon aria-hidden="true" size={14} />
                 </span>
                 <span className="min-w-0 flex-1 leading-4">{label}</span>
-                {to && <ArrowRight aria-hidden="true" size={12} className="shrink-0 text-slate-400" />}
+                {to && <ArrowRight aria-hidden="true" size={11} className="shrink-0 text-zinc-400" />}
               </dt>
-              <dd className={cn('mt-1.5 break-words text-sm tabular-nums leading-snug sm:mt-2 sm:text-base', heading)}>
+              <dd className={cn('mt-1.5 line-clamp-2 break-words text-xs tabular-nums leading-snug sm:mt-2 sm:text-base', heading)}>
                 {value}
               </dd>
-              {detail && <dd className={cn('mt-1 text-xs leading-4', muted)}>{detail}</dd>}
-              {progress !== undefined && (
-                <dd className="mt-2"><ProgressBar value={progress} label={label} /></dd>
-              )}
+              {detail && <dd className={cn('mt-0.5 line-clamp-1 text-[10px] leading-4 sm:mt-1 sm:text-xs', muted)}>{detail}</dd>}
+              {progress !== undefined && <dd className="mt-1.5 sm:mt-2"><ProgressBar value={progress} label={label} /></dd>}
             </>
           );
-
           return (
-            <div key={label} className="min-w-0 rounded-[20px] border border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-white/[0.04]">
+            <div key={label}
+              className="dash-option min-w-0 rounded-2xl border border-zinc-200 bg-white dark:border-zinc-700/60 dark:bg-zinc-900">
               {to ? (
-                <Link
-                  to={to}
-                  className="block h-full rounded-[20px] p-2.5 transition-colors hover:bg-indigo-50/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-indigo-500/10 sm:p-3.5"
-                >
+                <Link to={to}
+                  className="block h-full rounded-2xl p-2 transition-colors sm:p-3.5">
                   <dl>{content}</dl>
                 </Link>
-              ) : <dl className="p-2.5 sm:p-3.5">{content}</dl>}
+              ) : (
+                <dl className="p-2 sm:p-3.5">{content}</dl>
+              )}
             </div>
           );
         })}
@@ -597,106 +505,60 @@ function WorkspaceInsights({ items }) {
   );
 }
 
-function DashboardBreadcrumb() {
-  return (
-    <header className={cn(card, 'dashboard-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
-      <BrandMark size={32} className="sm:h-9 sm:w-9" />
-      <div className="hidden min-w-0 md:block">
-        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
-        <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
-      </div>
-
-      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
-
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
-          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
-            <Home aria-hidden="true" size={14} className="text-slate-400" />
-            <span>Workspace</span>
-          </li>
-          <li className="inline-flex min-w-0 items-center gap-1">
-            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
-            <span
-              aria-current="page"
-              className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
-            >
-              <LayoutDashboard aria-hidden="true" size={14} className="shrink-0" />
-              <span>Dashboard</span>
-            </span>
-          </li>
-        </ol>
-      </nav>
-    </header>
-  );
-}
-
 function LiveClock() {
   const [now, setNow] = useState(() => new Date());
-
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-
-  const time = new Intl.DateTimeFormat('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  }).format(now);
-
-  const date = new Intl.DateTimeFormat('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(now);
-
+  const time = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(now);
+  const date = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(now);
   const second = now.getSeconds();
   const minute = now.getMinutes() + second / 60;
   const hour = (now.getHours() % 12) + minute / 60;
-
   return (
-    <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-      <svg aria-hidden="true" viewBox="0 0 100 100" className="h-[5.5rem] w-[5.5rem] shrink-0 sm:h-24 sm:w-24">
-        <circle cx="50" cy="50" r="47" className="fill-white stroke-slate-200 dark:fill-neutral-900 dark:stroke-white/15" strokeWidth="2" />
+    <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="hidden h-20 w-20 shrink-0 sm:block">
+        <circle cx="50" cy="50" r="47" className="fill-white stroke-zinc-200 dark:fill-zinc-900 dark:stroke-zinc-700" strokeWidth="2" />
         {Array.from({ length: 12 }, (_, index) => (
-          <line
-            key={index}
-            x1="50" y1="10" x2="50" y2={index % 3 === 0 ? 16 : 13}
-            transform={`rotate(${index * 30} 50 50)`}
-            className={index % 3 === 0 ? 'stroke-indigo-500 dark:stroke-indigo-400' : 'stroke-slate-400 dark:stroke-neutral-500'}
-            strokeWidth={index % 3 === 0 ? 2 : 1.5}
-            strokeLinecap="round"
-          />
+          <line key={index} x1="50" y1="10" x2="50" y2={index % 3 === 0 ? 16 : 13} transform={`rotate(${index * 30} 50 50)`}
+            className={index % 3 === 0 ? 'stroke-indigo-500 dark:stroke-indigo-400' : 'stroke-zinc-400 dark:stroke-zinc-500'}
+            strokeWidth={index % 3 === 0 ? 2 : 1.5} strokeLinecap="round" />
         ))}
-        <line x1="50" y1="54" x2="50" y2="29" transform={`rotate(${hour * 30} 50 50)`} className="stroke-slate-900 dark:stroke-white" strokeWidth="4" strokeLinecap="round" />
-        <line x1="50" y1="55" x2="50" y2="19" transform={`rotate(${minute * 6} 50 50)`} className="stroke-slate-700 dark:stroke-neutral-200" strokeWidth="2.75" strokeLinecap="round" />
+        <line x1="50" y1="54" x2="50" y2="29" transform={`rotate(${hour * 30} 50 50)`} className="stroke-zinc-900 dark:stroke-white" strokeWidth="4" strokeLinecap="round" />
+        <line x1="50" y1="55" x2="50" y2="19" transform={`rotate(${minute * 6} 50 50)`} className="stroke-zinc-700 dark:stroke-zinc-200" strokeWidth="2.75" strokeLinecap="round" />
         <line x1="50" y1="60" x2="50" y2="16" transform={`rotate(${second * 6} 50 50)`} className="stroke-indigo-600 dark:stroke-indigo-400" strokeWidth="1.5" strokeLinecap="round" />
         <circle cx="50" cy="50" r="3" className="fill-indigo-600 dark:fill-indigo-400" />
       </svg>
       <div className="min-w-0">
-        <p className={cn('text-xs font-medium', muted)}>Local time</p>
-        <time dateTime={now.toISOString()} className="mt-1 block text-xl font-semibold tabular-nums tracking-tight text-slate-950 dark:text-white sm:text-2xl">
+        <p className={cn('text-[11px] font-medium sm:text-xs', muted)}>Local time</p>
+        <time dateTime={now.toISOString()} className="mt-0.5 block text-base font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white sm:mt-1 sm:text-2xl">
           {time}
         </time>
-        <p className={cn('mt-1 text-xs leading-5 sm:text-sm', muted)}>{date}</p>
+        <p className={cn('mt-0.5 text-[11px] leading-4 sm:mt-1 sm:text-sm', muted)}>{date}</p>
       </div>
     </div>
   );
 }
 
 /* -------------------------------------------------------
-   Timer
+   Timer Card
 ------------------------------------------------------- */
 
+const TIMER_MODES = [
+  { id: 'focus', label: 'Focus', minutes: 25 },
+  { id: 'short', label: 'Short break', minutes: 5 },
+  { id: 'long', label: 'Long break', minutes: 15 },
+];
 const TIMER_PRESETS = [5, 15, 25, 45, 60];
 
 function TimerCard() {
+  const [mode, setMode] = useState('focus');
   const [duration, setDuration] = useState(25 * 60);
   const [remaining, setRemaining] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [sessionsToday, setSessionsToday] = useState(readTodayFocusCount);
   const endAtRef = useRef(0);
 
   const minutes = Math.floor(duration / 60);
@@ -704,28 +566,31 @@ function TimerCard() {
 
   useEffect(() => {
     if (!running) return undefined;
-
     const id = setInterval(() => {
       const left = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
       setRemaining(left);
-
       if (left === 0) {
         setRunning(false);
         setFinished(true);
         playBeep();
+        if (mode === 'focus') {
+          setSessionsToday((prev) => {
+            const next = prev + 1;
+            try {
+              localStorage.setItem('rf-focus-sessions', JSON.stringify({ date: dayKey(new Date()), count: next }));
+            } catch { /* ignore */ }
+            return next;
+          });
+        }
       }
     }, 250);
-
     return () => clearInterval(id);
-  }, [running]);
+  }, [running, mode]);
 
-  /* show the countdown in the browser tab */
   useEffect(() => {
     const original = document.title;
     if (running) document.title = `${formatTimer(remaining)} · Timer`;
-    return () => {
-      document.title = original;
-    };
+    return () => { document.title = original; };
   }, [running, remaining]);
 
   const applyDuration = useCallback((totalSeconds) => {
@@ -736,15 +601,15 @@ function TimerCard() {
     setFinished(false);
   }, []);
 
-  const toggle = () => {
-    if (running) {
-      setRunning(false);
-      return;
-    }
+  const switchMode = (nextMode) => {
+    setMode(nextMode.id);
+    applyDuration(nextMode.minutes * 60);
+  };
 
+  const toggle = () => {
+    if (running) { setRunning(false); return; }
     const start = remaining > 0 ? remaining : duration;
     if (start <= 0) return;
-
     setRemaining(start);
     setFinished(false);
     endAtRef.current = Date.now() + start * 1000;
@@ -759,90 +624,86 @@ function TimerCard() {
 
   const elapsedPercent = duration > 0 ? ((duration - remaining) / duration) * 100 : 0;
   const inputClass =
-    'h-10 w-full rounded-[20px] border border-neutral-200 bg-white px-3 text-center text-sm font-medium tabular-nums text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-white';
+    'rounded-full h-10 w-full border border-zinc-200 bg-zinc-50 px-3 text-center text-sm font-medium tabular-nums text-zinc-950 outline-none transition-colors focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white sm:h-11';
 
   return (
-    <SectionCard title="Timer" icon={TimerIcon} tone="violet" description="Set a countdown for focused work.">
+    <SectionCard
+      title="Timer"
+      icon={TimerIcon}
+      tone="violet"
+      description="Track study and coding sprints."
+      action={
+        <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-indigo-600 dark:bg-zinc-800 dark:text-indigo-400">
+          {sessionsToday} session{sessionsToday === 1 ? '' : 's'} today
+        </span>
+      }
+    >
       <div className="flex flex-col items-center">
+        <div className="mb-3 flex flex-wrap justify-center gap-1.5">
+          {TIMER_MODES.map((m) => (
+            <button key={m.id} type="button" onClick={() => switchMode(m)}
+              className={cn(
+                'px-3 py-1 text-xs font-semibold transition-colors',
+                mode === m.id
+                  ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
+                  : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 ',
+              )}>
+              {m.label}
+            </button>
+          ))}
+        </div>
+
         <div className="flex items-center gap-2">
-          <TimerIcon size={16} className={ICON.sky} />
+          <TimerIcon size={15} className={ICON.sky} />
           <span className={cn('text-xs', muted)}>
             {finished ? 'Time is up' : running ? 'Running' : remaining === duration ? 'Ready' : 'Paused'}
           </span>
         </div>
 
-        <p
-          className={cn(
-            'mt-2 text-5xl font-semibold tabular-nums tracking-tight text-neutral-900 dark:text-white',
-            finished && 'animate-pulse',
-          )}
-          role="timer"
-        >
+        <p className={cn('mt-2 text-4xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white sm:text-5xl', finished && 'animate-pulse')}
+          role="timer">
           {formatTimer(remaining)}
         </p>
 
-        <div className="mt-4 w-full">
-          <ProgressBar value={elapsedPercent} label="Timer progress" />
-        </div>
+        <div className="mt-3 w-full sm:mt-4"><ProgressBar value={elapsedPercent} label="Timer progress" /></div>
 
-        <div className="mt-5 flex w-full items-center gap-2">
+        <div className="mt-4 flex w-full items-center gap-2 sm:mt-5">
           <button type="button" onClick={toggle} className={cn(primaryButton, 'flex-1')}>
-            {running ? <Pause size={16} /> : <Play size={16} />}
+            {running ? <Pause size={15} /> : <Play size={15} />}
             {running ? 'Pause' : remaining < duration && remaining > 0 ? 'Resume' : 'Start'}
           </button>
-
           <button type="button" onClick={reset} className={secondaryButton} aria-label="Reset timer">
-            <RotateCcw size={16} />
-            Reset
+            <RotateCcw size={15} />
+            <span className="hidden sm:inline">Reset</span>
           </button>
         </div>
 
-        <div className="mt-5 w-full border-t border-neutral-100 pt-4 dark:border-white/[0.07]">
-          <div className="flex flex-wrap gap-2">
+        <div className="mt-4 w-full border-t border-zinc-100 pt-3 dark:border-zinc-700/60 sm:mt-5 sm:pt-4">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {TIMER_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => applyDuration(preset * 60)}
+              <button key={preset} type="button" onClick={() => applyDuration(preset * 60)}
                 className={cn(
-                  'rounded-[14px] border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300',
+                  'min-h-8 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-9 sm:px-3.5 sm:py-1.5',
                   duration === preset * 60
-                    ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-100'
-                    : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]',
-                )}
-              >
-                {preset} min
+                    ? 'border-[#BFC1C4] bg-[#DADBDD] text-zinc-900 dark:border-[#64676C] dark:bg-[#505359] dark:text-white'
+                    : 'border-zinc-200 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300 ',
+                )}>
+                {preset}m
               </button>
             ))}
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
             <label className="block">
               <span className={cn('mb-1 block text-xs', muted)}>Minutes</span>
-              <input
-                type="number"
-                min={0}
-                max={999}
-                value={minutes}
-                disabled={running}
-                onChange={(e) => applyDuration(Number(e.target.value) * 60 + seconds)}
-                className={inputClass}
-              />
+              <input type="number" min={0} max={999} value={minutes} disabled={running}
+                onChange={(e) => applyDuration(Number(e.target.value) * 60 + seconds)} className={inputClass} />
             </label>
-
             <label className="block">
               <span className={cn('mb-1 block text-xs', muted)}>Seconds</span>
-              <input
-                type="number"
-                min={0}
-                max={59}
-                value={seconds}
-                disabled={running}
-                onChange={(e) =>
-                  applyDuration(minutes * 60 + Math.min(59, Math.max(0, Number(e.target.value))))
-                }
-                className={inputClass}
-              />
+              <input type="number" min={0} max={59} value={seconds} disabled={running}
+                onChange={(e) => applyDuration(minutes * 60 + Math.min(59, Math.max(0, Number(e.target.value))))}
+                className={inputClass} />
             </label>
           </div>
         </div>
@@ -855,7 +716,8 @@ function TimerCard() {
    Calendar
 ------------------------------------------------------- */
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const WEEKDAYS_FULL = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function CalendarCard({ events }) {
   const today = startOfDay(new Date());
@@ -875,124 +737,103 @@ function CalendarCard({ events }) {
 
   const cells = useMemo(() => {
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
-    const offset = (first.getDay() + 6) % 7; // Monday first
+    const offset = (first.getDay() + 6) % 7;
     const start = new Date(first);
     start.setDate(first.getDate() - offset);
-
     return Array.from({ length: 42 }, (_, i) => {
       const date = new Date(start);
       date.setDate(start.getDate() + i);
-      return {
-        date,
-        key: dayKey(date),
-        inMonth: date.getMonth() === cursor.getMonth(),
-      };
+      return { date, key: dayKey(date), inMonth: date.getMonth() === cursor.getMonth() };
     });
   }, [cursor]);
 
   const monthLabel = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(cursor);
   const todayKey = dayKey(today);
   const selectedEvents = eventsByDay.get(selected) || [];
-
-  const shiftMonth = (delta) =>
-    setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
-
-  const goToday = () => {
-    setCursor(new Date(today.getFullYear(), today.getMonth(), 1));
-    setSelected(todayKey);
-  };
+  const shiftMonth = (delta) => setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+  const goToday = () => { setCursor(new Date(today.getFullYear(), today.getMonth(), 1)); setSelected(todayKey); };
 
   const navButton =
-    'flex h-9 w-9 items-center justify-center rounded-[14px] border border-neutral-200 text-neutral-600 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+    'flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 sm:h-9 sm:w-9';
 
   return (
     <SectionCard
-      title="Calendar" icon={CalendarDays} tone="sky"
+      title="Calendar"
+      icon={CalendarDays}
+      tone="sky"
       description="Deadlines are marked with a dot."
       action={
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={goToday} className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button type="button" onClick={goToday} className={cn(secondaryButton, 'min-h-8 px-2.5 text-xs sm:min-h-9 sm:px-3')}>
             Today
           </button>
           <button type="button" onClick={() => shiftMonth(-1)} className={navButton} aria-label="Previous month">
-            <ChevronLeft size={16} />
+            <ChevronLeft size={15} />
           </button>
           <button type="button" onClick={() => shiftMonth(1)} className={navButton} aria-label="Next month">
-            <ChevronRight size={16} />
+            <ChevronRight size={15} />
           </button>
         </div>
       }
     >
-      <p className={cn('mb-3 text-sm', heading)}>{monthLabel}</p>
+      <p className={cn('mb-2 text-xs sm:mb-3 sm:text-sm', heading)}>{monthLabel}</p>
 
-      <div className="grid grid-cols-7 gap-1 text-center">
-        {WEEKDAYS.map((day) => (
-          <span key={day} className={cn('pb-2 text-xs font-medium', muted)}>
-            {day}
+      <div className="grid grid-cols-7 gap-0.5 text-center sm:gap-1">
+        {WEEKDAYS.map((day, i) => (
+          <span key={`${day}-${i}`} className={cn('pb-1.5 text-[10px] font-medium sm:pb-2 sm:text-xs', muted)}>
+            <span className="sm:hidden">{day}</span>
+            <span className="hidden sm:inline">{WEEKDAYS_FULL[i]}</span>
           </span>
         ))}
-
         {cells.map(({ date, key, inMonth }) => {
           const count = eventsByDay.get(key)?.length || 0;
           const isToday = key === todayKey;
           const isSelected = key === selected;
-
           return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setSelected(key)}
+            <button key={key} type="button" onClick={() => setSelected(key)}
               aria-label={`${date.toDateString()}${count ? `, ${count} deadline${count === 1 ? '' : 's'}` : ''}`}
               aria-pressed={isSelected}
               className={cn(
-                'relative flex aspect-square min-h-9 flex-col items-center justify-center rounded-[14px] text-sm tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300',
+                'relative flex aspect-square min-h-8 flex-col items-center justify-center rounded-full text-xs tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 sm:min-h-9 sm:text-sm',
                 isToday
-                  ? 'bg-indigo-50 font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/25 dark:text-indigo-100 dark:ring-indigo-400/30'
+                  ? 'bg-[#DADBDD] font-semibold text-zinc-900 dark:bg-[#505359] dark:text-white'
                   : isSelected
-                    ? 'bg-neutral-100 font-semibold text-neutral-900 dark:bg-white/[0.1] dark:text-white'
+                    ? 'bg-zinc-100 font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-white'
                     : inMonth
-                      ? 'text-neutral-800 hover:bg-neutral-50 dark:text-neutral-200 dark:hover:bg-white/[0.05]'
-                      : 'text-neutral-300 hover:bg-neutral-50 dark:text-neutral-600 dark:hover:bg-white/[0.04]',
-              )}
-            >
+                      ? 'text-zinc-800 dark:text-zinc-200 '
+                      : 'text-zinc-300 dark:text-zinc-600 ',
+              )}>
               {date.getDate()}
               {count > 0 && (
-                <span
-                  className={cn(
-                    'absolute bottom-1.5 h-1 w-1 rounded-full',
-                    'bg-indigo-600 dark:bg-indigo-300',
-                  )}
-                />
+                <span className={cn('absolute bottom-1 h-1 w-1 rounded-full sm:bottom-1.5',
+                  isToday ? 'bg-zinc-600 dark:bg-zinc-200' : 'bg-zinc-600 dark:bg-zinc-400')} />
               )}
             </button>
           );
         })}
       </div>
 
-      <div className="mt-4 border-t border-neutral-100 pt-4 dark:border-white/[0.07]">
+      <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-700/60 sm:mt-4 sm:pt-4">
         <p className={cn('text-xs', muted)}>
           {formatDate(selected)} · {selectedEvents.length} deadline{selectedEvents.length === 1 ? '' : 's'}
         </p>
-
         {selectedEvents.length ? (
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-2 space-y-1.5 sm:mt-3 sm:space-y-2">
             {selectedEvents.map((event, index) => (
-              <li
-                key={`${event.kind}-${event.title}-${index}`}
-                className="flex items-center gap-3 rounded-[20px] border border-neutral-200 px-3 py-2 dark:border-white/10"
-              >
-                <div className={cn(iconBox, 'h-8 w-8', event.kind === 'project' ? TONES.violet : TONES.amber)}>
+              <li key={`${event.kind}-${event.title}-${index}`}
+                className="dash-option flex items-center gap-2 rounded-2xl border border-zinc-200 px-2.5 py-1.5 dark:border-zinc-700/60 sm:gap-3 sm:px-3 sm:py-2">
+                <div className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', event.kind === 'project' ? TONES.violet : TONES.amber)}>
                   {event.kind === 'project' ? <FolderKanban size={15} /> : <ClipboardList size={15} />}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">{event.title}</p>
-                  <p className={cn('text-xs capitalize', muted)}>{event.kind}</p>
+                  <p className="truncate text-xs font-medium text-zinc-950 dark:text-white sm:text-sm">{event.title}</p>
+                  <p className={cn('text-[10px] capitalize sm:text-xs', muted)}>{event.kind}</p>
                 </div>
               </li>
             ))}
           </ul>
         ) : (
-          <p className={cn('mt-3 text-sm', muted)}>No deadlines on this day.</p>
+          <p className={cn('mt-2 text-xs sm:mt-3 sm:text-sm', muted)}>No deadlines on this day.</p>
         )}
       </div>
     </SectionCard>
@@ -1000,41 +841,57 @@ function CalendarCard({ events }) {
 }
 
 /* -------------------------------------------------------
-   Insight components
+   Next Deadline / Breakdown / ProjectCard / TaskRow
 ------------------------------------------------------- */
 
-function NextDeadlineCard({ item }) {
+function NextDeadlineCard({ item, timeline = [] }) {
   return (
-    <SectionCard title="Next deadline" icon={Flag} tone="amber" description="The closest upcoming due date.">
+    <SectionCard title="Upcoming deadlines" icon={Flag} tone="amber" description="Closest project & task due dates.">
       {item ? (
-        <div className="flex items-start gap-3">
-          <div className={cn(iconBox, 'h-10 w-10', TONES.amber)}>
-            <Flag size={18} />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <p className="break-words text-sm font-semibold text-neutral-900 dark:text-white">{item.title}</p>
-
-            <p className={cn('mt-1 text-xs capitalize', muted)}>{item.kind}</p>
-
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <span className={cn('inline-flex items-center gap-1.5', muted)}>
-                <CalendarDays size={13} className={ICON.sky} />
-                {formatDate(item.deadline)}
-              </span>
-              <span className="font-semibold text-neutral-900 dark:text-white">
-                {getDeadlineLabel(item.deadline)}
-              </span>
+        <div className="space-y-3">
+          <div className="flex items-start gap-2.5 rounded-2xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/60 sm:gap-3">
+            <div className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', TONES.amber)}>
+              <Flag size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="line-clamp-2 break-words text-sm font-semibold text-zinc-950 dark:text-white">
+                {item.title}
+              </p>
+              <p className={cn('mt-0.5 text-xs capitalize', muted)}>Next up · {item.kind}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <span className={cn('inline-flex items-center gap-1.5', muted)}>
+                  <CalendarDays size={13} className={ICON.sky} />
+                  {formatDate(item.deadline)}
+                </span>
+                <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-semibold text-amber-600 dark:bg-zinc-800 dark:text-amber-400">
+                  {getDeadlineLabel(item.deadline)}
+                </span>
+              </div>
             </div>
           </div>
+
+          {timeline.length > 1 && (
+            <ul className="space-y-1.5">
+              {timeline.slice(1, 4).map((ev, idx) => {
+                const diff = daysFromToday(ev.deadline);
+                const overdue = diff !== null && diff < 0;
+                return (
+                  <li key={`${ev.kind}-${ev.title}-${idx}`}
+                    className="flex items-center justify-between gap-2 rounded-full border border-zinc-200 px-3 py-1.5 text-xs dark:border-zinc-700/60">
+                    <span className="min-w-0 truncate font-medium text-zinc-800 dark:text-zinc-200">{ev.title}</span>
+                    <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                      overdue ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' : TONES.neutral)}>
+                      {getDeadlineLabel(ev.deadline)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       ) : (
-        <EmptyState
-          icon={CheckCircle2}
-          tone="emerald"
-          title="Nothing due"
-          description="No upcoming deadlines in your tasks or projects."
-        />
+        <EmptyState icon={CheckCircle2} tone="emerald" title="Nothing due"
+          description="No upcoming deadlines in your tasks or projects." />
       )}
     </SectionCard>
   );
@@ -1042,35 +899,24 @@ function NextDeadlineCard({ item }) {
 
 function Breakdown({ items, total, emptyLabel }) {
   if (!total) return <p className={cn('text-sm', muted)}>{emptyLabel}</p>;
-
   return (
     <div>
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-white/[0.08]">
-        {items
-          .filter((item) => item.count > 0)
-          .map((item) => (
-            <div
-              key={item.label}
-              className={item.shade}
-              style={{ width: `${(item.count / total) * 100}%` }}
-              title={`${item.label}: ${item.count}`}
-            />
-          ))}
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+        {items.filter((item) => item.count > 0).map((item) => (
+          <div key={item.label} className={item.shade} style={{ width: `${(item.count / total) * 100}%` }}
+            title={`${item.label}: ${item.count}`} />
+        ))}
       </div>
-
-      <ul className="mt-4 space-y-2.5">
+      <ul className="mt-3 space-y-2 sm:mt-4 sm:space-y-2.5">
         {items.map((item) => (
-          <li key={item.label} className="flex items-center justify-between gap-3 text-sm">
+          <li key={item.label} className="flex items-center justify-between gap-2 text-sm sm:gap-3">
             <span className="flex min-w-0 items-center gap-2">
-              <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', item.dot || item.shade)} />
+              <span className={cn('h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5', item.dot || item.shade)} />
               <span className={cn('truncate', muted)}>{item.label}</span>
             </span>
-
-            <span className="font-semibold text-neutral-900 dark:text-white">
+            <span className="font-semibold text-zinc-950 dark:text-white">
               {item.count}
-              <span className={cn('ml-1.5 text-xs font-normal', muted)}>
-                {Math.round((item.count / total) * 100)}%
-              </span>
+              <span className={cn('ml-1.5 text-xs font-normal', muted)}>{Math.round((item.count / total) * 100)}%</span>
             </span>
           </li>
         ))}
@@ -1079,64 +925,50 @@ function Breakdown({ items, total, emptyLabel }) {
   );
 }
 
-const SHADES = [
-  'bg-sky-500 dark:bg-sky-400',
-  'bg-violet-500 dark:bg-violet-400',
-  'bg-emerald-500 dark:bg-emerald-400',
-  'bg-amber-400 dark:bg-amber-300',
-];
-
 function ProjectCard({ project }) {
   const title = getProjectTitle(project);
-  const description =
-    project?.description || project?.summary || 'Manage your milestones, documentation and project progress.';
+  const description = project?.description || project?.summary || 'Manage your milestones, documentation and project progress.';
   const progress = getProgress(project);
   const deadline = getProjectDeadline(project);
   const deadlineLabel = getDeadlineLabel(deadline);
   const projectId = project?.id || project?.project_id;
 
   return (
-    <article className={cn(card, dashboardCardHover, 'group flex min-w-0 flex-col p-4 focus-within:ring-2 focus-within:ring-indigo-500/25')}>
-      <div className="flex items-start gap-3">
-        <div className={cn(iconBox, 'h-10 w-10', TONES.violet)}>
-          <FolderKanban size={18} />
+    <article className={cn(card, 'flex min-w-0 flex-col p-3.5 sm:p-4')}>
+      <div className="flex items-start gap-2.5 sm:gap-3">
+        <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11', TONES.violet)}>
+          <FolderKanban size={19} />
         </div>
-
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-semibold text-neutral-900 dark:text-white">{title}</h3>
-          <p className={cn('mt-1 line-clamp-2 text-xs leading-5', muted)}>{description}</p>
+          <h3 className="line-clamp-2 break-words text-sm font-bold text-zinc-950 dark:text-white">
+            {title}
+          </h3>
+          <p className={cn('mt-0.5 line-clamp-2 text-xs leading-5', muted)}>{description}</p>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 sm:mt-4">
         <StatusPill status={getProjectStatus(project)} />
-        <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-200">{progress}%</span>
+        <span className="text-xs font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">{progress}%</span>
       </div>
 
-      <div className="mt-2">
-        <ProgressBar value={progress} label={`${title} completion`} />
-      </div>
+      <div className="mt-2"><ProgressBar value={progress} label={`${title} completion`} /></div>
 
       {deadline && (
-        <div className={cn('mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs', muted)}>
+        <div className={cn('mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs', muted)}>
           <span className="inline-flex items-center gap-1.5">
             <CalendarDays size={13} className={ICON.sky} />
             {formatDate(deadline)}
           </span>
-          {deadlineLabel && (
-            <span className="font-medium text-neutral-800 dark:text-neutral-200">{deadlineLabel}</span>
-          )}
+          {deadlineLabel && <span className="font-medium text-zinc-800 dark:text-zinc-200">{deadlineLabel}</span>}
         </div>
       )}
 
-      <div className="mt-4 border-t border-neutral-100 pt-3 dark:border-white/[0.07]">
+      <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 dark:border-zinc-700/60 sm:mt-4 sm:pt-3">
         {projectId ? (
-          <Link
-            to={`/app/projects/${projectId}`}
-            className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-neutral-700 transition hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white"
-          >
-            Open project
-            <ArrowRight size={14} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+          <Link to={`/app/projects/${projectId}`}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-zinc-100 px-3 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200 ">
+            Open workspace <ArrowRight size={13} aria-hidden="true" />
           </Link>
         ) : (
           <span className={cn('text-xs', muted)}>Project details</span>
@@ -1149,105 +981,105 @@ function ProjectCard({ project }) {
 function TaskRow({ task }) {
   const deadline = getTaskDeadline(task);
   const deadlineLabel = getDeadlineLabel(deadline);
+  const diff = daysFromToday(deadline);
+  const isOverdue = !isCompletedStatus(getTaskStatus(task)) && diff !== null && diff < 0;
 
   return (
-    <div className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-      <div className={cn(iconBox, 'mt-0.5 h-9 w-9', TONES.amber)}>
+    <div className="flex items-start gap-2.5 py-2.5 first:pt-0 last:pb-0 sm:gap-3 sm:py-3">
+      <div className={cn(iconBox, 'mt-0.5 h-9 w-9 sm:h-10 sm:w-10', isOverdue ? TONES.red : TONES.amber)}>
         <ClipboardList size={16} />
       </div>
-
       <div className="min-w-0 flex-1">
-        <p className="break-words text-sm font-medium text-neutral-800 dark:text-neutral-200">
+        <p className="line-clamp-2 break-words text-sm font-medium text-zinc-800 dark:text-zinc-200">
           {getTaskTitle(task)}
         </p>
-
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-1.5 flex flex-wrap items-center gap-2 sm:mt-2">
           <StatusPill status={getTaskStatus(task)} />
           {deadline && <span className={cn('text-xs', muted)}>{formatDate(deadline)}</span>}
         </div>
-
         {deadlineLabel && (
-          <p className="mt-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-300">{deadlineLabel}</p>
+          <p className={cn('mt-1 text-xs font-medium sm:mt-1.5',
+            isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-700 dark:text-zinc-300')}>
+            {deadlineLabel}
+          </p>
         )}
       </div>
     </div>
   );
 }
 
-function ActivityRow({ notification, isLast }) {
-  const title = notification?.title || 'New notification';
-  const message = notification?.message || notification?.body || notification?.description || '';
-  const isUnread = isUnreadNotification(notification);
-
+function SpotlightMetric({ label, value, sub, icon: Icon, tone = 'neutral', className }) {
   return (
-    <li className="relative flex gap-3 pb-5 last:pb-0">
-      {!isLast && (
-        <span
-          className="absolute left-[17px] top-9 h-[calc(100%-1.5rem)] w-px bg-neutral-200 dark:bg-white/10"
-          aria-hidden="true"
-        />
-      )}
-
-      <div className={cn(iconBox, 'relative h-9 w-9', TONES.sky)}>
-        <Bell size={16} />
-        {isUnread && (
-          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-indigo-600 dark:border-neutral-900 dark:bg-white" />
-        )}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="break-words text-sm font-medium text-neutral-900 dark:text-white">{title}</p>
-        {message && <p className={cn('mt-1 line-clamp-2 text-xs leading-5', muted)}>{message}</p>}
-        {notification?.created_at && (
-          <p className={cn('mt-1.5 text-xs', muted)}>{formatDate(notification.created_at)}</p>
-        )}
-      </div>
-    </li>
-  );
-}
-
-function InvitationRow({ invitation }) {
-  const projectName =
-    invitation?.project?.title ||
-    invitation?.project?.name ||
-    invitation?.project_title ||
-    invitation?.title ||
-    'Project invitation';
-
-  const inviter =
-    invitation?.inviter?.full_name || invitation?.sender?.full_name || invitation?.invited_by_name || '';
-
-  return (
-    <div className="flex items-start gap-3 rounded-[20px] border border-neutral-200 p-3 dark:border-white/10">
-      <div className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
-        <Users size={16} />
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="break-words text-sm font-semibold text-neutral-900 dark:text-white">{projectName}</p>
-        {inviter && <p className={cn('mt-1 text-xs', muted)}>Invited by {inviter}</p>}
-        <div className="mt-2">
-          <StatusPill status={invitation?.status || 'pending'} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-function SpotlightMetric({ label, value, sub, icon: Icon, tone = 'neutral' }) {
-  return (
-    <div className={cn(cardTint[tone] || cardTint.neutral, dashboardCardHover, 'flex min-w-0 items-center gap-3 rounded-[20px] border px-3.5 py-3')}>
-      <div className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
-        <Icon size={16} strokeWidth={1.75} />
+    <div className={cn(card, 'flex min-w-0 items-center gap-2 p-2.5 sm:gap-3 sm:p-3.5', className)}>
+      <div className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', TONES[tone])}>
+        <Icon size={16} />
       </div>
       <div className="min-w-0">
-        <p className={cn('text-[11px] font-medium uppercase tracking-wide', muted)}>{label}</p>
-        <p className="text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">
+        <p className={cn('text-xs font-medium', muted)}>{label}</p>
+        <p className="line-clamp-1 text-sm font-bold tabular-nums text-zinc-950 dark:text-white">
           {value}
           {sub ? <span className={cn('ml-1.5 text-xs font-normal', muted)}>{sub}</span> : null}
         </p>
       </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------
+   Auto-refresh dropdown
+------------------------------------------------------- */
+
+const AUTO_REFRESH_OPTIONS = [
+  { value: 0, label: 'Off' },
+  { value: 15_000, label: '15s' },
+  { value: 30_000, label: '30s' },
+  { value: 60_000, label: '1 min' },
+  { value: 5 * 60_000, label: '5 min' },
+];
+
+function AutoRefreshSelect({ value, onChange, disabled }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function close(event) {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+
+  const current = AUTO_REFRESH_OPTIONS.find((option) => option.value === value) || AUTO_REFRESH_OPTIONS[0];
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button type="button" onClick={() => setOpen((prev) => !prev)} disabled={disabled}
+        aria-haspopup="listbox" aria-expanded={open}
+        className={cn(secondaryButton, 'min-h-11',
+          value > 0 && 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200')}
+        title="Auto-refresh interval">
+        <Clock size={15} />
+        <span className="hidden sm:inline">Auto:</span> {current.label}
+      </button>
+      {open && (
+        <ul role="listbox"
+          className={cn(card, 'dash-option absolute right-0 top-full z-40 mt-2 w-40 overflow-hidden shadow-lg')}>
+          {AUTO_REFRESH_OPTIONS.map((option) => (
+            <li key={option.value}>
+              <button type="button" role="option" aria-selected={option.value === value}
+                onClick={() => { onChange(option.value); setOpen(false); }}
+                className={cn('flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors',
+                  option.value === value
+                    ? 'bg-[#DADBDD] font-semibold text-zinc-900 dark:bg-[#505359] dark:text-white'
+                    : '')}>
+                {option.label}
+                {option.value === value && <CheckCircle2 size={14} className="text-zinc-700 dark:text-zinc-300" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -1263,16 +1095,43 @@ async function loadActiveDepartments() {
 }
 
 export default function Dashboard() {
+  const pageRef = useRef(null);
+
+  useLayoutEffect(() => {
+    function resetScroll() {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      for (let parent = pageRef.current?.parentElement; parent; parent = parent.parentElement) {
+        if (parent.scrollTop !== 0) parent.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+
+    resetScroll();
+    const frame = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const [autoRefreshMs, setAutoRefreshMs] = useState(0);
+  const [projectFilter, setProjectFilter] = useState('all');
+  const [projectSearch, setProjectSearch] = useState('');
+  const [taskTab, setTaskTab] = useState('open');
+
   const { data: departments = [] } = useQuery({
     queryKey: ['researchflow-academic-departments'],
     queryFn: loadActiveDepartments,
     staleTime: 60_000,
   });
-  const profileQuery = useQuery({ queryKey: ['student-dashboard-profile'], queryFn: () => api.getMe(), retry: 1 });
-  const projectsQuery = useQuery({ queryKey: ['student-dashboard-projects'], queryFn: () => api.listProjects(), retry: 1 });
-  const tasksQuery = useQuery({ queryKey: ['student-dashboard-tasks'], queryFn: () => api.listMyTasks(), retry: 1 });
-  const notificationsQuery = useQuery({ queryKey: ['student-dashboard-notifications'], queryFn: () => api.listNotifications(), retry: 1 });
-  const invitationsQuery = useQuery({ queryKey: ['student-dashboard-invitations'], queryFn: () => api.listMyInvitations(), retry: 1 });
+
+  const queryOptions = {
+    retry: 1,
+    refetchOnWindowFocus: true,
+    refetchInterval: autoRefreshMs > 0 ? autoRefreshMs : false,
+  };
+
+  const profileQuery = useQuery({ queryKey: ['student-dashboard-profile'], queryFn: () => api.getMe(), ...queryOptions });
+  const projectsQuery = useQuery({ queryKey: ['student-dashboard-projects'], queryFn: () => api.listProjects(), ...queryOptions });
+  const tasksQuery = useQuery({ queryKey: ['student-dashboard-tasks'], queryFn: () => api.listMyTasks(), ...queryOptions });
+  const notificationsQuery = useQuery({ queryKey: ['student-dashboard-notifications'], queryFn: () => api.listNotifications(), ...queryOptions });
+  const invitationsQuery = useQuery({ queryKey: ['student-dashboard-invitations'], queryFn: () => api.listMyInvitations(), ...queryOptions });
 
   const profile = useMemo(() => {
     const data = profileQuery.data;
@@ -1285,24 +1144,17 @@ export default function Dashboard() {
   const notifications = useMemo(() => getArray(notificationsQuery.data, ['notifications']), [notificationsQuery.data]);
   const invitations = useMemo(() => getArray(invitationsQuery.data, ['invitations']), [invitationsQuery.data]);
 
-  const activeProjects = useMemo(
-    () => projects.filter((p) => !isInactiveProject(getProjectStatus(p))),
-    [projects],
-  );
-  const completedProjects = useMemo(
-    () => projects.filter((p) => isCompletedStatus(getProjectStatus(p))),
-    [projects],
-  );
+  const activeProjects = useMemo(() => projects.filter((p) => !isInactiveProject(getProjectStatus(p))), [projects]);
+  const completedProjects = useMemo(() => projects.filter((p) => isCompletedStatus(getProjectStatus(p))), [projects]);
   const pendingTasks = useMemo(() => tasks.filter((t) => !isCompletedStatus(getTaskStatus(t))), [tasks]);
   const completedTasks = useMemo(() => tasks.filter((t) => isCompletedStatus(getTaskStatus(t))), [tasks]);
   const unreadNotifications = useMemo(() => notifications.filter(isUnreadNotification), [notifications]);
 
   const pendingInvitations = useMemo(
-    () =>
-      invitations.filter((inv) => {
-        const status = normalizeStatus(inv?.status, 'pending');
-        return !['accepted', 'rejected', 'declined', 'cancelled', 'expired'].includes(status);
-      }),
+    () => invitations.filter((inv) => {
+      const status = normalizeStatus(inv?.status, 'pending');
+      return !['accepted', 'rejected', 'declined', 'cancelled', 'expired'].includes(status);
+    }),
     [invitations],
   );
 
@@ -1313,31 +1165,27 @@ export default function Dashboard() {
 
   const taskCompletionRate = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
 
-  /* all deadlines (for calendar) */
   const allDeadlines = useMemo(() => {
-    const fromTasks = tasks.map((t) => ({ kind: 'task', title: getTaskTitle(t), deadline: getTaskDeadline(t), done: isCompletedStatus(getTaskStatus(t)) }));
-    const fromProjects = projects.map((p) => ({ kind: 'project', title: getProjectTitle(p), deadline: getProjectDeadline(p), done: isInactiveProject(getProjectStatus(p)) }));
+    const fromTasks = tasks.map((t) => ({
+      kind: 'task', title: getTaskTitle(t), deadline: getTaskDeadline(t), done: isCompletedStatus(getTaskStatus(t)),
+    }));
+    const fromProjects = projects.map((p) => ({
+      kind: 'project', title: getProjectTitle(p), deadline: getProjectDeadline(p), done: isInactiveProject(getProjectStatus(p)),
+    }));
     return [...fromTasks, ...fromProjects].filter((i) => toDate(i.deadline));
   }, [tasks, projects]);
 
   const openDeadlines = useMemo(() => allDeadlines.filter((i) => !i.done), [allDeadlines]);
-
-  const overdueCount = useMemo(
-    () => openDeadlines.filter((i) => daysFromToday(i.deadline) < 0).length,
-    [openDeadlines],
-  );
-
+  const overdueCount = useMemo(() => openDeadlines.filter((i) => daysFromToday(i.deadline) < 0).length, [openDeadlines]);
   const dueThisWeek = useMemo(
     () => openDeadlines.filter((i) => { const d = daysFromToday(i.deadline); return d >= 0 && d <= 6; }).length,
     [openDeadlines],
   );
 
+  const sortedOpenDeadlines = useMemo(() => sortByDateAscending(openDeadlines, (i) => i.deadline), [openDeadlines]);
+
   const nextDeadline = useMemo(
-    () =>
-      sortByDateAscending(
-        openDeadlines.filter((i) => daysFromToday(i.deadline) >= 0),
-        (i) => i.deadline,
-      )[0] || null,
+    () => sortByDateAscending(openDeadlines.filter((i) => daysFromToday(i.deadline) >= 0), (i) => i.deadline)[0] || null,
     [openDeadlines],
   );
 
@@ -1358,48 +1206,10 @@ export default function Dashboard() {
         const ed = toDate(ev.deadline);
         return ed && dayKey(startOfDay(ed)) === key;
       }).length;
-      const label = new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(d);
-      const dayNum = d.getDate();
-      return { key, label, dayNum, count, isToday: i === 0 };
+      const label = new Intl.DateTimeFormat('en-IN', { weekday: 'narrow' }).format(d);
+      return { key, label, dayNum: d.getDate(), count, isToday: i === 0 };
     });
   }, [openDeadlines]);
-
-  const tips = useMemo(() => {
-    const list = [];
-    if (overdueCount > 0) {
-      list.push({
-        title: 'Clear overdue work first',
-        body: `You have ${overdueCount} overdue item${overdueCount === 1 ? '' : 's'}. Start with the oldest deadline.`,
-        tone: 'amber',
-        icon: Flag,
-      });
-    }
-    if (pendingInvitations.length > 0) {
-      list.push({
-        title: 'Respond to invitations',
-        body: 'Pending team invites can block progress for collaborators.',
-        tone: 'violet',
-        icon: Users,
-      });
-    }
-    if (pendingTasks.length === 0 && projects.length > 0) {
-      list.push({
-        title: 'Plan the next milestone',
-        body: 'No open tasks — break the next deliverable into smaller steps.',
-        tone: 'sky',
-        icon: Target,
-      });
-    }
-    if (!list.length) {
-      list.push({
-        title: 'Keep a steady cadence',
-        body: 'Log progress weekly and act on feedback as soon as it arrives.',
-        tone: 'emerald',
-        icon: Sparkles,
-      });
-    }
-    return list.slice(0, 3);
-  }, [overdueCount, pendingInvitations.length, pendingTasks.length, projects.length]);
 
   const projectBreakdown = useMemo(() => {
     const count = (list) => projects.filter((p) => list.includes(getProjectStatus(p))).length;
@@ -1410,7 +1220,7 @@ export default function Dashboard() {
       { label: 'In progress', count: inProgress, shade: 'bg-sky-500 dark:bg-sky-400', dot: 'bg-sky-500' },
       { label: 'Under review', count: review, shade: 'bg-violet-500 dark:bg-violet-400', dot: 'bg-violet-500' },
       { label: 'Completed', count: done, shade: 'bg-emerald-500 dark:bg-emerald-400', dot: 'bg-emerald-500' },
-      { label: 'Other', count: Math.max(0, projects.length - inProgress - review - done), shade: 'bg-neutral-300 dark:bg-neutral-600', dot: 'bg-neutral-400' },
+      { label: 'Other', count: Math.max(0, projects.length - inProgress - review - done), shade: 'bg-zinc-300 dark:bg-zinc-600', dot: 'bg-zinc-400' },
     ];
   }, [projects, completedProjects]);
 
@@ -1420,14 +1230,35 @@ export default function Dashboard() {
     return [
       { label: 'Completed', count: completedTasks.length, shade: 'bg-emerald-500 dark:bg-emerald-400', dot: 'bg-emerald-500' },
       { label: 'Under review', count: review, shade: 'bg-violet-500 dark:bg-violet-400', dot: 'bg-violet-500' },
-      { label: 'Overdue', count: overdue, shade: 'bg-red-500 dark:bg-red-400', dot: 'bg-red-500' },
+      { label: 'Overdue', count: overdue, shade: 'bg-rose-500 dark:bg-rose-400', dot: 'bg-rose-500' },
       { label: 'Open', count: Math.max(0, pendingTasks.length - overdue - review), shade: 'bg-amber-400 dark:bg-amber-300', dot: 'bg-amber-400' },
     ];
   }, [pendingTasks, completedTasks]);
 
-  const upcomingTasks = useMemo(() => sortByDateAscending(pendingTasks, getTaskDeadline).slice(0, 5), [pendingTasks]);
-  const recentProjects = useMemo(() => sortByRecent(projects).slice(0, 4), [projects]);
-  const recentNotifications = useMemo(() => sortByRecent(notifications).slice(0, 5), [notifications]);
+  const filteredProjects = useMemo(() => {
+    const q = projectSearch.trim().toLowerCase();
+    return sortByRecent(projects)
+      .filter((project) => {
+        const status = getProjectStatus(project);
+        if (projectFilter === 'active' && isInactiveProject(status)) return false;
+        if (projectFilter === 'review' && !['pending', 'under review', 'in review', 'submitted', 'awaiting approval'].includes(status)) return false;
+        if (projectFilter === 'completed' && !isCompletedStatus(status)) return false;
+        if (!q) return true;
+        return getProjectTitle(project).toLowerCase().includes(q);
+      })
+      .slice(0, 4);
+  }, [projects, projectFilter, projectSearch]);
+
+  const displayedTasks = useMemo(() => {
+    if (taskTab === 'completed') return sortByRecent(completedTasks).slice(0, 5);
+    if (taskTab === 'overdue') {
+      return sortByDateAscending(
+        pendingTasks.filter((t) => { const d = daysFromToday(getTaskDeadline(t)); return d !== null && d < 0; }),
+        getTaskDeadline,
+      ).slice(0, 5);
+    }
+    return sortByDateAscending(pendingTasks, getTaskDeadline).slice(0, 5);
+  }, [pendingTasks, completedTasks, taskTab]);
 
   const isLoading = profileQuery.isLoading || projectsQuery.isLoading || tasksQuery.isLoading;
   const dashboardError = projectsQuery.error || tasksQuery.error;
@@ -1445,30 +1276,24 @@ export default function Dashboard() {
 
   const displayName = String(profile?.full_name || profile?.name || profile?.username || 'Student');
   const firstName = displayName.trim().split(/\s+/)[0] || 'Student';
+  const email = profile?.email || profile?.user?.email || '';
   const branchCode = profile?.branch || '';
-  const department = departments.find(({ code }) =>
-    code?.trim().toUpperCase() === branchCode.trim().toUpperCase()
-  );
-  const branch = department?.name
-    ? `${department.name} (${department.code})`
-    : branchCode || profile?.department || profile?.course || '';
+  const department = departments.find(({ code }) => code?.trim().toUpperCase() === branchCode.trim().toUpperCase());
+  const branch = department?.name ? `${department.name} (${department.code})` : branchCode || profile?.department || profile?.course || '';
   const academicYear = profile?.academic_year || '';
   const sessionYear = profile?.session_year || profile?.academic_session || '';
-  const profileEmail =
-    profile?.email ||
-    profileQuery.data?.email ||
-    profileQuery.data?.user?.email ||
-    profileQuery.data?.data?.email ||
-    '';
 
   if (isLoading) {
     return (
-      <div className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <div ref={pageRef} className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8"
+        aria-busy="true" aria-label="Loading dashboard">
         <style>{dashboardStyles}</style>
-        <DashboardBreadcrumb />
-        <div>
-          <div className="h-4 w-36 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
-          <div className="mt-4 h-9 w-72 max-w-full animate-pulse rounded-[14px] bg-neutral-200 dark:bg-white/10" />
+        <div className="hidden lg:contents">
+          <StudentGroupBreadcrumb items={dashboardBreadcrumb} />
+        </div>
+        <div className="space-y-2 sm:space-y-3">
+          <div className="h-8 w-52 max-w-full animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-800 sm:h-9 sm:w-64" />
+          <div className="h-3 w-64 max-w-full animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-800 sm:h-4 sm:w-80" />
         </div>
         <LoadingState />
       </div>
@@ -1477,12 +1302,10 @@ export default function Dashboard() {
 
   if (dashboardError && projects.length === 0 && tasks.length === 0) {
     return (
-      <div className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <div ref={pageRef} className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
         <style>{dashboardStyles}</style>
-        <DashboardBreadcrumb />
-        <div>
-          <p className={cn('text-sm', muted)}>Student workspace</p>
-          <h1 className={cn('mt-2 text-3xl', heading)}>Dashboard</h1>
+        <div className="hidden lg:contents">
+          <StudentGroupBreadcrumb items={dashboardBreadcrumb} />
         </div>
         <ErrorState error={dashboardError} onRetry={refetchAll} />
       </div>
@@ -1492,13 +1315,13 @@ export default function Dashboard() {
   const projectDataReady = projectsQuery.isSuccess;
   const taskDataReady = tasksQuery.isSuccess;
   const deadlineDataReady = projectDataReady && taskDataReady;
-  const busiestDay = weekStrip.reduce((busiest, day) => day.count > busiest.count ? day : busiest, weekStrip[0]);
+  const busiestDay = weekStrip.reduce((busiest, day) => (day.count > busiest.count ? day : busiest), weekStrip[0]);
   const oldestOverdue = sortByDateAscending(
     openDeadlines.filter((item) => daysFromToday(item.deadline) < 0),
     (item) => item.deadline,
   )[0];
   const leadProject = activeProjects.reduce(
-    (best, project) => !best || getProgress(project) > getProgress(best) ? project : best,
+    (best, project) => (!best || getProgress(project) > getProgress(best) ? project : best),
     null,
   );
   const leadId = leadProject?.id || leadProject?.project_id;
@@ -1507,500 +1330,299 @@ export default function Dashboard() {
     : null;
 
   const insightItems = [
-    {
-      label: 'Projects without deadlines',
-      value: projectDataReady ? activeProjects.filter((project) => !toDate(getProjectDeadline(project))).length : 'Unavailable',
-      icon: Flag, tone: 'amber', to: '/app/projects',
-    },
-    {
-      label: 'Due tomorrow',
-      value: deadlineDataReady ? openDeadlines.filter((item) => daysFromToday(item.deadline) === 1).length : 'Unavailable',
-      icon: CalendarDays, tone: 'sky',
-    },
-    {
-      label: 'Tasks completed',
-      value: taskDataReady ? `${completedTasks.length} of ${tasks.length}` : 'Unavailable',
-      progress: taskDataReady && tasks.length ? taskCompletionRate : undefined,
-      icon: CheckCircle2, tone: 'emerald', to: '/app/tasks',
-    },
-    {
-      label: 'Pending invitations',
-      value: invitationsQuery.isSuccess ? pendingInvitations.length : 'Unavailable',
-      icon: Users, tone: 'violet', to: '/app/invitations',
-    },
-    {
-      label: 'Due today', value: deadlineDataReady ? weekStrip[0].count : 'Unavailable',
-      icon: CalendarDays, tone: 'sky',
-    },
-    {
-      label: 'Overdue tasks', value: taskDataReady ? openDeadlines.filter((item) => item.kind === 'task' && daysFromToday(item.deadline) < 0).length : 'Unavailable',
-      icon: AlertCircle, tone: 'red', to: '/app/tasks',
-    },
-    {
-      label: 'Tasks without dates', value: taskDataReady ? pendingTasks.filter((task) => !toDate(getTaskDeadline(task))).length : 'Unavailable',
-      icon: ClipboardList, tone: 'amber', to: '/app/tasks',
-    },
-    {
-      label: 'Project drafts', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'draft').length : 'Unavailable',
-      icon: FileText, tone: 'sky', to: '/app/projects',
-    },
-    {
-      label: 'Under review', value: projectDataReady ? projects.filter((project) => ['under review', 'in review'].includes(getProjectStatus(project))).length : 'Unavailable',
-      icon: Clock, tone: 'violet', to: '/app/projects',
-    },
-    {
-      label: 'Awaiting members', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'awaiting members').length : 'Unavailable',
-      icon: Users, tone: 'amber', to: '/app/projects',
-    },
-    {
-      label: 'Notifications read',
-      value: !notificationsQuery.isSuccess ? 'Unavailable' : readRate === null ? 'No notifications' : `${readRate}%`,
-      progress: notificationsQuery.isSuccess ? readRate ?? undefined : undefined,
-      icon: Bell, tone: 'violet', to: '/app/notifications',
-    },
-    {
-      label: 'Busiest day',
-      value: !deadlineDataReady ? 'Unavailable' : busiestDay.count ? `${busiestDay.label} ${busiestDay.dayNum}` : 'No deadlines',
-      detail: deadlineDataReady && busiestDay.count ? `${busiestDay.count} due` : null,
-      icon: Activity, tone: 'sky',
-    },
-    {
-      label: 'Oldest overdue',
-      value: !deadlineDataReady ? 'Unavailable' : oldestOverdue?.title || 'None',
-      detail: deadlineDataReady && oldestOverdue ? formatDate(oldestOverdue.deadline) : null,
-      icon: Flag, tone: 'red',
-    },
-    {
-      label: 'Furthest along',
-      value: !projectDataReady ? 'Unavailable' : leadProject ? getProjectTitle(leadProject) : 'No active projects',
-      progress: projectDataReady && leadProject ? getProgress(leadProject) : undefined,
-      detail: projectDataReady && leadProject ? `${getProgress(leadProject)}% complete` : null,
-      icon: TrendingUp, tone: 'emerald', to: leadId ? `/app/projects/${leadId}` : undefined,
-    },
+    { label: 'Projects without deadlines', value: projectDataReady ? activeProjects.filter((project) => !toDate(getProjectDeadline(project))).length : 'Unavailable', icon: Flag, tone: 'amber', to: '/app/projects' },
+    { label: 'Due tomorrow', value: deadlineDataReady ? openDeadlines.filter((item) => daysFromToday(item.deadline) === 1).length : 'Unavailable', icon: CalendarDays, tone: 'sky' },
+    { label: 'Tasks completed', value: taskDataReady ? `${completedTasks.length} of ${tasks.length}` : 'Unavailable', progress: taskDataReady && tasks.length ? taskCompletionRate : undefined, icon: CheckCircle2, tone: 'emerald', to: '/app/tasks' },
+    { label: 'Pending invitations', value: invitationsQuery.isSuccess ? pendingInvitations.length : 'Unavailable', icon: Users, tone: 'violet', to: '/app/invitations' },
+    { label: 'Due today', value: deadlineDataReady ? weekStrip[0].count : 'Unavailable', icon: CalendarDays, tone: 'sky' },
+    { label: 'Overdue tasks', value: taskDataReady ? openDeadlines.filter((item) => item.kind === 'task' && daysFromToday(item.deadline) < 0).length : 'Unavailable', icon: AlertCircle, tone: 'red', to: '/app/tasks' },
+    { label: 'Tasks without dates', value: taskDataReady ? pendingTasks.filter((task) => !toDate(getTaskDeadline(task))).length : 'Unavailable', icon: ClipboardList, tone: 'amber', to: '/app/tasks' },
+    { label: 'Project drafts', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'draft').length : 'Unavailable', icon: FileText, tone: 'sky', to: '/app/projects' },
+    { label: 'Under review', value: projectDataReady ? projects.filter((project) => ['under review', 'in review'].includes(getProjectStatus(project))).length : 'Unavailable', icon: Clock, tone: 'violet', to: '/app/projects' },
+    { label: 'Awaiting members', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'awaiting members').length : 'Unavailable', icon: Users, tone: 'amber', to: '/app/projects' },
+    { label: 'Notifications read', value: !notificationsQuery.isSuccess ? 'Unavailable' : readRate === null ? 'No notifications' : `${readRate}%`, progress: notificationsQuery.isSuccess ? (readRate ?? undefined) : undefined, icon: Bell, tone: 'violet', to: '/app/notifications' },
+    { label: 'Busiest day', value: !deadlineDataReady ? 'Unavailable' : busiestDay.count ? `${busiestDay.label} ${busiestDay.dayNum}` : 'No deadlines', detail: deadlineDataReady && busiestDay.count ? `${busiestDay.count} due` : null, icon: Activity, tone: 'sky' },
+    { label: 'Oldest overdue', value: !deadlineDataReady ? 'Unavailable' : oldestOverdue?.title || 'None', detail: deadlineDataReady && oldestOverdue ? formatDate(oldestOverdue.deadline) : null, icon: Flag, tone: 'red' },
+    { label: 'Furthest along', value: !projectDataReady ? 'Unavailable' : leadProject ? getProjectTitle(leadProject) : 'No active projects', progress: projectDataReady && leadProject ? getProgress(leadProject) : undefined, detail: projectDataReady && leadProject ? `${getProgress(leadProject)}% complete` : null, icon: TrendingUp, tone: 'emerald', to: leadId ? `/app/projects/${leadId}` : undefined },
   ];
 
   const chip =
-    'inline-flex items-center gap-1.5 rounded-[14px] border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:text-neutral-300';
+    'inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 sm:px-3 sm:py-1.5';
+
+  const renderProjectsPanel = () => (
+    <SectionCard
+      title="Recent projects"
+      icon={FolderOpen}
+      tone="sky"
+      description="Filter and open your active project workspaces."
+      action={
+        <Link to="/app/projects" className={linkAction}>
+          View all <ArrowRight size={13} />
+        </Link>
+      }
+    >
+      {projects.length > 0 && (
+        <div className="mb-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: 'all', label: 'All' },
+              { id: 'active', label: 'Active' },
+              { id: 'review', label: 'In Review' },
+              { id: 'completed', label: 'Completed' },
+            ].map((tab) => (
+              <button key={tab.id} type="button" aria-pressed={projectFilter === tab.id} onClick={() => setProjectFilter(tab.id)}
+                className={cn(
+                  'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
+                  projectFilter === tab.id
+                    ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
+                    : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 ',
+                )}>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <label className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-3.5 text-zinc-950 focus-within:border-zinc-950 focus-within:ring-2 focus-within:ring-zinc-950/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-white dark:focus-within:ring-white/20 sm:w-48">
+            <Search size={16} className="pointer-events-none shrink-0" />
+            <input
+              type="search"
+              value={projectSearch}
+              onChange={(event) => setProjectSearch(event.target.value)}
+              placeholder="Find project…"
+              aria-label="Search projects"
+              className="dashboard-search-input min-h-10 min-w-0 flex-1 appearance-none bg-transparent p-0 text-base placeholder:text-zinc-500 dark:placeholder:text-zinc-400 sm:text-sm"
+            />
+          </label>
+        </div>
+      )}
+
+      {filteredProjects.length > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {filteredProjects.map((project) => <ProjectCard key={project.id || project.project_id} project={project} />)}
+        </div>
+      ) : (
+        <EmptyState icon={FolderOpen} title={projects.length ? 'No matching projects' : 'No projects yet'}
+          description={projects.length ? 'Try changing the filter or search term.' : 'Create your first project to get started.'} />
+      )}
+    </SectionCard>
+  );
+
+  const renderTasksPanel = () => (
+    <SectionCard
+      title="Your tasks"
+      icon={ClipboardList}
+      tone="amber"
+      description="Recent work and upcoming due dates."
+      action={
+        <Link to="/app/tasks" className={linkAction}>
+          View all <ArrowRight size={13} />
+        </Link>
+      }
+    >
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {[
+          { id: 'open', label: 'Open' },
+          { id: 'overdue', label: 'Overdue' },
+          { id: 'completed', label: 'Completed' },
+        ].map((tab) => (
+          <button key={tab.id} type="button" onClick={() => setTaskTab(tab.id)}
+            className={cn(
+              'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
+              taskTab === tab.id
+                ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
+                : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 ',
+            )}>
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {displayedTasks.length > 0 ? (
+        <div className="divide-y divide-zinc-100 dark:divide-zinc-700/60">
+          {displayedTasks.map((task, i) => <TaskRow key={task.id || i} task={task} />)}
+        </div>
+      ) : (
+        <EmptyState icon={ClipboardList} title="No tasks here"
+          description="Tasks assigned to you will show up in this list." />
+      )}
+    </SectionCard>
+  );
 
   return (
-    <main className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className="student-dashboard w-full min-w-0 space-y-3.5 pb-6 sm:space-y-5 sm:pb-8">
       <style>{dashboardStyles}</style>
-      <DashboardBreadcrumb />
+      <div className="hidden lg:contents">
+        <StudentGroupBreadcrumb items={dashboardBreadcrumb} />
+      </div>
 
-      <section className={cn(card, cardTint.violet, 'space-y-4 p-4 sm:p-6')}>
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <div className="group relative shrink-0">
-                <Link
-                  to="/app/profile"
-                  className="relative block h-12 w-12 overflow-hidden rounded-full border border-neutral-200 bg-neutral-100 shadow-sm ring-offset-2 transition hover:ring-2 hover:ring-violet-400/60 dark:border-white/10 dark:bg-white/[0.06] dark:ring-offset-neutral-950 sm:h-14 sm:w-14"
-                  aria-label="Open profile"
-                >
-                  {profile?.avatar_url ? (
-                    <img
-                      src={profile.avatar_url}
-                      alt={displayName}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center text-sm font-semibold text-neutral-600 dark:text-neutral-200 sm:text-base">
-                      {getInitials(displayName)}
-                    </span>
-                  )}
-                </Link>
-
-                {/* Hover profile preview */}
-                <div
-                  className={cn(
-                    'pointer-events-none absolute left-0 top-full z-40 mt-2.5 w-[min(288px,calc(100vw_-_4rem))] origin-top-left',
-                    'translate-y-1 scale-[0.98] opacity-0 transition duration-200 ease-out',
-                    'group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100',
-                    'group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:scale-100 group-focus-within:opacity-100',
-                  )}
-                >
-                  <div
-                    className={cn(
-                      'overflow-hidden rounded-[24px] border border-neutral-200/90 bg-white',
-                      'shadow-[0_20px_50px_-20px_rgba(0,0,0,0.25)]',
-                      'dark:border-white/10 dark:bg-neutral-950 dark:shadow-black/50',
-                    )}
-                  >
-                    <div className="relative h-16 bg-gradient-to-br from-violet-500/20 via-sky-500/15 to-emerald-500/20 dark:from-violet-500/15 dark:via-sky-500/10 dark:to-emerald-500/10">
-                      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/40 to-transparent dark:from-white/5" />
-                    </div>
-
-                    <div className="relative px-4 pb-4">
-                      <div className="-mt-8 flex items-end gap-3">
-                        <div className="h-16 w-16 overflow-hidden rounded-full border-[3px] border-white bg-neutral-100 shadow-md dark:border-neutral-950 dark:bg-white/10">
-                          {profile?.avatar_url ? (
-                            <img
-                              src={profile.avatar_url}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <span className="flex h-full w-full items-center justify-center text-base font-semibold text-neutral-600 dark:text-neutral-200">
-                              {getInitials(displayName)}
-                            </span>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1 pb-1">
-                          <p className="truncate text-[15px] font-semibold tracking-tight text-neutral-900 dark:text-white">
-                            {displayName}
-                          </p>
-                          <p className="mt-0.5 inline-flex items-center gap-1 truncate text-xs capitalize text-indigo-600 dark:text-indigo-300">
-                            <UserRound size={12} />
-                            {profile?.role || 'Student'}
-                          </p>
-                        </div>
-                      </div>
-
-                      {profile?.bio ? (
-                        <p className={cn('mt-2 line-clamp-1 text-[11px] leading-4', muted)}>
-                          {profile.bio}
-                        </p>
-                      ) : null}
-
-                      <div className="mt-2.5 space-y-1.5 rounded-[20px] border border-neutral-100 bg-neutral-50/80 p-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]">
-                        {profileEmail ? (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.sky)}>
-                              <Mail size={13} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Email</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                                {profileEmail}
-                              </p>
-                            </div>
-                          </div>
-                        ) : null}
-                        {branch ? (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.violet)}>
-                              <GraduationCap size={13} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Branch</p>
-                              <p className="break-words font-medium text-neutral-800 dark:text-neutral-200">
-                                {branch}
-                              </p>
-                            </div>
-                          </div>
-                        ) : null}
-                        {academicYear ? (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.emerald)}>
-                              <CalendarDays size={13} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Academic year</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                                {academicYear}
-                              </p>
-                            </div>
-                          </div>
-                        ) : null}
-                        {sessionYear ? (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.sky)}>
-                              <CalendarDays size={13} aria-hidden="true" />
-                            </span>
-                            <div className="min-w-0">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Session</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">{sessionYear}</p>
-                            </div>
-                          </div>
-                        ) : null}
-                        {profile?.semester ? (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.amber)}>
-                              <CalendarDays size={13} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Semester</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                                {profile.semester}
-                              </p>
-                            </div>
-                          </div>
-                        ) : null}
-                        {profile?.registration_number ? (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.sky)}>
-                              <BookOpen size={13} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Registration no.</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                                {profile.registration_number}
-                              </p>
-                            </div>
-                          </div>
-                        ) : null}
-                        {profile?.roll_number ? (
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.violet)}>
-                              <Hash size={13} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Roll number</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                                {profile.roll_number}
-                              </p>
-                            </div>
-                          </div>
-                        ) : null}
-                        {profile?.github_url ? (
-                          <a
-                            href={profile.github_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-2.5 text-xs transition hover:opacity-80"
-                          >
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.neutral)}>
-                              <Github size={13} />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>GitHub</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                                {String(profile.github_url).replace(/^https?:\/\//, '')}
-                              </p>
-                            </div>
-                            <ExternalLink size={12} className="shrink-0 text-neutral-400" />
-                          </a>
-                        ) : null}
-                        {profile?.linkedin_url ? (
-                          <a
-                            href={profile.linkedin_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-2.5 text-xs transition hover:opacity-80"
-                          >
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.sky)}>
-                              <Linkedin size={13} />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>LinkedIn</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                                {String(profile.linkedin_url).replace(/^https?:\/\//, '')}
-                              </p>
-                            </div>
-                            <ExternalLink size={12} className="shrink-0 text-neutral-400" />
-                          </a>
-                        ) : null}
-                        {profile?.portfolio_url ? (
-                          <a
-                            href={profile.portfolio_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-2.5 text-xs transition hover:opacity-80"
-                          >
-                            <span className={cn(iconBox, 'h-7 w-7', TONES.violet)}>
-                              <Globe size={13} />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className={cn('text-[10px] uppercase tracking-wide', muted)}>Portfolio</p>
-                              <p className="truncate font-medium text-neutral-800 dark:text-neutral-200">
-                                {String(profile.portfolio_url).replace(/^https?:\/\//, '')}
-                              </p>
-                            </div>
-                            <ExternalLink size={12} className="shrink-0 text-neutral-400" />
-                          </a>
-                        ) : null}
-                        {!profileEmail &&
-                        !branch &&
-                        !academicYear &&
-                        !sessionYear &&
-                        !profile?.semester &&
-                        !profile?.registration_number &&
-                        !profile?.roll_number &&
-                        !profile?.github_url &&
-                        !profile?.linkedin_url &&
-                        !profile?.portfolio_url ? (
-                          <p className={cn('text-xs', muted)}>
-                            Complete your profile to show details here.
-                          </p>
-                        ) : null}
-                      </div>
-
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <Link
-                          to="/app/profile"
-                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[20px] bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 dark:bg-indigo-500 dark:text-white dark:hover:bg-indigo-600"
-                        >
-                          <UserRound size={14} />
-                          Profile
-                        </Link>
-                        <Link
-                          to="/app/settings"
-                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[20px] border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:bg-white/[0.07]"
-                        >
-                          <Settings size={14} />
-                          Settings
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="min-w-0">
-                <h1 className="break-words text-xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
-                  {getGreeting()}, {firstName}
-                </h1>
-                <p className={cn('mt-1 text-sm leading-6', muted)}>
-                  {overdueCount
-                    ? `${overdueCount} item${overdueCount === 1 ? ' is' : 's are'} overdue.`
-                    : dueThisWeek
-                      ? `${dueThisWeek} deadline${dueThisWeek === 1 ? '' : 's'} in the next 7 days.`
-                      : 'No deadlines in the next 7 days.'}
-                </p>
-              </div>
+      {/* Header card */}
+      <section className={cn(card, 'p-4 sm:p-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <span className={cn(iconBox, 'h-12 w-12 ring-2 ring-white dark:ring-zinc-800 sm:h-14 sm:w-14', TONES.violet)}>
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt={displayName} className="h-full w-full rounded-full object-cover" />
+              ) : (
+                <span className="text-sm font-bold sm:text-base">{getInitials(displayName)}</span>
+              )}
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+                {getGreeting()}, {firstName}
+              </h1>
+              <p className={cn('mt-0.5 max-w-2xl text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
+                {overdueCount
+                  ? `${overdueCount} item${overdueCount === 1 ? ' is' : 's are'} overdue.`
+                  : dueThisWeek
+                    ? `${dueThisWeek} deadline${dueThisWeek === 1 ? '' : 's'} in the next 7 days.`
+                    : 'No deadlines in the next 7 days.'}
+              </p>
             </div>
-
-            {(branch || academicYear || sessionYear) && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {branch && <span className={cn(chip, 'max-w-full whitespace-normal')}><GraduationCap size={13} className={cn(ICON.violet, 'shrink-0')} /><span className="min-w-0 break-words">{branch}</span></span>}
-                {academicYear && <span className={chip}><CalendarDays size={13} className={ICON.sky} />{academicYear}</span>}
-                {sessionYear && <span className={chip}><CalendarDays size={13} aria-hidden="true" className={ICON.sky} />Session {sessionYear}</span>}
-              </div>
-            )}
           </div>
 
-          <div className="w-fit max-w-full rounded-[20px] border border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
-            <LiveClock />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={refetchAll} disabled={isRefreshing} className={secondaryButton}>
-            <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
-            Refresh
-          </button>
-
-          <Link to="/app/projects/new" className={primaryButton}>
-            <Plus size={16} />
-            New project
-          </Link>
-        </div>
-
-        {dashboardError && (
-          <div className={cn(card, 'flex items-start gap-2 p-3 text-sm text-neutral-700 dark:text-neutral-200')}>
-            <AlertCircle size={16} className={cn('mt-0.5 shrink-0', ICON.amber)} />
-            <p className="min-w-0 flex-1">
-              Some project or task data could not be loaded. The displayed information may be incomplete.
-            </p>
-            <button type="button" onClick={refetchAll} className="shrink-0 font-medium underline underline-offset-2">
-              Retry
-            </button>
-          </div>
-        )}
-
-        {overdueCount > 0 && (
-          <div className={cn(card, 'flex flex-col gap-3 border-amber-200/80 bg-amber-50/50 p-4 dark:border-amber-500/20 dark:bg-amber-500/[0.06] sm:flex-row sm:items-center sm:justify-between')}>
-            <div className="flex min-w-0 items-start gap-3">
-              <div className={cn(iconBox, 'h-10 w-10', TONES.amber)}>
-                <Flag size={18} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-neutral-900 dark:text-white">
-                  {overdueCount} overdue item{overdueCount === 1 ? '' : 's'} need attention
-                </p>
-                <p className={cn('mt-0.5 text-xs leading-5', muted)}>
-                  Clear these before starting new work so deadlines stay under control.
-                </p>
-              </div>
+          <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
+            <div className="hidden lg:block">
+              <AutoRefreshSelect value={autoRefreshMs} onChange={setAutoRefreshMs} disabled={isRefreshing && autoRefreshMs === 0} />
             </div>
-            <Link to="/app/tasks" className={cn(secondaryButton, 'shrink-0 border-amber-200 dark:border-amber-500/30')}>
-              Review tasks
-              <ArrowRight size={14} />
+            <Link to="/app/projects/join" className={cn(secondaryButton, 'w-full sm:w-auto')}>
+              <Hash size={15} className={ICON.sky} />
+              Join ID
             </Link>
+            <button type="button" onClick={refetchAll} disabled={isRefreshing} className={cn(secondaryButton, 'w-full sm:w-auto')}>
+              <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+            <Link to="/app/projects/new" className={cn(primaryButton, 'w-full sm:w-auto')}>
+              <Plus size={15} />
+              New project
+            </Link>
+          </div>
+        </div>
+
+        {(branch || academicYear || sessionYear) && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-4 sm:gap-2">
+            {branch && (
+              <span className={cn(chip, 'max-w-full whitespace-normal')}>
+                <GraduationCap size={13} className={cn(ICON.violet, 'shrink-0')} />
+                <span className="min-w-0 break-words">{branch}</span>
+              </span>
+            )}
+            {academicYear && (
+              <span className={chip}>
+                <CalendarDays size={13} className={ICON.sky} />
+                {academicYear}
+              </span>
+            )}
+            {sessionYear && (
+              <span className={chip}>
+                <CalendarDays size={13} aria-hidden="true" className={ICON.sky} />
+                Session {sessionYear}
+              </span>
+            )}
           </div>
         )}
       </section>
 
+      {/* Clock + Quick Profile/Settings Strip */}
+      <section className={cn(card, 'flex flex-wrap items-center justify-between gap-3 p-3.5 sm:gap-4 sm:p-5')}>
+        <LiveClock />
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/app/profile" className={cn(secondaryButton, 'min-h-10 px-3 text-xs sm:px-4 sm:text-sm')}>
+            <UserRound size={15} className={ICON.sky} />
+            Profile
+          </Link>
+          <Link to="/app/settings" className={cn(secondaryButton, 'min-h-10 px-3 text-xs sm:px-4 sm:text-sm')}>
+            <Settings size={15} className={ICON.violet} />
+            Settings
+          </Link>
+        </div>
+      </section>
+
+      {dashboardError && (
+        <div className={cn(card, 'flex items-start gap-2 border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/10')}>
+          <AlertCircle size={16} className={cn('mt-0.5 shrink-0', ICON.amber)} />
+          <p className={cn('min-w-0 flex-1', muted)}>
+            Some project or task data could not be loaded. Displayed information may be incomplete.
+          </p>
+          <button type="button" onClick={refetchAll} className="shrink-0 px-1 text-xs font-semibold text-zinc-700 underline underline-offset-2 dark:text-zinc-300">
+            Retry
+          </button>
+        </div>
+      )}
+
+      {overdueCount > 0 && (
+        <div className={cn(card, 'flex flex-col gap-2.5 border-amber-200 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4')}>
+          <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+            <div className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', TONES.amber)}>
+              <Flag size={18} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-zinc-950 dark:text-white">
+                {overdueCount} overdue item{overdueCount === 1 ? '' : 's'} need attention
+              </p>
+              <p className={cn('mt-0.5 text-xs leading-5', muted)}>
+                Clear these before starting new work so deadlines stay under control.
+              </p>
+            </div>
+          </div>
+          <Link to="/app/tasks" className={cn(secondaryButton, 'shrink-0')}>
+            Review tasks <ArrowRight size={14} />
+          </Link>
+        </div>
+      )}
+
       {/* Snapshot metrics */}
-      <section className="dashboard-metrics grid gap-3">
+      <section className="dashboard-metrics">
         <SpotlightMetric label="Focus" value={focusScore} sub="/ 100" icon={TrendingUp} tone="violet" />
         <SpotlightMetric label="Active" value={activeProjects.length} sub="projects" icon={FolderKanban} tone="sky" />
         <SpotlightMetric label="Open tasks" value={pendingTasks.length} icon={ClipboardList} tone="amber" />
-        <SpotlightMetric
-          label="Next due"
-          value={nextDeadline ? getDeadlineLabel(nextDeadline.deadline) || '—' : 'None'}
-          icon={CalendarDays}
-          tone="emerald"
-        />
+        <SpotlightMetric label="Next due" value={nextDeadline ? getDeadlineLabel(nextDeadline.deadline) || '—' : 'None'} icon={CalendarDays} tone="emerald" />
       </section>
 
-      {/* Stats */}
-      <section className="dashboard-metrics grid gap-3 sm:gap-4">
-        <StatCard
-          label="Total projects"
-          value={projects.length}
-          description={`${activeProjects.length} currently active`}
-          icon={FolderKanban}
-          tone="sky"
-        />
-        <StatCard
-          label="Completed projects"
-          value={completedProjects.length}
-          description={
-            projects.length
-              ? `${Math.round((completedProjects.length / projects.length) * 100)}% of all projects`
-              : 'Projects marked complete'
-          }
-          icon={CheckCircle2}
-          tone="emerald"
-        />
-        <StatCard
-          label="Pending tasks"
-          value={pendingTasks.length}
-          description={overdueCount ? `${overdueCount} overdue` : `${dueThisWeek} due this week`}
-          icon={ClipboardList}
-          tone="amber"
-        />
-        <StatCard
-          label="Unread notifications"
-          value={unreadNotifications.length}
-          description={
-            pendingInvitations.length
-              ? `${pendingInvitations.length} pending invitation${pendingInvitations.length === 1 ? '' : 's'}`
-              : 'You are up to date'
-          }
-          icon={Bell}
-          tone="violet"
-        />
+      {/* Primary KPI Stats — HIDDEN on mobile/tablet, visible on desktop */}
+      <section className="dashboard-stats">
+        <StatCard label="Total projects" value={projects.length} description={`${activeProjects.length} currently active`} icon={FolderKanban} tone="sky" />
+        <StatCard label="Completed projects" value={completedProjects.length} description={projects.length ? `${Math.round((completedProjects.length / projects.length) * 100)}% of all projects` : 'Projects marked complete'} icon={CheckCircle2} tone="emerald" />
+        <StatCard label="Pending tasks" value={pendingTasks.length} description={overdueCount ? `${overdueCount} overdue` : `${dueThisWeek} due this week`} icon={ClipboardList} tone="amber" />
+        <StatCard label="Unread notifications" value={unreadNotifications.length} description={pendingInvitations.length ? `${pendingInvitations.length} pending invitation${pendingInvitations.length === 1 ? '' : 's'}` : 'You are up to date'} icon={Bell} tone="violet" />
       </section>
 
-      <WorkspaceInsights items={insightItems} />
+      {/* Workspace insights — hidden on mobile, visible on desktop */}
+      <div className="dashboard-insights-section">
+        <WorkspaceInsights items={insightItems} />
+      </div>
 
-      {/* Focus + week strip */}
-      <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
-        <article className={cn(card, 'flex min-w-0 flex-col justify-between p-3 sm:p-5')}>
+      {/* Mobile-only reordered block: Timer, Calendar, Projects, Tasks */}
+      <div className="dashboard-mobile-reorder space-y-3">
+        <TimerCard />
+        <CalendarCard events={openDeadlines} />
+        {renderProjectsPanel()}
+        {renderTasksPanel()}
+      </div>
+
+      {/* Desktop: Focus + Week Strip */}
+      <section className="hidden min-w-0 gap-3 sm:grid sm:gap-4 lg:grid-cols-2">
+        <article className={cn(card, 'flex min-w-0 flex-col justify-between p-3.5 sm:p-5')}>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <span className={cn(iconBox, 'mb-2 h-9 w-9', TONES.violet)}>
-                <TrendingUp aria-hidden="true" size={17} />
+              <span className={cn(iconBox, 'mb-1.5 h-10 w-10 sm:mb-2 sm:h-11 sm:w-11', TONES.violet)}>
+                <TrendingUp aria-hidden="true" size={20} />
               </span>
-              <h2 className={cn('text-base', heading)}>Focus score</h2>
+              <h2 className={cn('text-sm sm:text-base', heading)}>Focus score</h2>
             </div>
-            <ProgressRing percent={focusScore} size={64} stroke={5} />
+            <ProgressRing percent={focusScore} size={56} stroke={5} />
           </div>
-          <p className={cn('mt-4 text-xs leading-5', muted)}>
+          <p className={cn('mt-3 line-clamp-2 text-xs leading-5 sm:mt-4', muted)}>
             Based on project progress, task completion and overdue items.
           </p>
-          <div className="mt-4 space-y-3">
+          <div className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3">
             <div>
-              <div className="mb-1.5 flex justify-between gap-2 text-xs">
+              <div className="mb-1 flex justify-between gap-2 text-xs sm:mb-1.5">
                 <span className={muted}>Average project progress</span>
                 <span className={cn('tabular-nums', heading)}>{overallProgress}%</span>
               </div>
               <ProgressBar value={overallProgress} label="Average project progress" />
             </div>
             <div>
-              <div className="mb-1.5 flex justify-between gap-2 text-xs">
+              <div className="mb-1 flex justify-between gap-2 text-xs sm:mb-1.5">
                 <span className={muted}>Task completion</span>
                 <span className={cn('tabular-nums', heading)}>{taskCompletionRate}%</span>
               </div>
@@ -2009,85 +1631,68 @@ export default function Dashboard() {
           </div>
         </article>
 
-        <article className={cn(card, 'min-w-0 p-3 sm:p-5')}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <article className={cn(card, 'min-w-0 p-3.5 sm:p-5')}>
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <div>
-              <h2 className={cn('text-base', heading)}>This week</h2>
+              <h2 className={cn('text-sm sm:text-base', heading)}>This week</h2>
               <p className={cn('mt-0.5 text-xs', muted)}>Open deadlines by day</p>
             </div>
             <Link to="/app/tasks" className={linkAction}>
-              Open tasks
-              <ArrowRight size={14} />
+              Open tasks <ArrowRight size={13} />
             </Link>
           </div>
-          <div className="mt-4 grid grid-cols-7 gap-1 sm:gap-2">
+          <div className="mt-3 grid grid-cols-7 gap-1 sm:mt-4 sm:gap-2">
             {weekStrip.map((day) => (
-              <div
-                key={day.key}
+              <div key={day.key}
                 className={cn(
-                  'dashboard-week-day flex min-w-0 flex-col items-center rounded-[14px] border px-0.5 py-2.5 text-center',
+                  'dash-option flex min-w-0 flex-col items-center border px-0.5 py-2 text-center sm:py-2.5',
                   day.isToday
-                    ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-100'
-                    : 'border-neutral-200 dark:border-white/10',
-                )}
-              >
-                <span className={cn('text-[10px] font-medium uppercase', day.isToday ? 'opacity-80' : muted)}>
-                  {day.label}
-                </span>
-                <span className="mt-1 text-sm font-semibold tabular-nums">{day.dayNum}</span>
-                <span
-                  className={cn(
-                    'mt-1.5 h-1.5 w-1.5 rounded-full',
-                    day.count > 0
-                      ? day.isToday
-                        ? 'bg-indigo-600 dark:bg-indigo-300'
-                        : 'bg-amber-500'
-                      : day.isToday
-                        ? 'bg-indigo-200 dark:bg-indigo-400/25'
-                        : 'bg-neutral-200 dark:bg-white/10',
-                  )}
-                />
+                    ? 'border-[#BFC1C4] bg-[#DADBDD] text-zinc-900 dark:border-[#64676C] dark:bg-[#505359] dark:text-white'
+                    : 'border-zinc-200 dark:border-zinc-700/60',
+                )}>
+                <span className={cn('text-[9px] font-medium sm:text-[10px]', day.isToday ? 'opacity-90' : muted)}>{day.label}</span>
+                <span className="mt-0.5 text-xs font-semibold tabular-nums sm:mt-1 sm:text-sm">{day.dayNum}</span>
+                <span className={cn(
+                  'mt-1 h-1 w-1 rounded-full sm:mt-1.5 sm:h-1.5 sm:w-1.5',
+                  day.count > 0
+                    ? day.isToday ? 'bg-zinc-600 dark:bg-zinc-200' : 'bg-amber-500'
+                    : day.isToday ? 'bg-white/40 dark:bg-zinc-950/40' : 'bg-zinc-200 dark:bg-zinc-700',
+                )} />
               </div>
             ))}
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', TONES.violet)}>
-              <CalendarDays aria-hidden="true" size={13} />
-              {dueThisWeek} due in the next 7 days
+          <div className="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
+            <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium sm:text-xs', TONES.violet)}>
+              <CalendarDays aria-hidden="true" size={12} /> {dueThisWeek} due in 7 days
             </span>
             {overdueCount > 0 && (
-              <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', TONES.red)}>
-                <AlertCircle aria-hidden="true" size={13} /> {overdueCount} overdue
+              <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium sm:text-xs', TONES.red)}>
+                <AlertCircle aria-hidden="true" size={12} /> {overdueCount} overdue
               </span>
             )}
           </div>
         </article>
       </section>
 
-      {/* Calendar, timer, next deadline */}
-      <section className="grid min-w-0 items-start gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
+      {/* Desktop: Calendar + Timer + Deadlines */}
+      <section className="hidden min-w-0 items-start gap-3 sm:grid sm:gap-5 lg:grid-cols-2 xl:grid-cols-3">
         <CalendarCard events={openDeadlines} />
         <TimerCard />
-
-        <div className="space-y-5 lg:col-span-2 xl:col-span-1">
-          <NextDeadlineCard item={nextDeadline} />
-
+        <div className="space-y-3 sm:space-y-5 lg:col-span-2 xl:col-span-1">
+          <NextDeadlineCard item={nextDeadline || sortedOpenDeadlines[0]} timeline={sortedOpenDeadlines} />
           <SectionCard title="Research overview" icon={BookOpen} tone="violet" description="Progress across your work.">
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <div>
                 <div className="mb-2 flex items-center justify-between text-sm">
                   <span className={muted}>Average project completion</span>
-                  <span className="font-semibold text-neutral-900 dark:text-white">{overallProgress}%</span>
+                  <span className={cn('font-semibold', heading)}>{overallProgress}%</span>
                 </div>
                 <ProgressBar value={overallProgress} label="Average project completion" barClass="bg-sky-500 dark:bg-sky-400" />
               </div>
-
               <div>
                 <div className="mb-2 flex items-center justify-between text-sm">
                   <span className={muted}>Tasks completed</span>
-                  <span className="font-semibold text-neutral-900 dark:text-white">
-                    {completedTasks.length}/{tasks.length}
-                  </span>
+                  <span className={cn('font-semibold', heading)}>{completedTasks.length}/{tasks.length}</span>
                 </div>
                 <ProgressBar value={taskCompletionRate} label="Task completion" barClass="bg-emerald-500 dark:bg-emerald-400" />
               </div>
@@ -2096,206 +1701,49 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Status breakdowns */}
-      <section className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
+      {/* Status breakdowns (desktop) */}
+      <section className="hidden min-w-0 gap-3 sm:grid sm:gap-5 lg:grid-cols-3">
         <SectionCard title="Project status" icon={FolderKanban} tone="sky" description="Where your projects stand.">
           <Breakdown items={projectBreakdown} total={projects.length} emptyLabel="Create a project to see its status here." />
         </SectionCard>
-
         <SectionCard title="Task status" icon={ClipboardList} tone="amber" description="How your tasks are distributed.">
           <Breakdown items={taskBreakdown} total={tasks.length} emptyLabel="Tasks assigned to you will show up here." />
         </SectionCard>
-
-        <SectionCard title="Completion snapshot" icon={CheckCircle2} tone="emerald" description="Overall delivery health.">
-          <div className="space-y-5">
+        <SectionCard title="Completion snapshot" icon={CheckCircle2} tone="emerald" description="Overall delivery health." className="hidden lg:block">
+          <div className="space-y-4 sm:space-y-5">
             <div>
               <div className="mb-2 flex items-center justify-between gap-2 text-sm">
                 <span className={muted}>Projects done</span>
-                <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
-                  {completedProjects.length}/{projects.length || 0}
-                </span>
+                <span className={cn('font-semibold tabular-nums', heading)}>{completedProjects.length}/{projects.length || 0}</span>
               </div>
-              <ProgressBar
-                value={projects.length ? Math.round((completedProjects.length / projects.length) * 100) : 0}
-                label="Projects completed"
-               barClass="bg-violet-500 dark:bg-violet-400" />
+              <ProgressBar value={projects.length ? Math.round((completedProjects.length / projects.length) * 100) : 0} label="Projects completed" barClass="bg-indigo-500 dark:bg-indigo-400" />
             </div>
             <div>
               <div className="mb-2 flex items-center justify-between gap-2 text-sm">
                 <span className={muted}>Tasks done</span>
-                <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
-                  {completedTasks.length}/{tasks.length || 0}
-                </span>
+                <span className={cn('font-semibold tabular-nums', heading)}>{completedTasks.length}/{tasks.length || 0}</span>
               </div>
               <ProgressBar value={taskCompletionRate} label="Tasks completed" barClass="bg-emerald-500 dark:bg-emerald-400" />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-[20px] bg-neutral-50 p-3 dark:bg-white/[0.04]">
-                <p className={cn('text-[11px]', muted)}>Overdue</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums text-neutral-900 dark:text-white">
-                  {overdueCount}
-                </p>
+              <div className="dash-option rounded-2xl bg-zinc-50 p-2.5 dark:bg-zinc-800/60 sm:p-3">
+                <p className={cn('text-xs', muted)}>Overdue</p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-white">{overdueCount}</p>
               </div>
-              <div className="rounded-[20px] bg-neutral-50 p-3 dark:bg-white/[0.04]">
-                <p className={cn('text-[11px]', muted)}>Due in 7 days</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums text-neutral-900 dark:text-white">
-                  {dueThisWeek}
-                </p>
+              <div className="dash-option rounded-2xl bg-zinc-50 p-2.5 dark:bg-zinc-800/60 sm:p-3">
+                <p className={cn('text-xs', muted)}>Due in 7 days</p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-white">{dueThisWeek}</p>
               </div>
             </div>
           </div>
         </SectionCard>
       </section>
 
-      {/* Projects + tasks */}
-      <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,0.85fr)]">
-        <SectionCard
-          title="Recent projects" icon={FolderOpen} tone="sky"
-          description="Your latest project activity."
-          action={<Link to="/app/projects" className={linkAction}>View all<ArrowRight size={15} /></Link>}
-        >
-          {recentProjects.length ? (
-            <div className="grid gap-3 md:grid-cols-2">
-              {recentProjects.map((project, index) => (
-                <ProjectCard key={project?.id || project?.project_id || index} project={project} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={FolderKanban}
-              tone="violet"
-              title="No projects yet"
-              description="Create your first project to start organising your research."
-              action={<Link to="/app/projects/new" className={primaryButton}><Plus size={15} />Create project</Link>}
-            />
-          )}
-        </SectionCard>
-
-        <SectionCard
-          title="Upcoming tasks" icon={ClipboardList} tone="amber"
-          description="Outstanding work and deadlines."
-          action={<Link to="/app/tasks" className={linkAction}>View all<ArrowRight size={15} /></Link>}
-        >
-          {upcomingTasks.length ? (
-            <div className="divide-y divide-neutral-100 dark:divide-white/[0.07]">
-              {upcomingTasks.map((task, index) => (
-                <TaskRow key={task?.id || task?.submission_id || index} task={task} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState icon={CheckCircle2} tone="emerald" title="No pending tasks" description="There are no outstanding tasks right now." />
-          )}
-        </SectionCard>
+      {/* Desktop: Projects + Tasks */}
+      <section className="hidden min-w-0 gap-3 sm:grid sm:gap-5 xl:grid-cols-2">
+        {renderProjectsPanel()}
+        {renderTasksPanel()}
       </section>
-
-      {/* Activity, invitations, quick actions */}
-      <section className="grid min-w-0 gap-5 lg:grid-cols-2 xl:grid-cols-3">
-        <SectionCard
-          title="Recent activity" icon={Activity} tone="violet"
-          description="Latest updates from your workspace."
-          action={<Link to="/app/notifications" className={linkAction}>View all<ArrowRight size={15} /></Link>}
-        >
-          {recentNotifications.length ? (
-            <ul>
-              {recentNotifications.map((notification, index) => (
-                <ActivityRow
-                  key={notification?.id || index}
-                  notification={notification}
-                  isLast={index === recentNotifications.length - 1}
-                />
-              ))}
-            </ul>
-          ) : (
-            <EmptyState icon={Activity} tone="sky" title="No activity yet" description="Project updates and announcements will appear here." />
-          )}
-        </SectionCard>
-
-        <SectionCard
-          title="Team invitations" icon={Users} tone="emerald"
-          description="Requests to collaborate on projects."
-          action={<Link to="/app/invitations" className={linkAction}>View all<ArrowRight size={15} /></Link>}
-        >
-          {pendingInvitations.length ? (
-            <div className="space-y-3">
-              {pendingInvitations.slice(0, 3).map((invitation, index) => (
-                <InvitationRow key={invitation?.id || index} invitation={invitation} />
-              ))}
-              <Link to="/app/invitations" className={cn(secondaryButton, 'w-full')}>
-                Manage invitations
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-          ) : (
-            <EmptyState icon={Users} tone="violet" title="No pending invitations" description="Collaboration invitations will appear here." />
-          )}
-        </SectionCard>
-
-        <SectionCard title="Quick actions" icon={Plus} tone="violet" description="Go directly to your workspace." className="lg:col-span-2 xl:col-span-1">
-          <div className="grid gap-3">
-            <QuickAction to="/app/projects" icon={FolderOpen} title="My projects" description="View projects and track progress" tone="sky" />
-            <QuickAction to="/app/tasks" icon={ClipboardList} title="My tasks" description="View your assigned work" badge={pendingTasks.length} tone="amber" />
-            <QuickAction to="/app/invitations" icon={Users} title="Team invitations" description="Review collaboration requests" badge={pendingInvitations.length} tone="violet" />
-            <QuickAction to="/app/notifications" icon={Bell} title="Notifications" description="Read updates and announcements" badge={unreadNotifications.length} tone="emerald" />
-          </div>
-        </SectionCard>
-      </section>
-
-      {/* Guidance + more shortcuts */}
-      <section className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <SectionCard title="Suggested next steps" icon={Lightbulb} tone="amber" description="Priorities based on your current workload.">
-          <div className="space-y-3">
-            {tips.map((tip) => {
-              const TipIcon = tip.icon;
-              return (
-                <div
-                  key={tip.title}
-                  className="flex gap-3 rounded-[20px] border border-neutral-200 p-3.5 dark:border-white/10"
-                >
-                  <div className={cn(iconBox, 'h-10 w-10', TONES[tip.tone])}>
-                    <TipIcon size={18} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-neutral-900 dark:text-white">{tip.title}</p>
-                    <p className={cn('mt-1 text-xs leading-5', muted)}>{tip.body}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Workspace links" icon={ExternalLink} tone="sky" description="Jump to the rest of your tools.">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <QuickAction to="/app/groups" icon={Users} title="My groups" description="Submission groups you belong to" tone="emerald" />
-            <QuickAction to="/app/ideas" icon={Lightbulb} title="Ideas library" description="Browse project ideas" tone="amber" />
-            <QuickAction to="/app/projects/join" icon={Hash} title="Join by ID" description="Enter a project invite code" tone="sky" />
-            <QuickAction to="/app/profile" icon={GraduationCap} title="Profile" description="Update your academic details" tone="violet" />
-          </div>
-        </SectionCard>
-      </section>
-
-      {/* At-a-glance footer strip */}
-      <section className={cn(card, 'grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4')}>
-        {[
-          { label: 'Active projects', value: activeProjects.length, icon: FolderKanban, tone: 'sky' },
-          { label: 'Open tasks', value: pendingTasks.length, icon: ClipboardList, tone: 'amber' },
-          { label: 'Due this week', value: dueThisWeek, icon: CalendarDays, tone: 'violet' },
-          { label: 'Unread', value: unreadNotifications.length, icon: Bell, tone: 'emerald' },
-        ].map((item) => {
-          const I = item.icon;
-          return (
-            <div key={item.label} className="flex items-center gap-3">
-              <div className={cn(iconBox, 'h-10 w-10', TONES[item.tone])}>
-                <I size={18} />
-              </div>
-              <div>
-                <p className={cn('text-xs', muted)}>{item.label}</p>
-                <p className="text-xl font-semibold tabular-nums text-neutral-900 dark:text-white">{item.value}</p>
-              </div>
-            </div>
-          );
-        })}
-      </section>
-    </main>
+    </div>
   );
 }

@@ -25,7 +25,6 @@ import {
   ClipboardList,
   Clock3,
   FileText,
-  GraduationCap,
   Loader2,
   MapPin,
   MessageSquare,
@@ -64,79 +63,96 @@ const fullWidthStyles = `
   }
 
   .faculty-wizard-page {
-    padding-block-start: 0.5rem;
+    padding-block-start: 0.25rem;
+    box-sizing: border-box;
     container: faculty-page / inline-size;
-    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+    padding-inline: clamp(0.2rem, 1%, 1rem);
+    overflow-wrap: break-word;
+    word-break: normal;
   }
 
   .faculty-wizard-page :is(button, a, input, select, textarea):focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid #71717a;
     outline-offset: 2px;
   }
 `;
 
-const muted = 'text-slate-600 dark:text-slate-400';
+const muted = 'text-zinc-600 dark:text-zinc-400';
+const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
 
 const card =
-  'min-w-0 rounded-[22px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04] sm:rounded-[26px]';
+  'min-w-0 rounded-[18px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-800 sm:rounded-[22px]';
 
 const cardHover =
-  'transition-[border-color,box-shadow,transform] duration-200 hover:border-indigo-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-indigo-400/30';
+  'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-zinc-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-zinc-600';
 
-const cardTints = {
-  blue: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
-  violet:
-    'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
-  green:
-    'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
-  orange:
-    'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
-  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
-};
+const insetSurface =
+  'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800';
+
+const subtleSurface =
+  'border-zinc-200/80 bg-zinc-50/80 dark:border-zinc-700/60 dark:bg-zinc-900/40';
+
+const iconBox =
+  'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300';
 
 const control =
-  'min-h-11 w-full rounded-[14px] border border-slate-200 bg-white text-sm text-slate-900 transition placeholder:text-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-400';
+  'min-h-11 w-full rounded-[14px] border border-zinc-300 bg-white text-sm text-zinc-900 transition placeholder:text-zinc-500 focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500/20 dark:border-zinc-600 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-400';
 
 const input = cn(control, 'mt-1.5 px-3 py-2.5');
-const searchInput = cn(control, 'pl-9 pr-3');
+const searchInput = cn(control, 'rounded-full pl-9 pr-3');
 const labelClass =
-  'text-sm font-medium text-slate-700 dark:text-slate-300';
+  'text-sm font-medium text-zinc-700 dark:text-zinc-300';
 
 const buttonBase =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] px-3.5 text-sm font-semibold transition active:shadow-none disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
 const primaryBtn = cn(
   buttonBase,
-  'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:bg-indigo-800',
+  'border-indigo-600 bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:bg-indigo-800 dark:border-indigo-500 dark:bg-indigo-600 dark:hover:bg-indigo-500',
 );
 const secondaryBtn = cn(
   buttonBase,
-  'border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-indigo-500/10',
+  'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/70',
 );
-const smallBtn = secondaryBtn;
+const smallBtn = cn(secondaryBtn, 'min-h-10 px-3 text-xs');
 const dangerBtn = cn(
   buttonBase,
-  'border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-500/25 dark:bg-transparent dark:text-rose-300 dark:hover:bg-rose-500/10',
+  'border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100/80 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20',
 );
 
 const meetingRefreshInterval = 30_000;
 
 const TABS = [
-  { id: 'meetings', label: 'Meetings', icon: CalendarDays },
-  { id: 'messages', label: 'Messages', icon: MessageSquare },
-  { id: 'notes', label: 'Supervision notes', icon: ClipboardList },
+  { id: 'meetings', label: 'Meetings', icon: CalendarDays, accent: 'text-sky-600 dark:text-sky-400' },
+  { id: 'messages', label: 'Messages', icon: MessageSquare, accent: 'text-indigo-600 dark:text-indigo-400' },
+  { id: 'notes', label: 'Supervision notes', icon: ClipboardList, accent: 'text-amber-600 dark:text-amber-400' },
 ];
 
 const STATUS_STYLES = {
-  scheduled: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  completed:
-    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  cancelled: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  pending:
-    'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  accepted:
-    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  declined: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
+  scheduled: {
+    pill: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200/70 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/25',
+    dot: 'bg-sky-500',
+  },
+  completed: {
+    pill: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25',
+    dot: 'bg-emerald-500',
+  },
+  cancelled: {
+    pill: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25',
+    dot: 'bg-rose-500',
+  },
+  pending: {
+    pill: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
+    dot: 'bg-amber-500',
+  },
+  accepted: {
+    pill: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25',
+    dot: 'bg-emerald-500',
+  },
+  declined: {
+    pill: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25',
+    dot: 'bg-rose-500',
+  },
 };
 
 /* ---------- Helpers ---------- */
@@ -195,55 +211,64 @@ function getInitials(name = '') {
 
 function IconTile({ icon: Icon, tone = 'blue', size = 'normal' }) {
   const tones = {
-    blue: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
+    blue: 'bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-200/60 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/20',
     violet:
-      'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+      'bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-200/60 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20',
     green:
-      'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+      'bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200/60 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20',
     orange:
-      'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-    red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
+      'bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-200/60 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/20',
+    red: 'bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/60 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/20',
     neutral:
-      'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
+      'bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300',
   };
 
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-xl',
-        size === 'small' ? 'h-9 w-9' : 'h-11 w-11',
+        'inline-flex shrink-0 items-center justify-center rounded-full',
+        size === 'small' ? 'h-9 w-9' : size === 'lg' ? 'h-12 w-12 sm:h-14 sm:w-14' : 'h-11 w-11',
         tones[tone] || tones.blue,
       )}
     >
       <Icon
-        size={size === 'small' ? 17 : 20}
-        strokeWidth={1.8}
+        size={size === 'small' ? 16 : size === 'lg' ? 22 : 19}
+        strokeWidth={2}
         aria-hidden="true"
       />
     </span>
   );
 }
 
-function SectionHeading({ title, description, action }) {
+function SectionHeading({ title, description, action, icon, tone = 'blue' }) {
   return (
     <div
       className={cn(
         card,
-        cardTints.blue,
-        'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5',
+        'overflow-hidden',
       )}
     >
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight text-neutral-900 dark:text-white">
-          {title}
-        </h2>
-        {description && (
-          <p className="mt-1 text-sm leading-5 text-neutral-500 dark:text-neutral-400">
-            {description}
-          </p>
+      <div
+        className={cn(
+          'flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4',
+          insetSurface,
         )}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          {icon && <IconTile icon={icon} tone={tone} size="small" />}
+          <div className="min-w-0">
+            <h2 className={cn('text-base sm:text-lg', heading)}>
+              {title}
+            </h2>
+            {description && (
+              <p className={cn('mt-0.5 text-xs leading-5 sm:text-sm', muted)}>
+                {description}
+              </p>
+            )}
+          </div>
+        </div>
+        {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
       </div>
-      {action}
     </div>
   );
 }
@@ -258,35 +283,37 @@ function StatCard({
   onClick,
 }) {
   const Element = onClick ? 'button' : 'article';
+  const activeRing = {
+    blue: 'border-sky-400 ring-2 ring-sky-500/20 dark:border-sky-400/60',
+    violet: 'border-indigo-400 ring-2 ring-indigo-500/20 dark:border-indigo-400/60',
+    green: 'border-emerald-400 ring-2 ring-emerald-500/20 dark:border-emerald-400/60',
+    orange: 'border-amber-400 ring-2 ring-amber-500/20 dark:border-amber-400/60',
+    red: 'border-rose-400 ring-2 ring-rose-500/20 dark:border-rose-400/60',
+  };
 
   return (
     <Element
       {...(onClick && { type: 'button', onClick, 'aria-pressed': active })}
       className={cn(
         card,
-        cardTints[tone],
-        'min-w-0 p-3 text-left sm:p-5',
+        'min-w-0 p-3.5 text-left sm:p-5',
         onClick && cardHover,
+        active && (activeRing[tone] || 'border-zinc-400 ring-2 ring-zinc-500/20'),
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap">
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
         <div className="min-w-0">
-          <p
-            className={cn(
-              'text-xs font-semibold leading-5 sm:text-sm',
-              muted,
-            )}
-          >
+          <p className={cn('text-xs font-medium sm:text-sm', muted)}>
             {label}
           </p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-slate-950 dark:text-white sm:text-3xl">
+          <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:mt-2 sm:text-3xl">
             {value}
           </p>
         </div>
         <IconTile icon={icon} tone={tone} size="small" />
       </div>
       {description && (
-        <p className={cn('mt-2 hidden text-xs leading-5 sm:block', muted)}>
+        <p className={cn('mt-2 hidden text-xs leading-5 sm:mt-3 sm:block', muted)}>
           {description}
         </p>
       )}
@@ -304,7 +331,7 @@ function Avatar({ name, src, size = 'md' }) {
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-100 font-semibold text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-50 font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/60 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20',
         sizes[size],
       )}
     >
@@ -323,6 +350,7 @@ function Avatar({ name, src, size = 'md' }) {
 
 function StatusBadge({ status }) {
   const normalized = String(status || 'pending').toLowerCase();
+  const style = STATUS_STYLES[normalized] || STATUS_STYLES.pending;
   const Icon =
     normalized === 'cancelled' || normalized === 'declined'
       ? XCircle
@@ -335,11 +363,12 @@ function StatusBadge({ status }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium capitalize',
-        STATUS_STYLES[normalized] || STATUS_STYLES.pending,
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize',
+        style.pill,
       )}
     >
-      <Icon size={13} />
+      <span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', style.dot)} />
+      <Icon size={12} aria-hidden="true" />
       {normalized.replaceAll('_', ' ')}
     </span>
   );
@@ -351,16 +380,16 @@ function InlineAlert({ message, onDismiss }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-300"
+      className="flex items-start gap-3 rounded-[16px] border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/10 dark:text-rose-300"
     >
-      <AlertCircle size={17} className="mt-0.5 shrink-0" />
+      <AlertCircle size={17} className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" />
       <p className="min-w-0 flex-1">{message}</p>
       {onDismiss && (
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss error"
-          className="rounded-md p-0.5 transition hover:bg-red-100 dark:hover:bg-red-500/10"
+          className="rounded-full p-1 transition hover:bg-rose-100 dark:hover:bg-rose-500/15"
         >
           <X size={16} />
         </button>
@@ -369,16 +398,14 @@ function InlineAlert({ message, onDismiss }) {
   );
 }
 
-function EmptyState({ icon: Icon, title, description, action }) {
+function EmptyState({ icon: Icon, tone = 'neutral', title, description, action }) {
   return (
-    <div className="flex min-h-64 flex-col items-center justify-center px-5 py-14 text-center sm:py-16">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400">
-        <Icon size={24} />
-      </div>
-      <h3 className="mt-4 text-base font-semibold text-neutral-900 dark:text-white">
+    <div className="flex min-h-60 flex-col items-center justify-center px-5 py-12 text-center sm:py-14">
+      <IconTile icon={Icon} tone={tone} size="lg" />
+      <h3 className={cn('mt-4 text-base', heading)}>
         {title}
       </h3>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+      <p className={cn('mx-auto mt-1.5 max-w-md text-sm leading-6', muted)}>
         {description}
       </p>
       {action && <div className="mt-5">{action}</div>}
@@ -395,8 +422,8 @@ function LoadingBox({ text, className }) {
         className,
       )}
     >
-      <Loader2 size={25} className="animate-spin text-neutral-400" />
-      <p className="text-sm text-neutral-500 dark:text-neutral-400">
+      <Loader2 size={24} className="animate-spin text-indigo-600 dark:text-indigo-400" />
+      <p className={cn('text-sm', muted)}>
         {text}
       </p>
     </div>
@@ -479,7 +506,7 @@ function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-neutral-950/55 p-0 backdrop-blur-[4px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-zinc-950/60 p-0 backdrop-blur-[4px] sm:items-center sm:p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -491,22 +518,22 @@ function Modal({
         aria-modal="true"
         aria-labelledby={id}
         className={cn(
-          'max-h-[92dvh] w-full overscroll-contain overflow-y-auto rounded-t-[26px] border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-950 sm:rounded-[26px]',
-          wide ? 'max-w-6xl' : 'max-w-2xl',
+          'max-h-[92dvh] w-full overscroll-contain overflow-y-auto rounded-t-[24px] border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:rounded-[24px]',
+          wide ? 'max-w-5xl' : 'max-w-2xl',
         )}
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-neutral-100 bg-white p-5 dark:border-white/10 dark:bg-neutral-950 sm:p-6">
-          <div className="flex items-start gap-3">
+        <div className={cn('sticky top-0 z-10 flex items-start justify-between gap-3 border-b p-4 sm:p-5', insetSurface)}>
+          <div className="flex min-w-0 items-start gap-3">
             <IconTile icon={icon} tone={tone} />
-            <div>
+            <div className="min-w-0">
               <h2
                 id={id}
-                className="text-lg font-semibold text-neutral-900 dark:text-white"
+                className={cn('break-words text-base sm:text-lg', heading)}
               >
                 {title}
               </h2>
               {subtitle && (
-                <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                <p className={cn('mt-0.5 text-xs sm:text-sm', muted)}>
                   {subtitle}
                 </p>
               )}
@@ -517,13 +544,13 @@ function Modal({
             ref={closeButton}
             onClick={onClose}
             aria-label="Close dialog"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-neutral-500 transition hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.05]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
           >
-            <X size={17} />
+            <X size={16} />
           </button>
         </div>
 
-        <div className="p-5 sm:p-6">{children}</div>
+        <div className="p-4 sm:p-6">{children}</div>
       </div>
     </div>,
     document.body,
@@ -543,17 +570,17 @@ function Field({ label, htmlFor, children, className }) {
 
 function StudentResults({ query, students, onPick, isPicked }) {
   return (
-    <div className="mt-2 max-h-44 overflow-y-auto rounded-xl border border-neutral-200 dark:border-white/10">
+    <div className="mt-2 max-h-44 overflow-y-auto rounded-[16px] border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
       {query.isFetching ? (
-        <p className="p-3 text-xs text-neutral-500">
+        <p className={cn('p-3 text-xs', muted)}>
           Searching students...
         </p>
       ) : query.isError ? (
-        <p className="p-3 text-xs text-red-500">
+        <p className="p-3 text-xs text-rose-500">
           {getErrorMessage(query.error)}
         </p>
       ) : students.length === 0 ? (
-        <p className="p-3 text-xs text-neutral-500">
+        <p className={cn('p-3 text-xs', muted)}>
           No matching students found.
         </p>
       ) : (
@@ -566,7 +593,7 @@ function StudentResults({ query, students, onPick, isPicked }) {
               key={studentId}
               disabled={!studentId || isPicked?.(studentId)}
               onClick={() => onPick({ ...student, id: studentId })}
-              className="flex w-full items-center gap-3 border-b border-neutral-100 px-3 py-2.5 text-left last:border-0 hover:bg-neutral-50 disabled:opacity-40 dark:border-white/5 dark:hover:bg-white/[0.05]"
+              className="flex w-full items-center gap-3 border-b border-zinc-100 px-3 py-2.5 text-left last:border-0 hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-800 dark:hover:bg-zinc-800"
             >
               <Avatar
                 name={student.full_name || student.name}
@@ -574,10 +601,10 @@ function StudentResults({ query, students, onPick, isPicked }) {
                 size="sm"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">
+                <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">
                   {student.full_name || student.name || 'Student'}
                 </p>
-                <p className="truncate text-xs text-neutral-500">
+                <p className={cn('truncate text-xs', muted)}>
                   {student.registration_number ||
                     student.roll_number ||
                     student.email ||
@@ -585,7 +612,7 @@ function StudentResults({ query, students, onPick, isPicked }) {
                   {student.branch && ` · ${student.branch}`}
                 </p>
               </div>
-              <Plus size={15} className="text-neutral-400" />
+              <Plus size={15} className="text-indigo-500" />
             </button>
           );
         })
@@ -849,6 +876,7 @@ function MeetingForm({
       id="schedule-meeting-title"
       wide
       icon={CalendarDays}
+      tone="violet"
       title={meeting ? 'Edit meeting' : 'Schedule a meeting'}
       subtitle={
         meeting
@@ -871,9 +899,9 @@ function MeetingForm({
         </Field>
 
         <fieldset
-          className={cn(card, cardTints.violet, 'space-y-3 p-3 sm:p-4')}
+          className={cn('rounded-[18px] border p-3.5 sm:p-4 space-y-3', subtleSurface)}
         >
-          <legend className="px-1 text-sm font-semibold text-slate-900 dark:text-white">
+          <legend className={cn('px-1.5 text-sm', heading)}>
             Supervision team
           </legend>
           <p className={cn('text-xs leading-5', muted)}>
@@ -883,7 +911,7 @@ function MeetingForm({
             {meetingTeamFields.map(({ inputKey, label, placeholder }) => (
               <fieldset
                 key={inputKey}
-                className={cn(card, 'min-w-0 space-y-2 rounded-2xl p-3')}
+                className={cn(card, 'min-w-0 space-y-2 rounded-[16px] p-3')}
               >
                 <legend className={labelClass}>{label}</legend>
                 {teamNames[inputKey].map((name, index) => (
@@ -930,7 +958,7 @@ function MeetingForm({
                 ))}
                 <button
                   type="button"
-                  className={cn(secondaryBtn, 'w-full')}
+                  className={cn(secondaryBtn, 'min-h-9 w-full text-xs')}
                   onClick={() =>
                     setTeamNames((current) => ({
                       ...current,
@@ -938,7 +966,7 @@ function MeetingForm({
                     }))
                   }
                 >
-                  <Plus size={15} aria-hidden="true" /> Add name
+                  <Plus size={14} aria-hidden="true" className="text-indigo-500" /> Add name
                 </button>
               </fieldset>
             ))}
@@ -959,9 +987,9 @@ function MeetingForm({
 
         {!meeting && (
           <fieldset
-            className={cn(card, cardTints.blue, 'space-y-3 p-3 sm:p-4')}
+            className={cn('rounded-[18px] border p-3.5 sm:p-4 space-y-3', subtleSurface)}
           >
-            <legend className="px-1 text-sm font-semibold text-slate-900 dark:text-white">
+            <legend className={cn('px-1.5 text-sm', heading)}>
               Invite students
             </legend>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -1007,12 +1035,12 @@ function MeetingForm({
                 placeholder="CSE, Civil, or registration numbers"
               />
             </Field>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className={cn('text-xs', muted)}>
               Separate multiple registration numbers with commas.
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p
-                className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                className="text-xs font-semibold text-zinc-700 dark:text-zinc-200"
                 role="status"
               >
                 {studentsQuery.isPending
@@ -1052,21 +1080,21 @@ function MeetingForm({
               isPicked={(id) => picked.has(id)}
             />
             {students.length > 40 && (
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className={cn('text-xs', muted)}>
                 Showing 40 results. Select all includes every matching
                 student.
               </p>
             )}
             {selectedStudents.length > 0 && (
-              <details className="rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-slate-950">
+              <details className="rounded-[16px] border border-zinc-200 bg-white px-3.5 py-2.5 dark:border-zinc-700 dark:bg-zinc-900">
                 <summary className="cursor-pointer text-sm font-medium">
                   Selected students ({selectedStudents.length})
                 </summary>
-                <ul className="mt-2 max-h-40 divide-y divide-slate-100 overflow-y-auto dark:divide-white/10">
+                <ul className="mt-2 max-h-40 divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-800">
                   {selectedStudents.map((student) => (
                     <li
                       key={student.id}
-                      className="flex items-center justify-between gap-2 py-1 text-xs"
+                      className="flex items-center justify-between gap-2 py-1.5 text-xs"
                     >
                       <span className="min-w-0 break-words">
                         {student.full_name ||
@@ -1075,11 +1103,11 @@ function MeetingForm({
                       </span>
                       <button
                         type="button"
-                        className="shrink-0 rounded-md p-2 hover:bg-rose-50 dark:hover:bg-rose-500/15"
+                        className="shrink-0 rounded-full p-1.5 hover:bg-rose-50 dark:hover:bg-rose-500/15"
                         onClick={() => removeStudent(student.id)}
                         aria-label={`Remove ${student.full_name || 'student'}`}
                       >
-                        <X size={14} aria-hidden="true" />
+                        <X size={14} aria-hidden="true" className="text-rose-500" />
                       </button>
                     </li>
                   ))}
@@ -1089,8 +1117,8 @@ function MeetingForm({
           </fieldset>
         )}
 
-        <fieldset className={cn(card, 'min-w-0 space-y-3 p-3 sm:p-4')}>
-          <legend className="px-1 text-sm font-semibold text-slate-900 dark:text-white">
+        <fieldset className={cn('rounded-[18px] border min-w-0 space-y-3 p-3.5 sm:p-4', subtleSurface)}>
+          <legend className={cn('px-1.5 text-sm', heading)}>
             Meeting schedule
           </legend>
           <div className="grid min-w-0 gap-3 min-[460px]:grid-cols-2 md:grid-cols-3">
@@ -1190,7 +1218,7 @@ function MeetingForm({
 
         <InlineAlert message={formError || requestError} />
 
-        <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 pt-4 dark:border-white/10 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}
@@ -1236,10 +1264,10 @@ function MessageComposer({ onSend, loading, disabled = false }) {
   return (
     <form
       onSubmit={submit}
-      className="flex items-end gap-2 border-t border-neutral-200 p-3 dark:border-white/10 sm:p-4"
+      className="flex items-end gap-2 border-t border-zinc-200 p-3 dark:border-zinc-700/60 sm:p-4"
     >
       <textarea
-        className={cn(input, 'mt-0 max-h-32 resize-y')}
+        className={cn(input, 'mt-0 max-h-32 resize-y rounded-[18px]')}
         rows={1}
         maxLength={5000}
         value={message}
@@ -1252,7 +1280,7 @@ function MessageComposer({ onSend, loading, disabled = false }) {
         type="submit"
         disabled={!message.trim() || loading || disabled}
         aria-label="Send message"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-40 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-40 dark:bg-indigo-600 dark:hover:bg-indigo-500"
       >
         {loading ? (
           <Loader2 size={17} className="animate-spin" />
@@ -1319,6 +1347,7 @@ function NoteForm({
     <Modal
       id="add-note-title"
       icon={FileText}
+      tone="orange"
       title={note ? 'Edit supervision note' : 'Add supervision note'}
       subtitle="Record discussion outcomes and the next steps."
       onClose={loading ? () => {} : onClose}
@@ -1331,16 +1360,16 @@ function NoteForm({
               'Student note'}
           </p>
         ) : selectedStudent ? (
-          <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className={cn('flex items-center gap-3 rounded-[16px] border p-3', subtleSurface)}>
             <Avatar
               name={selectedStudent.full_name || selectedStudent.name}
               src={selectedStudent.avatar_url}
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
+              <p className={cn('truncate text-sm', heading)}>
                 {selectedStudent.full_name || selectedStudent.name}
               </p>
-              <p className="text-xs text-neutral-500">Selected student</p>
+              <p className={cn('text-xs', muted)}>Selected student</p>
             </div>
             <button
               type="button"
@@ -1349,7 +1378,7 @@ function NoteForm({
                 update('studentId', '');
               }}
               aria-label="Remove selected student"
-              className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-white/10"
+              className="rounded-full p-1.5 text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-700"
             >
               <X size={15} />
             </button>
@@ -1357,12 +1386,12 @@ function NoteForm({
         ) : (
           <div>
             <label htmlFor="note-student" className={labelClass}>
-              Find student <span className="text-red-500">*</span>
+              Find student <span className="text-rose-500">*</span>
             </label>
             <div className="relative mt-1.5">
               <Search
                 size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
               />
               <input
                 id="note-student"
@@ -1449,7 +1478,7 @@ function NoteForm({
 
         <InlineAlert message={requestError} />
 
-        <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 pt-4 dark:border-white/10 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}
@@ -1508,11 +1537,11 @@ function MeetingCard({
       <button
         type="button"
         onClick={() => onOpen(meeting)}
-        className="flex min-w-0 flex-1 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400"
+        className="flex min-w-0 flex-1 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-500"
       >
         <div
           className={cn(
-            cardTints[tone],
+            insetSurface,
             'flex w-full flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5',
           )}
         >
@@ -1522,12 +1551,14 @@ function MeetingCard({
 
         <div className="flex w-full flex-1 flex-col px-4 py-3.5 sm:p-5">
           <div>
-            <h3 className="break-words text-base font-semibold tracking-tight text-neutral-900 dark:text-white">
+            <h3 className={cn('break-words text-sm sm:text-base', heading)}>
               {meeting.title}
             </h3>
-            <p className="mt-1.5 hidden text-sm leading-5 sm:line-clamp-2 text-neutral-500 dark:text-neutral-400">
-              {meeting.agenda}
-            </p>
+            {meeting.agenda && (
+              <p className={cn('mt-1.5 hidden text-sm leading-5 sm:line-clamp-2', muted)}>
+                {meeting.agenda}
+              </p>
+            )}
           </div>
 
           {meeting.mentor_name && (
@@ -1539,63 +1570,67 @@ function MeetingCard({
             >
               <UserRound
                 size={14}
-                className="mt-0.5 shrink-0 text-indigo-500"
+                className="mt-0.5 shrink-0 text-indigo-500 dark:text-indigo-400"
                 aria-hidden="true"
               />
               <span className="min-w-0 break-words">
                 Supervisor{' '}
-                <strong className="font-semibold">
+                <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
                   {meeting.mentor_name}
                 </strong>
               </span>
             </div>
           )}
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
-              <CalendarDays size={13} />
+          <div className="mt-3.5 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-700/70 dark:text-zinc-200">
+              <CalendarDays size={13} className="text-sky-600 dark:text-sky-400" />
               {formatDate(meeting.meeting_date)}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-              <Clock3 size={13} />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-700/70 dark:text-zinc-200">
+              <Clock3 size={13} className="text-indigo-600 dark:text-indigo-400" />
               {formatTime(meeting.start_time)}
               {meeting.end_time && ` – ${formatTime(meeting.end_time)}`}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300">
-              {isInPerson ? <MapPin size={13} /> : <Video size={13} />}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-700/70 dark:text-zinc-200">
+              {isInPerson ? (
+                <MapPin size={13} className="text-amber-600 dark:text-amber-400" />
+              ) : (
+                <Video size={13} className="text-emerald-600 dark:text-emerald-400" />
+              )}
               {isInPerson ? 'In person' : 'Online'}
             </span>
           </div>
 
-          <div className="mt-4 hidden space-y-3 border-t sm:block border-neutral-100 pt-4 dark:border-white/[0.07]">
+          <div className="mt-4 hidden space-y-2.5 border-t border-zinc-100 pt-4 dark:border-zinc-700/60 sm:block">
             {isInPerson && meeting.location && (
-              <div className="flex min-w-0 items-start gap-2.5 text-sm">
+              <div className={cn('flex min-w-0 items-start gap-2.5 rounded-[14px] border p-2.5 text-sm', subtleSurface)}>
                 <MapPin
                   size={15}
-                  className="mt-0.5 shrink-0 text-neutral-400"
+                  className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
                 />
                 <div className="min-w-0">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                  <p className={cn('text-[10px] font-semibold uppercase tracking-wide', muted)}>
                     Location
                   </p>
-                  <p className="mt-0.5 break-words text-neutral-700 dark:text-neutral-300">
+                  <p className="mt-0.5 break-words text-xs font-medium text-zinc-800 dark:text-zinc-200">
                     {meeting.location}
                   </p>
                 </div>
               </div>
             )}
 
-            <div className="flex min-w-0 items-start gap-2.5 text-sm">
+            <div className={cn('flex min-w-0 items-start gap-2.5 rounded-[14px] border p-2.5 text-sm', subtleSurface)}>
               <Users
                 size={15}
-                className="mt-0.5 shrink-0 text-neutral-400"
+                className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
               />
               <div className="min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                <p className={cn('text-[10px] font-semibold uppercase tracking-wide', muted)}>
                   Invited students
                 </p>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className="font-medium text-neutral-800 dark:text-neutral-200">
+                  <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                     {participants.length || meeting.participant_count || 0}
                   </span>
                   <div className="flex -space-x-2">
@@ -1613,7 +1648,7 @@ function MeetingCard({
                             student.full_name
                           }
                           title={student.full_name || student.name}
-                          className="rounded-full ring-2 ring-white dark:ring-neutral-950"
+                          className="rounded-full ring-2 ring-white dark:ring-zinc-800"
                         >
                           <Avatar
                             name={student.full_name || student.name}
@@ -1629,7 +1664,7 @@ function MeetingCard({
             </div>
           </div>
 
-          <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-sm font-semibold text-indigo-700 dark:text-indigo-300">
+          <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-sm font-semibold text-indigo-600 dark:text-indigo-400">
             <span>View details</span>
             <ChevronRight
               size={16}
@@ -1641,20 +1676,20 @@ function MeetingCard({
       </button>
 
       {canManage && (
-        <div className="grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-white/10 dark:bg-white/[0.02] sm:px-5">
+        <div className="grid grid-cols-2 gap-2 border-t border-zinc-100 bg-zinc-50/80 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-900/30 sm:px-5">
           <button
             type="button"
-            className={secondaryBtn}
+            className={cn(secondaryBtn, 'min-h-9 px-3 text-xs')}
             onClick={() => onOpen(meeting, 'edit')}
           >
-            <Pencil size={15} aria-hidden="true" /> Edit
+            <Pencil size={14} aria-hidden="true" className="text-indigo-500" /> Edit
           </button>
           <button
             type="button"
-            className={dangerBtn}
+            className={cn(dangerBtn, 'min-h-9 px-3 text-xs')}
             onClick={() => onOpen(meeting, 'delete')}
           >
-            <Trash2 size={15} aria-hidden="true" /> Delete
+            <Trash2 size={14} aria-hidden="true" /> Delete
           </button>
           {status === 'scheduled' && (
             <>
@@ -1662,17 +1697,17 @@ function MeetingCard({
                 type="button"
                 disabled={updating}
                 onClick={() => onStatusChange(meeting, 'completed')}
-                className={smallBtn}
+                className={cn(secondaryBtn, 'min-h-9 px-3 text-xs')}
               >
-                <CheckCircle2 size={15} aria-hidden="true" /> Complete
+                <CheckCircle2 size={14} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" /> Complete
               </button>
               <button
                 type="button"
                 disabled={updating}
                 onClick={() => onStatusChange(meeting, 'cancelled')}
-                className={dangerBtn}
+                className={cn(dangerBtn, 'min-h-9 px-3 text-xs')}
               >
-                <XCircle size={15} aria-hidden="true" /> Cancel
+                <XCircle size={14} aria-hidden="true" /> Cancel
               </button>
             </>
           )}
@@ -1890,20 +1925,21 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
       <Modal
         id="meeting-details-title"
         icon={CalendarDays}
+        tone="blue"
         title={detail.title || 'Meeting details'}
         wide
         subtitle="Meeting information and student invitations."
         onClose={onClose}
       >
         {detailQuery.isFetching && (
-          <div className="mb-4 flex items-center gap-2 text-xs text-neutral-500">
-            <Loader2 size={14} className="animate-spin" />
+          <div className={cn('mb-4 flex items-center gap-2 text-xs', muted)}>
+            <Loader2 size={14} className="animate-spin text-indigo-500" />
             Refreshing meeting details...
           </div>
         )}
 
         {detailQuery.isError && (
-          <p className="mb-4 text-xs text-orange-600 dark:text-orange-300">
+          <p className="mb-4 text-xs text-amber-600 dark:text-amber-300">
             Could not refresh meeting details. Showing available meeting
             data.
           </p>
@@ -1914,35 +1950,34 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
             <StatusBadge status={detail.status || 'scheduled'} />
             <button
               type="button"
-              className={secondaryBtn}
+              className={smallBtn}
               disabled={detailQuery.isFetching}
               onClick={() => detailQuery.refetch()}
             >
               <RefreshCw
-                size={15}
+                size={14}
                 className={detailQuery.isFetching ? 'animate-spin' : ''}
                 aria-hidden="true"
               />{' '}
               Refresh
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {infoTiles.map(({ icon, tone, label, value }) => (
               <div
                 key={label}
                 className={cn(
                   card,
                   cardHover,
-                  cardTints[tone],
-                  'flex min-w-0 items-center gap-2 rounded-xl p-2.5',
+                  'flex min-w-0 items-center gap-2.5 rounded-[16px] p-3',
                 )}
               >
                 <IconTile icon={icon} tone={tone} size="small" />
                 <div className="min-w-0">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                  <p className={cn('text-[10px] font-semibold uppercase tracking-wide', muted)}>
                     {label}
                   </p>
-                  <p className="mt-0.5 break-words text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                  <p className="mt-0.5 break-words text-xs font-semibold text-zinc-900 dark:text-zinc-100 sm:text-sm">
                     {value}
                   </p>
                 </div>
@@ -1953,11 +1988,12 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
           <section className={cn(card, 'overflow-hidden')}>
             <h3
               className={cn(
-                cardTints.violet,
-                'flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold',
+                insetSurface,
+                'flex items-center gap-2 border-b px-4 py-3 text-sm',
+                heading,
               )}
             >
-              <UserRound size={16} aria-hidden="true" /> Meeting faculty
+              <UserRound size={16} aria-hidden="true" className="text-indigo-600 dark:text-indigo-400" /> Meeting faculty
             </h3>
             <dl className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
@@ -1997,11 +2033,12 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
             <section className={cn(card, 'overflow-hidden')}>
               <h3
                 className={cn(
-                  cardTints.orange,
-                  'flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold',
+                  insetSurface,
+                  'flex items-center gap-2 border-b px-4 py-3 text-sm',
+                  heading,
                 )}
               >
-                <FileText size={16} aria-hidden="true" /> Agenda
+                <FileText size={16} aria-hidden="true" className="text-amber-600 dark:text-amber-400" /> Agenda
               </h3>
               <p
                 className={cn(
@@ -2015,14 +2052,15 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
             <section className={cn(card, 'overflow-hidden')}>
               <h3
                 className={cn(
-                  cardTints.blue,
-                  'flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold',
+                  insetSurface,
+                  'flex items-center gap-2 border-b px-4 py-3 text-sm',
+                  heading,
                 )}
               >
                 {isInPerson ? (
-                  <MapPin size={16} aria-hidden="true" />
+                  <MapPin size={16} aria-hidden="true" className="text-sky-600 dark:text-sky-400" />
                 ) : (
-                  <Video size={16} aria-hidden="true" />
+                  <Video size={16} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" />
                 )}
                 {isInPerson ? 'Location' : 'Meeting link'}
               </h3>
@@ -2064,24 +2102,24 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
           </div>
 
           <section className={cn(card, 'space-y-3 p-4')}>
-            <h3 className="text-sm font-semibold">
+            <h3 className={cn('text-sm', heading)}>
               Invited students ({participants.length})
             </h3>
             <div className="grid grid-cols-3 gap-2">
               {[
-                ['Accepted', acceptedCount, 'green'],
-                ['Awaiting', pendingCount, 'orange'],
-                ['Declined', declinedCount, 'red'],
-              ].map(([label, count, tone]) => (
+                ['Accepted', acceptedCount, 'text-emerald-600 dark:text-emerald-400'],
+                ['Awaiting', pendingCount, 'text-amber-600 dark:text-amber-400'],
+                ['Declined', declinedCount, 'text-rose-600 dark:text-rose-400'],
+              ].map(([label, count, colorClass]) => (
                 <div
                   key={label}
                   className={cn(
-                    cardTints[tone],
-                    'min-w-0 rounded-xl border px-2 py-2 text-xs sm:px-3',
+                    subtleSurface,
+                    'min-w-0 rounded-[14px] border px-3 py-2 text-xs',
                   )}
                 >
-                  <span className="block break-words">{label}</span>
-                  <span className="text-base font-semibold tabular-nums">
+                  <span className={cn('block break-words', muted)}>{label}</span>
+                  <span className={cn('text-base font-semibold tabular-nums', colorClass)}>
                     {count}
                   </span>
                 </div>
@@ -2098,7 +2136,7 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
               />
             )}
             {roster.length === 0 ? (
-              <p className="text-xs text-neutral-500">
+              <p className={cn('text-xs', muted)}>
                 {participants.length
                   ? 'No matching students.'
                   : 'No participant details are available.'}
@@ -2115,9 +2153,8 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
                     <div
                       key={participant.student_id || student.id}
                       className={cn(
-                        card,
-                        cardHover,
-                        'flex flex-wrap items-center gap-2 rounded-xl p-3',
+                        subtleSurface,
+                        'flex flex-wrap items-center gap-2.5 rounded-[16px] border p-3',
                       )}
                     >
                       <Avatar
@@ -2125,10 +2162,10 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
                         src={student.avatar_url}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="break-words text-sm font-medium text-neutral-900 dark:text-white">
+                        <p className="break-words text-sm font-medium text-zinc-900 dark:text-white">
                           {student.full_name || student.name || 'Student'}
                         </p>
-                        <p className="break-all text-xs text-neutral-500">
+                        <p className={cn('break-all text-xs', muted)}>
                           {student.registration_number ||
                             student.roll_number ||
                             student.email ||
@@ -2145,7 +2182,7 @@ function MeetingDetails({ meeting, initialAction, onClose }) {
             )}
           </section>
 
-          <div className="flex flex-wrap justify-end gap-2 border-t border-neutral-100 pt-4 dark:border-white/10">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
             <button
               type="button"
               onClick={onClose}
@@ -2298,7 +2335,7 @@ function MeetingsTab() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-6">
       <InlineAlert
         message={mutationError}
         onDismiss={() => setMutationError('')}
@@ -2348,14 +2385,14 @@ function MeetingsTab() {
           <div className="flex items-center gap-2.5">
             <IconTile
               icon={SlidersHorizontal}
-              tone="neutral"
+              tone="violet"
               size="small"
             />
             <div>
-              <h2 className="text-sm font-semibold text-neutral-900 dark:text-white">
+              <h2 className={cn('text-sm', heading)}>
                 Find a meeting
               </h2>
-              <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className={cn('mt-0.5 text-xs', muted)}>
                 Search and filter your supervision meetings
               </p>
             </div>
@@ -2365,7 +2402,7 @@ function MeetingsTab() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex min-h-9 items-center gap-1.5 self-start text-xs font-medium text-neutral-500 transition hover:text-neutral-900 dark:hover:text-white sm:self-auto"
+              className={smallBtn}
             >
               <X size={14} />
               Clear filters
@@ -2376,7 +2413,7 @@ function MeetingsTab() {
         <div className="mt-4 relative">
           <Search
             size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
           />
           <input
             type="search"
@@ -2390,18 +2427,18 @@ function MeetingsTab() {
 
         {hasFilters && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            <span className={cn('text-xs', muted)}>
               Active filters:
             </span>
             {search.trim() && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
-                <Search size={12} />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
+                <Search size={12} className="text-indigo-500" />
                 {search.trim()}
               </span>
             )}
             {filter !== 'all' && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs capitalize text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-300">
-                <CalendarClock size={12} />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium capitalize text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
+                <CalendarClock size={12} className="text-sky-500" />
                 {filter}
               </span>
             )}
@@ -2412,13 +2449,15 @@ function MeetingsTab() {
       <section className="space-y-4">
         <SectionHeading
           title="All meetings"
+          icon={CalendarDays}
+          tone="blue"
           description={
             meetingsQuery.isLoading
               ? 'Loading meetings...'
               : `${filteredMeetings.length} of ${meetings.length} meetings`
           }
           action={
-            <div className="flex flex-wrap items-center gap-2">
+            <>
               <button
                 type="button"
                 onClick={() => meetingsQuery.refetch()}
@@ -2442,7 +2481,7 @@ function MeetingsTab() {
                 Schedule meeting
                 <ArrowUpRight size={15} />
               </button>
-            </div>
+            </>
           }
         />
 
@@ -2452,6 +2491,7 @@ function MeetingsTab() {
           <div className={card}>
             <EmptyState
               icon={AlertCircle}
+              tone="red"
               title="Could not load meetings"
               description={getErrorMessage(meetingsQuery.error)}
               action={
@@ -2470,6 +2510,7 @@ function MeetingsTab() {
           <div className={card}>
             <EmptyState
               icon={hasFilters ? Search : CalendarDays}
+              tone={hasFilters ? 'violet' : 'blue'}
               title={
                 hasFilters
                   ? 'No matching meetings'
@@ -2530,7 +2571,7 @@ function MeetingsTab() {
         {!meetingsQuery.isLoading &&
           !meetingsQuery.isError &&
           filteredMeetings.length > 0 && (
-            <p className="text-xs text-neutral-400">
+            <p className={cn('text-xs tabular-nums', muted)}>
               Showing {filteredMeetings.length} of {meetings.length}{' '}
               meetings
             </p>
@@ -2675,22 +2716,22 @@ function MessagesTab() {
   }
 
   return (
-    <div className={cn(card, 'min-h-[560px] overflow-hidden')}>
-      <div className="grid min-h-[560px] grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)]">
+    <div className={cn(card, 'min-h-[540px] overflow-hidden')}>
+      <div className="grid min-h-[540px] grid-cols-1 md:grid-cols-[310px_minmax(0,1fr)]">
         <aside
           className={cn(
-            'border-b border-neutral-200 dark:border-white/10 md:border-b-0 md:border-r',
+            'border-b border-zinc-200 dark:border-zinc-700/60 md:border-b-0 md:border-r',
             selectedStudent && 'hidden md:block',
           )}
         >
-          <div className={cn(cardTints.blue, 'border-b p-4')}>
+          <div className={cn(insetSurface, 'border-b p-4')}>
             <div className="flex items-center gap-2.5">
-              <IconTile icon={MessageSquare} tone="blue" size="small" />
+              <IconTile icon={MessageSquare} tone="violet" size="small" />
               <div>
-                <h2 className="text-sm font-semibold text-neutral-900 dark:text-white">
+                <h2 className={cn('text-sm', heading)}>
                   Student messages
                 </h2>
-                <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                <p className={cn('mt-0.5 text-xs', muted)}>
                   Private conversations with students
                 </p>
               </div>
@@ -2699,7 +2740,7 @@ function MessagesTab() {
             <div className="relative mt-4">
               <Search
                 size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
               />
               <input
                 className={searchInput}
@@ -2715,7 +2756,7 @@ function MessagesTab() {
             <div className="relative">
               <Search
                 size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
               />
               <input
                 className={searchInput}
@@ -2735,18 +2776,18 @@ function MessagesTab() {
             )}
           </div>
 
-          <div className="max-h-[360px] overflow-y-auto px-2 pb-3">
+          <div className="max-h-[360px] space-y-1 overflow-y-auto px-2.5 pb-3">
             {conversationsQuery.isLoading ? (
-              <p className="flex items-center gap-2 p-4 text-xs text-neutral-500">
-                <Loader2 size={14} className="animate-spin" />
+              <p className={cn('flex items-center gap-2 p-4 text-xs', muted)}>
+                <Loader2 size={14} className="animate-spin text-indigo-500" />
                 Loading conversations...
               </p>
             ) : conversationsQuery.isError ? (
-              <p className="p-4 text-xs text-red-500">
+              <p className="p-4 text-xs text-rose-500">
                 {getErrorMessage(conversationsQuery.error)}
               </p>
             ) : filteredConversations.length === 0 ? (
-              <p className="p-4 text-xs leading-5 text-neutral-500">
+              <p className={cn('p-4 text-xs leading-5', muted)}>
                 No conversations yet. Search for a student above to start
                 one.
               </p>
@@ -2764,10 +2805,10 @@ function MessagesTab() {
                     key={id}
                     onClick={() => chooseStudent({ ...student, id })}
                     className={cn(
-                      'flex w-full items-center gap-3 rounded-xl p-3 text-left transition',
+                      'flex w-full items-center gap-3 rounded-[16px] p-3 text-left transition',
                       selectedStudent?.id === id
-                        ? 'bg-indigo-50 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:ring-indigo-500/25'
-                        : 'hover:bg-slate-50 dark:hover:bg-white/[0.04]',
+                        ? 'bg-indigo-50/90 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:ring-indigo-400/30'
+                        : 'hover:bg-zinc-50 dark:hover:bg-zinc-700/40',
                     )}
                   >
                     <Avatar
@@ -2775,10 +2816,10 @@ function MessagesTab() {
                       src={student.avatar_url}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">
+                      <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">
                         {student.full_name || student.name || 'Student'}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-neutral-500">
+                      <p className={cn('mt-0.5 truncate text-xs', muted)}>
                         {conversation.last_message?.message ||
                           'Open conversation'}
                       </p>
@@ -2786,7 +2827,7 @@ function MessagesTab() {
                     {conversation.unread_count > 0 && (
                       <span
                         aria-label={`${conversation.unread_count} unread messages`}
-                        className="shrink-0 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200"
+                        className="shrink-0 rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-semibold tabular-nums text-white"
                       >
                         {conversation.unread_count}
                       </span>
@@ -2800,17 +2841,17 @@ function MessagesTab() {
 
         <section
           className={cn(
-            'flex min-h-[560px] min-w-0 flex-col',
+            'flex min-h-[540px] min-w-0 flex-col',
             !selectedStudent && 'hidden md:flex',
           )}
         >
           {selectedStudent ? (
             <>
-              <div className="flex items-center gap-3 border-b border-neutral-100 p-4 dark:border-white/10">
+              <div className={cn('flex items-center gap-3 border-b p-4', insetSurface)}>
                 <button
                   type="button"
                   onClick={() => setSelectedStudent(null)}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200 text-neutral-500 hover:bg-neutral-50 dark:border-white/10 dark:hover:bg-white/[0.05] md:hidden"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 md:hidden"
                   aria-label="Back to conversations"
                 >
                   <ArrowLeft size={16} />
@@ -2820,10 +2861,10 @@ function MessagesTab() {
                   src={selectedStudent.avatar_url}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
+                  <p className={cn('truncate text-sm', heading)}>
                     {selectedStudent.full_name}
                   </p>
-                  <p className="truncate text-xs text-neutral-500">
+                  <p className={cn('truncate text-xs', muted)}>
                     {selectedStudent.registration_number ||
                       selectedStudent.roll_number ||
                       selectedStudent.email ||
@@ -2832,10 +2873,10 @@ function MessagesTab() {
                 </div>
               </div>
 
-              <div className="flex-1 space-y-3 overflow-y-auto bg-neutral-50/60 p-4 dark:bg-white/[0.02]">
+              <div className="flex-1 space-y-3 overflow-y-auto bg-zinc-50/70 p-4 dark:bg-zinc-900/30">
                 {messagesQuery.isLoading ? (
-                  <div className="flex h-40 items-center justify-center gap-2 text-xs text-neutral-500">
-                    <Loader2 size={15} className="animate-spin" />
+                  <div className={cn('flex h-40 items-center justify-center gap-2 text-xs', muted)}>
+                    <Loader2 size={15} className="animate-spin text-indigo-500" />
                     Loading messages...
                   </div>
                 ) : messagesQuery.isError ? (
@@ -2845,6 +2886,7 @@ function MessagesTab() {
                 ) : messages.length === 0 ? (
                   <EmptyState
                     icon={MessageSquare}
+                    tone="violet"
                     title="Start the conversation"
                     description="Send a message to discuss project progress, feedback or supervision."
                   />
@@ -2862,10 +2904,10 @@ function MessagesTab() {
                       >
                         <div
                           className={cn(
-                            'max-w-[85%] rounded-2xl px-3.5 py-2.5 sm:max-w-[75%]',
+                            'max-w-[85%] rounded-[18px] px-3.5 py-2.5 sm:max-w-[75%]',
                             isMine
-                              ? 'rounded-br-md bg-indigo-600 text-white'
-                              : 'rounded-bl-md border border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-900',
+                              ? 'rounded-br-md bg-indigo-600 text-white shadow-sm'
+                              : 'rounded-bl-md border border-zinc-200 bg-white text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100',
                           )}
                         >
                           <p className="whitespace-pre-wrap break-words text-sm leading-5">
@@ -2876,7 +2918,7 @@ function MessagesTab() {
                               'mt-1.5 text-[10px]',
                               isMine
                                 ? 'text-indigo-100'
-                                : 'text-neutral-400',
+                                : 'text-zinc-400',
                             )}
                           >
                             {message.created_at
@@ -2898,7 +2940,7 @@ function MessagesTab() {
               </div>
 
               {sendError && (
-                <p className="border-t border-red-200 px-4 py-2 text-xs text-red-600 dark:border-red-400/20 dark:text-red-300">
+                <p className="border-t border-rose-200 px-4 py-2 text-xs text-rose-600 dark:border-rose-400/20 dark:text-rose-300">
                   {sendError}
                 </p>
               )}
@@ -2918,6 +2960,7 @@ function MessagesTab() {
           ) : (
             <EmptyState
               icon={MessageSquare}
+              tone="violet"
               title="Your messages"
               description="Select a student conversation or search for a student to start messaging."
             />
@@ -2983,8 +3026,8 @@ function NotesTab() {
   const followUps = notes.filter((note) => note.follow_up_date).length;
 
   return (
-    <div className="space-y-8">
-      <section className="grid gap-3 sm:grid-cols-2">
+    <div className="space-y-4 sm:space-y-6">
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-4">
         <StatCard
           label="Total notes"
           value={notes.length}
@@ -3004,12 +3047,12 @@ function NotesTab() {
 
       <section className={cn(card, 'p-4 sm:p-5')}>
         <div className="flex items-center gap-2.5">
-          <IconTile icon={SlidersHorizontal} tone="neutral" size="small" />
+          <IconTile icon={SlidersHorizontal} tone="orange" size="small" />
           <div>
-            <h2 className="text-sm font-semibold text-neutral-900 dark:text-white">
+            <h2 className={cn('text-sm', heading)}>
               Find a note
             </h2>
-            <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+            <p className={cn('mt-0.5 text-xs', muted)}>
               Search by student or note content
             </p>
           </div>
@@ -3018,7 +3061,7 @@ function NotesTab() {
         <div className="relative mt-4">
           <Search
             size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
           />
           <input
             type="search"
@@ -3034,6 +3077,8 @@ function NotesTab() {
       <section className="space-y-4">
         <SectionHeading
           title="All notes"
+          icon={ClipboardList}
+          tone="orange"
           description={
             notesQuery.isLoading
               ? 'Loading supervision notes...'
@@ -3061,6 +3106,7 @@ function NotesTab() {
           <div className={card}>
             <EmptyState
               icon={AlertCircle}
+              tone="red"
               title="Could not load supervision notes"
               description={getErrorMessage(notesQuery.error)}
               action={
@@ -3079,6 +3125,7 @@ function NotesTab() {
           <div className={card}>
             <EmptyState
               icon={search ? Search : ClipboardList}
+              tone="orange"
               title={
                 search ? 'No matching notes' : 'No supervision notes yet'
               }
@@ -3128,80 +3175,82 @@ function NotesTab() {
                   className={cn(
                     card,
                     cardHover,
-                    note.follow_up_date && cardTints.orange,
-                    'flex min-w-0 flex-col p-4 sm:p-5',
+                    'flex min-w-0 flex-col overflow-hidden',
                   )}
                 >
-                  <div className="flex items-start gap-3">
-                    <Avatar
-                      name={name}
-                      src={student.avatar_url}
-                      size="lg"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="break-words text-base font-semibold tracking-tight text-neutral-900 dark:text-white">
-                        {name}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                        Created {formatDate(note.created_at)}
-                      </p>
+                  <div className={cn('flex items-center justify-between gap-2 border-b px-4 py-3 sm:px-5', insetSurface)}>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar
+                        name={name}
+                        src={student.avatar_url}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <h3 className={cn('truncate text-sm sm:text-base', heading)}>
+                          {name}
+                        </h3>
+                        <p className={cn('mt-0.5 text-xs', muted)}>
+                          Created {formatDate(note.created_at)}
+                        </p>
+                      </div>
                     </div>
                     {note.follow_up_date && (
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">
-                        <CalendarClock size={13} />
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25">
+                        <CalendarClock size={12} />
                         {formatDate(note.follow_up_date)}
                       </span>
                     )}
                   </div>
 
-                  <div className="mt-5 space-y-4 border-t border-neutral-100 pt-4 dark:border-white/[0.07]">
-                    <div className="flex min-w-0 items-start gap-2.5 text-sm">
+                  <div className="flex flex-1 flex-col space-y-3 p-4 sm:p-5">
+                    <div className={cn('flex min-w-0 items-start gap-2.5 rounded-[16px] border p-3 text-sm', subtleSurface)}>
                       <FileText
                         size={15}
-                        className="mt-0.5 shrink-0 text-neutral-400"
+                        className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
                       />
                       <div className="min-w-0">
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                        <p className={cn('text-[10px] font-semibold uppercase tracking-wide', muted)}>
                           Discussion summary
                         </p>
-                        <p className="mt-0.5 whitespace-pre-wrap break-words leading-6 text-neutral-700 dark:text-neutral-300">
+                        <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-zinc-800 dark:text-zinc-200 sm:text-sm sm:leading-6">
                           {note.summary}
                         </p>
                       </div>
                     </div>
 
                     {nextSteps && (
-                      <div className="flex min-w-0 items-start gap-2.5 text-sm">
+                      <div className={cn('flex min-w-0 items-start gap-2.5 rounded-[16px] border p-3 text-sm', subtleSurface)}>
                         <CheckCircle2
                           size={15}
                           className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
                         />
                         <div className="min-w-0">
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+                          <p className={cn('text-[10px] font-semibold uppercase tracking-wide', muted)}>
                             Next steps
                           </p>
-                          <p className="mt-0.5 whitespace-pre-wrap break-words leading-6 text-neutral-700 dark:text-neutral-300">
+                          <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-zinc-800 dark:text-zinc-200 sm:text-sm sm:leading-6">
                             {nextSteps}
                           </p>
                         </div>
                       </div>
                     )}
+
+                    {(role === 'admin' ||
+                      (user && note.faculty_id === user.id)) && (
+                      <div className="mt-auto pt-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            saveMutation.reset();
+                            setEditingNote(note);
+                          }}
+                          className={cn(secondaryBtn, 'min-h-9 px-3.5 text-xs')}
+                        >
+                          <Pencil size={13} aria-hidden="true" className="text-indigo-500" /> Edit note
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  {(role === 'admin' ||
-                    (user && note.faculty_id === user.id)) && (
-                    <div className="mt-auto pt-4">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          saveMutation.reset();
-                          setEditingNote(note);
-                        }}
-                        className={secondaryBtn}
-                      >
-                        <Pencil size={14} aria-hidden="true" /> Edit note
-                      </button>
-                    </div>
-                  )}
                 </article>
               );
             })}
@@ -3211,7 +3260,7 @@ function NotesTab() {
         {!notesQuery.isLoading &&
           !notesQuery.isError &&
           filteredNotes.length > 0 && (
-            <p className="text-xs text-neutral-400">
+            <p className={cn('text-xs tabular-nums', muted)}>
               Showing {filteredNotes.length} of {notes.length} supervision
               notes
             </p>
@@ -3276,33 +3325,45 @@ export default function MeetingsPage() {
   };
 
   return (
-    <div className="faculty-wizard-page w-full min-w-0 space-y-5 pb-8">
+    <div className="faculty-wizard-page w-full min-w-0 space-y-3 pb-20 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-8">
       <style>{fullWidthStyles}</style>
-      <FacultyWorkspaceStrip
-        title="Meetings & supervision"
-        icon={CalendarDays}
-      />
-      <header
-        className={cn(
-          card,
-          cardTints.violet,
-          'flex flex-wrap items-start justify-between gap-4 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-4 dark:from-indigo-950/50 dark:via-slate-900 dark:to-sky-950/40 sm:items-center sm:p-6',
-        )}
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <IconTile icon={CalendarDays} tone="violet" />
-          <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-              Meetings &amp; supervision
-            </h1>
-            <p className={cn('mt-1 text-xs leading-5 sm:text-sm', muted)}>
-              Manage meetings, student messages and follow-ups.
-            </p>
+      <div className="hidden lg:contents">
+        <FacultyWorkspaceStrip
+          title="Meetings & supervision"
+          icon={CalendarDays}
+        />
+      </div>
+
+      {/* Hero (MeetingRoomDetailsPage के header card जैसा layout) */}
+      <header className={cn(card, 'overflow-hidden')}>
+        <div className="space-y-4 p-4 sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+              <IconTile icon={CalendarDays} tone="blue" size="lg" />
+              <div className="min-w-0 flex-1">
+                <h1 className={cn('min-w-0 break-words text-lg leading-snug sm:text-3xl sm:leading-tight', heading)}>
+                  Meetings &amp; supervision
+                </h1>
+                <p className={cn('mt-1 text-sm leading-6', muted)}>
+                  Manage meetings, student messages and follow-ups.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pl-15 sm:pl-0">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                {active.label}
+              </span>
+            </div>
           </div>
         </div>
-        <Link to="/faculty" className={secondaryBtn}>
-          <ArrowLeft size={15} aria-hidden="true" /> Dashboard
-        </Link>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 px-4 py-3 dark:border-zinc-700/60 sm:px-6">
+          <Link to="/faculty" className={secondaryBtn}>
+            <ArrowLeft size={15} aria-hidden="true" /> Dashboard
+          </Link>
+        </div>
       </header>
 
       <div
@@ -3310,31 +3371,34 @@ export default function MeetingsPage() {
         aria-label="Meetings sections"
         className={cn(
           card,
-          'grid grid-cols-3 gap-1.5 bg-slate-50/80 p-2 dark:bg-white/[0.04]',
+          'grid grid-cols-3 gap-1.5 p-1.5 sm:p-2',
         )}
       >
-        {TABS.map(({ id, label, icon: Icon }, index) => (
-          <button
-            type="button"
-            role="tab"
-            id={`faculty-meetings-tab-${id}`}
-            aria-controls="faculty-meetings-panel"
-            tabIndex={activeTab === id ? 0 : -1}
-            onKeyDown={(event) => handleTabKeys(event, index)}
-            aria-selected={activeTab === id}
-            key={id}
-            onClick={() => setActiveTab(id)}
-            className={cn(
-              'inline-flex min-h-11 min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 text-center text-xs font-semibold leading-tight transition sm:gap-2 sm:px-4 sm:text-sm',
-              activeTab === id
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-neutral-600 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-white/[0.05]',
-            )}
-          >
-            <Icon size={15} />
-            {label}
-          </button>
-        ))}
+        {TABS.map(({ id, label, icon: Icon, accent }, index) => {
+          const isSelected = activeTab === id;
+          return (
+            <button
+              type="button"
+              role="tab"
+              id={`faculty-meetings-tab-${id}`}
+              aria-controls="faculty-meetings-panel"
+              tabIndex={isSelected ? 0 : -1}
+              onKeyDown={(event) => handleTabKeys(event, index)}
+              aria-selected={isSelected}
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={cn(
+                'inline-flex min-h-11 min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-full px-2 py-2 text-center text-xs font-semibold leading-tight transition sm:gap-2 sm:px-4 sm:text-sm',
+                isSelected
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700/60',
+              )}
+            >
+              <Icon size={15} className={isSelected ? 'text-white' : accent} />
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       <div

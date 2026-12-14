@@ -1,22 +1,241 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  ArrowLeft, Loader2, RefreshCw, FolderKanban, LayoutDashboard, CheckSquare, Users, Code2, FileText, Link2, Activity,
-  Plus, Copy, Upload, Download, Trash2, Search, CalendarDays, Flag, AlertTriangle, CheckCircle2, Clock,
-  TrendingUp, Target, ExternalLink, ChevronRight, AlertCircle, UserCircle, BookOpen,
-  Github, PencilLine, Rocket, Layers, UserPlus, X, File as FileIcon, Image as ImageIcon,
-  FileArchive, FileVideo, FileSpreadsheet, ListChecks,
-  GraduationCap,
-  Home,
-} from 'lucide-react';
+import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
 import { cn, formatDate } from '../../lib/utils';
 
+function Icon({ children, size = 16, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      {children}
+    </svg>
+  );
+}
+
+const ArrowLeft = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M21 10.5H9l5-5-2-2L3 12l9 8.5 2-2-5-5h12Z" />
+  </Icon>
+);
+
+const Loader2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z" />
+  </Icon>
+);
+
+const RefreshCw = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
+);
+
+const FolderKanban = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
+);
+
+const LayoutDashboard = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M3 3h8v10H3zm10 0h8v6h-8zM3 15h8v6H3zm10-4h8v10h-8z" />
+  </Icon>
+);
+
+const CheckSquare = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm12 5-6.5 6.5L7 10l-1.5 1.5 5 5L18.5 8.5Z" />
+  </Icon>
+);
+
+const Users = (p) => (
+  <Icon {...p}><path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" /></Icon>
+);
+
+const Code2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M7.4 5 1 12l6.4 7 2-2L5 12l4.4-5zm9.2 0-2 2 4.4 5-4.4 5 2 2 6.4-7zM12 4h2.5L12 20H9.5z" />
+  </Icon>
+);
+
+const FileText = (props) => (
+  <Icon {...props}><path fillRule="evenodd" d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z" /></Icon>
+);
+
+const Link2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M8.5 6h3v2.5h-3a3.5 3.5 0 0 0 0 7h3V18h-3a6 6 0 0 1 0-12Zm7 0a6 6 0 0 1 0 12h-3v-2.5h3a3.5 3.5 0 0 0 0-7h-3V6zM7 11h10v2H7z" />
+  </Icon>
+);
+
+const Activity = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M1 11h5l3-7 4.5 12 2.5-5H23v2.5h-5.5L13 22 8.8 10l-1.4 3.5H1z" />
+  </Icon>
+);
+
+const Plus = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z" />
+  </Icon>
+);
+
+const Copy = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M3 2h12v3H6v12H3zm6 5h12v15H9z" />
+  </Icon>
+);
+
+const Upload = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2l6 6-2 2-2.5-2.5V16h-3V7.5L8 10 6 8zM2 15h3v4h14v-4h3v7H2z" />
+  </Icon>
+);
+
+const Download = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M10.5 2h3v9l2.5-2.5 2 2-6 6-6-6 2-2 2.5 2.5zM2 15h3v4h14v-4h3v7H2z" />
+  </Icon>
+);
+
+const Trash2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z" />
+  </Icon>
+);
+
+const Search = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" /></Icon>
+);
+
+const CalendarDays = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></Icon>
+);
+
+const Flag = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M3 2h2v2h16l-3 5 3 5H5v8H3Z" />
+  </Icon>
+);
+
+const AlertTriangle = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M10.3 3.5a2 2 0 0 1 3.4 0l8.2 14A2.3 2.3 0 0 1 20 21H4a2.3 2.3 0 0 1-1.9-3.5ZM11 8v6h2V8Zm1 8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" />
+  </Icon>
+);
+
+const CheckCircle2 = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></Icon>
+);
+
+const Clock = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></Icon>
+);
+
+const TrendingUp = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M13 4h9v9h-3V9l-6.5 6.5-4-4L3 17l-2-2 7.5-7.5 4 4L17 7h-4z" />
+  </Icon>
+);
+
+const Target = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />
+  </Icon>
+);
+
+const ExternalLink = (p) => (
+  <Icon {...p}><path d="M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z" /></Icon>
+);
+
+const AlertCircle = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></Icon>
+);
+
+const UserCircle = (p) => (
+  <Icon {...p}><path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" /></Icon>
+);
+
+const BookOpen = (p) => (
+  <Icon {...p}><path d="M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z" /></Icon>
+);
+
+const Github = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.07c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.99 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.63 0c2.15-1.46 3.1-1.15 3.1-1.15.61 1.56.23 2.71.11 2.99.72.79 1.16 1.8 1.16 3.03 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.07c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z" />
+  </Icon>
+);
+
+const PencilLine = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z" />
+  </Icon>
+);
+
+const Rocket = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M21.5 2c.2 5-1.1 8.4-5.9 12.4l-.5 4.2-4.5 3.4-.5-5.2-2.9-2.9-5.2-.5 3.4-4.5 4.2-.5C13.7 3.6 17 2.3 21.5 2Zm-5 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM7 16c0 3-2 5-5 5 0-3 2-5 5-5Z" />
+  </Icon>
+);
+
+const Layers = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z" />
+  </Icon>
+);
+
+const UserPlus = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM2 19c0-3.3 3-6 7-6 2 0 4 .7 5 2v5H2Zm15-9h2v3h3v2h-3v3h-2v-3h-3v-2h3Z" />
+  </Icon>
+);
+
+const X = (p) => (
+  <Icon {...p}><path d="M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z" /></Icon>
+);
+
+const FileIcon = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5Z" />
+  </Icon>
+);
+
+const ImageIcon = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM4.5 18h15l-4.3-6-3.7 4.2-2.5-3Z" />
+  </Icon>
+);
+
+const FileArchive = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM8 4v2h2V4Zm2 2v2h2V6ZM8 8v2h2V8Zm2 2v2h2v-2Zm-2 2-1 4a2 2 0 0 0 4 0l-1-4Z" />
+  </Icon>
+);
+
+const FileVideo = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM8 11v8l7-4Z" />
+  </Icon>
+);
+
+const FileSpreadsheet = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM6 11v8h11v-8Zm2 2h2.5v1.3H8Zm4.5 0H15v1.3h-2.5ZM8 15.7h2.5V17H8Zm4.5 0H15V17h-2.5Z" />
+  </Icon>
+);
+
+const ListChecks = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M3 5l2 2 3-4 1.5 1.5L5 10 1.5 6.5Zm8 1h11v2H11ZM3 15l2 2 3-4 1.5 1.5L5 20l-3.5-3.5Zm8 1h11v2H11Z" />
+  </Icon>
+);
+
+const GraduationCap = (p) => (
+  <Icon {...p}><path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" /></Icon>
+);
+
 /* ───────────────────────── CONFIG ───────────────────────── */
 
+/* Same container + spacing system as the "My Groups" page */
 const workspaceStyles = `
   :where(main, [role="main"]):has(.project-workspace),
   :where(main, [role="main"]) :where(div, section, article):has(.project-workspace),
@@ -31,49 +250,55 @@ const workspaceStyles = `
   }
 
   .project-workspace {
-    padding-block-start: 0.5rem;
+    padding-block-start: 0.35rem;
+    inline-size: 100%;
+    max-inline-size: none;
     box-sizing: border-box;
     container: workspace / inline-size;
-    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
     overflow-wrap: anywhere;
   }
 
-  .workspace-layout,
-  .workspace-metrics { grid-template-columns: minmax(0, 1fr); }
-
-  @container workspace (min-width: 24rem) {
-    .workspace-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  @container workspace (min-width: 48rem) {
-    .workspace-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  }
+  .workspace-layout { grid-template-columns: minmax(0, 1fr); }
+  .workspace-metrics,
+  .workspace-insights { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .workspace-sidebar { display: none; }
   .workspace-content { container: workspace-content / inline-size; }
   .workspace-task-composer,
   .workspace-task-filters,
   .workspace-tech,
+  .workspace-tech-form,
   .workspace-overview,
+  .workspace-resource-grid,
   .workspace-board,
   .workspace-link-form { grid-template-columns: minmax(0, 1fr); }
 
   .workspace-task-title,
-  .workspace-task-search { grid-column: 1 / -1; }
+  .workspace-task-search,
+  .workspace-composer-action,
+  .workspace-link-action { grid-column: 1 / -1; }
 
   @container workspace-content (min-width: 28rem) {
     .workspace-task-composer,
     .workspace-task-filters,
-    .workspace-tech { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .workspace-tech,
+    .workspace-resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container workspace-content (min-width: 40rem) {
+    .workspace-tech-form { grid-template-columns: minmax(0, 1fr) 12rem auto; }
   }
 
   @container workspace-content (min-width: 48rem) {
-    .workspace-overview { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-    .workspace-tech { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .workspace-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .workspace-tech,
+    .workspace-resource-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .workspace-task-composer { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; }
     .workspace-task-composer:not(.has-assignment) { grid-template-columns: minmax(0, 1fr) auto; }
     .workspace-task-filters { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); }
     .workspace-task-title,
-    .workspace-task-search { grid-column: auto; }
+    .workspace-task-search,
+    .workspace-composer-action { grid-column: auto; }
   }
 
   @container workspace-content (min-width: 32rem) {
@@ -81,6 +306,7 @@ const workspaceStyles = `
   }
 
   @container workspace-content (min-width: 62rem) {
+    .workspace-link-action { grid-column: auto; }
     .workspace-link-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(7rem, 0.75fr) minmax(0, 1fr) auto; }
   }
 
@@ -99,65 +325,26 @@ const workspaceStyles = `
   }
 `;
 
-const BRAND = {
-  name: 'ProjectHub',
-  tagline: 'Student project workspace',
-};
-
-function BrandMark({ size = 40, className }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label={`${BRAND.name} logo`}
-      className={cn('shrink-0', className)}
-    >
-      <rect width="48" height="48" rx="14" fill="#4f46e5" />
-      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/* Design tokens — same system as the student dashboard */
-const cardRadius = 'rounded-[28px]';
-const insetCardRadius = 'rounded-[24px]';
+/* Design tokens — same system as the student dashboard / My Groups */
+const cardRadius = 'rounded-[18px] sm:rounded-[22px]';
+const insetCardRadius = 'rounded-[16px] sm:rounded-[18px]';
 const card = cn(
   cardRadius,
-  'min-w-0 border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]',
+  'min-w-0 border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-900',
 );
 
-const cardTint = {
-  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-500/25 dark:bg-sky-950/35',
-  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-500/25 dark:bg-emerald-950/35',
-  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-500/25 dark:bg-amber-950/35',
-  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-500/25 dark:bg-orange-950/35',
-  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-500/25 dark:bg-indigo-950/35',
-  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-500/25 dark:bg-rose-950/35',
-  neutral: 'border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-slate-900',
-};
+const insetSurface = 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800';
 
-const workspaceField = 'min-h-11 w-full min-w-0 rounded-[20px] border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-950 outline-none transition-colors placeholder:text-slate-500 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 motion-reduce:transition-none dark:border-white/15 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-500';
-const workspaceHover = 'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-slate-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-white/20';
+/* Pill inputs, exactly like the "Find a group" search box */
+const workspaceField = 'rounded-full min-h-11 w-full min-w-0 border border-zinc-300 bg-white px-3 py-2.5 text-base text-zinc-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-zinc-500 aria-[invalid=true]:focus:ring-zinc-500/15 dark:border-white/15 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-400/20 sm:px-3.5 sm:text-sm';
 const focus =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-indigo-400 dark:focus-visible:ring-offset-neutral-950';
-const muted = 'text-slate-600 dark:text-neutral-400';
+  'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-500/30';
+const muted = 'text-zinc-600 dark:text-zinc-400';
 const soft = muted;
-const heading = 'font-semibold tracking-tight text-neutral-900 dark:text-white';
-const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
+const heading = 'font-bold tracking-tight text-zinc-900 dark:text-white';
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800';
 
-const TONES = {
-  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
-  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
-};
+const neutralBadge = 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
 
 const ICON = {
   sky: 'text-sky-600 dark:text-sky-300',
@@ -166,42 +353,62 @@ const ICON = {
   violet: 'text-indigo-600 dark:text-indigo-300',
   orange: 'text-orange-600 dark:text-orange-300',
   red: 'text-red-600 dark:text-red-300',
-  neutral: 'text-neutral-500 dark:text-neutral-400',
+  neutral: 'text-zinc-500 dark:text-zinc-400',
 };
 
+/* Every button is a pill — same as My Groups */
 const buttonBase =
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-[16px] border text-sm font-semibold transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full border text-sm font-semibold transition motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50';
 const primaryButton = cn(
   buttonBase, focus,
-  'min-h-11 border-transparent bg-indigo-600 px-4 text-white shadow-sm enabled:hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-500 dark:enabled:hover:bg-indigo-600',
+  'min-h-11 border-transparent bg-zinc-900 px-5 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-950',
 );
 const neutralButton =
-  'border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 active:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05]';
+  'border-zinc-300 bg-white text-zinc-700 shadow-sm dark:border-white/15 dark:bg-transparent dark:text-zinc-200 ';
 const selectedButton =
-  'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-100';
-const secondaryButton = cn(buttonBase, focus, neutralButton, 'min-h-10 px-3.5');
+  'border-zinc-900 bg-zinc-900 text-white shadow-sm dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950';
+const secondaryButton = cn(buttonBase, focus, neutralButton, 'min-h-11 px-5');
 const iconButton = cn(buttonBase, focus, neutralButton, 'h-9 w-9');
 
 const chip =
-  'inline-flex items-center gap-1.5 rounded-[14px] border border-neutral-200 bg-white/70 px-2.5 py-1.5 text-xs font-medium text-neutral-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300';
+  'inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/70 px-2.5 py-1.5 text-xs font-medium text-zinc-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300';
 
-/* Dashboard-style section: tinted header strip + body */
-function SectionCard({ title, description, action, children, className = '', bodyClassName = 'p-4 sm:p-5', icon: Icon, tone = 'violet' }) {
+function WorkspaceSearch({ label, placeholder, value, onChange, className }) {
+  return (
+    <label className={cn(
+      'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-950 focus-within:border-zinc-950 focus-within:ring-2 focus-within:ring-zinc-950/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-white dark:focus-within:ring-white/20',
+      className,
+    )}>
+      <Search size={16} className="pointer-events-none shrink-0" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        className="min-h-10 min-w-0 flex-1 appearance-none bg-transparent p-0 text-base text-inherit outline-none placeholder:text-zinc-500 dark:placeholder:text-zinc-400 sm:text-sm"
+      />
+    </label>
+  );
+}
+
+/* Shared workspace section */
+function SectionCard({ title, description, action, children, className = '', bodyClassName = 'p-3.5 sm:p-5', icon: Icon, tone = 'violet' }) {
   return (
     <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
-      <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[tone] || cardTint.neutral)}>
+      <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b px-3.5 py-3 sm:px-5 sm:py-3.5', insetSurface)}>
         <div className="flex min-w-0 items-start gap-3">
           {Icon && (
-            <span className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
+            <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', ICON[tone])}>
               <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
             </span>
           )}
           <div className="min-w-0">
-            <h2 className={cn('text-base', heading)}>{title}</h2>
+            <h2 className={cn('text-sm sm:text-base', heading)}>{title}</h2>
             {description && <p className={cn('mt-0.5 text-xs leading-5 sm:text-[13px]', muted)}>{description}</p>}
           </div>
         </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? <div className="max-w-full shrink-0">{action}</div> : null}
       </div>
       <div className={cn('flex-1', bodyClassName)}>{children}</div>
     </section>
@@ -226,7 +433,7 @@ const VAULT_NAV = [
 const ALL_NAV_ITEMS = [...PRIMARY_NAV, ...VAULT_NAV];
 
 const PRIORITY = {
-  low: { label: 'Low', className: 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300' },
+  low: { label: 'Low', className: 'bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300' },
   medium: { label: 'Medium', className: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300' },
   high: { label: 'High', className: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' },
   urgent: { label: 'Urgent', className: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
@@ -237,14 +444,19 @@ const HEALTH = {
   at_risk: { label: 'At Risk', className: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300', dot: 'bg-amber-500' },
   delayed: { label: 'Delayed', className: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300', dot: 'bg-orange-500' },
   blocked: { label: 'Blocked', className: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300', dot: 'bg-red-500' },
-  completed: { label: 'Completed', className: 'bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-200', dot: 'bg-neutral-500' },
+  completed: { label: 'Completed', className: 'bg-zinc-100 text-zinc-700 dark:bg-white/10 dark:text-zinc-200', dot: 'bg-zinc-500' },
 };
 
 const KANBAN = [
-  { id: 'todo', label: 'To Do', accent: 'bg-neutral-400', tone: 'neutral', empty: 'Nothing queued yet' },
+  { id: 'todo', label: 'To Do', accent: 'bg-zinc-400', tone: 'neutral', empty: 'Nothing queued yet' },
   { id: 'in_progress', label: 'In Progress', accent: 'bg-sky-500', tone: 'sky', empty: 'No active work' },
   { id: 'blocked', label: 'Blocked', accent: 'bg-orange-500', tone: 'orange', empty: 'No blockers' },
   { id: 'completed', label: 'Completed', accent: 'bg-emerald-500', tone: 'emerald', empty: 'Nothing completed yet' },
+];
+
+const TECH_STATUSES = [
+  { value: 'planned', label: 'Planned' },
+  { value: 'in_use', label: 'In use' },
 ];
 
 const LINK_TYPES = {
@@ -281,7 +493,7 @@ const DUE_TONE = {
   overdue: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   today: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   soon: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  normal: 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300',
+  normal: 'bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300',
 };
 
 function formatBytes(b = 0) {
@@ -293,7 +505,7 @@ function formatBytes(b = 0) {
 function Avatar({ name, src, size = 28 }) {
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-200 text-neutral-600 dark:bg-white/10 dark:text-neutral-300"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-zinc-600 dark:bg-white/10 dark:text-zinc-300"
       style={{ width: size, height: size }}
       title={name}
     >
@@ -307,7 +519,7 @@ function Avatar({ name, src, size = 28 }) {
 function EmptyState({ icon: Icon, title, hint, tone = 'neutral' }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-      <div className={cn(iconBox, 'h-12 w-12 rounded-[24px]', TONES[tone])}>
+      <div className={cn(iconBox, 'h-12 w-12 rounded-[18px]', ICON[tone])}>
         <Icon size={22} aria-hidden="true" />
       </div>
       <p className={cn('text-sm', heading)}>{title}</p>
@@ -317,10 +529,10 @@ function EmptyState({ icon: Icon, title, hint, tone = 'neutral' }) {
 }
 
 const TASK_STATUS_STYLE = {
-  todo: { fill: 'bg-amber-400', stroke: 'stroke-amber-400', tone: 'amber', icon: ListChecks },
-  in_progress: { fill: 'bg-sky-500', stroke: 'stroke-sky-500', tone: 'sky', icon: Clock },
-  blocked: { fill: 'bg-red-500', stroke: 'stroke-red-500', tone: 'red', icon: AlertCircle },
-  completed: { fill: 'bg-emerald-500', stroke: 'stroke-emerald-500', tone: 'emerald', icon: CheckCircle2 },
+  todo: { fill: 'bg-amber-400', tone: 'amber', icon: ListChecks },
+  in_progress: { fill: 'bg-sky-500', tone: 'sky', icon: Clock },
+  blocked: { fill: 'bg-red-500', tone: 'red', icon: AlertCircle },
+  completed: { fill: 'bg-emerald-500', tone: 'emerald', icon: CheckCircle2 },
 };
 
 function getTaskStatusSegments(tasks) {
@@ -329,65 +541,6 @@ function getTaskStatusSegments(tasks) {
     count: tasks.filter((task) => task.status === id).length,
     ...TASK_STATUS_STYLE[id],
   }));
-}
-
-function TaskStatusRing({ tasks, percent }) {
-  const [hoveredId, setHoveredId] = useState(null);
-  const [focusedId, setFocusedId] = useState(null);
-  const segments = getTaskStatusSegments(tasks).filter(({ count }) => count > 0);
-  const total = segments.reduce((sum, { count }) => sum + count, 0);
-  const active = segments.find(({ id }) => id === (hoveredId ?? focusedId));
-  const share = (count) => Math.round((count / total) * 100);
-  const circumference = 2 * Math.PI * 41;
-  const arcs = segments.reduce((items, segment) => {
-    const previous = items.at(-1);
-    const offset = previous ? previous.offset + previous.length : 0;
-    return [...items, { ...segment, offset, length: (segment.count / total) * circumference }];
-  }, []);
-
-  return (
-    <figure className="flex min-w-32 shrink-0 items-center gap-3 sm:flex-col sm:gap-1.5">
-      <div className="relative h-24 w-24 shrink-0">
-        <svg viewBox="0 0 96 96" className="h-full w-full -rotate-90" aria-label="Task status distribution">
-          <circle cx="48" cy="48" r="41" fill="none" strokeWidth="7" className="stroke-slate-200 dark:stroke-white/10" />
-          {arcs.map(({ id, label, count, offset, length, stroke }) => {
-            const gap = arcs.length > 1 ? Math.min(3, length / 3) : 0;
-            return (
-              <circle
-                key={id}
-                cx="48"
-                cy="48"
-                r="41"
-                fill="none"
-                role="img"
-                tabIndex={0}
-                aria-label={`${label}: ${count} ${count === 1 ? 'task' : 'tasks'}, ${share(count)} percent`}
-                strokeWidth={active?.id === id ? 10 : 7}
-                strokeDasharray={`${length - gap} ${circumference}`}
-                strokeDashoffset={-offset - gap / 2}
-                onPointerEnter={() => setHoveredId(id)}
-                onPointerLeave={() => setHoveredId(null)}
-                onFocus={() => setFocusedId(id)}
-                onBlur={() => setFocusedId(null)}
-                className={cn(stroke, 'transition-[stroke-width,opacity] duration-200 motion-reduce:transition-none', active && active.id !== id && 'opacity-[0.45]')}
-              />
-            );
-          })}
-        </svg>
-        <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm font-semibold tabular-nums text-slate-950 dark:text-white">
-          {active ? share(active.count) : percent}%
-        </span>
-      </div>
-      <figcaption className="grid min-w-28 text-xs sm:text-center">
-        <span className={cn('col-start-1 row-start-1 self-center font-medium transition-opacity duration-200 motion-reduce:transition-none', muted, active && 'opacity-0')}>
-          Tasks complete
-        </span>
-        <span aria-hidden="true" className={cn('col-start-1 row-start-1 rounded-xl px-2 py-1 font-medium transition-opacity duration-200 motion-reduce:transition-none', active ? TONES[active.tone] : 'opacity-0')}>
-          {active ? `${active.label} · ${active.count}` : '\u00a0'}
-        </span>
-      </figcaption>
-    </figure>
-  );
 }
 
 function TaskStatusBar({ tasks, showLegend = false }) {
@@ -399,7 +552,7 @@ function TaskStatusBar({ tasks, showLegend = false }) {
       <div
         role="img"
         aria-label={total ? segments.map(({ label, count }) => `${label}: ${count}`).join(', ') : 'No tasks to show'}
-        className="flex h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
+        className="flex h-2.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10"
       >
         {segments.filter(({ count }) => count > 0).map(({ id, count, fill }) => (
           <span key={id} aria-hidden="true" className={fill} style={{ flex: count }} />
@@ -474,37 +627,37 @@ function WorkspaceClock({ startDate, endDate, openTasks, tasksReady }) {
 
   return (
     <SectionCard title="Workspace clock" description="Schedule at a glance (IST)." icon={Clock} tone="violet">
-      <div className="flex flex-wrap items-center gap-4 rounded-[24px] border border-slate-100 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
+      <div className="flex flex-wrap items-center gap-4 rounded-[18px] border border-zinc-100 bg-zinc-50 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
         <svg viewBox="0 0 112 112" className="h-24 w-24 shrink-0 rounded-full bg-white dark:bg-white/[0.04]" aria-hidden="true">
-          <circle cx="56" cy="56" r="53" fill="none" strokeWidth="1.5" className="stroke-slate-200 dark:stroke-white/15" />
+          <circle cx="56" cy="56" r="53" fill="none" strokeWidth="1.5" className="stroke-zinc-200 dark:stroke-white/15" />
           {Array.from({ length: 12 }, (_, hour) => (
             <line key={hour} x1="56" x2="56" y1="12" y2={hour % 3 === 0 ? 21 : 17}
               transform={`rotate(${hour * 30} 56 56)`} strokeWidth="2" strokeLinecap="round"
-              className={hour % 3 === 0 ? 'stroke-indigo-500 dark:stroke-indigo-400' : 'stroke-slate-400'} />
+              className={hour % 3 === 0 ? 'stroke-indigo-500 dark:stroke-indigo-400' : 'stroke-zinc-400'} />
           ))}
-          <line x1="56" x2="56" y1="56" y2="34" transform={`rotate(${hours * 30 + minutes / 2} 56 56)`} strokeWidth="4" strokeLinecap="round" className="stroke-slate-800 dark:stroke-white" />
+          <line x1="56" x2="56" y1="56" y2="34" transform={`rotate(${hours * 30 + minutes / 2} 56 56)`} strokeWidth="4" strokeLinecap="round" className="stroke-zinc-800 dark:stroke-white" />
           <line x1="56" x2="56" y1="56" y2="26" transform={`rotate(${minutes * 6 + seconds / 10} 56 56)`} strokeWidth="3" strokeLinecap="round" className="stroke-indigo-600 dark:stroke-indigo-300" />
           <line x1="56" x2="56" y1="63" y2="20" transform={`rotate(${seconds * 6} 56 56)`} strokeWidth="1.5" className="stroke-rose-500" />
           <circle cx="56" cy="56" r="4" className="fill-indigo-600 dark:fill-indigo-300" />
         </svg>
         <div>
-          <p className="text-xl font-semibold tabular-nums text-slate-950 dark:text-white">{timeLabel} <span className="text-xs font-medium">IST</span></p>
+          <p className="text-xl font-semibold tabular-nums text-zinc-950 dark:text-white">{timeLabel} <span className="text-xs font-medium">IST</span></p>
           <p className={cn('mt-1 text-sm', muted)}>{dateLabel}</p>
         </div>
       </div>
       <dl className="mt-4 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
-        <div className={cn(miniCard, cardTint.sky)}>
+        <div className={cn(miniCard, insetSurface)}>
           <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><CalendarDays size={14} aria-hidden="true" className={ICON.sky} /> Start date</dt>
-          <dd className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">{startDate ? formatDate(startDate) : 'Not scheduled'}</dd>
+          <dd className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{startDate ? formatDate(startDate) : 'Not scheduled'}</dd>
         </div>
-        <div className={cn(miniCard, daysUntilDeadline !== null && daysUntilDeadline < 0 ? cardTint.red : cardTint.amber)}>
+        <div className={cn(miniCard, insetSurface)}>
           <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><Flag size={14} aria-hidden="true" className={ICON.amber} /> Deadline</dt>
-          <dd className="mt-1 text-sm font-semibold text-neutral-900 dark:text-white">{endDate ? formatDate(endDate) : deadlineLabel}</dd>
+          <dd className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{endDate ? formatDate(endDate) : deadlineLabel}</dd>
           {endDate && <dd className={cn('mt-0.5 text-xs', daysUntilDeadline < 0 ? 'font-medium text-rose-600 dark:text-rose-300' : muted)}>{deadlineLabel}</dd>}
         </div>
-        <div className={cn(miniCard, cardTint.emerald, 'min-[420px]:col-span-2')}>
+        <div className={cn(miniCard, insetSurface, 'min-[420px]:col-span-2')}>
           <dt className={cn('flex items-center gap-1.5 text-xs', muted)}><Target size={14} aria-hidden="true" className={ICON.emerald} /> Next task due</dt>
-          <dd className="mt-1 break-words text-sm font-semibold text-neutral-900 dark:text-white">
+          <dd className="mt-1 break-words text-sm font-semibold text-zinc-900 dark:text-white">
             {nextTask ? (nextTask.task.title || 'Untitled task') : tasksReady ? 'No upcoming task deadlines' : 'Task schedule unavailable'}
           </dd>
           {nextTask && <dd className={cn('mt-0.5 text-xs', muted)}>{formatDate(nextTask.task.due_date)}</dd>}
@@ -535,13 +688,13 @@ function WorkspaceBarChart({ title, icon, rows, emptyText, tone = 'sky', descrip
                   onBlur={() => setFocused(null)}
                   onClick={() => setFocused(id)}
                   className={cn(
-                    'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-[14px] px-2 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 motion-reduce:transition-none',
-                    active?.id === id && 'bg-slate-50 dark:bg-white/[0.06]',
+                    'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 !rounded-[14px] px-2 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-zinc-500 motion-reduce:transition-none',
+                    active?.id === id && 'bg-zinc-50 dark:bg-white/[0.06]',
                   )}
                 >
-                  <span className="break-words text-sm font-medium text-slate-700 dark:text-slate-200">{label}</span>
-                  <span className="text-sm font-semibold tabular-nums text-slate-950 dark:text-white">{value}</span>
-                  <span aria-hidden="true" className="col-span-2 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                  <span className="break-words text-sm font-medium text-zinc-700 dark:text-zinc-200">{label}</span>
+                  <span className="text-sm font-semibold tabular-nums text-zinc-950 dark:text-white">{value}</span>
+                  <span aria-hidden="true" className="col-span-2 h-2.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/10">
                     <span className={cn('block h-full rounded-full transition-[width,opacity] duration-200 motion-reduce:transition-none', fill, active && active.id !== id && 'opacity-45')}
                       style={{ width: `${value / scale * 100}%` }} />
                   </span>
@@ -549,7 +702,7 @@ function WorkspaceBarChart({ title, icon, rows, emptyText, tone = 'sky', descrip
               </li>
             ))}
           </ul>
-          <p aria-live="polite" className={cn('mt-3 min-h-10 rounded-[14px] bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]', muted)}>
+          <p aria-live="polite" className={cn('mt-3 min-h-10 rounded-[14px] bg-zinc-50 px-3 py-2 text-xs dark:bg-white/[0.04]', muted)}>
             {active ? `${active.label} · ${active.detail}` : 'Hover, tap or focus a bar for details.'}
           </p>
         </>
@@ -565,7 +718,7 @@ function deadlineChartRows(tasks, now = new Date()) {
     { id: 'today', label: 'Due today', value: 0, fill: 'bg-amber-500' },
     { id: 'week', label: 'Next 7 days', value: 0, fill: 'bg-sky-500' },
     { id: 'later', label: 'Later', value: 0, fill: 'bg-indigo-500' },
-    { id: 'undated', label: 'No due date', value: 0, fill: 'bg-slate-400' },
+    { id: 'undated', label: 'No due date', value: 0, fill: 'bg-zinc-400' },
   ];
 
   for (const task of tasks) {
@@ -584,7 +737,7 @@ function deadlineChartRows(tasks, now = new Date()) {
 function ProgressBar({ value, label = 'Project progress', barClass = 'bg-indigo-600 dark:bg-indigo-400' }) {
   const v = Math.min(100, Math.max(0, Number(value) || 0));
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} className="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
       <div className={cn('h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none', barClass)} style={{ width: `${v}%` }} />
     </div>
   );
@@ -602,22 +755,31 @@ function SidebarNavItem({ item, active, onClick, count, mobile }) {
       aria-current={active ? 'page' : undefined}
       className={cn(
         'flex shrink-0 items-center gap-2.5 text-left text-sm',
-        mobile ? 'min-h-10 rounded-[16px] px-3.5 text-xs' : 'min-h-10 w-full rounded-[16px] px-2.5 py-2',
+        mobile
+          ? 'min-h-11 snap-start rounded-full px-4 font-semibold'
+          : 'min-h-10 w-full rounded-[16px] px-2.5 py-2',
         'border transition-colors motion-reduce:transition-none',
-        active ? cn(selectedButton, 'font-semibold') : mobile ? neutralButton : 'border-transparent text-slate-600 hover:bg-slate-50 dark:text-neutral-400 dark:hover:bg-white/5',
+        active
+          ? 'border-zinc-300 bg-zinc-100 font-semibold text-zinc-950 ring-1 ring-inset ring-zinc-200 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:ring-zinc-700'
+          : mobile
+            ? neutralButton
+            : 'border-transparent text-zinc-600 dark:text-zinc-400 ',
         focus,
       )}
     >
       {mobile ? (
-        <Icon size={13} className={cn('shrink-0', ICON[tone])} />
+        <Icon size={16} className={cn('shrink-0', active ? 'text-violet-700 dark:text-violet-200' : ICON[tone])} />
       ) : (
-        <span className={cn(iconBox, 'h-7 w-7 rounded-[10px]', TONES[tone])}>
+        <span className={cn(iconBox, 'h-7 w-7 rounded-[10px]', ICON[tone])}>
           <Icon size={14} />
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      <span className={cn('min-w-0 flex-1', mobile ? 'whitespace-nowrap' : 'truncate')}>{item.label}</span>
       {typeof count === 'number' && count > 0 && (
-        <span className={cn('shrink-0 rounded-full bg-white/80 px-1.5 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-slate-200 dark:bg-white/10 dark:ring-white/10', soft)}>{count}</span>
+        <span className={cn(
+          'shrink-0 rounded-full px-1.5 text-[11px] font-semibold tabular-nums ring-1 ring-inset',
+          active ? 'bg-zinc-200 text-zinc-950 ring-zinc-300 dark:bg-zinc-700 dark:text-zinc-100 dark:ring-zinc-600' : cn('bg-white/80 ring-zinc-200 dark:bg-white/10 dark:ring-white/10', soft),
+        )}>{count}</span>
       )}
     </button>
   );
@@ -628,7 +790,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
     return (
       <nav
         aria-label="Workspace navigation"
-        className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {ALL_NAV_ITEMS.map((item) => (
           <SidebarNavItem
@@ -645,8 +807,8 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
   }
   return (
     <nav aria-label="Workspace navigation" className="flex flex-col gap-0.5">
-      <p className="flex items-center gap-2 px-2.5 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-        <span className={cn(iconBox, 'h-5 w-5 rounded-md', TONES.sky)}><LayoutDashboard size={11} /></span>
+      <p className="mb-2 flex items-center gap-2 rounded-xl bg-zinc-50 px-2.5 py-2 text-xs font-semibold uppercase tracking-wider text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+        <span className={cn(iconBox, 'h-5 w-5 rounded-md text-indigo-600 dark:text-indigo-300')}><LayoutDashboard size={11} /></span>
         Workspace
       </p>
       {PRIMARY_NAV.map((item) => (
@@ -658,9 +820,9 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
           count={counts[item.id]}
         />
       ))}
-      <div className="my-2 h-px bg-neutral-200 dark:bg-white/10" />
-      <p className="flex items-center gap-2 px-2.5 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-        <span className={cn(iconBox, 'h-5 w-5 rounded-md', TONES.violet)}><Layers size={11} /></span>
+      <div className="my-2 h-px bg-zinc-200 dark:bg-white/10" />
+      <p className="flex items-center gap-2 px-2.5 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+        <span className={cn(iconBox, 'h-5 w-5 rounded-md', ICON.violet)}><Layers size={11} /></span>
         Project resources
       </p>
       {VAULT_NAV.map((item) => (
@@ -673,7 +835,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
         />
       ))}
 
-      <div className={cn('mt-3 rounded-[20px] border p-3', cardTint.neutral)}>
+      <div className={cn('mt-3 rounded-[20px] border p-3', insetSurface)}>
         {projectCode && (
           <>
             <p className={cn('flex items-center gap-2 font-mono text-xs', soft)}>
@@ -687,10 +849,10 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
         <p
           className={cn(
             'mt-3 inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium',
-            isLeader ? TONES.emerald : TONES.neutral,
+            neutralBadge,
           )}
         >
-          <span className={cn('h-1.5 w-1.5 rounded-full', isLeader ? 'bg-emerald-500' : 'bg-neutral-400')} />
+          <span className={cn('h-1.5 w-1.5 rounded-full', isLeader ? 'bg-emerald-500' : 'bg-zinc-400')} />
           {isLeader ? 'Leader' : 'Member'}
         </p>
       </div>
@@ -726,10 +888,10 @@ function FileActionDialog({ action, onClose, onDelete }) {
       aria-labelledby="workspace-file-action-title"
       aria-describedby="workspace-file-action-message"
       onCancel={(event) => { event.preventDefault(); if (!pending) onClose(); }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-[28px] border border-slate-200 bg-white p-0 text-slate-950 shadow-xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-neutral-900 dark:text-white"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-[28px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-xl backdrop:bg-zinc-950/40 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900 dark:text-white"
     >
-      <div className={cn('flex items-start gap-3 border-b px-5 py-4 sm:px-6', cardTint[deleting || failed ? 'red' : 'violet'])}>
-        <span className={cn(iconBox, 'h-11 w-11 shrink-0', TONES[deleting || failed ? 'red' : 'violet'])}>
+      <div className={cn('flex items-start gap-3 border-b px-5 py-4 sm:px-6', insetSurface)}>
+        <span className={cn(iconBox, 'h-11 w-11 shrink-0', ICON[deleting || failed ? 'red' : 'violet'])}>
           {pending ? <Loader2 size={20} className="motion-safe:animate-spin" aria-hidden="true" />
             : deleting ? <Trash2 size={20} aria-hidden="true" /> : <AlertCircle size={20} aria-hidden="true" />}
         </span>
@@ -746,7 +908,7 @@ function FileActionDialog({ action, onClose, onDelete }) {
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <button type="button" className={secondaryButton} onClick={onClose}>{failed ? 'Close' : 'Cancel'}</button>
             {deleting && (
-              <button type="button" onClick={onDelete} className={cn(buttonBase, focus, 'min-h-10 border-transparent bg-red-600 px-4 text-white shadow-sm hover:bg-red-700')}>
+              <button type="button" onClick={onDelete} className={cn(buttonBase, focus, 'min-h-11 border-transparent bg-red-600 px-5 text-white shadow-sm ')}>
                 {failed ? 'Retry delete' : 'Delete file'}
               </button>
             )}
@@ -767,20 +929,21 @@ function taskMovePayload(task, status, moverId) {
 
 const COLUMN_ICON = { todo: ListChecks, in_progress: Clock, blocked: AlertTriangle, completed: CheckCircle2 };
 const COLUMN_BORDER = {
-  todo: 'border-neutral-200 dark:border-white/10',
+  todo: 'border-zinc-200 dark:border-white/10',
   in_progress: 'border-sky-200/80 dark:border-sky-500/25',
   blocked: 'border-orange-200/80 dark:border-orange-500/25',
   completed: 'border-emerald-200/80 dark:border-emerald-500/25',
 };
 const COLUMN_HEADER = {
-  todo: 'border-neutral-200 bg-neutral-50 dark:border-white/10 dark:bg-white/[0.04]',
-  in_progress: cardTint.sky,
-  blocked: cardTint.orange,
-  completed: cardTint.emerald,
+  todo: 'border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-white/[0.04]',
+  in_progress: insetSurface,
+  blocked: insetSurface,
+  completed: insetSurface,
 };
 
 export default function ProjectWorkspace() {
   const { projectId } = useParams();
+  const workspaceRef = useRef(null);
   const [tab, setTab] = useState('overview');
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -808,6 +971,7 @@ export default function ProjectWorkspace() {
   const [fileSearch, setFileSearch] = useState('');
   const [techSearch, setTechSearch] = useState('');
   const [techStatus, setTechStatus] = useState('');
+  const [newTech, setNewTech] = useState({ name: '', usage_status: 'planned' });
   const [linkType, setLinkType] = useState('');
   const [activitySearch, setActivitySearch] = useState('');
   const [fileAction, setFileAction] = useState(null);
@@ -895,7 +1059,36 @@ export default function ProjectWorkspace() {
     onError: (e) => toast.error(e.message || 'Could not update task'),
   });
 
+  /* NOTE: adjust `api.addTechnology` to the real method name / payload of your API client. */
+  const addTechMutation = useMutation({
+    mutationFn: (data) => api.addTechnology(projectId, data),
+    onSuccess: (_d, vars) => {
+      toast.success(`Added “${vars.name}”`);
+      setNewTech({ name: '', usage_status: 'planned' });
+      queryClient.invalidateQueries({ queryKey: ['project', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
+    },
+    onError: (e) => toast.error(e?.message || 'Could not add technology'),
+  });
+
   /* Handlers */
+  const handleRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ['project', projectId], type: 'active' }),
+        queryClient.refetchQueries({ queryKey: ['progress', projectId], type: 'active' }),
+        queryClient.refetchQueries({ queryKey: ['tasks', projectId], type: 'all' }),
+        queryClient.refetchQueries({ queryKey: ['files', projectId], type: 'all' }),
+        queryClient.refetchQueries({ queryKey: ['links', projectId], type: 'all' }),
+        queryClient.refetchQueries({ queryKey: ['activity', projectId], type: 'all' }),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file || fileActionBusy.current) return;
@@ -978,6 +1171,19 @@ export default function ProjectWorkspace() {
     } catch (e) {
       toast.error(e?.message || 'Could not add link');
     }
+  };
+
+  const handleAddTech = () => {
+    const name = newTech.name.trim();
+    if (!name || addTechMutation.isPending) return;
+    const exists = (projectRes?.project?.technologies || []).some(
+      (item) => (item.technology?.name || '').trim().toLowerCase() === name.toLowerCase()
+    );
+    if (exists) {
+      toast.error(`“${name}” is already in the stack`);
+      return;
+    }
+    addTechMutation.mutate({ name, usage_status: newTech.usage_status });
   };
 
   /* Derived */
@@ -1072,16 +1278,31 @@ export default function ProjectWorkspace() {
     [allTasks.length, members.length, p, filesRes, linksRes, activityRes]
   );
 
+  useLayoutEffect(() => {
+    function resetScroll() {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      for (let parent = workspaceRef.current?.parentElement; parent; parent = parent.parentElement) {
+        if (parent.scrollTop !== 0) parent.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+
+    resetScroll();
+    const frame = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, [projectId]);
+
   /* Loading / Not found */
   if (isLoading) {
     return (
-      <div className="project-workspace w-full min-w-0 space-y-4 pb-8">
+      <div ref={workspaceRef} className="project-workspace w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
         <style>{workspaceStyles}</style>
-        <div className={cn(card, 'h-14 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
-        <div className={cn(card, 'h-52 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
-        <div className="workspace-metrics grid gap-4">
+        <div className="hidden lg:contents">
+          <StudentGroupBreadcrumb items={[{ label: 'Projects', to: '/app/projects', icon: FolderKanban }, { label: 'Loading…', icon: FileText }]} />
+        </div>
+        <div className={cn(card, 'h-52 animate-pulse bg-zinc-50 dark:bg-white/[0.02]')} />
+        <div className="workspace-metrics hidden gap-3 xl:grid xl:gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className={cn(card, 'h-24 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
+            <div key={i} className={cn(card, 'h-24 animate-pulse bg-zinc-50 dark:bg-white/[0.02]')} />
           ))}
         </div>
       </div>
@@ -1090,15 +1311,21 @@ export default function ProjectWorkspace() {
 
   if (!p) {
     return (
-      <div className={cn(card, 'mx-auto max-w-lg p-10 text-center sm:p-12')}>
-        <div className={cn(iconBox, 'mx-auto h-12 w-12 rounded-[24px]', TONES.red)}>
-          <AlertCircle size={22} aria-hidden="true" />
+      <div ref={workspaceRef} className="project-workspace w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+        <style>{workspaceStyles}</style>
+        <div className="hidden lg:contents">
+          <StudentGroupBreadcrumb items={[{ label: 'Projects', to: '/app/projects', icon: FolderKanban }, { label: 'Not found', icon: AlertCircle }]} />
         </div>
-        <p className={cn('mt-4 text-lg', heading)}>Project not found</p>
-        <p className={cn('mt-1 text-sm', muted)}>You may no longer have access.</p>
-        <Link to="/app/projects" className={cn(secondaryButton, 'mt-5')}>
-          <ArrowLeft size={16} /> Back to projects
-        </Link>
+        <div className={cn(card, 'mx-auto max-w-lg p-10 text-center sm:p-12')}>
+          <div className={cn(iconBox, 'mx-auto h-12 w-12 rounded-[18px]', ICON.red)}>
+            <AlertCircle size={22} aria-hidden="true" />
+          </div>
+          <p className={cn('mt-4 text-lg', heading)}>Project not found</p>
+          <p className={cn('mt-1 text-sm', muted)}>You may no longer have access.</p>
+          <Link to="/app/projects" className={cn(secondaryButton, 'mt-5')}>
+            <ArrowLeft size={16} /> Back to projects
+          </Link>
+        </div>
       </div>
     );
   }
@@ -1120,79 +1347,34 @@ export default function ProjectWorkspace() {
   ];
 
   return (
-    <div className="project-workspace w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={workspaceRef} className="project-workspace w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{workspaceStyles}</style>
 
-      {/* Breadcrumb bar */}
-      <div className={cn(card, 'flex flex-wrap items-center gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-4')}>
-        <BrandMark size={32} className="sm:h-9 sm:w-9" />
-        <div className="hidden min-w-0 md:block">
-          <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
-          <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
-        </div>
-        <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
-        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 basis-40">
-          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
-            <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
-              <Home aria-hidden="true" size={14} className="text-slate-400" /> Workspace
-            </li>
-            <li className="inline-flex items-center gap-1">
-              <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
-              <Link to="/app/projects" className={cn('inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 hover:bg-slate-100 hover:text-indigo-700 dark:hover:bg-white/10 dark:hover:text-indigo-300', focus)}>
-                <FolderKanban aria-hidden="true" size={14} /> Projects
-              </Link>
-            </li>
-            <li className="flex min-w-0 max-w-full items-center gap-1">
-              <ChevronRight aria-hidden="true" size={14} className="shrink-0 text-slate-400" />
-              <span aria-current="page" className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-2 font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20">
-                <FileText aria-hidden="true" size={14} className="shrink-0" />
-                <span className="truncate" title={p.title}>{p.title}</span>
-              </span>
-            </li>
-          </ol>
-        </nav>
-        <button
-          type="button"
-          disabled={refreshing}
-          onClick={async () => {
-            if (refreshing) return;
-            setRefreshing(true);
-            try {
-              await Promise.all([
-                queryClient.refetchQueries({ queryKey: ['project', projectId], type: 'active' }),
-                queryClient.refetchQueries({ queryKey: ['progress', projectId], type: 'active' }),
-                queryClient.refetchQueries({ queryKey: ['tasks', projectId], type: 'all' }),
-                queryClient.refetchQueries({ queryKey: ['files', projectId], type: 'all' }),
-                queryClient.refetchQueries({ queryKey: ['links', projectId], type: 'all' }),
-                queryClient.refetchQueries({ queryKey: ['activity', projectId], type: 'all' }),
-              ]);
-            } finally {
-              setRefreshing(false);
-            }
-          }}
-          aria-busy={refreshing}
-          className={cn(buttonBase, focus, neutralButton, 'ml-auto min-h-11 min-w-[7rem] px-4')}
-        >
-          <RefreshCw size={16} aria-hidden="true" className={refreshing ? 'motion-safe:animate-spin' : ''} />
-          <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
-        </button>
+      {/* Shared breadcrumb — same component, size and position as My Groups */}
+      <div className="hidden lg:contents">
+        <StudentGroupBreadcrumb
+          items={[
+            { label: 'Projects', to: '/app/projects', icon: FolderKanban },
+            { label: p.title, icon: FileText },
+          ]}
+        />
       </div>
 
       {/* Project hero */}
       <section className={cn(card, 'overflow-hidden')}>
-        <div className={cn('flex flex-col gap-4 border-b p-4 sm:p-6 lg:flex-row lg:items-start lg:justify-between', cardTint.violet)}>
+        <div className="flex flex-col gap-3 p-3.5 sm:gap-4 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            <Link to="/app/projects" aria-label="Back to projects" className={cn(iconButton, 'mt-1')}>
+            <Link to="/app/projects" aria-label="Back to projects" className={cn(iconButton, 'mt-0.5 h-10 w-10')}>
               <ArrowLeft size={16} />
             </Link>
-            <div className={cn(iconBox, 'mt-0.5 h-11 w-11 bg-indigo-600 text-white shadow-sm sm:h-14 sm:w-14 sm:rounded-[18px]')}>
+            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-indigo-600 dark:bg-zinc-800 dark:text-indigo-300 sm:inline-flex">
               <Layers aria-hidden="true" size={24} strokeWidth={1.8} />
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="min-w-0 break-words text-xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
+              <h1 className="break-words text-xl font-bold leading-snug tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
                 {p.title}
               </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', health.className)}>
                   <span className={cn('h-1.5 w-1.5 rounded-full', health.dot)} />
                   {health.label}
@@ -1220,40 +1402,50 @@ export default function ProjectWorkspace() {
               )}
             </div>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="grid w-full shrink-0 auto-cols-fr grid-flow-col gap-2 lg:w-auto">
             {['draft', 'awaiting_members', 'changes_requested'].includes(p.status) && (
-              <Link to={`/app/projects/${p.id}/setup`} className={secondaryButton}>
+              <Link to={`/app/projects/${p.id}/setup`} className={cn(secondaryButton, 'w-full px-3 sm:px-5')}>
                 <PencilLine size={15} /> Edit setup
               </Link>
             )}
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              aria-busy={refreshing}
+              className={cn(secondaryButton, 'w-full px-3 sm:px-5')}
+            >
+              <RefreshCw size={15} aria-hidden="true" className={refreshing ? 'motion-safe:animate-spin' : ''} />
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
           </div>
         </div>
 
         {/* Metric tiles */}
-        <div className="workspace-metrics grid gap-3 p-4 sm:px-6 sm:py-5">
+        <div className="workspace-metrics hidden gap-3 border-t border-zinc-200 px-6 py-5 dark:border-zinc-700 xl:grid">
           {metricItems.map((item) => (
-            <div key={item.label} className={cn(insetCardRadius, 'min-w-0 border p-3.5 sm:p-4', cardTint[item.tone], workspaceHover)}>
-              <div className={cn('flex items-center gap-2 text-sm font-medium', muted)}>
-                <span className={cn(iconBox, 'h-8 w-8 rounded-[10px]', TONES[item.tone])}>
+            <div key={item.label} className={cn(insetCardRadius, 'flex min-w-0 flex-col border p-3 sm:p-4', insetSurface)}>
+              <div className={cn('flex items-center gap-2 text-xs font-medium sm:text-sm', muted)}>
+                <span className={cn(iconBox, 'h-8 w-8 rounded-[10px]', ICON[item.tone])}>
                   <item.icon aria-hidden="true" size={16} strokeWidth={1.8} />
                 </span>
                 {item.label}
               </div>
-              <p className={cn('mt-2 text-xl font-semibold tracking-tight tabular-nums text-slate-950 dark:text-white', item.valueTone)}>{item.value}</p>
-              <p className={cn('mt-0.5 text-xs', muted)}>{item.hint}</p>
+              <p className={cn('mt-2 text-xl font-semibold tracking-tight tabular-nums text-zinc-950 dark:text-white', item.valueTone)}>{item.value}</p>
+              <p className={cn('mt-auto pt-0.5 text-xs', muted)}>{item.hint}</p>
             </div>
           ))}
         </div>
 
-        {/* Detailed progress */}
-        <div className="border-t border-neutral-100 px-4 py-4 dark:border-white/[0.07] sm:px-6">
+        {/* Detailed progress — hidden on mobile */}
+        <div className="hidden border-t border-zinc-100 px-4 py-4 dark:border-white/[0.07] sm:block sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className={cn(iconBox, 'h-8 w-8', TONES.violet)}>
+              <span className={cn(iconBox, 'h-8 w-8', ICON.violet)}>
                 <TrendingUp size={15} aria-hidden="true" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-neutral-900 dark:text-white">Overall progress</p>
+                <p className="text-sm font-semibold text-zinc-900 dark:text-white">Overall progress</p>
                 <p className={cn('text-xs', muted)}>
                   {progress?.completed_tasks || 0} of {progress?.total_tasks || allTasks.length || 0} tasks complete
                   {(progress?.total_milestones || 0) > 0 && (
@@ -1262,7 +1454,7 @@ export default function ProjectWorkspace() {
                 </p>
               </div>
             </div>
-            <span className="text-lg font-semibold tabular-nums text-neutral-900 dark:text-white">
+            <span className="text-lg font-semibold tabular-nums text-zinc-900 dark:text-white">
               {progress?.task_progress ?? 0}%
             </span>
           </div>
@@ -1276,15 +1468,15 @@ export default function ProjectWorkspace() {
               { label: 'Unassigned', value: unassignedTasks.length, tone: unassignedTasks.length ? 'amber' : 'neutral' },
               { label: 'Done', value: progress?.completed_tasks || 0, tone: 'emerald' },
             ].map((s) => (
-              <div key={s.label} className={cn('flex items-center gap-2 rounded-[16px] border px-3 py-2', cardTint[s.tone])}>
+              <div key={s.label} className={cn('flex items-center gap-2 rounded-[16px] border px-3 py-2', insetSurface)}>
                 <span className={cn('h-1.5 w-1.5 rounded-full',
                   s.tone === 'sky' ? 'bg-sky-500' :
                   s.tone === 'red' ? 'bg-red-500' :
                   s.tone === 'amber' ? 'bg-amber-500' :
-                  s.tone === 'emerald' ? 'bg-emerald-500' : 'bg-neutral-400'
+                  s.tone === 'emerald' ? 'bg-emerald-500' : 'bg-zinc-400'
                 )} />
                 <span className={cn('text-xs', muted)}>{s.label}</span>
-                <span className="ml-auto text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">
+                <span className="ml-auto text-sm font-semibold tabular-nums text-zinc-900 dark:text-white">
                   {s.value}
                 </span>
               </div>
@@ -1294,7 +1486,7 @@ export default function ProjectWorkspace() {
       </section>
 
       {/* Two-column layout: sticky sidebar + content */}
-      <div className="workspace-layout grid gap-5">
+      <div className="workspace-layout grid gap-3 sm:gap-5">
         <aside className="workspace-sidebar min-w-0">
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] space-y-5 overflow-y-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className={cn(card, 'p-3')}>
@@ -1311,74 +1503,40 @@ export default function ProjectWorkspace() {
           </div>
         </aside>
 
-        <div className="workspace-content min-w-0 space-y-5">
+        <div className="workspace-content min-w-0 space-y-3 sm:space-y-5">
+          {/* Mobile tab bar — large, easy-to-tap pills */}
           <div className="workspace-mobile-nav">
-            <WorkspaceSidebar mobile activeTab={tab} onSelect={setTab} counts={counts} />
+            <div className={cn(card, 'p-2')}>
+              <WorkspaceSidebar mobile activeTab={tab} onSelect={setTab} counts={counts} />
+            </div>
           </div>
 
           {/* ═══════════════ OVERVIEW ═══════════════ */}
           {tab === 'overview' && (
-            <div className="space-y-5">
-              <div className="workspace-overview grid items-start gap-4 sm:gap-5">
-                <SectionCard title="Completion breakdown" description="How tasks and milestones are progressing." icon={TrendingUp} tone="violet">
-                  <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                    <TaskStatusRing tasks={allTasks} percent={progress?.task_progress ?? 0} />
-                    <div className="min-w-0 flex-1 space-y-4">
-                      <div>
-                        <div className="mb-1.5 flex justify-between text-sm">
-                          <span className={muted}>Tasks</span>
-                          <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
-                            {progress?.completed_tasks || 0}/{progress?.total_tasks || allTasks.length}
-                          </span>
-                        </div>
-                        <TaskStatusBar tasks={allTasks} showLegend />
-                      </div>
-                      {progress?.total_milestones > 0 && (
-                        <div>
-                          <div className="mb-1.5 flex justify-between text-sm">
-                            <span className={muted}>Milestones</span>
-                            <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
-                              {progress.completed_milestones}/{progress.total_milestones}
-                            </span>
-                          </div>
-                          <ProgressBar
-                            label="Milestone completion"
-                            barClass="bg-emerald-500 dark:bg-emerald-400"
-                            value={
-                              progress.total_milestones
-                                ? (progress.completed_milestones / progress.total_milestones) * 100
-                                : 0
-                            }
-                          />
-                        </div>
-                      )}
+            <div className="space-y-3 sm:space-y-5">
+              <SectionCard title="Quick insights" description="What needs attention right now." icon={Activity} tone="amber" className="hidden xl:flex">
+                <dl className="workspace-insights grid gap-2.5">
+                  {[
+                    { label: 'Open tasks', value: openTasks.length, icon: CheckSquare, tone: 'sky' },
+                    { label: 'Overdue', value: overdueTasks.length, icon: Clock, tone: overdueTasks.length ? 'red' : 'neutral' },
+                    { label: 'Unassigned', value: unassignedTasks.length, icon: UserPlus, tone: unassignedTasks.length ? 'amber' : 'neutral' },
+                    { label: 'Team size', value: members.length, icon: Users, tone: 'violet' },
+                  ].map(({ label, value, icon: Icon, tone }) => (
+                    <div key={label} className={cn('flex items-center justify-between gap-3 rounded-[20px] border px-3 py-2.5', insetSurface)}>
+                      <dt className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                        <span className={cn(iconBox, 'h-8 w-8 rounded-[10px]', ICON[tone])}>
+                          <Icon aria-hidden="true" size={15} strokeWidth={1.8} />
+                        </span>
+                        {label}
+                      </dt>
+                      <dd className="text-base font-semibold tabular-nums text-zinc-950 dark:text-white">{value}</dd>
                     </div>
-                  </div>
-                </SectionCard>
+                  ))}
+                </dl>
+              </SectionCard>
 
-                <SectionCard title="Quick insights" description="What needs attention right now." icon={Activity} tone="amber">
-                  <dl className="space-y-2.5">
-                    {[
-                      { label: 'Open tasks', value: openTasks.length, icon: CheckSquare, tone: 'sky' },
-                      { label: 'Overdue', value: overdueTasks.length, icon: Clock, tone: overdueTasks.length ? 'red' : 'neutral' },
-                      { label: 'Unassigned', value: unassignedTasks.length, icon: UserPlus, tone: unassignedTasks.length ? 'amber' : 'neutral' },
-                      { label: 'Team size', value: members.length, icon: Users, tone: 'violet' },
-                    ].map(({ label, value, icon: Icon, tone }) => (
-                      <div key={label} className={cn('flex items-center justify-between gap-3 rounded-[20px] border px-3 py-2.5', cardTint[tone])}>
-                        <dt className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-neutral-200">
-                          <span className={cn(iconBox, 'h-8 w-8 rounded-[10px]', TONES[tone])}>
-                            <Icon aria-hidden="true" size={15} strokeWidth={1.8} />
-                          </span>
-                          {label}
-                        </dt>
-                        <dd className="text-base font-semibold tabular-nums text-slate-950 dark:text-white">{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </SectionCard>
-              </div>
-
-              <div className="workspace-overview grid items-start gap-4 sm:gap-5">
+              {/* Workspace clock + Upcoming deadlines — hidden on mobile */}
+              <div className="workspace-overview hidden items-stretch gap-3 sm:grid sm:gap-5">
                 <WorkspaceClock startDate={p.start_date} endDate={p.end_date} openTasks={openTasks} tasksReady={Boolean(tasksRes)} />
                 <WorkspaceBarChart
                   title="Upcoming deadlines"
@@ -1404,11 +1562,11 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ TASKS ═══════════════ */}
           {tab === 'tasks' && (
-            <div className="space-y-5">
+            <div className="space-y-3 sm:space-y-5">
               <SectionCard title="New task" description="Add work to the board." icon={Plus} tone="emerald">
                 <div className={cn('workspace-task-composer grid items-end gap-3', isLeader && 'has-assignment')}>
                   <div className="workspace-task-title min-w-0">
-                    <label htmlFor="workspace-task-title" className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Task title</label>
+                    <label htmlFor="workspace-task-title" className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Task title</label>
                     <input id="workspace-task-title"
                       className={workspaceField}
                       placeholder="What needs to be done?"
@@ -1419,7 +1577,7 @@ export default function ProjectWorkspace() {
                   {isLeader && (
                     <>
                       <div className="min-w-0">
-                        <label htmlFor="workspace-task-assignee" className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Assign to</label>
+                        <label htmlFor="workspace-task-assignee" className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Assign to</label>
                         <select id="workspace-task-assignee"
                           className={workspaceField}
                           value={newTaskAssignee}
@@ -1434,7 +1592,7 @@ export default function ProjectWorkspace() {
                         </select>
                       </div>
                       <div className="min-w-0">
-                        <label htmlFor="workspace-task-priority" className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Priority</label>
+                        <label htmlFor="workspace-task-priority" className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Priority</label>
                         <select id="workspace-task-priority"
                           className={workspaceField}
                           value={newTaskPriority}
@@ -1458,7 +1616,7 @@ export default function ProjectWorkspace() {
                         assigned_to: newTaskAssignee || undefined,
                       })
                     }
-                    className={cn(primaryButton, 'whitespace-nowrap')}
+                    className={cn(primaryButton, 'workspace-composer-action w-full whitespace-nowrap')}
                   >
                     {createTaskMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
                     {isLeader && newTaskAssignee ? 'Create & assign' : 'Create task'}
@@ -1473,7 +1631,7 @@ export default function ProjectWorkspace() {
                 tone="sky"
                 action={
                   (taskSearch || priorityFilter !== 'all' || assigneeFilter !== 'all' || statusFilter !== 'all' || focusedColumn !== 'all') ? (
-                    <button type="button" className={cn(secondaryButton, 'min-h-9 px-3 text-xs')} onClick={() => {
+                    <button type="button" className={cn(secondaryButton, 'min-h-9 px-3.5 text-xs')} onClick={() => {
                       setTaskSearch('');
                       setPriorityFilter('all');
                       setAssigneeFilter('all');
@@ -1488,27 +1646,24 @@ export default function ProjectWorkspace() {
                     {user?.id && (
                       <button type="button" aria-pressed={assigneeFilter === user.id}
                         onClick={() => setAssigneeFilter(assigneeFilter === user.id ? 'all' : user.id)}
-                        className={cn(buttonBase, focus, 'min-h-10 px-3.5', assigneeFilter === user.id ? selectedButton : neutralButton)}>
+                        className={cn(buttonBase, focus, 'min-h-11 px-4', assigneeFilter === user.id ? selectedButton : neutralButton)}>
                         <UserCircle size={16} aria-hidden="true" /> My tasks
                       </button>
                     )}
                     <button type="button" aria-pressed={assigneeFilter === 'unassigned'}
                       onClick={() => setAssigneeFilter(assigneeFilter === 'unassigned' ? 'all' : 'unassigned')}
-                      className={cn(buttonBase, focus, 'min-h-10 px-3.5', assigneeFilter === 'unassigned' ? selectedButton : neutralButton)}>
+                      className={cn(buttonBase, focus, 'min-h-11 px-4', assigneeFilter === 'unassigned' ? selectedButton : neutralButton)}>
                       <UserPlus size={16} aria-hidden="true" /> Unassigned
                     </button>
                   </div>
                   <div className="workspace-task-filters grid items-center gap-2.5">
-                    <div className="workspace-task-search relative min-w-0">
-                      <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-500" />
-                      <input
-                        className={cn(workspaceField, 'pl-10')} style={{ paddingInlineStart: 44 }}
-                        placeholder="Search tasks…"
-                        aria-label="Search tasks"
-                        value={taskSearch}
-                        onChange={(e) => setTaskSearch(e.target.value)}
-                      />
-                    </div>
+                    <WorkspaceSearch
+                      label="Search tasks"
+                      placeholder="Search tasks…"
+                      value={taskSearch}
+                      onChange={(event) => setTaskSearch(event.target.value)}
+                      className="workspace-task-search"
+                    />
                     <select className={workspaceField} aria-label="Filter by priority" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
                       <option value="all">All priorities</option>
                       <option value="urgent">Urgent</option>
@@ -1543,10 +1698,10 @@ export default function ProjectWorkspace() {
                   type="button"
                   onClick={() => setFocusedColumn('all')}
                   aria-pressed={focusedColumn === 'all'}
-                  className={cn(buttonBase, focus, 'min-h-9 px-3.5 text-xs', focusedColumn === 'all' ? selectedButton : neutralButton)}
+                  className={cn(buttonBase, focus, 'min-h-10 px-4 text-xs sm:text-sm', focusedColumn === 'all' ? selectedButton : neutralButton)}
                 >
                   All
-                  <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', focusedColumn === 'all' ? 'bg-white/70 dark:bg-white/10' : 'bg-neutral-100 dark:bg-white/10')}>
+                  <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', focusedColumn === 'all' ? 'bg-white/20' : 'bg-zinc-100 dark:bg-white/10')}>
                     {filteredTasks.length}
                   </span>
                 </button>
@@ -1558,11 +1713,11 @@ export default function ProjectWorkspace() {
                       type="button"
                       onClick={() => setFocusedColumn(col.id)}
                       aria-pressed={focusedColumn === col.id}
-                      className={cn(buttonBase, focus, 'min-h-9 px-3.5 text-xs', focusedColumn === col.id ? selectedButton : neutralButton)}
+                      className={cn(buttonBase, focus, 'min-h-10 px-4 text-xs sm:text-sm', focusedColumn === col.id ? selectedButton : neutralButton)}
                     >
                       <span className={cn('h-2 w-2 rounded-full', col.accent)} />
                       {col.label}
-                      <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', focusedColumn === col.id ? 'bg-white/70 dark:bg-white/10' : 'bg-neutral-100 dark:bg-white/10')}>
+                      <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', focusedColumn === col.id ? 'bg-white/20' : 'bg-zinc-100 dark:bg-white/10')}>
                         {n}
                       </span>
                     </button>
@@ -1571,32 +1726,32 @@ export default function ProjectWorkspace() {
               </div>
 
               {/* Kanban board */}
-              <div className={cn('grid gap-4', focusedColumn === 'all' ? 'workspace-board' : 'grid-cols-1')}>
+              <div className={cn('grid gap-3 sm:gap-4', focusedColumn === 'all' ? 'workspace-board' : 'grid-cols-1')}>
                 {KANBAN.filter((col) => focusedColumn === 'all' || focusedColumn === col.id).map((col) => {
                   const colTasks = filteredTasks.filter((t) => t.status === col.id);
                   const ColIcon = COLUMN_ICON[col.id];
                   return (
                     <div
                       key={col.id}
-                      className={cn(cardRadius, 'flex min-h-[300px] min-w-0 flex-col overflow-hidden border bg-white shadow-sm dark:bg-white/[0.03]', COLUMN_BORDER[col.id])}
+                      className={cn(cardRadius, 'flex min-h-[240px] min-w-0 flex-col border bg-white shadow-sm dark:bg-white/[0.03] sm:min-h-[300px]', COLUMN_BORDER[col.id])}
                     >
-                      <div className={cn('flex items-center justify-between border-b px-3.5 py-3', COLUMN_HEADER[col.id])}>
+                      <div className={cn('flex items-center justify-between border-b px-3.5 py-3', cardRadius, '!rounded-b-none', COLUMN_HEADER[col.id])}>
                         <div className="flex items-center gap-2.5">
-                          <span className={cn(iconBox, 'h-8 w-8 shadow-sm', TONES[col.tone])}>
+                          <span className={cn(iconBox, 'h-8 w-8 shadow-sm', ICON[col.tone])}>
                             <ColIcon size={15} aria-hidden="true" />
                           </span>
                           <div>
-                            <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-800 dark:text-neutral-100">{col.label}</h3>
+                            <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100">{col.label}</h3>
                             <p className={cn('text-[10px] font-medium', muted)}>
                               {colTasks.length} {colTasks.length === 1 ? 'task' : 'tasks'}
                             </p>
                           </div>
                         </div>
-                        <span className={cn('inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums shadow-sm', TONES[col.tone])}>
+                        <span className={cn('inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums shadow-sm', neutralBadge)}>
                           {colTasks.length}
                         </span>
                       </div>
-                      <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-2.5">
+                      <div className="flex flex-1 flex-col gap-2.5 p-2.5">
                         {colTasks.map((t) => {
                           const pr = PRIORITY[t.priority] || PRIORITY.medium;
                           const due = relativeDue(t.due_date);
@@ -1604,13 +1759,22 @@ export default function ProjectWorkspace() {
                             ? updateTaskMutation.variables.data
                             : null;
                           const assigning = pendingUpdate && !pendingUpdate.status && 'assigned_to' in pendingUpdate;
+                          const menuOpen = assignMenuTaskId === t.id;
+                          /* Completed tasks can only be re-opened by the group leader */
+                          const canMove = col.id !== 'completed' || isLeader;
                           return (
                             <div
                               key={t.id}
-                              className={cn(insetCardRadius, 'group border border-slate-200 bg-white p-3.5 shadow-sm dark:border-white/10 dark:bg-white/[0.04]', workspaceHover)}
+                              className={cn(
+                                insetCardRadius,
+                                'group relative border bg-white p-3.5 shadow-sm dark:bg-white/[0.04]',
+                                menuOpen
+                                  ? 'z-10 border-indigo-300 shadow-lg ring-2 ring-indigo-500/20 dark:border-indigo-400/40'
+                                  : 'border-zinc-200 dark:border-white/10',
+                              )}
                             >
                               <div className="flex items-start justify-between gap-2">
-                                <p className="text-sm font-medium leading-snug text-neutral-900 dark:text-white">{t.title}</p>
+                                <p className="text-sm font-medium leading-snug text-zinc-900 dark:text-white">{t.title}</p>
                                 <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase', pr.className)}>
                                   {pr.label}
                                 </span>
@@ -1623,7 +1787,7 @@ export default function ProjectWorkspace() {
                                   <Clock size={11} /> {due.text}
                                 </span>
                               )}
-                              <div className="mt-2.5 flex items-center justify-between border-t border-neutral-100 pt-2.5 dark:border-white/[0.07]">
+                              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 dark:border-white/[0.07]">
                                 <div className="flex min-w-0 items-center gap-1.5">
                                   {t.assignee ? (
                                     <>
@@ -1631,68 +1795,69 @@ export default function ProjectWorkspace() {
                                       <span className={cn('truncate text-xs', muted)}>{t.assignee.full_name?.split(' ')[0]}</span>
                                     </>
                                   ) : (
-                                    <span className="text-xs text-neutral-400">Unassigned</span>
+                                    <span className="text-xs text-zinc-400">Unassigned</span>
                                   )}
                                 </div>
                                 {isLeader && (
-                                  <div className="relative">
-                                    <button
-                                      type="button"
-                                      onClick={() => setAssignMenuTaskId((id) => (id === t.id ? null : t.id))}
-                                      disabled={updateTaskMutation.isPending}
-                                      aria-expanded={assignMenuTaskId === t.id}
-                                      aria-busy={Boolean(assigning)}
-                                      className={cn(buttonBase, focus, neutralButton, 'min-h-9 px-2.5 text-xs')}
-                                    >
-                                      {assigning ? <Loader2 size={14} className="motion-safe:animate-spin" /> : <UserPlus size={14} />}
-                                      {assigning ? 'Assigning…' : t.assignee ? 'Reassign' : 'Assign'}
-                                    </button>
-                                    {assignMenuTaskId === t.id && (
-                                      <div className="absolute right-0 z-20 mt-1 w-52 rounded-[20px] border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-neutral-900">
-                                        <div className="mb-1 flex items-center justify-between px-2 py-1">
-                                          <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">Assign to</span>
-                                          <button type="button" aria-label="Close assignment options" className={cn(iconButton, 'h-7 w-7')} onClick={() => setAssignMenuTaskId(null)}>
-                                            <X size={12} className="text-neutral-400" />
-                                          </button>
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: null } })}
-                                          disabled={updateTaskMutation.isPending}
-                                          className={cn(buttonBase, focus, 'min-h-9 w-full justify-start border-transparent px-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-white/10')}
-                                        >
-                                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-200 text-[10px] dark:bg-white/10">—</span>
-                                          Unassigned
-                                          {assigning && pendingUpdate.assigned_to === null && (
-                                            <Loader2 size={14} className="ml-auto motion-safe:animate-spin" aria-hidden="true" />
-                                          )}
-                                        </button>
-                                        {members.map((m) => (
-                                          <button
-                                            key={m.student_id}
-                                            type="button"
-                                            onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: m.student_id } })}
-                                            disabled={updateTaskMutation.isPending}
-                                            className={cn(buttonBase, focus, 'min-h-9 w-full justify-start border-transparent px-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-white/10')}
-                                          >
-                                            <Avatar name={m.student?.full_name} src={m.student?.avatar_url} size={20} />
-                                            <span className="truncate">{m.student?.full_name || 'Member'}</span>
-                                            {assigning && pendingUpdate.assigned_to === m.student_id ? (
-                                              <Loader2 size={14} className="ml-auto motion-safe:animate-spin" aria-hidden="true" />
-                                            ) : t.assignee?.id === m.student_id && (
-                                              <CheckCircle2 size={12} className="ml-auto text-emerald-500" />
-                                            )}
-                                          </button>
-                                        ))}
-                                      </div>
-                                    )}
-                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAssignMenuTaskId((id) => (id === t.id ? null : t.id))}
+                                    disabled={updateTaskMutation.isPending}
+                                    aria-expanded={menuOpen}
+                                    aria-busy={Boolean(assigning)}
+                                    className={cn(buttonBase, focus, menuOpen ? selectedButton : neutralButton, 'min-h-9 px-3.5 text-xs')}
+                                  >
+                                    {assigning ? <Loader2 size={14} className="motion-safe:animate-spin" /> : <UserPlus size={14} />}
+                                    {assigning ? 'Assigning…' : t.assignee ? 'Reassign' : 'Assign'}
+                                  </button>
                                 )}
                               </div>
-                              {col.id !== 'completed' && (
+
+                              {/* Assign panel — opens inside the card so it is never clipped or hidden behind other cards */}
+                              {isLeader && menuOpen && (
+                                <div className="mt-3 rounded-[20px] border border-zinc-200 bg-zinc-50/80 p-1.5 dark:border-white/10 dark:bg-white/[0.03]">
+                                  <div className="mb-1 flex items-center justify-between px-2 py-1">
+                                    <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">Assign to</span>
+                                    <button type="button" aria-label="Close assignment options" className={cn(iconButton, 'h-7 w-7')} onClick={() => setAssignMenuTaskId(null)}>
+                                      <X size={12} className="text-zinc-400" />
+                                    </button>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: null } })}
+                                    disabled={updateTaskMutation.isPending}
+                                    className={cn(buttonBase, focus, 'min-h-10 w-full justify-start border-transparent px-2.5 text-left text-xs ')}
+                                  >
+                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-200 text-[10px] dark:bg-white/10">—</span>
+                                    Unassigned
+                                    {assigning && pendingUpdate.assigned_to === null && (
+                                      <Loader2 size={14} className="ml-auto motion-safe:animate-spin" aria-hidden="true" />
+                                    )}
+                                  </button>
+                                  {members.map((m) => (
+                                    <button
+                                      key={m.student_id}
+                                      type="button"
+                                      onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: m.student_id } })}
+                                      disabled={updateTaskMutation.isPending}
+                                      className={cn(buttonBase, focus, 'min-h-10 w-full justify-start border-transparent px-2.5 text-left text-xs ')}
+                                    >
+                                      <Avatar name={m.student?.full_name} src={m.student?.avatar_url} size={20} />
+                                      <span className="truncate">{m.student?.full_name || 'Member'}</span>
+                                      {assigning && pendingUpdate.assigned_to === m.student_id ? (
+                                        <Loader2 size={14} className="ml-auto motion-safe:animate-spin" aria-hidden="true" />
+                                      ) : t.assignee?.id === m.student_id && (
+                                        <CheckCircle2 size={12} className="ml-auto text-emerald-500" />
+                                      )}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+
+                              {canMove && (
                                 <div className="mt-3 flex flex-wrap gap-1.5">
                                   {KANBAN.filter((status) => status.id !== col.id).map((status) => {
-                                    const { icon: StatusIcon, tone } = TASK_STATUS_STYLE[status.id];
+                                    const { icon: StatusIcon } = TASK_STATUS_STYLE[status.id];
                                     const moving = pendingUpdate?.status === status.id;
                                     return (
                                       <button
@@ -1702,7 +1867,7 @@ export default function ProjectWorkspace() {
                                         aria-busy={moving}
                                         disabled={updateTaskMutation.isPending}
                                         onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: taskMovePayload(t, status.id, user?.id) })}
-                                        className={cn(buttonBase, focus, TONES[tone], 'min-h-8 border-transparent px-2.5 text-xs enabled:hover:border-current')}
+                                        className={cn(buttonBase, focus, neutralBadge, 'min-h-9 border-transparent px-3 text-xs ')}
                                       >
                                         {moving ? <Loader2 size={13} className="motion-safe:animate-spin" /> : <StatusIcon size={13} />}
                                         {status.label}
@@ -1715,8 +1880,8 @@ export default function ProjectWorkspace() {
                           );
                         })}
                         {colTasks.length === 0 && (
-                          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-neutral-200 bg-neutral-50/50 px-3 py-8 dark:border-white/10 dark:bg-white/[0.02]">
-                            <span className={cn(iconBox, 'h-9 w-9 rounded-[16px]', TONES[col.tone])}>
+                          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-zinc-200 bg-zinc-50/50 px-3 py-8 dark:border-white/10 dark:bg-white/[0.02]">
+                            <span className={cn(iconBox, 'h-9 w-9 rounded-[16px]', ICON[col.tone])}>
                               <ColIcon size={16} aria-hidden="true" />
                             </span>
                             <p className={cn('text-xs font-medium', muted)}>{col.empty}</p>
@@ -1735,16 +1900,16 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ TEAM ═══════════════ */}
           {tab === 'team' && (
-            <div className="space-y-5">
+            <div className="space-y-3 sm:space-y-5">
               {p.project_code && (
-                <section className={cn(card, cardTint.violet, 'flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5')}>
+                <section className={cn(card, insetSurface, 'flex flex-wrap items-center justify-between gap-4 p-3.5 sm:p-5')}>
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className={cn(iconBox, 'h-11 w-11', TONES.violet)}>
+                    <span className={cn(iconBox, 'h-11 w-11', ICON.violet)}>
                       <Link2 size={20} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
                       <p className={cn('text-xs font-medium uppercase tracking-wide', muted)}>Project join code</p>
-                      <p className="mt-0.5 break-all font-mono text-xl font-bold text-neutral-900 dark:text-white">{p.project_code}</p>
+                      <p className="mt-0.5 break-all font-mono text-xl font-bold text-zinc-900 dark:text-white">{p.project_code}</p>
                       <p className={cn('mt-0.5 text-xs', muted)}>Share with teammates so they can join.</p>
                     </div>
                   </div>
@@ -1758,7 +1923,7 @@ export default function ProjectWorkspace() {
                         toast.error('Could not copy code. Select and copy it manually.');
                       }
                     }}
-                    className={cn(secondaryButton, 'min-w-[8rem]', codeCopied && TONES.emerald)}
+                    className={cn(secondaryButton, 'w-full min-w-[8rem] sm:w-auto', codeCopied && neutralBadge)}
                   >
                     {codeCopied ? <CheckCircle2 size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
                     <span aria-live="polite">{codeCopied ? 'Copied' : 'Copy code'}</span>
@@ -1766,25 +1931,27 @@ export default function ProjectWorkspace() {
                 </section>
               )}
 
-              <WorkspaceBarChart
-                title="Team workload"
-                description="Tasks assigned to each member."
-                icon={Users}
-                tone="violet"
-                rows={tasksRes && memberWorkload.some(({ total }) => total > 0) ? memberWorkload.map(({ member, total, done, inProgress, blocked }) => ({
-                  id: member.student_id,
-                  label: member.student?.full_name || 'Member',
-                  value: total,
-                  fill: 'bg-indigo-500',
-                  detail: `${total} assigned · ${done} completed · ${inProgress} in progress · ${blocked} blocked`,
-                })) : []}
-                emptyText={tasksFailed ? 'Could not load team workload.' : tasksRes ? 'No tasks assigned to team members yet.' : 'Loading team workload…'}
-              />
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {/* Team workload — hidden on mobile */}
+              <div className="hidden sm:block">
+                <WorkspaceBarChart
+                  title="Team workload"
+                  description="Tasks assigned to each member."
+                  icon={Users}
+                  tone="violet"
+                  rows={tasksRes && memberWorkload.some(({ total }) => total > 0) ? memberWorkload.map(({ member, total, done, inProgress, blocked }) => ({
+                    id: member.student_id,
+                    label: member.student?.full_name || 'Member',
+                    value: total,
+                    fill: 'bg-indigo-500',
+                    detail: `${total} assigned · ${done} completed · ${inProgress} in progress · ${blocked} blocked`,
+                  })) : []}
+                  emptyText={tasksFailed ? 'Could not load team workload.' : tasksRes ? 'No tasks assigned to team members yet.' : 'Loading team workload…'}
+                />
+              </div>
+              <div className="workspace-resource-grid grid gap-3 sm:gap-4">
                 {memberWorkload.map(({ member: m, total, done, inProgress, blocked, completion }) => {
                   const student = m.student;
                   const name = student?.full_name || 'Member';
-                  const leader = m.team_role === 'leader';
                   const details = [
                     { label: 'Registration no.', value: student?.registration_number, icon: FileText, tone: 'sky' },
                     { label: 'Roll no.', value: student?.roll_number, icon: ListChecks, tone: 'neutral' },
@@ -1795,40 +1962,41 @@ export default function ProjectWorkspace() {
                   ].filter(({ value }) => value != null && value !== '');
 
                   return (
-                    <article key={m.id || m.student_id} className={cn(card, workspaceHover, 'flex h-full flex-col overflow-hidden')}>
-                      <div className={cn('flex min-w-0 items-center gap-3 border-b px-4 py-3.5 sm:px-5', cardTint[leader ? 'violet' : 'neutral'])}>
+                    <article key={m.id || m.student_id} className={cn(card, 'flex h-full flex-col overflow-hidden')}>
+                      <div className={cn('flex min-w-0 items-center gap-3 border-b px-4 py-3.5 sm:px-5', insetSurface)}>
                         <Avatar name={name} src={student?.avatar_url} size={48} />
                         <div className="min-w-0">
-                          <h3 className="break-words text-base font-semibold text-slate-950 dark:text-white">{name}</h3>
-                          <span className={cn('mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize', TONES[leader ? 'violet' : 'neutral'])}>
+                          <h3 className="break-words text-base font-semibold text-zinc-950 dark:text-white">{name}</h3>
+                          <span className={cn('mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize', neutralBadge)}>
                             {m.team_role || 'member'}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
+                      <div className="flex flex-1 flex-col gap-4 p-3.5 sm:p-5">
                         {details.length > 0 && (
                           <dl className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
                             {details.map(({ label, value, icon: Icon, tone }) => (
-                              <div key={label} className="min-w-0 rounded-[16px] border border-slate-100 bg-slate-50/70 p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                              <div key={label} className="min-w-0 rounded-[16px] border border-zinc-100 bg-zinc-50/70 p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
                                 <dt className={cn('flex items-center gap-1.5 text-xs', muted)}>
-                                  <span className={cn(iconBox, 'h-5 w-5 rounded-md', TONES[tone])}><Icon size={12} aria-hidden="true" /></span> {label}
+                                  <span className={cn(iconBox, 'h-5 w-5 rounded-md', ICON[tone])}><Icon size={12} aria-hidden="true" /></span> {label}
                                 </dt>
-                                <dd className="mt-1 break-words text-sm font-medium text-slate-950 dark:text-white">{value}</dd>
+                                <dd className="mt-1 break-words text-sm font-medium text-zinc-950 dark:text-white">{value}</dd>
                               </div>
                             ))}
                           </dl>
                         )}
 
-                        <div className="mt-auto space-y-3 border-t border-slate-100 pt-4 dark:border-white/[0.07]">
+                        {/* Member task progress — hidden on mobile */}
+                        <div className="mt-auto hidden space-y-3 border-t border-zinc-100 pt-4 dark:border-white/[0.07] sm:block">
                           {tasksRes ? (
                             <>
                               <dl className="grid grid-cols-2 gap-2">
                                 {[
-                                  ['Assigned', total, 'neutral'], ['In progress', inProgress, 'sky'],
-                                  ['Blocked', blocked, 'red'], ['Completed', done, 'emerald'],
-                                ].map(([label, count, tone]) => (
-                                  <div key={label} className={cn('rounded-[16px] px-2.5 py-2', TONES[tone])}>
+                                  ['Assigned', total], ['In progress', inProgress],
+                                  ['Blocked', blocked], ['Completed', done],
+                                ].map(([label, count]) => (
+                                  <div key={label} className={cn('rounded-[16px] px-2.5 py-2', neutralBadge)}>
                                     <dt className="text-xs font-medium">{label}</dt>
                                     <dd className="mt-0.5 text-base font-semibold tabular-nums">{count}</dd>
                                   </div>
@@ -1860,7 +2028,49 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ TECH ═══════════════ */}
           {tab === 'tech' && (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
+              <SectionCard
+                title="Add a technology"
+                description="Languages, frameworks, tools and services used in this project."
+                icon={Plus}
+                tone="emerald"
+              >
+                <div className="workspace-tech-form grid items-end gap-3">
+                  <div className="min-w-0">
+                    <label htmlFor="workspace-tech-name" className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Technology name</label>
+                    <input
+                      id="workspace-tech-name"
+                      className={workspaceField}
+                      placeholder="e.g. React, Supabase, Tailwind CSS"
+                      value={newTech.name}
+                      maxLength={60}
+                      onChange={(event) => setNewTech({ ...newTech, name: event.target.value })}
+                      onKeyDown={(event) => { if (event.key === 'Enter') handleAddTech(); }}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label htmlFor="workspace-tech-status" className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-300">Usage status</label>
+                    <select
+                      id="workspace-tech-status"
+                      className={workspaceField}
+                      value={newTech.usage_status}
+                      onChange={(event) => setNewTech({ ...newTech, usage_status: event.target.value })}
+                    >
+                      {TECH_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddTech}
+                    disabled={!newTech.name.trim() || addTechMutation.isPending}
+                    className={cn(primaryButton, 'w-full whitespace-nowrap sm:w-auto')}
+                  >
+                    {addTechMutation.isPending ? <Loader2 size={16} className="motion-safe:animate-spin" /> : <Plus size={16} />}
+                    Add technology
+                  </button>
+                </div>
+              </SectionCard>
+
               <SectionCard
                 title="Technology stack"
                 description={`${technologies.length} ${technologies.length === 1 ? 'technology' : 'technologies'} in this project.`}
@@ -1869,14 +2079,19 @@ export default function ProjectWorkspace() {
               >
                 {technologies.length > 0 ? (
                   <div className="grid gap-2.5 sm:grid-cols-2">
-                    <input type="search" aria-label="Search technologies" placeholder="Search technologies…" className={workspaceField} value={techSearch} onChange={(event) => setTechSearch(event.target.value)} />
+                    <WorkspaceSearch
+                      label="Search technologies"
+                      placeholder="Search technologies…"
+                      value={techSearch}
+                      onChange={(event) => setTechSearch(event.target.value)}
+                    />
                     <select aria-label="Technology usage status" className={workspaceField} value={techStatus} onChange={(event) => setTechStatus(event.target.value)}>
                       <option value="">All usage statuses</option>
                       {technologyStatuses.map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
                     </select>
                   </div>
                 ) : (
-                  <p className={cn('text-sm', muted)}>Add your tech stack from Edit setup.</p>
+                  <p className={cn('text-sm', muted)}>Nothing here yet — add your first technology above.</p>
                 )}
               </SectionCard>
               {visibleTechnologies.length ? (
@@ -1885,14 +2100,14 @@ export default function ProjectWorkspace() {
                     const status = item.usage_status;
                     const tone = status === 'planned' ? 'amber' : status === 'in_use' || status === 'used' ? 'emerald' : 'neutral';
                     return (
-                      <li key={item.id} className={cn(card, cardTint[tone === 'neutral' ? 'violet' : tone], workspaceHover, 'flex min-w-0 items-start gap-3 p-4 sm:p-5')}>
-                        <span className={cn(iconBox, 'h-10 w-10', TONES[tone === 'neutral' ? 'violet' : tone])}><Code2 size={18} aria-hidden="true" /></span>
+                      <li key={item.id} className={cn(card, insetSurface, 'flex min-w-0 items-start gap-3 p-3.5 sm:p-5')}>
+                        <span className={cn(iconBox, 'h-10 w-10', ICON[tone === 'neutral' ? 'violet' : tone])}><Code2 size={18} aria-hidden="true" /></span>
                         <div className="min-w-0">
-                          <h3 className="break-words text-sm font-semibold text-neutral-900 dark:text-white">{item.technology?.name || 'Unknown technology'}</h3>
+                          <h3 className="break-words text-sm font-semibold text-zinc-900 dark:text-white">{item.technology?.name || 'Unknown technology'}</h3>
                           {item.technology?.category && typeof item.technology.category === 'string' && (
                             <p className={cn('mt-0.5 break-words text-xs', muted)}>{item.technology.category}</p>
                           )}
-                          {status && <span className={cn('mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize', TONES[tone])}>{status.replaceAll('_', ' ')}</span>}
+                          {status && <span className={cn('mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize', neutralBadge)}>{status.replaceAll('_', ' ')}</span>}
                         </div>
                       </li>
                     );
@@ -1905,7 +2120,7 @@ export default function ProjectWorkspace() {
               ) : null}
               {technologies.length === 0 && (
                 <section className={cn(card, 'px-4')}>
-                  <EmptyState icon={Code2} tone="violet" title="No technologies added" hint="Add your tech stack from Edit setup." />
+                  <EmptyState icon={Code2} tone="violet" title="No technologies added" hint="Use the form above to add your tech stack." />
                 </section>
               )}
             </div>
@@ -1913,48 +2128,44 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ FILES ═══════════════ */}
           {tab === 'files' && (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <SectionCard
                 title="Project files"
                 description={`${formatBytes(totalFileSize)} · ${visibleFiles.length} of ${files.length} files`}
                 icon={FileText}
                 tone="amber"
                 action={
-                  <label className={cn(primaryButton, 'relative cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2', uploading ? 'cursor-not-allowed opacity-50' : '')}>
+                  <label className={cn(primaryButton, 'relative cursor-pointer focus-within:ring-4 focus-within:ring-indigo-500/30', uploading ? 'cursor-not-allowed opacity-50' : '')}>
                     <Upload size={15} />
                     {uploading ? 'Uploading…' : 'Upload file'}
                     <input type="file" className="sr-only" onChange={handleFileUpload} disabled={uploading} />
                   </label>
                 }
               >
-                <div className="relative min-w-0">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-500" aria-hidden="true" />
-                  <input
-                    className={cn(workspaceField, 'pl-10')} style={{ paddingInlineStart: 44 }}
-                    aria-label="Search project files"
-                    placeholder="Search files…"
-                    value={fileSearch}
-                    onChange={(e) => setFileSearch(e.target.value)}
-                  />
-                </div>
+                <WorkspaceSearch
+                  label="Search project files"
+                  placeholder="Search files…"
+                  value={fileSearch}
+                  onChange={(event) => setFileSearch(event.target.value)}
+                />
               </SectionCard>
 
               <section className={cn(card, 'overflow-hidden')}>
                 {visibleFiles.length > 0 ? (
-                  <ul className="divide-y divide-neutral-100 dark:divide-white/[0.07]">
+                  <ul className="divide-y divide-zinc-100 dark:divide-white/[0.07]">
                     {visibleFiles.map((f) => {
                       const { Icon, tone } = getFileIcon(f.mime_type);
                       return (
                         <li
                           key={f.id}
-                          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.04] sm:px-5"
+                          className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3.5 transition-colors sm:px-5"
                         >
                           <div className="flex min-w-0 items-center gap-3">
-                            <span className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
+                            <span className={cn(iconBox, 'h-10 w-10', ICON[tone])}>
                               <Icon size={18} aria-hidden="true" />
                             </span>
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">{f.original_name}</p>
+                              <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{f.original_name}</p>
                               <p className={cn('text-xs', muted)}>
                                 {f.uploader?.full_name || 'Unknown'} · {formatDate(f.created_at)}
                                 {f.size_bytes && ` · ${formatBytes(f.size_bytes)}`}
@@ -1969,7 +2180,7 @@ export default function ProjectWorkspace() {
                               type="button"
                               onClick={() => setFileAction({ kind: 'delete', status: 'confirm', id: f.id, name: f.original_name || 'Project file' })}
                               aria-label="Delete file"
-                              className={cn(iconButton, 'border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-950')}
+                              className={cn(iconButton, 'border-rose-200 text-rose-700 dark:border-rose-400/30 dark:text-rose-300 ')}
                             >
                               <Trash2 size={16} />
                             </button>
@@ -1989,7 +2200,7 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ LINKS ═══════════════ */}
           {tab === 'links' && (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <SectionCard title="Add a project link" description="Repos, demos, docs and design files." icon={Link2} tone="violet">
                 <div className="workspace-link-form grid gap-3">
                   <input className={workspaceField} aria-label="Link label" placeholder="Label" value={newLink.label} onChange={(e) => setNewLink({ ...newLink, label: e.target.value })} />
@@ -2000,7 +2211,7 @@ export default function ProjectWorkspace() {
                     ))}
                   </select>
                   <input className={workspaceField} aria-label="Link description" placeholder="Description (optional)" value={newLink.description} onChange={(e) => setNewLink({ ...newLink, description: e.target.value })} />
-                  <button type="button" onClick={handleAddLink} disabled={!newLink.label || !newLink.url} className={primaryButton}>
+                  <button type="button" onClick={handleAddLink} disabled={!newLink.label || !newLink.url} className={cn(primaryButton, 'workspace-link-action w-full')}>
                     <Plus size={15} /> Add link
                   </button>
                 </div>
@@ -2022,7 +2233,7 @@ export default function ProjectWorkspace() {
                     hint={linksFailed ? 'Use Refresh to try again.' : links.length ? 'Choose another link type.' : linksRes ? 'Add GitHub repos, demos, docs or design files.' : undefined} />
                 </section>
               ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="workspace-resource-grid grid gap-3 sm:gap-4">
                   {visibleLinks.map((l) => {
                     const cfg = LINK_TYPES[l.link_type] || LINK_TYPES.other;
                     const Icon = cfg.icon;
@@ -2032,18 +2243,18 @@ export default function ProjectWorkspace() {
                         href={l.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={cn(card, cardTint[cfg.tone], workspaceHover, focus, 'group flex items-start gap-3 p-4')}
+                        className={cn(card, insetSurface, focus, 'group flex items-start gap-3 p-3.5 sm:p-4')}
                       >
-                        <span className={cn(iconBox, 'h-10 w-10', TONES[cfg.tone])}>
+                        <span className={cn(iconBox, 'h-10 w-10', ICON[cfg.tone])}>
                           <Icon size={18} aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <span className={cn('mb-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium', TONES[cfg.tone])}>{cfg.label}</span>
-                          <p className="break-words font-semibold text-neutral-900 dark:text-white">{l.label}</p>
+                          <span className={cn('mb-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium', neutralBadge)}>{cfg.label}</span>
+                          <p className="break-words font-semibold text-zinc-900 dark:text-white">{l.label}</p>
                           {l.description && <p className={cn('mt-0.5 text-xs', muted)}>{l.description}</p>}
                           <p className="mt-1 truncate text-xs text-sky-600 dark:text-sky-400">{l.url}</p>
                         </div>
-                        <ExternalLink size={14} aria-hidden="true" className="shrink-0 text-neutral-400 motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
+                        <ExternalLink size={14} aria-hidden="true" className="shrink-0 text-zinc-400 motion-safe:transition-transform " />
                       </a>
                     );
                   })}
@@ -2060,7 +2271,13 @@ export default function ProjectWorkspace() {
               icon={Activity}
               tone="orange"
               action={activity.length > 0 ? (
-                <input type="search" aria-label="Search project activity" placeholder="Search names or events…" value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)} className={cn(workspaceField, 'min-h-10 sm:w-56')} />
+                <WorkspaceSearch
+                  label="Search project activity"
+                  placeholder="Search names or events…"
+                  value={activitySearch}
+                  onChange={(event) => setActivitySearch(event.target.value)}
+                  className="sm:w-56"
+                />
               ) : null}
             >
               {visibleActivity.length === 0 ? (
@@ -2075,14 +2292,14 @@ export default function ProjectWorkspace() {
                   {visibleActivity.map((a, index) => (
                     <li key={a.id} className="relative flex min-w-0 gap-3 pb-5 last:pb-0">
                       {index < visibleActivity.length - 1 && (
-                        <span className="absolute left-[17px] top-9 h-[calc(100%-1.5rem)] w-px bg-neutral-200 dark:bg-white/10" aria-hidden="true" />
+                        <span className="absolute left-[17px] top-9 h-[calc(100%-1.5rem)] w-px bg-zinc-200 dark:bg-white/10" aria-hidden="true" />
                       )}
-                      <span className={cn(iconBox, 'relative h-9 w-9', TONES.sky)}>
+                      <span className={cn(iconBox, 'relative h-9 w-9', ICON.sky)}>
                         <Activity size={16} aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm text-neutral-700 dark:text-neutral-200">
-                          <span className="font-semibold text-neutral-900 dark:text-white">{a.actor?.full_name || 'Someone'}</span>{' '}
+                        <p className="text-sm text-zinc-700 dark:text-zinc-200">
+                          <span className="font-semibold text-zinc-900 dark:text-white">{a.actor?.full_name || 'Someone'}</span>{' '}
                           <span className={muted}>{a.action?.replace(/\./g, ' ').replace(/_/g, ' ')}</span>
                           {a.metadata?.title && <span className="font-medium"> — {a.metadata.title}</span>}
                         </p>

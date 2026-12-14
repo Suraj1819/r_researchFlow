@@ -1,40 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import {
-  AlertCircle,
-  ArrowUpRight,
-  BookOpen,
-  CalendarDays,
-  CalendarRange,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Home,
-  CircleDot,
-  Clock3,
-  Copy,
-  FolderKanban,
-  FolderOpen,
-  GraduationCap,
-  Hash,
-  Loader2,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  ShieldCheck,
-  UserRound,
-  Users,
-  UsersRound,
-  X,
-  Filter,
-} from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
 import { cn, formatDate } from '../../lib/utils';
 
 /* -------------------------------------------------------
-   Styles (neutral cards, coloured icons) — matches Projects page
+   Styles
 ------------------------------------------------------- */
 
 const layoutStyles = `
@@ -51,135 +23,170 @@ const layoutStyles = `
   }
 
   .student-groups {
-    padding-block-start: 0.5rem;
+    padding-block-start: 0.35rem;
     inline-size: 100%;
     max-inline-size: none;
     box-sizing: border-box;
     container: student-groups / inline-size;
-    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
     overflow-wrap: anywhere;
   }
 
-  .student-groups .groups-card { border-radius: 28px; }
+  .student-groups .groups-card { border-radius: 18px; }
   @media (min-width: 640px) {
-    .student-groups article.groups-card { border-radius: 32px; }
+    .student-groups .groups-card { border-radius: 22px; }
   }
-  .student-groups .groups-panel { border-radius: 24px; }
-  .student-groups .groups-option { border-radius: 20px; }
-  .student-groups .groups-control { border-radius: 16px; }
-  .student-groups .groups-icon { border-radius: 14px; }
-  .groups-grid, .groups-stats { grid-template-columns: minmax(0, 1fr); }
+  .student-groups .groups-icon { border-radius: 9999px; }
 
-  @container student-groups (min-width: 35rem) {
-    .groups-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Cards: always grid — never full-width stacked on laptop */
+  .groups-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  @container student-groups (min-width: 38rem) {
     .groups-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-
-  @container student-groups (min-width: 64rem) {
+  @container student-groups (min-width: 60rem) {
     .groups-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  /* Stats: desktop only, 3 cols */
+  .groups-stats {
+    display: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  @media (min-width: 1024px) {
+    .groups-stats { display: grid; }
   }
 `;
 
-const BRAND = {
-  name: 'ProjectHub',
-  tagline: 'Student project workspace',
-};
+/* -------------------------------------------------------
+   Solid-Filled Geometric Icons
+------------------------------------------------------- */
 
-function BrandMark({ size = 40, className }) {
+function Icon({ children, size = 16, className }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label={`${BRAND.name} logo`}
-      className={cn('shrink-0', className)}
-    >
-      <rect width="48" height="48" rx="14" fill="#4f46e5" />
-      {/* stacked layers = modules of a project */}
-      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      {children}
     </svg>
   );
 }
 
+const SolidGroupsIcon = (p) => (
+  <Icon {...p}><path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" /></Icon>
+);
+const SolidProjectsIcon = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
+);
+const SolidCheckCircleIcon = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></Icon>
+);
+const SolidAlertCircleIcon = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></Icon>
+);
+const SolidClockIcon = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></Icon>
+);
+const SolidShieldCheckIcon = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z" /></Icon>
+);
+const SolidCircleDotIcon = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 5.75a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z" /></Icon>
+);
+const SolidSupervisorIcon = (p) => (
+  <Icon {...p}><path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" /></Icon>
+);
+const SolidGraduationIcon = (p) => (
+  <Icon {...p}><path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" /></Icon>
+);
+const SolidBookIcon = (p) => (
+  <Icon {...p}><path d="M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z" /></Icon>
+);
+const SolidCalendarIcon = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></Icon>
+);
+const SolidSessionIcon = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm2.5 3.75a.95.95 0 0 1 .95-.95h7.6a.95.95 0 1 1 0 1.9H8.2a.95.95 0 0 1-.95-.95Z" /></Icon>
+);
+const SolidSearchIcon = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" /></Icon>
+);
+const SolidFilterIcon = (p) => (
+  <Icon {...p}><path d="M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z" /></Icon>
+);
+const SolidRefreshIcon = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
+);
+const SolidResetIcon = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z" /></Icon>
+);
+const SolidCloseIcon = (p) => (
+  <Icon {...p}><path d="M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z" /></Icon>
+);
+const SolidArrowUpRightIcon = (p) => (
+  <Icon {...p}><path d="M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z" /></Icon>
+);
+
+/* -------------------------------------------------------
+   Matte-black GRAY surface tokens (single accent: indigo)
+   - Light mode: white surfaces, zinc borders
+   - Dark mode: matte charcoal gray (#18181b / #1f1f23), no pure black
+------------------------------------------------------- */
+
 const card =
-  'groups-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#161616]';
+  'groups-card min-w-0 rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-800 dark:shadow-none';
 
-const interactiveCard =
-  'group transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-neutral-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/25 dark:hover:border-white/20';
+const muted = 'text-zinc-500 dark:text-zinc-400';
+const iconBox =
+  'groups-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
 
-const metricSurface = {
-  sky: 'border-sky-100 bg-sky-50/75 dark:border-sky-400/20',
-  violet: 'border-indigo-100 bg-indigo-50/75 dark:border-indigo-400/20',
-  emerald: 'border-emerald-100 bg-emerald-50/75 dark:border-emerald-400/20',
-  amber: 'border-amber-100 bg-amber-50/75 dark:border-amber-400/20',
-  orange: 'border-orange-100 bg-orange-50/75 dark:border-orange-400/20',
-  red: 'border-rose-100 bg-rose-50/75 dark:border-rose-400/20',
-};
+const buttonBase =
+  'inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
-const muted = 'text-slate-600 dark:text-neutral-400';
+const actionButton = cn(
+  buttonBase,
+  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
+);
 
-const iconBox = 'groups-icon inline-flex shrink-0 items-center justify-center';
+const groupRingSegments = [
+  { key: 'active', label: 'Active', stroke: 'stroke-zinc-500 dark:stroke-zinc-400', dot: 'bg-zinc-500 dark:bg-zinc-400' },
+  { key: 'accepted', label: 'Accepted', stroke: 'stroke-emerald-600 dark:stroke-emerald-400', dot: 'bg-emerald-600 dark:bg-emerald-400' },
+  { key: 'rejected', label: 'Rejected', stroke: 'stroke-rose-600 dark:stroke-rose-400', dot: 'bg-rose-600 dark:bg-rose-400' },
+];
 
-const TONES = {
-  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
-  red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
-};
-
-const ICON = {
-  sky: 'text-sky-600 dark:text-sky-300',
-  emerald: 'text-emerald-600 dark:text-emerald-300',
-  amber: 'text-amber-600 dark:text-amber-300',
-  orange: 'text-orange-600 dark:text-orange-300',
-  violet: 'text-indigo-600 dark:text-indigo-300',
-  red: 'text-red-600 dark:text-red-300',
-  neutral: 'text-neutral-500 dark:text-neutral-400',
-};
-
-const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 groups-control bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
-
-const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 groups-control border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
-
-const fieldClass =
-  'groups-option min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-[#101010] dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
-
-function ProgressRing({ percent, size = 64, stroke = 6 }) {
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (percent / 100) * circumference;
+function ProgressRing({ counts }) {
+  const total = groupRingSegments.reduce((sum, s) => sum + counts[s.key], 0);
+  const acceptedPercent = total ? Math.round((counts.accepted / total) * 100) : 0;
+  let offset = 0;
 
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-label="Groups completed or submitted" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          className="stroke-indigo-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-indigo-400"
-        />
+    <div
+      className="relative h-16 w-16 shrink-0"
+      role="img"
+      aria-label={groupRingSegments.map(({ key, label }) => `${label}: ${counts[key]}`).join(', ')}
+    >
+      <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="32" cy="32" r="27" fill="none" strokeWidth="6" className="stroke-zinc-200 dark:stroke-zinc-700" />
+        {groupRingSegments.map(({ key, stroke }) => {
+          const portion = total ? (counts[key] * 100) / total : 0;
+          const start = offset;
+          offset += portion;
+          if (!portion) return null;
+          return (
+            <circle
+              key={key}
+              cx="32" cy="32" r="27" fill="none" pathLength="100" strokeWidth="6" strokeLinecap="round"
+              strokeDasharray={`${portion} ${100 - portion}`}
+              strokeDashoffset={-start}
+              className={stroke}
+            />
+          );
+        })}
       </svg>
-      <span
-        className={cn(
-          'absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-slate-950 dark:text-white',
-          size < 48 ? 'text-[10px]' : 'text-sm',
-        )}
-      >
-        {percent}%
+      <span className="absolute inset-0 grid place-items-center text-sm font-bold tabular-nums text-zinc-950 dark:text-white" aria-hidden="true">
+        {acceptedPercent}%
       </span>
     </div>
   );
@@ -189,7 +196,8 @@ function ProgressRing({ percent, size = 64, stroke = 6 }) {
    Status helpers
 ------------------------------------------------------- */
 
-const completedStatuses = ['completed', 'approved', 'submitted'];
+const acceptedStatuses = ['approved', 'accepted', 'accepted_final', 'final_approved'];
+const completedStatuses = ['completed', ...acceptedStatuses];
 const inactiveStatuses = ['inactive', 'closed', 'rejected', 'cancelled', 'archived'];
 
 function getGroups(data) {
@@ -202,197 +210,92 @@ function getGroups(data) {
   return [];
 }
 
-function getGroupName(group) {
-  return (
-    group.name ||
-    group.group_name ||
-    group.title ||
-    group.project_title ||
-    'Untitled Group'
+async function loadStudentGroups() {
+  const groups = getGroups(await api.listGroups());
+
+  return Promise.all(
+    groups.map(async (group) => {
+      const groupId = getGroupId(group);
+      const hasStatus = Object.hasOwn(group, 'submission_status');
+      const status = getStatus(group);
+      const needsResubmissionStatus =
+        ['submitted', 'under_review', 'approval_requested'].includes(status) &&
+        !Object.hasOwn(group, 'submission_resubmission_status');
+      if (groupId == null || (hasStatus && !needsResubmissionStatus)) return group;
+
+      try {
+        const result = await api.getGroup(groupId);
+        const submission = (result?.data ?? result)?.submission;
+        const decision = submission?.faculty_review?.decision || submission?.review_status;
+        const nextStatus = decision || (submission?.approval_requested_at ? 'approval_requested' : submission?.status);
+        return {
+          ...group,
+          submission_status: nextStatus === 'draft' ? null : nextStatus || null,
+          submission_project_title: nextStatus && nextStatus !== 'draft' ? submission?.project_title : null,
+          submission_resubmission_status: submission?.resubmission_status || null,
+        };
+      } catch {
+        return hasStatus ? group : { ...group, submission_status_unavailable: true };
+      }
+    }),
   );
 }
 
+function getGroupName(group) {
+  return group.name || group.group_name || group.title || group.project_title || 'Untitled Group';
+}
 function getGroupId(group) {
   return group.id ?? group.group_id ?? group._id ?? null;
 }
-
 function getStatus(group) {
-  return String(group.status || group.state || 'active')
-    .toLowerCase()
-    .trim()
-    .replace(/[\s-]+/g, '_');
+  return String(group.submission_status || group.status || group.state || 'active')
+    .toLowerCase().trim().replace(/[\s-]+/g, '_');
 }
-
 function getSupervisor(group) {
-  const faculty =
-    group.faculty ||
-    group.supervisor ||
-    group.faculty_name ||
-    group.supervisor_name ||
-    group.mentor ||
-    group.coordinator_name ||
-    group.faculty_details ||
-    group.assigned_faculty;
-
-  if (typeof faculty === 'string') {
-    return faculty.trim() || 'Not assigned';
-  }
-
-  return (
-    faculty?.full_name ||
-    faculty?.name ||
-    faculty?.display_name ||
-    faculty?.coordinator_name ||
-    faculty?.email ||
-    'Not assigned'
-  );
+  const faculty = group.faculty || group.supervisor || group.faculty_name || group.supervisor_name ||
+    group.mentor || group.coordinator_name || group.faculty_details || group.assigned_faculty;
+  if (typeof faculty === 'string') return faculty.trim() || 'Not assigned';
+  return faculty?.full_name || faculty?.name || faculty?.display_name || faculty?.coordinator_name || faculty?.email || 'Not assigned';
 }
-
-function getMemberCount(group) {
-  const arrays = [
-    group.members,
-    group.students,
-    group.group_members,
-    group.groupMembers,
-  ];
-
-  for (const members of arrays) {
-    if (Array.isArray(members)) return members.length;
-  }
-
-  const count =
-    group.member_count ??
-    group.members_count ??
-    group.total_members ??
-    group.total_students ??
-    group.student_count ??
-    group.students_count ??
-    group.membersCount;
-
-  return count === null || count === undefined || count === ''
-    ? null
-    : Number.isFinite(Number(count))
-      ? Number(count)
-      : null;
-}
-
 function getBranch(group) {
-  return (
-    group.branch ||
-    group.department ||
-    group.stream ||
-    group.discipline ||
-    ''
-  );
+  return group.branch || group.department || group.stream || group.discipline || '';
 }
-
 function getSemester(group) {
   const sem = group.semester ?? group.sem;
   if (sem === null || sem === undefined || sem === '') return null;
   return String(sem);
 }
-
 function getAcademicSession(group) {
-  return (
-    group.academic_year ||
-    group.academic_session ||
-    group.session ||
-    group.academicYear ||
-    group.academicSession ||
-    ''
-  );
+  return group.academic_year || group.academic_session || group.session || group.academicYear || group.academicSession || '';
 }
-
 function getDeadline(group) {
-  return (
-    group.submission_deadline ||
-    group.deadline ||
-    group.due_date ||
-    group.ends_at ||
-    group.end_date ||
-    null
-  );
+  return group.submission_deadline || group.deadline || group.due_date || group.ends_at || group.end_date || null;
 }
-
 function getUpdatedAt(group) {
-  return (
-    group.updated_at ||
-    group.updatedAt ||
-    group.modified_at ||
-    group.created_at ||
-    group.createdAt ||
-    null
-  );
+  return group.updated_at || group.updatedAt || group.modified_at || group.created_at || group.createdAt || null;
 }
-
 function isDeadlineExpired(deadline) {
   if (!deadline) return false;
-
   const date = new Date(deadline);
   if (Number.isNaN(date.getTime())) return false;
-
-  const now = new Date();
-
-  const dateOnly =
-    typeof deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(deadline);
-
-  if (dateOnly) {
-    date.setHours(23, 59, 59, 999);
-  }
-
-  return date.getTime() < now.getTime();
+  if (typeof deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(deadline)) date.setHours(23, 59, 59, 999);
+  return date.getTime() < Date.now();
 }
-
 function getDeadlineInfo(group) {
   const deadline = getDeadline(group);
   if (!deadline) return null;
-
   const date = new Date(deadline);
   if (Number.isNaN(date.getTime())) return null;
 
-  const status = getStatus(group);
-
-  if (isDeadlineExpired(deadline) && !completedStatuses.includes(status)) {
-    return {
-      label: 'Expired',
-      dateLabel: formatDate(deadline),
-      tone: 'expired',
-      expired: true,
-    };
-  }
+  if (isDeadlineExpired(deadline)) return { label: 'Expired', dateLabel: formatDate(deadline), tone: 'expired', expired: true };
 
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const dueDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-
   const days = Math.round((dueDay - today) / 86400000);
 
-  if (completedStatuses.includes(status)) {
-    return {
-      label: formatDate(deadline),
-      dateLabel: null,
-      tone: 'normal',
-      expired: false,
-    };
-  }
-
-  if (days === 0) {
-    return {
-      label: 'Due today',
-      dateLabel: formatDate(deadline),
-      tone: 'today',
-      expired: false,
-    };
-  }
-
-  if (days === 1) {
-    return {
-      label: 'Due tomorrow',
-      dateLabel: formatDate(deadline),
-      tone: 'soon',
-      expired: false,
-    };
-  }
+  if (days === 0) return { label: 'Due today', dateLabel: formatDate(deadline), tone: 'today', expired: false };
+  if (days === 1) return { label: 'Due tomorrow', dateLabel: formatDate(deadline), tone: 'soon', expired: false };
 
   return {
     label: days <= 7 ? `Due in ${days} days` : formatDate(deadline),
@@ -402,15 +305,11 @@ function getDeadlineInfo(group) {
   };
 }
 
-const deadlineStyles = {
-  expired:
-    'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300',
-  today:
-    'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-300',
-  soon:
-    'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300',
-  normal:
-    'border-neutral-200 bg-neutral-100 text-neutral-600 dark:border-white/10 dark:bg-white/10 dark:text-neutral-300',
+const deadlineToneText = {
+  expired: 'text-rose-600 dark:text-rose-400',
+  today: 'text-rose-600 dark:text-rose-400',
+  soon: 'text-amber-600 dark:text-amber-400',
+  normal: 'text-zinc-600 dark:text-zinc-300',
 };
 
 /* -------------------------------------------------------
@@ -418,299 +317,268 @@ const deadlineStyles = {
 ------------------------------------------------------- */
 
 function StatusBadge({ status }) {
-  const expired = status === 'expired';
+  const needsAttention = ['expired', 'rejected', 'edit_declined'].includes(status);
+  const waiting = ['waiting_for_project_approval', 'waiting_for_resubmission_approval'].includes(status);
   const completed = completedStatuses.includes(status);
-  const inactive = inactiveStatuses.includes(status);
+  const inactive = inactiveStatuses.includes(status) || ['not_submitted', 'not_requested', 'unavailable'].includes(status);
 
-  const tone = expired
-    ? 'red'
-    : completed
-      ? 'emerald'
-      : inactive
-        ? 'neutral'
-        : 'sky';
+  const labels = {
+    waiting_for_project_approval: 'Waiting for Project Approval',
+    waiting_for_resubmission_approval: 'Waiting for Resubmit Approval',
+    editing_available: 'Editing available',
+    edit_declined: 'Edit request declined',
+    not_submitted: 'Not Submitted',
+    not_requested: 'Not Requested',
+  };
 
-  const label = expired
-    ? 'Expired'
-    : status
-        .split(/[_\s-]+/)
-        .filter(Boolean)
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ');
+  const label =
+    labels[status] ||
+    (acceptedStatuses.includes(status)
+      ? 'Accepted'
+      : status.split(/[_\s-]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
 
-  const Icon = expired
-    ? AlertCircle
-    : completed
-      ? CheckCircle2
-      : inactive
-        ? CircleDot
-        : ShieldCheck;
+  const Icon = needsAttention ? SolidAlertCircleIcon
+    : waiting ? SolidClockIcon
+    : completed ? SolidCheckCircleIcon
+    : inactive ? SolidCircleDotIcon
+    : SolidShieldCheckIcon;
+
+  const iconTone = needsAttention ? 'text-rose-600 dark:text-rose-400'
+    : waiting ? 'text-amber-600 dark:text-amber-400'
+    : completed ? 'text-emerald-600 dark:text-emerald-400'
+    : inactive ? 'text-zinc-400 dark:text-zinc-500'
+    : 'text-sky-600 dark:text-sky-400';
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:border-white/10 dark:text-neutral-200">
-      <Icon size={12} className={ICON[tone]} />
-      {label}
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+      <Icon size={13} className={cn('shrink-0', iconTone)} />
+      <span className="truncate">{label}</span>
     </span>
   );
 }
 
-function CopyGroupId({ id }) {
-  const [copied, setCopied] = useState(false);
-
-  if (id === null || id === undefined || id === '') return null;
-
-  async function handleCopy(event) {
-    event.preventDefault();
-    event.stopPropagation();
-
-    try {
-      await navigator.clipboard.writeText(String(id));
-      setCopied(true);
-      toast.success('Group ID copied');
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      toast.error('Could not copy Group ID');
-    }
-  }
-
+function StatCard({ label, value, hint, icon: Icon }) {
   return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      title="Copy Group ID"
-      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 font-mono text-xs text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.06]"
-    >
-      <Hash size={12} className={cn('shrink-0', ICON.sky)} />
-      <span className="truncate">{String(id)}</span>
-      {copied ? (
-        <Check size={12} className="shrink-0 text-emerald-500" />
-      ) : (
-        <Copy size={12} className="shrink-0 text-neutral-400" />
-      )}
-    </button>
-  );
-}
-
-function StatCard({ label, value, hint, icon: Icon, tone }) {
-  return (
-    <div className={cn(card, metricSurface[tone], 'flex min-w-0 items-start justify-between gap-3 p-5 transition-colors hover:border-neutral-300 motion-reduce:transition-none dark:hover:border-white/20')}>
+    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-2.5 p-3.5 sm:gap-3 sm:p-5')}>
       <div className="min-w-0">
-        <p className={cn('text-sm', muted)}>{label}</p>
-        <p className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
-          {value}
-        </p>
+        <p className={cn('text-sm font-medium', muted)}>{label}</p>
+        <p className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:mt-2 sm:text-3xl">{value}</p>
         {hint && <p className={cn('mt-1 text-xs', muted)}>{hint}</p>}
       </div>
-
-      <div className={cn(iconBox, 'h-11 w-11', TONES[tone])}>
-        <Icon size={19} />
+      <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
+        <Icon size={20} />
       </div>
     </div>
   );
 }
 
+function InfoRow({ icon: Icon, label, children }) {
+  return (
+    <div className="flex min-w-0 items-center justify-between gap-3 py-2.5 text-sm">
+      <span className="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+        <Icon size={15} className="shrink-0 text-zinc-400 dark:text-zinc-500" />
+        {label}
+      </span>
+      <span className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-100">{children}</span>
+    </div>
+  );
+}
+
+function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRetry }) {
+  const hasAcceptedSubmission = Boolean(group.submission_status) && acceptedStatuses.includes(status);
+  const hasRejectedSubmission = Boolean(group.submission_status) && status === 'rejected';
+  const hasSubmittedProject =
+    Boolean(group.submission_status) && ['submitted', 'under_review', 'approval_requested'].includes(status);
+
+  const revisionStatus = String(group.submission_resubmission_status || '').trim().toLowerCase();
+  const resubmissionApproved = hasSubmittedProject && ['approved', 'accepted'].includes(revisionStatus);
+  const resubmissionRejected = hasSubmittedProject && revisionStatus === 'rejected';
+  const awaitingEditApproval = hasSubmittedProject && ['pending', 'requested', 'resubmission_requested'].includes(revisionStatus);
+  const awaitingProjectReview = hasSubmittedProject && ['approval_requested', 'under_review'].includes(status);
+
+  if (hasAcceptedSubmission || hasRejectedSubmission || hasSubmittedProject) {
+    const canRequestApproval =
+      hasSubmittedProject &&
+      !awaitingProjectReview &&
+      !awaitingEditApproval &&
+      !resubmissionApproved &&
+      !resubmissionRejected;
+
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cn(
+          'inline-flex min-h-11 select-none items-center gap-2 rounded-full px-4 text-sm font-semibold',
+          hasAcceptedSubmission
+            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+            : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200',
+        )}>
+          <SolidCheckCircleIcon size={16} />
+          {hasAcceptedSubmission ? 'Accepted' : 'Submitted'}
+        </span>
+        {id != null && (
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap justify-end gap-2">
+            {canRequestApproval && (
+              <Link to={`${groupPath}#request-approval`} className={actionButton}>
+                Request for Approval
+              </Link>
+            )}
+            <Link to={groupPath} aria-label={`View submission for ${name}`} className={actionButton}>
+              <span>View Submission</span>
+              <SolidArrowUpRightIcon size={15} />
+            </Link>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (group.submission_status_unavailable) {
+    return (
+      <button type="button" onClick={onRetry} className={cn(actionButton, 'w-full')}>
+        <SolidRefreshIcon size={16} />
+        <span>Retry status</span>
+      </button>
+    );
+  }
+
+  if (isExpired) {
+    return (
+      <span
+        aria-disabled="true"
+        className="inline-flex min-h-11 w-full cursor-not-allowed select-none items-center justify-center gap-2 rounded-full bg-zinc-100 px-4 text-sm font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+      >
+        <SolidAlertCircleIcon size={16} />
+        Expired
+      </span>
+    );
+  }
+
+  if (id !== null) {
+    return (
+      <Link to={groupPath} aria-label={`Open group ${name}`} className={cn(actionButton, 'w-full')}>
+        <span>Open Group</span>
+        <SolidArrowUpRightIcon size={15} />
+      </Link>
+    );
+  }
+
+  return (
+    <span className="inline-flex min-h-11 w-full cursor-not-allowed select-none items-center justify-center rounded-full border border-zinc-200 px-4 text-sm font-semibold text-zinc-400 dark:border-zinc-700 dark:text-zinc-500">
+      Open Group
+    </span>
+  );
+}
+
 function GroupCard({ group }) {
   const id = getGroupId(group);
+  const queryClient = useQueryClient();
   const name = getGroupName(group);
   const status = getStatus(group);
-  const memberCount = getMemberCount(group);
   const supervisor = getSupervisor(group);
   const deadline = getDeadlineInfo(group);
   const updatedAt = getUpdatedAt(group);
-
   const branch = getBranch(group);
   const semester = getSemester(group);
   const academicSession = getAcademicSession(group);
 
   const isExpired = deadline?.expired === true;
-  const displayStatus = isExpired ? 'expired' : status;
+  const hasAcceptedSubmission = Boolean(group.submission_status) && acceptedStatuses.includes(status);
+  const hasRejectedSubmission = Boolean(group.submission_status) && status === 'rejected';
+  const hasSubmittedProject =
+    Boolean(group.submission_status) && ['submitted', 'under_review', 'approval_requested'].includes(status);
 
-  const description =
-    group.description ||
-    group.short_description ||
-    group.project_description ||
-    '';
+  const revisionStatus = String(group.submission_resubmission_status || '').trim().toLowerCase();
+  const resubmissionApproved = hasSubmittedProject && ['approved', 'accepted'].includes(revisionStatus);
+  const resubmissionRejected = hasSubmittedProject && revisionStatus === 'rejected';
+  const awaitingEditApproval = hasSubmittedProject && ['pending', 'requested', 'resubmission_requested'].includes(revisionStatus);
 
-  const projectTitle =
-    group.project_title ||
-    group.project?.title ||
-    group.project?.name ||
-    '';
+  const displayStatus = isExpired ? 'expired' : hasSubmittedProject ? 'active' : status;
 
-  const cardTone = isExpired
-    ? 'red'
-    : completedStatuses.includes(status)
-      ? 'emerald'
-      : inactiveStatuses.includes(status)
-        ? 'neutral'
-        : 'violet';
+  const finalApprovalStatus = group.submission_status_unavailable
+    ? 'unavailable'
+    : hasAcceptedSubmission ? 'accepted'
+    : hasRejectedSubmission ? 'rejected'
+    : hasSubmittedProject ? 'waiting_for_project_approval'
+    : 'not_submitted';
+
+  const showResubmissionApproval = !hasAcceptedSubmission;
+  const editApprovalStatus = group.submission_status_unavailable
+    ? 'unavailable'
+    : awaitingEditApproval ? 'waiting_for_resubmission_approval'
+    : resubmissionApproved ? 'editing_available'
+    : resubmissionRejected ? 'edit_declined'
+    : 'not_requested';
+
+  const groupPath = `/app/groups/${encodeURIComponent(id)}`;
+  const description = group.description || group.short_description || group.project_description || '';
 
   return (
-    <article
-      className={cn(
-        card,
-        interactiveCard,
-        'flex h-full min-w-0 flex-col p-4 sm:p-5',
-      )}
-    >
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className={cn(iconBox, 'h-11 w-11', TONES[cardTone])}>
-          <FolderOpen size={21} />
+    <article className={cn(card, 'flex h-full min-w-0 flex-col p-4 sm:p-5')}>
+      <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
+            <SolidProjectsIcon size={18} />
+          </div>
+          <h3 className="min-w-0 break-words text-sm font-bold leading-snug tracking-tight text-zinc-950 dark:text-white sm:text-base">
+            {name}
+          </h3>
         </div>
-
         <StatusBadge status={displayStatus} />
       </div>
 
-      <div className="mt-4 min-w-0">
-        <h3 className="break-words text-base font-semibold text-neutral-900 dark:text-white">
-          {name}
-        </h3>
+      {description && <p className={cn('mt-3 line-clamp-2 break-words text-sm leading-6', muted)}>{description}</p>}
 
-        {description && (
-          <p className={cn('mt-2 line-clamp-2 break-words text-sm leading-6', muted)}>
-            {description}
-          </p>
-        )}
+      <div className="mt-4 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
+        <InfoRow icon={SolidSupervisorIcon} label="Supervisor">{supervisor}</InfoRow>
+        {branch && <InfoRow icon={SolidGraduationIcon} label="Branch">{branch}</InfoRow>}
+        {semester && <InfoRow icon={SolidBookIcon} label="Semester">Semester {semester}</InfoRow>}
+        {academicSession && <InfoRow icon={SolidSessionIcon} label="Session">{academicSession}</InfoRow>}
+
+        <InfoRow icon={SolidCalendarIcon} label="Deadline">
+          {deadline ? (
+            <span className="flex flex-col items-end gap-0.5">
+              <span className={cn('inline-flex items-center gap-1.5 text-xs font-semibold', deadlineToneText[deadline.tone])}>
+                <SolidClockIcon size={13} className="shrink-0" />
+                <span className="break-words">{deadline.label}</span>
+              </span>
+              {deadline.dateLabel && <span className={cn('text-xs font-normal', muted)}>{deadline.dateLabel}</span>}
+            </span>
+          ) : (
+            <span className={cn('font-medium', muted)}>No deadline set</span>
+          )}
+        </InfoRow>
+
+        <InfoRow icon={SolidClockIcon} label="Last updated">
+          {updatedAt ? formatDate(updatedAt) : 'Not available'}
+        </InfoRow>
       </div>
 
-      <div className="groups-panel mt-5 space-y-3 border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-[#1c1c1c] sm:p-4">
-        {projectTitle && (
-          <div className="flex min-w-0 items-start gap-2.5 text-sm">
-            <FolderKanban size={15} className={cn('mt-0.5 shrink-0', ICON.violet)} />
-            <div className="min-w-0">
-              <p className={cn('text-xs', muted)}>Project</p>
-              <p className="mt-1 break-words font-medium text-neutral-700 dark:text-neutral-300">
-                {projectTitle}
-              </p>
-            </div>
+      <dl
+        aria-label="Approval status"
+        className="mt-3 divide-y divide-zinc-100 rounded-xl border border-zinc-200 px-3.5 dark:divide-zinc-700/60 dark:border-zinc-700/60"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-1.5 py-2.5">
+          <dt className={cn('text-xs font-medium', muted)}>Final Project Approval</dt>
+          <dd><StatusBadge status={finalApprovalStatus} /></dd>
+        </div>
+        {showResubmissionApproval && (
+          <div className="flex flex-wrap items-center justify-between gap-1.5 py-2.5">
+            <dt className={cn('text-xs font-medium', muted)}>Resubmission Approval</dt>
+            <dd><StatusBadge status={editApprovalStatus} /></dd>
           </div>
         )}
+      </dl>
 
-        <div className="flex min-w-0 items-start gap-2.5 text-sm">
-          <UserRound size={15} className={cn('mt-0.5 shrink-0', ICON.sky)} />
-          <div className="min-w-0">
-            <p className={cn('text-xs', muted)}>Supervisor</p>
-            <p className="mt-1 break-words font-medium text-neutral-700 dark:text-neutral-300">
-              {supervisor}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex min-w-0 items-start gap-2.5 text-sm">
-          <UsersRound size={15} className={cn('mt-0.5 shrink-0', ICON.emerald)} />
-          <div className="min-w-0">
-            <p className={cn('text-xs', muted)}>Team members</p>
-            <p className="mt-1 break-words font-medium text-neutral-700 dark:text-neutral-300">
-              {memberCount === null
-                ? 'Not available'
-                : `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`}
-            </p>
-          </div>
-        </div>
-
-        {branch && (
-          <div className="flex min-w-0 items-start gap-2.5 text-sm">
-            <GraduationCap size={15} className={cn('mt-0.5 shrink-0', ICON.amber)} />
-            <div className="min-w-0">
-              <p className={cn('text-xs', muted)}>Branch</p>
-              <p className="mt-1 break-words font-medium text-neutral-700 dark:text-neutral-300">
-                {branch}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {semester && (
-          <div className="flex min-w-0 items-start gap-2.5 text-sm">
-            <BookOpen size={15} className={cn('mt-0.5 shrink-0', ICON.violet)} />
-            <div className="min-w-0">
-              <p className={cn('text-xs', muted)}>Semester</p>
-              <p className="mt-1 break-words font-medium text-neutral-700 dark:text-neutral-300">
-                Semester {semester}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {academicSession && (
-          <div className="flex min-w-0 items-start gap-2.5 text-sm">
-            <CalendarRange size={15} className={cn('mt-0.5 shrink-0', ICON.sky)} />
-            <div className="min-w-0">
-              <p className={cn('text-xs', muted)}>Academic session</p>
-              <p className="mt-1 break-words font-medium text-neutral-700 dark:text-neutral-300">
-                {academicSession}
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className="flex min-w-0 items-start gap-2.5 text-sm">
-          <CalendarDays size={15} className={cn('mt-0.5 shrink-0', ICON.orange)} />
-          <div className="min-w-0">
-            <p className={cn('text-xs', muted)}>
-              {deadline ? 'Deadline' : 'Deadline status'}
-            </p>
-            {deadline ? (
-              <>
-                <p
-                  className={cn(
-                    'mt-1 inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium',
-                    deadlineStyles[deadline.tone],
-                  )}
-                >
-                  <Clock3 size={12} className="shrink-0" />
-                  <span className="break-words">{deadline.label}</span>
-                </p>
-                {deadline.dateLabel && (
-                  <p className={cn('mt-1 text-xs', muted)}>{deadline.dateLabel}</p>
-                )}
-              </>
-            ) : (
-              <p className="mt-1 font-medium text-neutral-700 dark:text-neutral-300">
-                No deadline set
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="flex min-w-0 items-start gap-2.5 text-sm">
-          <Clock3 size={15} className={cn('mt-0.5 shrink-0', ICON.neutral)} />
-          <div className="min-w-0">
-            <p className={cn('text-xs', muted)}>Last updated</p>
-            <p className="mt-1 break-words font-medium text-neutral-700 dark:text-neutral-300">
-              {updatedAt ? formatDate(updatedAt) : 'Not available'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="mt-auto border-t border-neutral-100 pt-4 dark:border-white/[0.06]">
-        <div className="mb-3">
-          <CopyGroupId id={id} />
-        </div>
-
-        {isExpired ? (
-          <span
-            aria-disabled="true"
-            className="inline-flex min-h-10 w-full cursor-not-allowed select-none items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
-          >
-            <AlertCircle size={15} />
-            Expired
-          </span>
-        ) : id !== null ? (
-          <Link
-            to={`/app/groups/${encodeURIComponent(id)}`}
-            className={cn(primaryButton, 'w-full')}
-          >
-            Open Group
-            <ArrowUpRight size={15} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
-          </Link>
-        ) : (
-          <span className="inline-flex min-h-10 w-full cursor-not-allowed select-none items-center justify-center gap-2 rounded-xl border border-neutral-200 px-4 text-sm font-semibold text-neutral-400 dark:border-white/10 dark:text-neutral-500">
-            Open Group
-          </span>
-        )}
+      <div className="mt-auto pt-4">
+        <SubmissionActions
+          group={group}
+          id={id}
+          name={name}
+          status={status}
+          isExpired={isExpired}
+          groupPath={groupPath}
+          onRetry={() => queryClient.invalidateQueries({ queryKey: ['student-groups'] })}
+        />
       </div>
     </article>
   );
@@ -719,97 +587,36 @@ function GroupCard({ group }) {
 function EmptyState({ filtered, onClear }) {
   return (
     <div className={cn(card, 'border-dashed px-5 py-14 text-center sm:py-16')}>
-      <div
-        className={cn(
-          iconBox,
-          'mx-auto h-14 w-14 rounded-2xl',
-          filtered ? TONES.sky : TONES.violet,
-        )}
-      >
-        {filtered ? <Search size={25} /> : <Users size={25} />}
+      <div className={cn(iconBox, 'mx-auto h-14 w-14')}>
+        {filtered ? <SolidSearchIcon size={24} /> : <SolidGroupsIcon size={24} />}
       </div>
-
-      <h3 className="mt-4 font-semibold text-neutral-900 dark:text-white">
+      <h3 className="mt-4 text-base font-bold text-zinc-950 dark:text-white">
         {filtered ? 'No groups match your filters' : 'No groups assigned yet'}
       </h3>
-
       <p className={cn('mx-auto mt-2 max-w-md text-sm leading-6', muted)}>
-        {filtered
-          ? 'Try another search term or change the status filter.'
-          : 'Groups assigned to you by your faculty will appear here.'}
+        {filtered ? 'Try another search term or change the status filter.' : 'Groups assigned to you by your faculty will appear here.'}
       </p>
-
       {filtered && (
-        <button type="button" onClick={onClear} className={cn(secondaryButton, 'mt-5')}>
-          <RotateCcw size={15} />
-          Clear filters
+        <button type="button" onClick={onClear} className={cn(actionButton, 'mt-5')}>
+          <SolidResetIcon size={16} />
+          <span>Clear filters</span>
         </button>
       )}
     </div>
   );
 }
 
-function PageBreadcrumb() {
+function GroupSkeleton({ pageRef }) {
   return (
-    <header className={cn(card, 'groups-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
-      <BrandMark size={32} className="sm:h-9 sm:w-9" />
-      <div className="hidden min-w-0 md:block">
-        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
-        <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
-      </div>
-
-      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
-
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
-          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
-            <Home aria-hidden="true" size={14} className="text-slate-400" />
-            <span>Workspace</span>
-          </li>
-          <li className="inline-flex min-w-0 items-center gap-1">
-            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
-            <span
-              aria-current="page"
-              className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
-            >
-              <UsersRound aria-hidden="true" size={14} className="shrink-0" />
-              <span>My Groups</span>
-            </span>
-          </li>
-        </ol>
-      </nav>
-    </header>
-  );
-}
-
-function GroupSkeleton() {
-  return (
-    <div className="student-groups w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className="student-groups w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{layoutStyles}</style>
-      <PageBreadcrumb />
-      <div className="space-y-2">
-        <div className="h-4 w-36 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
-        <div className="h-9 w-48 animate-pulse rounded bg-neutral-200 dark:bg-white/10" />
-        <div className="h-4 w-72 max-w-full animate-pulse rounded bg-neutral-100 dark:bg-[#1c1c1c]" />
+      <div className="hidden lg:contents">
+        <StudentGroupBreadcrumb />
       </div>
-
-      <div className="groups-stats grid gap-3 sm:gap-4">
-        {[1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className={cn(card, 'h-28 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')}
-          />
-        ))}
-      </div>
-
-      <div className={cn(card, 'h-40 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')} />
-
-      <div className="groups-grid grid gap-4">
-        {[1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className={cn(card, 'h-64 animate-pulse bg-neutral-50 dark:bg-[#1c1c1c]')}
-          />
+      <div className={cn(card, 'h-24 animate-pulse bg-zinc-100 dark:bg-zinc-800 sm:h-28')} />
+      <div className="groups-grid">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className={cn(card, 'h-72 animate-pulse bg-zinc-100 dark:bg-zinc-800')} />
         ))}
       </div>
     </div>
@@ -821,68 +628,57 @@ function GroupSkeleton() {
 ------------------------------------------------------- */
 
 export default function StudentGroupsPage() {
+  const pageRef = useRef(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
 
-  const {
-    data,
-    isLoading,
-    isError,
-    error,
-    refetch,
-    isFetching,
-  } = useQuery({
+  useLayoutEffect(() => {
+    function resetScroll() {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      for (let parent = pageRef.current?.parentElement; parent; parent = parent.parentElement) {
+        if (parent.scrollTop !== 0) parent.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+
+    resetScroll();
+    const frame = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['student-groups'],
-    queryFn: () => api.listGroups(),
+    queryFn: loadStudentGroups,
+    refetchOnWindowFocus: true,
+    refetchInterval: 15_000,
   });
 
   const groups = useMemo(() => getGroups(data), [data]);
 
   const stats = useMemo(() => {
-    const result = {
-      total: groups.length,
-      active: 0,
-      completed: 0,
-      inactive: 0,
-    };
-
+    const result = { total: groups.length, active: 0, completed: 0, inactive: 0, accepted: 0, rejected: 0 };
     groups.forEach((group) => {
       const status = getStatus(group);
-
-      if (completedStatuses.includes(status)) {
-        result.completed += 1;
-      } else if (inactiveStatuses.includes(status)) {
-        result.inactive += 1;
-      } else {
-        result.active += 1;
-      }
+      if (acceptedStatuses.includes(status)) result.accepted += 1;
+      if (status === 'rejected') result.rejected += 1;
+      if (completedStatuses.includes(status)) result.completed += 1;
+      else if (inactiveStatuses.includes(status)) result.inactive += 1;
+      else result.active += 1;
     });
-
     return result;
   }, [groups]);
 
   const filteredGroups = useMemo(() => {
     const query = search.trim().toLowerCase();
-
     return groups.filter((group) => {
       const name = getGroupName(group).toLowerCase();
       const id = String(getGroupId(group) ?? '').toLowerCase();
       const supervisor = getSupervisor(group).toLowerCase();
       const status = getStatus(group);
-
-      const matchesSearch =
-        !query ||
-        name.includes(query) ||
-        id.includes(query) ||
-        supervisor.includes(query);
-
+      const matchesSearch = !query || name.includes(query) || id.includes(query) || supervisor.includes(query);
       const matchesFilter =
         filter === 'all' ||
-        (filter === 'active' &&
-          !completedStatuses.includes(status) &&
-          !inactiveStatuses.includes(status)) ||
+        (filter === 'active' && !completedStatuses.includes(status) && !inactiveStatuses.includes(status)) ||
         (filter === 'completed' && completedStatuses.includes(status));
-
       return matchesSearch && matchesFilter;
     });
   }, [groups, search, filter]);
@@ -894,100 +690,79 @@ export default function StudentGroupsPage() {
     setFilter('all');
   }
 
-  if (isLoading) return <GroupSkeleton />;
+  if (isLoading) return <GroupSkeleton pageRef={pageRef} />;
 
   const dash = Boolean(isError);
 
   return (
-    <div className="student-groups w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className="student-groups w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{layoutStyles}</style>
-      <PageBreadcrumb />
+      <div className="hidden lg:contents">
+        <StudentGroupBreadcrumb />
+      </div>
 
-      <section className={cn(card, 'border-indigo-100 bg-indigo-50/70 p-4 dark:border-white/10 dark:bg-[#161616] sm:p-6')}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
-            <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14', TONES.violet)}>
-              <UsersRound aria-hidden="true" size={23} strokeWidth={1.8} />
+      {/* Page Header */}
+      <section className={cn(card, 'p-4 sm:p-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+            <span className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14')}>
+              <SolidGroupsIcon size={24} />
             </span>
             <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">My Groups</h1>
-              <p className={cn('mt-1 max-w-2xl text-sm leading-6', muted)}>
+              <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">My Groups</h1>
+              <p className={cn('mt-0.5 max-w-2xl text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
                 View your assigned groups, supervisors, members and project deadlines.
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className={secondaryButton}
-          >
-            <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
-            Refresh
+          <button type="button" onClick={() => refetch()} disabled={isFetching} className={cn(actionButton, 'w-full sm:w-auto')}>
+            <SolidRefreshIcon size={16} className={isFetching ? 'animate-spin' : ''} />
+            <span>{isFetching ? 'Refreshing...' : 'Refresh'}</span>
           </button>
         </div>
       </section>
 
       {/* Error */}
       {isError && (
-        <div className={cn(card, 'flex items-start gap-3 p-4 text-sm')}>
-          <span className={cn(iconBox, 'h-9 w-9', TONES.red)}>
-            <AlertCircle size={16} />
+        <div className={cn(card, 'flex items-start gap-3 border-rose-200 p-4 text-sm dark:border-rose-500/30')}>
+          <span className={cn(iconBox, 'h-10 w-10 text-rose-600 dark:text-rose-400')}>
+            <SolidAlertCircleIcon size={18} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-neutral-900 dark:text-white">
-              Unable to load your groups
-            </p>
-            <p className={cn('mt-1 break-words', muted)}>
-              {error?.message || 'Something went wrong while loading groups.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              className={cn(secondaryButton, 'mt-3 min-h-9 text-xs')}
-            >
-              <RotateCcw size={13} className={isFetching ? 'animate-spin' : ''} />
-              Try again
+            <p className="font-bold text-zinc-950 dark:text-white">Unable to load your groups</p>
+            <p className={cn('mt-1 break-words', muted)}>{error?.message || 'Something went wrong while loading groups.'}</p>
+            <button type="button" onClick={() => refetch()} disabled={isFetching} className={cn(actionButton, 'mt-3 min-h-9 px-4 text-xs')}>
+              <SolidResetIcon size={14} className={isFetching ? 'animate-spin' : ''} />
+              <span>Try again</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Stats */}
-      <section className="groups-stats grid gap-3 sm:gap-4">
-        <StatCard
-          label="Total groups"
-          value={dash ? '—' : stats.total}
-          hint="Groups assigned to you"
-          icon={Users}
-          tone="sky"
-        />
-        <StatCard
-          label="Active groups"
-          value={dash ? '—' : stats.active}
-          hint="Currently in progress"
-          icon={FolderKanban}
-          tone="violet"
-        />
-        <StatCard
-          label="Completed"
-          value={dash ? '—' : stats.completed}
-          hint="Completed or submitted"
-          icon={CheckCircle2}
-          tone="emerald"
-        />
+      {/* Stats — desktop only (CSS controls visibility) */}
+      <section className="groups-stats" aria-label="Group statistics">
+        <StatCard label="Total groups" value={dash ? '—' : stats.total} hint="Groups assigned to you" icon={SolidGroupsIcon} />
+        <StatCard label="Active groups" value={dash ? '—' : stats.active} hint="Currently in progress" icon={SolidProjectsIcon} />
+        <StatCard label="Completed" value={dash ? '—' : stats.completed} hint="Completed or accepted" icon={SolidCheckCircleIcon} />
       </section>
 
+      {/* Completion Ring — hidden on mobile, visible on sm+ */}
       {!dash && stats.total > 0 && (
-        <section aria-label="Group completion" className={cn(card, 'flex items-center gap-4 p-4 sm:p-5')}>
-          <ProgressRing percent={Math.round((stats.completed / stats.total) * 100)} size={56} stroke={5} />
+        <section aria-label="Group completion" className={cn(card, 'hidden items-center gap-4 p-4 sm:flex sm:p-5')}>
+          <ProgressRing counts={stats} />
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-950 dark:text-white">Group completion</h2>
-            <p className={cn('mt-1 text-sm', muted)}>
-              {stats.completed} of {stats.total} groups completed or submitted
+            <h2 className="text-sm font-bold text-zinc-950 dark:text-white sm:text-base">Group completion</h2>
+            <p className={cn('mt-0.5 text-xs sm:mt-1 sm:text-sm', muted)}>
+              {stats.accepted} of {stats.active + stats.accepted + stats.rejected} current groups accepted
             </p>
+            <ul className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              {groupRingSegments.map(({ key, label, dot }) => (
+                <li key={key} className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full', dot)} />
+                  {label} <span className="font-bold tabular-nums">{stats[key]}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       )}
@@ -995,23 +770,16 @@ export default function StudentGroupsPage() {
       {/* Filters */}
       <section className={cn(card, 'space-y-4 p-4 sm:p-5')}>
         <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}>
-            <Filter size={16} />
-          </span>
+          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidFilterIcon size={17} /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-neutral-900 dark:text-white">
-              Find a group
-            </h2>
-            <p className={cn('text-sm', muted)}>
-              Search by group name, group ID or supervisor.
-            </p>
+            <h2 className="text-base font-bold text-zinc-950 dark:text-white">Find a group</h2>
+            <p className={cn('text-xs sm:text-sm', muted)}>Search by group name, group ID or supervisor.</p>
           </div>
-
           {hasFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="text-sm font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+              className={cn(actionButton, 'min-h-9 shrink-0 px-3 text-xs sm:text-sm')}
             >
               Clear all
             </button>
@@ -1019,39 +787,35 @@ export default function StudentGroupsPage() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sky-500"
-            />
+          <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-zinc-700 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
+            <SolidSearchIcon size={16} className="pointer-events-none shrink-0" />
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search groups, IDs or supervisors..."
               aria-label="Search groups"
-              className={cn(fieldClass, 'pl-9 pr-10')} style={{ paddingInlineStart: 44, paddingInlineEnd: 44 }}
+              className="min-h-10 min-w-0 flex-1 appearance-none bg-transparent p-0 text-base text-inherit outline-none placeholder:text-zinc-500 dark:placeholder:text-zinc-400 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
+                className={cn(actionButton, 'h-8 min-h-0 w-8 shrink-0 px-0')}
               >
-                <X size={15} />
+                <SolidCloseIcon size={15} />
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 gap-2 sm:flex">
             {[
-              { value: 'all', label: 'All groups' },
+              { value: 'all', label: 'All' },
               { value: 'active', label: 'Active' },
               { value: 'completed', label: 'Completed' },
             ].map((option) => {
               const selected = filter === option.value;
-
               return (
                 <button
                   key={option.value}
@@ -1059,10 +823,11 @@ export default function StudentGroupsPage() {
                   onClick={() => setFilter(option.value)}
                   aria-pressed={selected}
                   className={cn(
-                    'groups-control inline-flex min-h-11 whitespace-nowrap items-center px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 sm:text-sm',
+                    buttonBase,
+                    'min-w-0 whitespace-nowrap border px-2 text-xs sm:px-4 sm:text-sm',
                     selected
-                      ? 'bg-indigo-50 font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/25'
-                      : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/[0.05]',
+                      ? 'border-[#BFC1C4] bg-[#DADBDD] text-zinc-900 dark:border-[#64676C] dark:bg-[#505359] dark:text-white'
+                      : 'border-[#E0E1E3] bg-[#F1F1F2] text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
                   )}
                 >
                   {option.label}
@@ -1072,36 +837,29 @@ export default function StudentGroupsPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-4 dark:border-white/[0.06]">
-          <span className={cn('text-sm', muted)}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60">
+          <span className={cn('text-sm font-medium', muted)}>
             {filteredGroups.length} of {groups.length} groups
           </span>
-          <span className="text-xs text-neutral-400 dark:text-neutral-500">
+          <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">
             {stats.inactive} inactive or closed
           </span>
         </div>
       </section>
 
-      {/* Groups list */}
-      <section className="space-y-4">
+      {/* Groups list — grid controlled by CSS */}
+      <section className="space-y-4" aria-labelledby="your-groups-heading">
         <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'h-9 w-9', TONES.emerald)}>
-            <FolderKanban size={17} />
-          </span>
+          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidProjectsIcon size={18} /></span>
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-neutral-900 dark:text-white">
-              Your groups
-            </h2>
-            <p className={cn('text-sm', muted)}>
-              {filteredGroups.length} of {groups.length} groups
-            </p>
+            <h2 id="your-groups-heading" className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white">Your groups</h2>
           </div>
         </div>
 
         {!isError && filteredGroups.length === 0 ? (
           <EmptyState filtered={hasFilters} onClear={clearFilters} />
         ) : !isError ? (
-          <div className="groups-grid grid min-w-0 gap-4">
+          <div className="groups-grid">
             {filteredGroups.map((group, index) => (
               <GroupCard key={getGroupId(group) ?? index} group={group} />
             ))}

@@ -1,30 +1,16 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  User,
-  Camera,
-  Loader2,
   GraduationCap,
   Link2,
-  UserRound,
-  Save,
-  ChevronRight,
-  Home,
-  RefreshCw,
   Edit3,
-  X,
-  Mail,
-  BookOpen,
   Building2,
-  CalendarDays,
-  ExternalLink,
   Github,
   Linkedin,
   Globe,
-  Eye,
-  Trash2,
   Pen,
   CalendarArrowDown,
   CalendarCheck2Icon,
@@ -33,78 +19,106 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
+import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 
-const layoutStyles = `
-  :where(main, [role="main"]):has(.workspace-page),
-  :where(main, [role="main"]) :where(div, section, article):has(.workspace-page),
-  :where(div, section, article):has(> .workspace-page) {
-    min-inline-size: 0;
-    max-inline-size: none !important;
-  }
-
-  :where(main, [role="main"]) :where(div, section, article):has(.workspace-page),
-  :where(div, section, article):has(> .workspace-page) {
-    padding-block-start: 0 !important;
-  }
-
-  .workspace-page {
-    padding-block-start: 0.5rem;
-    box-sizing: border-box;
-    container: workspace-page / inline-size;
-    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
-    overflow-wrap: anywhere;
-  }
-
-  .dashboard-panel { border-radius: 24px; }
-
-  @container workspace-page (max-width: 24rem) {
-    .workspace-metric-grid { grid-template-columns: minmax(0, 1fr); }
-  }
-`;
-
-const BRAND = {
-  name: 'ProjectHub',
-  tagline: 'Student project workspace',
-};
-
-function BrandMark({ size = 40, className }) {
+function Icon({ children, size = 16, className }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label={`${BRAND.name} logo`}
-      className={cn('shrink-0', className)}
-    >
-      <rect width="48" height="48" rx="14" fill="#4f46e5" />
-      {/* stacked layers = modules of a project */}
-      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      {children}
     </svg>
   );
 }
 
+const User = (p) => (
+  <Icon {...p}><path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" /></Icon>
+);
+
+const Camera = (props) => (
+  <Icon {...props}><path fillRule="evenodd" d="M8 4h8l2 3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2Zm4 5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z" /></Icon>
+);
+
+const Loader2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z" />
+  </Icon>
+);
+
+const UserRound = (p) => (
+  <Icon {...p}><path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" /></Icon>
+);
+
+const Save = (props) => (
+  <Icon {...props}><path fillRule="evenodd" d="M5 2h12l5 5v13a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a3 3 0 0 1 3-3Zm1 2v6h11V4Zm0 10v6h12v-6Z" /></Icon>
+);
+
+const RefreshCw = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
+);
+
+const X = (p) => (
+  <Icon {...p}><path d="M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z" /></Icon>
+);
+
+const Mail = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 3v2l8 5 8-5V7l-8 5Z" />
+  </Icon>
+);
+
+const BookOpen = (p) => (
+  <Icon {...p}><path d="M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z" /></Icon>
+);
+
+const CalendarDays = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></Icon>
+);
+
+const ExternalLink = (p) => (
+  <Icon {...p}><path d="M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z" /></Icon>
+);
+
+const Eye = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 4c4.2 0 8 3 10 8-2 5-5.8 8-10 8S4 17 2 12c2-5 5.8-8 10-8Zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 1 1 0-6Z" />
+  </Icon>
+);
+
+const Trash2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z" />
+  </Icon>
+);
+
+const layoutStyles = `
+  .profile-page {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: none;
+    padding-block-start: 0.35rem;
+    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
+    overflow-wrap: anywhere;
+  }
+`;
+
 const card =
-  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]';
+  'min-w-0 rounded-[18px] border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-900 sm:rounded-[22px]';
 
-const muted = 'text-slate-600 dark:text-neutral-400';
+const muted = 'text-zinc-600 dark:text-zinc-400';
 
-const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-[14px]';
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-full';
 
 const TONES = {
-  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
+  sky: 'bg-zinc-50 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-300',
   emerald:
-    'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+    'bg-zinc-50 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-300',
   amber:
-    'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
+    'bg-zinc-50 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-300',
   violet:
-    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
+    'bg-zinc-50 text-zinc-700 dark:bg-zinc-500/15 dark:text-zinc-200',
   orange:
-    'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
+    'bg-zinc-50 text-zinc-700 dark:bg-zinc-500/10 dark:text-zinc-300',
   neutral:
-    'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
+    'bg-zinc-100 text-zinc-600 dark:bg-white/[0.07] dark:text-zinc-300',
 };
 
 const ICON = {
@@ -117,19 +131,19 @@ const ICON = {
 };
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-zinc-900 px-4 text-sm font-semibold text-white shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-zinc-200 sm:px-4';
 
 const inputClass =
-  'rounded-[20px] min-h-11 w-full min-w-0 border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:px-3.5 sm:text-sm';
+  'rounded-[20px] min-h-11 w-full min-w-0 border border-zinc-300 bg-white px-3 py-2.5 text-base text-zinc-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-zinc-500 aria-[invalid=true]:focus:ring-zinc-500/15 dark:border-white/15 dark:bg-zinc-950/60 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-400/20 sm:px-3.5 sm:text-sm';
 
 const labelClass =
-  'mb-1.5 block text-xs font-medium text-neutral-700 dark:text-neutral-300';
+  'mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300';
 
 const readOnlyClass =
-  'rounded-xl border border-transparent bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-800 dark:bg-white/[0.04] dark:text-neutral-200';
+  'rounded-xl border border-transparent bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-800 dark:bg-white/[0.04] dark:text-zinc-200';
 
 const professionalLinks = [
   {
@@ -172,39 +186,6 @@ const getFormValues = (profile) => ({
   portfolio_url: profile?.portfolio_url || '',
 });
 
-function PageBreadcrumb() {
-  return (
-    <header className={cn(card, 'dashboard-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
-      <BrandMark size={32} className="sm:h-9 sm:w-9" />
-      <div className="hidden min-w-0 md:block">
-        <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
-        <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
-      </div>
-
-      <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
-
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
-          <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
-            <Home aria-hidden="true" size={14} className="text-slate-400" />
-            <span>Workspace</span>
-          </li>
-          <li className="inline-flex min-w-0 items-center gap-1">
-            <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
-            <span
-              aria-current="page"
-              className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
-            >
-              <UserRound aria-hidden="true" size={14} className="shrink-0" />
-              <span>Profile</span>
-            </span>
-          </li>
-        </ol>
-      </nav>
-    </header>
-  );
-}
-
 async function loadAcademicDepartments() {
   const { data, error } = await supabase.rpc('researchflow_active_department_options');
   if (error) throw error;
@@ -212,7 +193,24 @@ async function loadAcademicDepartments() {
 }
 
 export default function ProfilePage() {
+  const pageRef = useRef(null);
   const { profile, user, refreshProfile } = useAuth();
+  const [refreshFeedback, setRefreshFeedback] = useState(null);
+
+  useLayoutEffect(() => {
+    function resetScroll() {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      // The app shell can scroll independently of the browser window.
+      for (let parent = pageRef.current?.parentElement; parent; parent = parent.parentElement) {
+        if (parent.scrollTop !== 0) parent.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+
+    resetScroll();
+    const frame = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const [isEditing, setIsEditing] = useState(false);
   const {
@@ -242,6 +240,13 @@ export default function ProfilePage() {
   const [viewPhotoOpen, setViewPhotoOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
+
+  useEffect(() => {
+    if (!viewPhotoOpen && !confirmDeleteOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [viewPhotoOpen, confirmDeleteOpen]);
 
   const fileRef = useRef(null);
   const photoMenuRef = useRef(null);
@@ -439,16 +444,35 @@ export default function ProfilePage() {
   };
 
   const handleRefresh = async () => {
+    if (refreshing || saving || uploading || deletingPhoto) return;
     setRefreshing(true);
+    setRefreshFeedback(null);
 
     try {
-      await refreshProfile?.();
-      toast.success('Profile refreshed');
-    } catch {
-      toast.error('Could not refresh profile');
+      const [profileResult, departmentResult] = await Promise.allSettled([
+        refreshProfile(),
+        ...(isEditing || branchCode ? [reloadDepartments({ throwOnError: true, cancelRefetch: false })] : []),
+      ]);
+
+      if (profileResult.status === 'rejected' || !profileResult.value) {
+        setRefreshFeedback({ error: true, message: 'Could not refresh your profile. Please try again.' });
+      } else if (departmentResult?.status === 'rejected') {
+        setRefreshFeedback({ error: true, message: 'Profile refreshed. Department information could not be updated.' });
+      } else {
+        setRefreshFeedback({
+          error: false,
+          message: isEditing ? 'Profile refreshed. Your unsaved edits were kept.' : 'Profile refreshed.',
+        });
+      }
     } finally {
       setRefreshing(false);
     }
+  };
+
+  const startEditing = () => {
+    if (saving || uploading || deletingPhoto) return;
+    reset(getFormValues(profile));
+    setIsEditing(true);
   };
 
   const cancelEdit = () => {
@@ -463,43 +487,49 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="workspace-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className="profile-page w-full min-w-0 space-y-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:space-y-5 md:pb-8">
       <style>{layoutStyles}</style>
-      <PageBreadcrumb />
-      <section className={cn(card, 'p-4 sm:p-6')}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
-              My Profile
-            </h1>
-            <p className={cn('mt-2 max-w-2xl text-sm leading-6', muted)}>
-              View and edit your personal information, academic details and
-              professional links.
-            </p>
+      <div className="hidden lg:contents">
+        <StudentGroupBreadcrumb items={[{ label: 'Profile', icon: UserRound }]} />
+      </div>
+      <section className={cn(card, 'border-zinc-100 bg-zinc-50/70 p-3.5 dark:border-white/10 dark:bg-zinc-900 sm:p-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className={cn(iconBox, 'h-11 w-11 rounded-full sm:h-14 sm:w-14', ICON.violet)}>
+              <UserRound size={23} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
+                My Profile
+              </h1>
+              <p className={cn('mt-1 max-w-2xl text-sm leading-5 sm:leading-6', muted)}>
+                View and edit your personal information, academic details and professional links.
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <button
               type="button"
               onClick={handleRefresh}
-              disabled={refreshing}
-              className={secondaryButton}
+              disabled={refreshing || saving || uploading || deletingPhoto}
+              aria-busy={refreshing}
+              className={cn(secondaryButton, 'flex-1 sm:flex-none')}
             >
               <RefreshCw
                 size={15}
-                className={refreshing ? 'animate-spin' : ''}
+                aria-hidden="true"
+                className={refreshing ? 'motion-safe:animate-spin' : ''}
               />
-              Refresh
+              {refreshing ? 'Refreshing…' : 'Refresh'}
             </button>
 
             {!isEditing ? (
               <button
                 type="button"
-                onClick={() => {
-                  reset(getFormValues(profile));
-                  setIsEditing(true);
-                }}
-                className={primaryButton}
+                onClick={startEditing}
+                disabled={saving || uploading || deletingPhoto}
+                className={cn(primaryButton, 'hidden md:inline-flex')}
               >
                 <Edit3 size={15} />
                 Edit profile
@@ -508,7 +538,8 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={cancelEdit}
-                className={secondaryButton}
+                disabled={saving}
+                className={cn(secondaryButton, 'hidden md:inline-flex')}
               >
                 <X size={15} />
                 Cancel
@@ -516,11 +547,19 @@ export default function ProfilePage() {
             )}
           </div>
         </div>
+        {refreshFeedback && (
+          <p
+            role={refreshFeedback.error ? 'alert' : 'status'}
+            className={cn('mt-3 rounded-xl px-3 py-2 text-sm', TONES[refreshFeedback.error ? 'amber' : 'emerald'])}
+          >
+            {refreshFeedback.message}
+          </p>
+        )}
       </section>
 
       {/* Profile header and photo actions */}
       <section className={cn(card, 'overflow-hidden')}>
-        <div className="h-28 bg-gradient-to-r from-violet-500/15 via-sky-500/15 to-emerald-500/15 dark:from-violet-500/10 dark:via-sky-500/10 dark:to-emerald-500/10 sm:h-36" />
+        <div className="h-20 border-b border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 sm:h-28" />
 
         <div className="relative px-5 pb-6 sm:px-8 sm:pb-8">
           <div
@@ -531,7 +570,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setPhotoMenuOpen((open) => !open)}
-                className="block h-28 w-28 overflow-hidden rounded-full border-4 border-white shadow-xl ring-1 ring-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-neutral-900 dark:ring-white/10 sm:h-32 sm:w-32"
+                className="block h-28 w-28 overflow-hidden rounded-full border-4 border-white shadow-xl ring-1 ring-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:border-zinc-900 dark:ring-white/10 sm:h-32 sm:w-32"
                 aria-label="Open profile photo options"
                 aria-expanded={photoMenuOpen}
               >
@@ -542,7 +581,7 @@ export default function ProfilePage() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-neutral-400 dark:bg-white/10 dark:text-neutral-500">
+                  <div className="flex h-full w-full items-center justify-center bg-zinc-100 text-zinc-400 dark:bg-white/10 dark:text-zinc-500">
                     <User size={48} />
                   </div>
                 )}
@@ -552,7 +591,7 @@ export default function ProfilePage() {
                 type="button"
                 disabled={uploading}
                 onClick={() => fileRef.current?.click()}
-                className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 shadow-md transition hover:bg-neutral-50 disabled:opacity-60 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300"
+                className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-md transition disabled:opacity-60 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300"
                 title="Upload photo"
                 aria-label="Upload profile photo"
               >
@@ -564,7 +603,7 @@ export default function ProfilePage() {
               </button>
 
               {photoMenuOpen && (
-                <div className="absolute left-1/2 top-full z-30 mt-3 w-48 -translate-x-1/2 overflow-hidden rounded-xl border border-neutral-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-neutral-900">
+                <div className="absolute left-1/2 top-full z-30 mt-3 w-48 -translate-x-1/2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900">
                   {profile?.avatar_url && (
                     <button
                       type="button"
@@ -572,7 +611,7 @@ export default function ProfilePage() {
                         setPhotoMenuOpen(false);
                         setViewPhotoOpen(true);
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-neutral-700 transition hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-white/[0.06]"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-zinc-700 transition dark:text-zinc-200 "
                     >
                       <Eye size={16} className={ICON.sky} />
                       See profile
@@ -586,7 +625,7 @@ export default function ProfilePage() {
                       setPhotoMenuOpen(false);
                       fileRef.current?.click();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-50 dark:text-neutral-200 dark:hover:bg-white/[0.06]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-zinc-700 transition disabled:opacity-50 dark:text-zinc-200 "
                   >
                     <Camera size={16} className={ICON.violet} />
                     Upload photo
@@ -597,7 +636,7 @@ export default function ProfilePage() {
                       type="button"
                       disabled={deletingPhoto}
                       onClick={openDeleteConfirmation}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-zinc-600 transition disabled:opacity-50 dark:text-zinc-400 "
                     >
                       <Trash2 size={16} />
                       Delete photo
@@ -627,7 +666,7 @@ export default function ProfilePage() {
                 />
               </div>
             ) : (
-              <h2 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
+              <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
                 {profile?.full_name || 'Your Name'}
               </h2>
             )}
@@ -665,7 +704,7 @@ export default function ProfilePage() {
                   />
                 </div>
               ) : (
-                <p className="text-sm leading-6 text-neutral-600 dark:text-neutral-300">
+                <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">
                   {profile?.bio ||
                     'No bio added yet. Click “Edit profile” to add one.'}
                 </p>
@@ -677,87 +716,87 @@ export default function ProfilePage() {
 
       {/* Academic stats */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className={cn(card, 'flex items-center gap-4 p-5')}>
-          <div className={cn(iconBox, 'h-11 w-11', TONES.sky)}>
+        <div className={cn(card, 'flex items-center gap-3 p-3.5 sm:p-4')}>
+          <div className={cn(iconBox, 'h-11 w-11', ICON.sky)}>
             <BookOpen size={20} />
           </div>
           <div className="min-w-0">
             <p className={cn('text-sm', muted)}>Registration No.</p>
-            <p className="mt-0.5 truncate font-semibold text-neutral-900 dark:text-white">
+            <p className="mt-0.5 break-words font-semibold text-zinc-900 dark:text-white">
               {profile?.registration_number || '—'}
             </p>
           </div>
         </div>
 
-        <div className={cn(card, 'flex items-center gap-4 p-5')}>
-          <div className={cn(iconBox, 'h-11 w-11', TONES.violet)}>
+        <div className={cn(card, 'flex items-center gap-3 p-3.5 sm:p-4')}>
+          <div className={cn(iconBox, 'h-11 w-11', ICON.violet)}>
             <Pen size={20} />
           </div>
           <div className="min-w-0">
             <p className={cn('text-sm', muted)}>Roll Number</p>
-            <p className="mt-0.5 truncate font-semibold text-neutral-900 dark:text-white">
+            <p className="mt-0.5 break-words font-semibold text-zinc-900 dark:text-white">
               {profile?.roll_number || '—'}
             </p>
           </div>
         </div>
 
-        <div className={cn(card, 'flex items-center gap-4 p-5')}>
-          <div className={cn(iconBox, 'h-11 w-11', TONES.emerald)}>
+        <div className={cn(card, 'flex items-center gap-3 p-3.5 sm:p-4')}>
+          <div className={cn(iconBox, 'h-11 w-11', ICON.emerald)}>
             <CalendarDays size={20} />
           </div>
           <div className="min-w-0">
             <p className={cn('text-sm', muted)}>Academic Year</p>
-            <p className="mt-0.5 truncate font-semibold text-neutral-900 dark:text-white">
+            <p className="mt-0.5 break-words font-semibold text-zinc-900 dark:text-white">
               {profile?.academic_year || '—'}
             </p>
           </div>
         </div>
 
-        <div className={cn(card, 'flex items-center gap-4 p-5')}>
-          <div className={cn(iconBox, 'h-11 w-11', TONES.amber)}>
+        <div className={cn(card, 'flex items-center gap-3 p-3.5 sm:p-4')}>
+          <div className={cn(iconBox, 'h-11 w-11', ICON.amber)}>
             <CalendarCheck2Icon size={20} />
           </div>
           <div className="min-w-0">
             <p className={cn('text-sm', muted)}>Semester</p>
-            <p className="mt-0.5 truncate font-semibold text-neutral-900 dark:text-white">
+            <p className="mt-0.5 break-words font-semibold text-zinc-900 dark:text-white">
               {profile?.semester || '—'}
             </p>
           </div>
         </div>
-        <div className={cn(card, 'flex items-center gap-4 p-5')}>
-          <div className={cn(iconBox, 'h-11 w-11', TONES.sky)}>
+        <div className={cn(card, 'flex items-center gap-3 p-3.5 sm:p-4')}>
+          <div className={cn(iconBox, 'h-11 w-11', ICON.sky)}>
             <CalendarDays size={20} aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <p className={cn('text-sm', muted)}>Session</p>
-            <p className="mt-0.5 break-words font-semibold text-neutral-900 dark:text-white">
+            <p className="mt-0.5 break-words font-semibold text-zinc-900 dark:text-white">
               {profile?.session_year || '—'}
             </p>
           </div>
         </div>
 
-        <div className={cn(card, 'flex items-center gap-4 p-5')}>
-          <div className={cn(iconBox, 'h-11 w-11', TONES.violet)}>
+        <div className={cn(card, 'flex items-center gap-3 p-3.5 sm:p-4')}>
+          <div className={cn(iconBox, 'h-11 w-11', ICON.violet)}>
             <Building2 size={20} aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <p className={cn('text-sm', muted)}>Branch</p>
-            <p className="mt-0.5 break-words font-semibold text-neutral-900 dark:text-white">
+            <p className="mt-0.5 break-words font-semibold text-zinc-900 dark:text-white">
               {branchLabel}
             </p>
           </div>
         </div>
       </section>
 
-      <form onSubmit={handleSubmit(onSave)} className="space-y-6">
+      <form id="profile-edit-form" onSubmit={handleSubmit(onSave)} className="space-y-6">
         {/* Academic information */}
         <section className={cn(card, 'p-5 sm:p-6')}>
           <div className="mb-5 flex items-center gap-3">
-            <div className={cn(iconBox, 'h-10 w-10', TONES.violet)}>
+            <div className={cn(iconBox, 'h-10 w-10', ICON.violet)}>
               <GraduationCap size={18} />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
                 Academic Information
               </h3>
               <p className={cn('text-xs', muted)}>
@@ -871,9 +910,9 @@ export default function ProfilePage() {
                     )}
                   />
                   {!departmentsLoading && !departments.length && (
-                    <p role="status" className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                    <p role="status" className="mt-2 text-xs text-zinc-600 dark:text-zinc-300">
                       {departmentsFailed ? 'Could not load branches.' : 'No active branches are available.'}{' '}
-                      <button type="button" onClick={() => reloadDepartments()} className="rounded font-semibold text-indigo-700 underline dark:text-indigo-300">
+                      <button type="button" onClick={() => reloadDepartments()} className="rounded-full px-1.5 font-semibold text-zinc-700 underline dark:text-zinc-300">
                         Retry
                       </button>
                     </p>
@@ -887,13 +926,13 @@ export default function ProfilePage() {
         </section>
 
         {/* Professional links */}
-        <section className={cn(card, 'p-5 sm:p-6')}>
-          <div className="mb-5 flex items-center gap-3">
-            <div className={cn(iconBox, 'h-10 w-10', TONES.emerald)}>
+        <section className={cn(card, 'p-3.5 sm:p-5')}>
+          <div className="mb-3.5 flex items-center gap-3">
+            <div className={cn(iconBox, 'h-10 w-10', ICON.emerald)}>
               <Link2 size={18} />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
                 Professional Links
               </h3>
               <p className={cn('text-xs', muted)}>
@@ -902,7 +941,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {professionalLinks.map((item) => {
               const Icon = item.icon;
               const value = profile?.[item.key];
@@ -910,15 +949,17 @@ export default function ProfilePage() {
               return (
                 <div
                   key={item.key}
-                  className="rounded-xl border border-neutral-100 bg-neutral-50/80 p-4 dark:border-white/[0.06] dark:bg-white/[0.03]"
+                  className={cn(
+                    'group min-w-0 rounded-[18px] border border-zinc-200 bg-white p-3.5 sm:rounded-[24px] dark:border-white/10 dark:bg-white/[0.03]',
+                  )}
                 >
-                  <div className="mb-3 flex items-center gap-2.5">
+                  <div className="mb-2 flex items-center gap-2">
                     <span
-                      className={cn(iconBox, 'h-9 w-9', TONES[item.tone])}
+                      className={cn(iconBox, 'h-8 w-8', ICON[item.tone])}
                     >
                       <Icon size={16} />
                     </span>
-                    <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                    <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
                       {item.label}
                     </span>
                   </div>
@@ -946,8 +987,8 @@ export default function ProfilePage() {
                       })}
                     />
                   ) : value ? (
-                    <div className="space-y-3">
-                      <p className="truncate text-sm text-neutral-600 dark:text-neutral-300">
+                    <div className="space-y-1.5">
+                      <p className="truncate text-xs text-zinc-600 dark:text-zinc-300">
                         {value.replace(/^https?:\/\//, '')}
                       </p>
                       <a
@@ -956,7 +997,7 @@ export default function ProfilePage() {
                         rel="noopener noreferrer"
                         className={cn(
                           secondaryButton,
-                          'min-h-9 w-full text-xs'
+                          'min-h-8 px-2.5 text-xs '
                         )}
                       >
                         Open
@@ -973,7 +1014,7 @@ export default function ProfilePage() {
         </section>
 
         {isEditing && (
-          <div className="sticky bottom-4 z-10 flex justify-end gap-2">
+          <div className="sticky bottom-4 z-10 hidden justify-end gap-2 md:flex">
             <button
               type="button"
               onClick={cancelEdit}
@@ -1005,8 +1046,42 @@ export default function ProfilePage() {
         )}
       </form>
 
+      {createPortal(
+        <div
+          role="group"
+          aria-label="Profile editing actions"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(15,23,42,0.08)] dark:border-white/10 dark:bg-zinc-900 md:hidden"
+        >
+          <div className={cn('mx-auto grid w-full max-w-md gap-2', isEditing ? 'grid-cols-2' : 'grid-cols-1')}>
+            {isEditing ? (
+              <>
+                <button type="button" onClick={cancelEdit} disabled={saving} className={secondaryButton}>
+                  <X size={15} aria-hidden="true" />
+                  Cancel
+                </button>
+                <button type="submit" form="profile-edit-form" disabled={saving} className={primaryButton}>
+                  {saving ? <Loader2 size={15} aria-hidden="true" className="motion-safe:animate-spin" /> : <Save size={15} aria-hidden="true" />}
+                  {saving ? 'Saving…' : 'Save changes'}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={startEditing}
+                disabled={saving || uploading || deletingPhoto}
+                className={primaryButton}
+              >
+                <Edit3 size={16} aria-hidden="true" />
+                Edit profile
+              </button>
+            )}
+          </div>
+        </div>,
+        document.body,
+      )}
+
       {/* Full-screen profile photo preview */}
-      {viewPhotoOpen && profile?.avatar_url && (
+      {viewPhotoOpen && profile?.avatar_url && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
           onClick={() => setViewPhotoOpen(false)}
@@ -1015,7 +1090,7 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={() => setViewPhotoOpen(false)}
-            className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+            className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition "
             aria-label="Close profile photo"
           >
             <X size={20} />
@@ -1046,7 +1121,7 @@ export default function ProfilePage() {
                   setViewPhotoOpen(false);
                   fileRef.current?.click();
                 }}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-neutral-900 transition hover:bg-neutral-200 disabled:opacity-50"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-zinc-900 transition disabled:opacity-50"
               >
                 <Camera size={16} />
                 Change photo
@@ -1056,18 +1131,19 @@ export default function ProfilePage() {
                 type="button"
                 onClick={openDeleteConfirmation}
                 disabled={deletingPhoto}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-600 disabled:opacity-50"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-zinc-500 px-4 py-2 text-sm font-medium text-white transition disabled:opacity-50"
               >
                 <Trash2 size={16} />
                 Delete photo
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* In-app delete confirmation modal: no browser confirm popup */}
-      {confirmDeleteOpen && (
+      {confirmDeleteOpen && createPortal(
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
@@ -1080,20 +1156,20 @@ export default function ProfilePage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-photo-title"
-            className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900"
+            className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900"
           >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-50 text-zinc-600 dark:bg-zinc-500/10 dark:text-zinc-400">
               <Trash2 size={22} />
             </div>
 
             <h3
               id="delete-photo-title"
-              className="mt-4 text-center text-lg font-semibold text-neutral-900 dark:text-white"
+              className="mt-4 text-center text-lg font-semibold text-zinc-900 dark:text-white"
             >
               Delete profile photo?
             </h3>
 
-            <p className="mt-2 text-center text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+            <p className="mt-2 text-center text-sm leading-6 text-zinc-500 dark:text-zinc-400">
               Your current profile photo will be removed. You can upload
               another one anytime.
             </p>
@@ -1112,7 +1188,7 @@ export default function ProfilePage() {
                 type="button"
                 disabled={deletingPhoto}
                 onClick={onDeleteAvatar}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-zinc-600 px-4 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {deletingPhoto ? (
                   <>
@@ -1128,7 +1204,8 @@ export default function ProfilePage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

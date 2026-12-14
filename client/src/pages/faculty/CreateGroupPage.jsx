@@ -1,31 +1,112 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  ClipboardList,
-  Clock3,
-  FileText,
-  FolderKanban,
-  Plus,
-  GraduationCap,
-  Hash,
-  Info,
-  Layers,
-  Loader2,
-  RefreshCw,
-  RotateCcw,
-  UserRound,
-} from 'lucide-react';
 import { api } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
+
+function Icon({ children, size = 16, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      {children}
+    </svg>
+  );
+}
+
+const ArrowLeft = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M21 10.5H9l5-5-2-2L3 12l9 8.5 2-2-5-5h12Z" />
+  </Icon>
+);
+
+const ArrowRight = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M3 10.5h12L10 5.5l2-2L21 12l-9 8.5-2-2 5-5H3Z" />
+  </Icon>
+);
+
+const Building2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M3 3h13v6h5v12H3Zm3 3v2h2V6Zm5 0v2h2V6Zm-5 5v2h2v-2Zm5 0v2h2v-2Zm5 1v2h2v-2ZM6 16v2h2v-2Zm5 0v5h2v-5Zm5 0v2h2v-2Z" />
+  </Icon>
+);
+
+const CalendarDays = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></Icon>
+);
+
+const CheckCircle2 = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></Icon>
+);
+
+const ChevronRight = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M8 3l9 9-9 9-2-2 7-7-7-7Z" />
+  </Icon>
+);
+
+const ClipboardList = (props) => (
+  <Icon {...props}><path fillRule="evenodd" d="M9 2h6l1 3h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3Zm-1 8v2h8v-2Zm0 4v2h8v-2Zm0 4v1h6v-1Z" /></Icon>
+);
+
+const Clock3 = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></Icon>
+);
+
+const FileText = (props) => (
+  <Icon {...props}><path fillRule="evenodd" d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z" /></Icon>
+);
+
+const FolderKanban = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
+);
+
+const Plus = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z" />
+  </Icon>
+);
+
+const GraduationCap = (p) => (
+  <Icon {...p}><path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" /></Icon>
+);
+
+const Hash = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z" />
+  </Icon>
+);
+
+const Info = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 8h2v7h-2Zm1-4a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z" />
+  </Icon>
+);
+
+const Layers = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z" />
+  </Icon>
+);
+
+const Loader2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z" />
+  </Icon>
+);
+
+const RefreshCw = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
+);
+
+const RotateCcw = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z" /></Icon>
+);
+
+const UserRound = (p) => (
+  <Icon {...p}><path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" /></Icon>
+);
 
 /* -------------------------------------------------------
    Design system
@@ -40,11 +121,11 @@ function BrandMark({ size = 40, className }) {
       aria-hidden="true"
       className={cn('shrink-0', className)}
     >
-      <rect width="48" height="48" rx="14" fill="#4f46e5" />
+      <rect width="48" height="48" rx="14" fill="#52525b" />
       {/* stacked layers = modules of a project */}
       <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#e4e4e7" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#d4d4d8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -63,9 +144,9 @@ const fullWidthStyles = `
   }
 
   .faculty-create-group {
-    padding-block-start: 0.5rem;
+    padding-block-start: 0.35rem;
     container: faculty-group / inline-size;
-    padding-inline: clamp(0.75rem, 1.5%, 1.5rem);
+    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
   }
 
   .faculty-group-form { grid-template-columns: minmax(0, 1fr); }
@@ -97,19 +178,19 @@ function formatSubmissionWindow(start, deadline) {
 }
 
 const card =
-  'min-w-0 rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-neutral-900 sm:rounded-[32px]';
+  'min-w-0 rounded-[18px] border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-800 sm:rounded-[22px]';
 
-const muted = 'text-neutral-500 dark:text-neutral-400';
+const muted = 'text-zinc-500 dark:text-zinc-400';
 
-const iconBox = 'flex shrink-0 items-center justify-center rounded-xl';
+const iconBox = 'flex shrink-0 items-center justify-center rounded-full';
 
 const TONES = {
-  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
-  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
+  sky: 'bg-zinc-100 text-sky-700 dark:bg-zinc-700 dark:text-sky-300',
+  emerald: 'bg-zinc-100 text-emerald-700 dark:bg-zinc-700 dark:text-emerald-300',
+  amber: 'bg-zinc-100 text-amber-700 dark:bg-zinc-700 dark:text-amber-300',
+  violet: 'bg-zinc-100 text-violet-700 dark:bg-zinc-700 dark:text-violet-300',
+  orange: 'bg-zinc-100 text-orange-700 dark:bg-zinc-700 dark:text-orange-300',
+  neutral: 'bg-zinc-100 text-zinc-600 dark:bg-white/[0.07] dark:text-zinc-300',
 };
 
 const ICON = {
@@ -118,22 +199,22 @@ const ICON = {
   amber: 'text-amber-600 dark:text-amber-300',
   violet: 'text-violet-600 dark:text-violet-300',
   orange: 'text-orange-600 dark:text-orange-300',
-  neutral: 'text-neutral-500 dark:text-neutral-400',
+  neutral: 'text-zinc-500 dark:text-zinc-400',
 };
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-indigo-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors enabled:hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-300 bg-zinc-200 px-6 text-sm font-semibold text-zinc-900 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-100 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-zinc-300 ';
 
 const input =
-  'w-full min-w-0 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20';
+  'w-full min-w-0 rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-400/20';
 
 const labelCls =
-  'mb-1.5 block text-sm font-medium text-neutral-700 dark:text-neutral-300';
+  'mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300';
 
-const hint = 'mt-1.5 text-xs leading-5 text-neutral-500 dark:text-neutral-400';
+const hint = 'mt-1.5 text-xs leading-5 text-zinc-500 dark:text-zinc-400';
 
 function SectionHeading({ icon: Icon, title, description, number, tone = 'violet' }) {
   return (
@@ -143,11 +224,11 @@ function SectionHeading({ icon: Icon, title, description, number, tone = 'violet
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-semibold text-neutral-900 dark:text-white">
+          <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
             {title}
           </h2>
           {number && (
-            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400">
+            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-500 dark:bg-white/[0.06] dark:text-zinc-400">
               STEP {number}
             </span>
           )}
@@ -237,13 +318,13 @@ function TextAreaField({
 
 function SummaryItem({ icon: Icon, label: itemLabel, value, tone = 'neutral' }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
+    <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
       <div className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
         <Icon size={16} />
       </div>
       <div className="min-w-0">
         <p className={cn('text-xs', muted)}>{itemLabel}</p>
-        <p className="mt-1 break-words text-sm font-medium text-neutral-900 dark:text-white">
+        <p className="mt-1 break-words text-sm font-medium text-zinc-900 dark:text-white">
           {value || 'Not specified'}
         </p>
       </div>
@@ -260,6 +341,21 @@ async function loadActiveDepartments() {
 }
 
 export default function CreateGroupPage() {
+  const pageRef = useRef(null);
+
+  useLayoutEffect(() => {
+    function resetScroll() {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      for (let parent = pageRef.current?.parentElement; parent; parent = parent.parentElement) {
+        if (parent.scrollTop !== 0) parent.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+
+    resetScroll();
+    const frame = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
   const {
     data: departments = [],
     isFetching: loadingDepartments,
@@ -396,35 +492,35 @@ export default function CreateGroupPage() {
   const completion = Math.round((filledCount / 9) * 100);
 
   return (
-    <div className="faculty-create-group w-full min-w-0 space-y-5 pb-8">
+    <div ref={pageRef} className="faculty-create-group w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{fullWidthStyles}</style>
       <header className={cn(card, 'flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
-        <Link to="/faculty" className="inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+        <Link to="/faculty" className="inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500">
           <BrandMark size={36} />
           <span className="leading-tight">
-            <span className="block text-sm font-semibold text-slate-950 dark:text-white">ProjectHub</span>
+            <span className="block text-sm font-semibold text-zinc-950 dark:text-white">ResearchFlow</span>
             <span className={cn('block text-xs', muted)}>Faculty workspace</span>
           </span>
         </Link>
-        <span aria-hidden="true" className="hidden h-8 w-px bg-slate-200 dark:bg-white/10 sm:block" />
-        <nav aria-label="Breadcrumb" className="order-last min-w-0 basis-full lg:order-none lg:flex-1 lg:basis-auto">
-          <ol className="flex flex-wrap items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 sm:text-sm">
+        <span aria-hidden="true" className="hidden h-8 w-px bg-zinc-200 dark:bg-white/10 lg:block" />
+        <nav aria-label="Breadcrumb" className="hidden min-w-0 lg:block lg:flex-1">
+          <ol className="flex flex-wrap items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 sm:text-sm">
             <li>
-              <Link to="/faculty" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2 hover:bg-slate-50 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-white/10">
+              <Link to="/faculty" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2 focus-visible:ring-2 focus-visible:ring-zinc-500 ">
                 <GraduationCap size={15} aria-hidden="true" />
                 Faculty
               </Link>
             </li>
             <li className="flex items-center">
-              <ChevronRight size={14} aria-hidden="true" className="text-slate-400" />
-              <Link to="/faculty/groups" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2 hover:bg-slate-50 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-white/10">
+              <ChevronRight size={14} aria-hidden="true" className="text-zinc-400" />
+              <Link to="/faculty/groups" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2 focus-visible:ring-2 focus-visible:ring-zinc-500 ">
                 <FolderKanban size={15} aria-hidden="true" />
                 Submission groups
               </Link>
             </li>
             <li className="flex items-center gap-1">
-              <ChevronRight size={14} aria-hidden="true" className="text-slate-400" />
-              <span aria-current="page" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-indigo-50 px-2.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+              <ChevronRight size={14} aria-hidden="true" className="text-zinc-400" />
+              <span aria-current="page" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-zinc-50 px-2.5 font-semibold text-zinc-700 dark:bg-zinc-500/15 dark:text-zinc-200">
                 <Plus size={15} aria-hidden="true" /> Create group
               </span>
             </li>
@@ -443,23 +539,23 @@ export default function CreateGroupPage() {
 
       <section className={cn(card, 'flex flex-wrap items-center justify-between gap-5 p-4 sm:p-6')}>
         <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-          <div className={cn(iconBox, 'h-11 w-11 rounded-2xl sm:h-14 sm:w-14', TONES.violet)}>
+          <div className={cn(iconBox, 'h-11 w-11 rounded-full sm:h-14 sm:w-14', TONES.violet)}>
             <FolderKanban size={23} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">Create submission group</h1>
+            <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">Create submission group</h1>
             <p className={cn('mt-1.5 text-sm leading-6', muted)}>
               Configure the academic batch, timeline and instructions for project submissions.
             </p>
           </div>
         </div>
-        <div className="w-full min-w-0 rounded-2xl bg-slate-50 p-3 dark:bg-white/[0.04] sm:w-56">
+        <div className="w-full min-w-0 rounded-2xl bg-zinc-50 p-3 dark:bg-white/[0.04] sm:w-56">
           <div className="mb-2 flex items-center justify-between gap-2 text-xs font-medium">
             <span className={muted}>{filledCount} of 9 fields filled</span>
-            <span className="tabular-nums text-indigo-700 dark:text-indigo-300">{completion}%</span>
+            <span className="tabular-nums text-zinc-700 dark:text-zinc-300">{completion}%</span>
           </div>
-          <div role="progressbar" aria-label="Fields filled" aria-valuemin={0} aria-valuemax={9} aria-valuenow={filledCount} className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-            <div className="h-full rounded-full bg-indigo-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-indigo-400" style={{ width: `${completion}%` }} />
+          <div role="progressbar" aria-label="Fields filled" aria-valuemin={0} aria-valuemax={9} aria-valuenow={filledCount} className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
+            <div className="h-full rounded-full bg-zinc-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-zinc-400" style={{ width: `${completion}%` }} />
           </div>
         </div>
       </section>
@@ -470,13 +566,13 @@ export default function CreateGroupPage() {
             <li key={id} className={cn('min-w-0', !fields && 'col-span-2 sm:col-span-1')}>
               <a
                 href={`#${id}`}
-                className="flex h-full min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10"
+                className="flex h-full min-w-0 items-center gap-2.5 rounded-2xl border border-zinc-200 bg-zinc-50 p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:border-white/10 dark:bg-white/[0.03] "
               >
                 <span className={cn(iconBox, 'h-8 w-8', TONES[tone])}>
                   <Icon size={16} aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-slate-900 dark:text-white sm:text-sm">{label}</span>
+                  <span className="block text-xs font-semibold text-zinc-900 dark:text-white sm:text-sm">{label}</span>
                   {fields && <span className={cn('block text-xs tabular-nums', muted)}>{sectionCounts[index]}/{fields.length} filled</span>}
                 </span>
               </a>
@@ -514,7 +610,7 @@ export default function CreateGroupPage() {
               tone="violet"
             />
 
-            <div className="border-t border-neutral-100 dark:border-white/[0.06]" />
+            <div className="border-t border-zinc-100 dark:border-white/[0.06]" />
 
             <Field
               label="Group title"
@@ -551,7 +647,7 @@ export default function CreateGroupPage() {
               tone="emerald"
             />
 
-            <div className="border-t border-neutral-100 dark:border-white/[0.06]" />
+            <div className="border-t border-zinc-100 dark:border-white/[0.06]" />
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
@@ -634,7 +730,7 @@ export default function CreateGroupPage() {
                 {!loadingDepartments && !departments.length && (
                   <p role="status" className={hint}>
                     {departmentError ? 'Could not load departments.' : 'No active departments are available.'}{' '}
-                    <button type="button" onClick={() => reloadDepartments()} className="rounded font-semibold text-indigo-700 underline dark:text-indigo-300">
+                    <button type="button" onClick={() => reloadDepartments()} className="rounded font-semibold text-zinc-700 underline dark:text-zinc-300">
                       Retry
                     </button>
                   </p>
@@ -653,7 +749,7 @@ export default function CreateGroupPage() {
               tone="sky"
             />
 
-            <div className="border-t border-neutral-100 dark:border-white/[0.06]" />
+            <div className="border-t border-zinc-100 dark:border-white/[0.06]" />
 
             <Field
               label="Coordinator name"
@@ -677,7 +773,7 @@ export default function CreateGroupPage() {
               tone="amber"
             />
 
-            <div className="border-t border-neutral-100 dark:border-white/[0.06]" />
+            <div className="border-t border-zinc-100 dark:border-white/[0.06]" />
 
             <div className="grid gap-5 sm:grid-cols-2">
               <Field

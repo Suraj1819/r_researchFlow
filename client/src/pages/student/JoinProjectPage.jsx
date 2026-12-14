@@ -1,72 +1,175 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  Hash,
-  Search,
-  ArrowRight,
-  Users,
-  CalendarDays,
-  Layers,
-  Eye,
-  CheckCircle2,
-  AlertCircle,
-  KeyRound,
-  UserPlus,
-  ShieldCheck,
-  Info,
-  RotateCcw,
-  ChevronRight,
-  Home,
-  FolderOpen,
-  FileCode2,
-  Clock3,
-  Crown,
-  CalendarCheck,
-  CircleHelp,
-  Plus,
-  Loader2,
-  FolderKanban,
-  ArrowUpRight,
-  GraduationCap,
-} from 'lucide-react';
 
 import { api } from '../../lib/api';
 import { cn, formatDate } from '../../lib/utils';
+import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
+
+function Icon({ children, size = 16, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      {children}
+    </svg>
+  );
+}
+
+const Hash = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z" />
+  </Icon>
+);
+
+const Search = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" /></Icon>
+);
+
+const ArrowRight = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M3 10.5h12L10 5.5l2-2L21 12l-9 8.5-2-2 5-5H3Z" />
+  </Icon>
+);
+
+const Users = (p) => (
+  <Icon {...p}><path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" /></Icon>
+);
+
+const CalendarDays = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></Icon>
+);
+
+const Layers = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z" />
+  </Icon>
+);
+
+const Eye = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 4c4.2 0 8 3 10 8-2 5-5.8 8-10 8S4 17 2 12c2-5 5.8-8 10-8Zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 1 1 0-6Z" />
+  </Icon>
+);
+
+const CheckCircle2 = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></Icon>
+);
+
+const AlertCircle = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></Icon>
+);
+
+const KeyRound = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M8 2a6 6 0 1 0 3.7 10.7L14 15v3h3v3h4v-4l-7.2-7.2A6 6 0 0 0 8 2ZM7 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" />
+  </Icon>
+);
+
+const UserPlus = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM2 19c0-3.3 3-6 7-6 2 0 4 .7 5 2v5H2Zm15-9h2v3h3v2h-3v3h-2v-3h-3v-2h3Z" />
+  </Icon>
+);
+
+const ShieldCheck = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z" /></Icon>
+);
+
+const Info = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 8h2v7h-2Zm1-4a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z" />
+  </Icon>
+);
+
+const RotateCcw = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z" /></Icon>
+);
+
+const RefreshCw = (p) => (
+  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
+);
+
+const ArrowLeft = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M21 10.5H9l5-5-2-2L3 12l9 8.5 2-2-5-5h12Z" />
+  </Icon>
+);
+
+const FolderOpen = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
+);
+
+const FileCode2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M5 2h9l5 5v15H5Zm9 2v4h4ZM9 11l-3 3 3 3 1-1.2L8.2 14l1.8-1.8Zm6 0-1 1.2 1.8 1.8-1.8 1.8 1 1.2 3-3Z" />
+  </Icon>
+);
+
+const Clock3 = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></Icon>
+);
+
+const Crown = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M2 6l5 3 5-6 5 6 5-3-2 11H4Zm2 13h16v2H4Z" />
+  </Icon>
+);
+
+const CalendarCheck = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M4 4h3V2h2v2h6V2h2v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 4v2h16V8Zm13 5-1.4-1.4-4.5 4.5-2.2-2.2-1.4 1.4 3.6 3.6Z" />
+  </Icon>
+);
+
+const CircleHelp = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4c2 0 3.5 1.3 3.5 3.1 0 2.5-2.5 3-2.5 4.9h-2c0-3 2.5-3.4 2.5-4.9 0-.7-.6-1.1-1.5-1.1s-1.5.5-1.5 1.3h-2C8.5 7.4 10 6 12 6Zm0 9.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z" />
+  </Icon>
+);
+
+const Plus = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z" />
+  </Icon>
+);
+
+const Loader2 = (props) => (
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z" />
+  </Icon>
+);
+
+const FolderKanban = (p) => (
+  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
+);
+
+const ArrowUpRight = (p) => (
+  <Icon {...p}><path d="M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z" /></Icon>
+);
 
 /* -------------------------------------------------------
-   Styles (neutral cards, coloured icons) — matches Projects page
+   Styles
 ------------------------------------------------------- */
 
 const layoutStyles = `
-  :where(main, [role="main"]):has(.join-project-page),
-  :where(main, [role="main"]) :where(div, section, article):has(.join-project-page),
-  :where(div, section, article):has(> .join-project-page) {
-    min-inline-size: 0;
-    max-inline-size: none !important;
-  }
-
-  :where(main, [role="main"]) :where(div, section, article):has(.join-project-page),
-  :where(div, section, article):has(> .join-project-page) {
-    padding-block-start: 0 !important;
-  }
-
   .join-project-page {
-    padding-block-start: 0.5rem;
+    padding-block-start: 0.35rem;
     inline-size: 100%;
     max-inline-size: none;
     box-sizing: border-box;
     container: join-project / inline-size;
-    padding-inline: clamp(0.5rem, 1.5%, 1.5rem);
+    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
     overflow-wrap: anywhere;
   }
 
-  .join-project-card { border-radius: 28px; }
+  .join-project-card { border-radius: 18px; }
+  @media (min-width: 640px) {
+    .join-project-card { border-radius: 22px; }
+  }
   .join-project-panel { border-radius: 24px; }
   .join-project-option { border-radius: 20px; }
-  .join-project-control { border-radius: 16px; }
-  .join-project-icon:where(:not([class*="rounded-"])) { border-radius: 14px; }
+  .join-project-control { border-radius: 9999px; }
+  .join-project-icon:where(:not([class*="rounded-"])) { border-radius: 9999px; }
 
   .join-project-layout { grid-template-columns: minmax(0, 1fr); }
   @container join-project (min-width: 59rem) {
@@ -74,47 +177,14 @@ const layoutStyles = `
   }
 `;
 
-const BRAND = {
-  name: 'ProjectHub',
-  tagline: 'Student project workspace',
-};
-
-function BrandMark({ size = 40, className }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label={`${BRAND.name} logo`}
-      className={cn('shrink-0', className)}
-    >
-      <rect width="48" height="48" rx="14" fill="#4f46e5" />
-      {/* stacked layers = modules of a project */}
-      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 const card =
-  'join-project-card min-w-0 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-white/[0.03]';
+  'join-project-card min-w-0 rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
 
-const muted = 'text-slate-600 dark:text-neutral-400';
+const panelSurface = 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800';
+
+const muted = 'text-zinc-500 dark:text-zinc-400';
 
 const iconBox = 'join-project-icon inline-flex shrink-0 items-center justify-center';
-
-const TONES = {
-  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
-  neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
-};
 
 const ICON = {
   sky: 'text-sky-600 dark:text-sky-300',
@@ -124,17 +194,24 @@ const ICON = {
   orange: 'text-orange-600 dark:text-orange-300',
   red: 'text-red-600 dark:text-red-300',
   rose: 'text-rose-600 dark:text-rose-300',
-  neutral: 'text-neutral-500 dark:text-neutral-400',
+  neutral: 'text-zinc-500 dark:text-zinc-400',
 };
 
-const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 join-project-control bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 sm:px-5';
+const buttonBase =
+  'inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
-const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 join-project-control border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-neutral-200 dark:hover:bg-white/[0.05] sm:px-4';
+const primaryButton = cn(
+  buttonBase,
+  'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950',
+);
+
+const secondaryButton = cn(
+  buttonBase,
+  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
+);
 
 const fieldClass =
-  'join-project-option min-h-11 w-full min-w-0 border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-base text-slate-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 enabled:hover:border-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-neutral-950/60 dark:text-white dark:placeholder:text-neutral-500 dark:enabled:hover:border-white/30 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20 sm:text-sm';
+  'min-h-11 w-full min-w-0 rounded-full border border-zinc-200 bg-zinc-50 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm pl-10 pr-4 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-zinc-500 aria-[invalid=true]:focus:ring-zinc-500/15';
 
 /* Pick the right tone for a member based on role */
 function getMemberTone(role) {
@@ -150,6 +227,7 @@ function getMemberTone(role) {
 
 const STATUS_CONFIG = {
   draft: { label: 'Draft', tone: 'neutral' },
+  personal: { label: 'Personal', tone: 'emerald', dot: 'bg-zinc-500 dark:bg-zinc-400' },
   awaiting_members: { label: 'Awaiting members', tone: 'amber' },
   pending: { label: 'Pending', tone: 'amber' },
   submitted: { label: 'Submitted', tone: 'sky' },
@@ -330,28 +408,13 @@ function displayDate(value) {
 function StatusBadge({ status }) {
   const key = normalizeStatusKey(status);
   const config = STATUS_CONFIG[key] || {
-    label: key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    label: key.replace(/_/g, '').replace(/\b\w/g, (c) => c.toUpperCase()),
     tone: 'neutral',
   };
 
-  const dot =
-    config.tone === 'emerald'
-      ? 'bg-emerald-500'
-      : config.tone === 'amber'
-        ? 'bg-amber-500'
-        : config.tone === 'orange'
-          ? 'bg-orange-500'
-          : config.tone === 'sky'
-            ? 'bg-sky-500'
-            : config.tone === 'violet'
-              ? 'bg-violet-500'
-              : config.tone === 'red'
-                ? 'bg-red-500'
-                : 'bg-neutral-400';
-
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-2.5 py-1 text-xs font-medium capitalize text-neutral-700 dark:border-white/10 dark:text-neutral-200">
-      <span className={cn('h-1.5 w-1.5 rounded-full', dot)} />
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-medium capitalize dark:border-white/10">
+      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', config.dot || 'bg-zinc-500')} />
       {config.label}
     </span>
   );
@@ -359,7 +422,7 @@ function StatusBadge({ status }) {
 
 function Avatar({ name, src, size = 'md' }) {
   const initials = (name || 'U')
-    .split(' ')
+    .split('')
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0])
@@ -376,7 +439,7 @@ function Avatar({ name, src, size = 'md' }) {
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-neutral-200 bg-neutral-100 font-semibold text-neutral-600 dark:border-white/10 dark:bg-white/[0.08] dark:text-neutral-300',
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-200 bg-zinc-100 font-semibold text-zinc-600 dark:border-white/10 dark:bg-white/[0.08] dark:text-zinc-300',
         sizeClass,
       )}
       title={name || 'Team member'}
@@ -399,14 +462,14 @@ function Avatar({ name, src, size = 'md' }) {
 
 function MetaItem({ icon: Icon, label, value, tone = 'neutral' }) {
   return (
-    <div className="min-w-0 p-3 sm:p-4">
+    <div className={cn('join-project-option min-w-0 border p-3 sm:p-4', panelSurface)}>
       <div className={cn('flex items-center gap-2 text-xs font-medium', muted)}>
-        <span className={cn(iconBox, 'h-6 w-6', TONES[tone])}>
+        <span className={cn(iconBox, 'h-6 w-6', ICON[tone])}>
           <Icon size={13} />
         </span>
         <span>{label}</span>
       </div>
-      <p className="mt-2 break-words text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+      <p className="mt-2 break-words text-sm font-semibold text-zinc-900 dark:text-zinc-100">
         {value || 'Not specified'}
       </p>
     </div>
@@ -417,11 +480,11 @@ function SectionHeading({ icon: Icon, title, description, action, tone = 'violet
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
-        <div className={cn(iconBox, 'h-11 w-11', TONES[tone])}>
+        <div className={cn(iconBox, 'h-11 w-11', ICON[tone])}>
           <Icon size={19} />
         </div>
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-neutral-900 dark:text-white">
+          <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
             {title}
           </h2>
           {description && (
@@ -454,14 +517,14 @@ function ProjectPreviewCard({
       : project.member_count ?? 0;
   const stageLabel =
     STAGE_LABELS[project.stage] ||
-    project.stage?.replaceAll('_', ' ') ||
+    project.stage?.replaceAll('_', '') ||
     'Ideation';
 
   return (
     <div className={cn(card, 'min-w-0 overflow-hidden')}>
-      <div className="border-b border-neutral-100 p-5 dark:border-white/[0.06] sm:p-6">
+      <div className={cn('border-b p-4 sm:p-6', panelSurface)}>
         <div className="flex items-start justify-between gap-3">
-          <div className={cn(iconBox, 'h-11 w-11', TONES.sky)}>
+          <div className={cn(iconBox, 'h-11 w-11', ICON.sky)}>
             <FolderKanban size={20} />
           </div>
           <StatusBadge status={project.status} />
@@ -471,16 +534,16 @@ function ProjectPreviewCard({
           <p className={cn('text-xs font-medium uppercase tracking-[0.12em]', muted)}>
             Project details
           </p>
-          <h2 className="mt-2 break-words text-xl font-semibold tracking-tight text-neutral-900 dark:text-white sm:text-2xl">
+          <h2 className="mt-2 break-words text-xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-2xl">
             {project.title}
           </h2>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-700 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-500/20 dark:bg-zinc-500/10 dark:text-zinc-300">
               <Hash size={12} />
               {project.code || project.id}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-500/20 dark:bg-zinc-500/10 dark:text-zinc-300">
               <Layers size={12} />
               {project.project_type}
             </span>
@@ -492,7 +555,7 @@ function ProjectPreviewCard({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 divide-x divide-slate-200 border-b border-neutral-100 dark:divide-white/10 dark:border-white/[0.06]">
+      <div className="grid grid-cols-2 gap-2.5 border-b border-zinc-100 p-3.5 sm:gap-4 sm:px-6 sm:py-4 dark:border-white/[0.06]">
         <MetaItem
           icon={Users}
           label="Team members"
@@ -511,10 +574,10 @@ function ProjectPreviewCard({
         />
       </div>
 
-      <div className="space-y-5 p-5 sm:p-6">
+      <div className="space-y-4 p-3.5 sm:space-y-5 sm:p-6">
         <div>
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
               Project team
             </h3>
             <span className={cn('text-xs', muted)}>
@@ -530,7 +593,7 @@ function ProjectPreviewCard({
                   <div key={member.id} className="flex min-w-0 items-center gap-3">
                     <Avatar name={member.name} src={member.avatar} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                      <p className="truncate text-sm font-medium text-zinc-800 dark:text-zinc-200">
                         {member.name}
                       </p>
                       <p className={cn('mt-0.5 truncate text-xs', muted)}>
@@ -538,7 +601,7 @@ function ProjectPreviewCard({
                       </p>
                     </div>
                     <span
-                      className={cn(iconBox, 'h-7 w-7', TONES[memberTone])}
+                      className={cn(iconBox, 'h-7 w-7', ICON[memberTone])}
                       title={member.isLeader ? 'Project leader' : member.role}
                     >
                       {member.isLeader ? (
@@ -557,7 +620,7 @@ function ProjectPreviewCard({
               )}
             </div>
           ) : (
-            <div className="mt-3 join-project-option border border-dashed border-neutral-200 p-4 dark:border-white/10">
+            <div className="mt-3 join-project-option border border-dashed border-zinc-200 p-4 dark:border-white/10">
               <div className="flex items-start gap-3">
                 <Users size={18} className={cn('mt-0.5 shrink-0', ICON.neutral)} />
                 <p className={cn('text-sm leading-5', muted)}>
@@ -569,14 +632,14 @@ function ProjectPreviewCard({
         </div>
 
         {leader && (
-          <div className="join-project-option border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/20 dark:bg-amber-500/[0.06]">
+          <div className="join-project-option border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-500/20 dark:bg-zinc-500">
             <div className="flex items-center gap-3">
               <Avatar name={leader.name} src={leader.avatar} size="sm" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-amber-700 dark:text-amber-300">
+                <p className="text-xs text-zinc-700 dark:text-zinc-300">
                   Project leader
                 </p>
-                <p className="mt-0.5 truncate text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                <p className="mt-0.5 truncate text-sm font-medium text-zinc-800 dark:text-zinc-200">
                   {leader.name}
                 </p>
               </div>
@@ -585,43 +648,23 @@ function ProjectPreviewCard({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="join-project-option border border-neutral-200 p-3 dark:border-white/10">
-            <div className={cn('flex items-center gap-2 text-xs', muted)}>
-              <span className={cn(iconBox, 'h-6 w-6', TONES.violet)}>
-                <Layers size={13} />
-              </span>
-              Current stage
-            </div>
-            <p className="mt-2 break-words text-sm font-semibold capitalize text-neutral-800 dark:text-neutral-200">
-              {stageLabel}
-            </p>
-          </div>
-          <div className="join-project-option border border-neutral-200 p-3 dark:border-white/10">
-            <div className={cn('flex items-center gap-2 text-xs', muted)}>
-              <span className={cn(iconBox, 'h-6 w-6', TONES.amber)}>
-                <CalendarCheck size={13} />
-              </span>
-              Deadline
-            </div>
-            <p className="mt-2 break-words text-sm font-semibold text-neutral-800 dark:text-neutral-200">
-              {displayDate(project.end_date)}
-            </p>
-          </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+          <MetaItem icon={Layers} label="Current stage" tone="violet" value={stageLabel} />
+          <MetaItem icon={CalendarCheck} label="Deadline" tone="amber" value={displayDate(project.end_date)} />
         </div>
 
         {isAlreadyMember ? (
-          <div className="join-project-option border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/[0.08]">
+          <div className="join-project-option border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-500/20 dark:bg-zinc-500">
             <div className="flex items-start gap-3">
               <CheckCircle2
                 size={19}
                 className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-300">
                   You are already a member
                 </p>
-                <p className="mt-1 text-sm leading-5 text-emerald-700 dark:text-emerald-400">
+                <p className="mt-1 text-sm leading-5 text-zinc-700 dark:text-zinc-400">
                   This project is already associated with your account.
                 </p>
                 <button
@@ -637,7 +680,7 @@ function ProjectPreviewCard({
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-3 border-t border-neutral-100 pt-4 dark:border-white/[0.06] sm:flex-row">
+          <div className="flex flex-col gap-3 border-t border-zinc-100 pt-4 dark:border-white/[0.06] sm:flex-row">
             <button
               type="button"
               onClick={onReset}
@@ -674,25 +717,25 @@ function ProjectPreviewCard({
 function ProjectSkeleton() {
   return (
     <div className={cn(card, 'animate-pulse overflow-hidden')}>
-      <div className="space-y-4 border-b border-neutral-100 p-5 dark:border-white/[0.06] sm:p-6">
-        <div className="h-11 w-11 rounded-xl bg-neutral-100 dark:bg-white/[0.08]" />
-        <div className="h-3 w-28 rounded bg-neutral-100 dark:bg-white/[0.08]" />
-        <div className="h-6 w-3/4 rounded bg-neutral-100 dark:bg-white/[0.08]" />
-        <div className="h-4 w-full rounded bg-neutral-100 dark:bg-white/[0.08]" />
-        <div className="h-4 w-2/3 rounded bg-neutral-100 dark:bg-white/[0.08]" />
+      <div className="space-y-4 border-b border-zinc-100 p-5 dark:border-white/[0.06] sm:p-6">
+        <div className="h-11 w-11 rounded-xl bg-zinc-100 dark:bg-white/[0.08]" />
+        <div className="h-3 w-28 rounded bg-zinc-100 dark:bg-white/[0.08]" />
+        <div className="h-6 w-3/4 rounded bg-zinc-100 dark:bg-white/[0.08]" />
+        <div className="h-4 w-full rounded bg-zinc-100 dark:bg-white/[0.08]" />
+        <div className="h-4 w-2/3 rounded bg-zinc-100 dark:bg-white/[0.08]" />
       </div>
       <div className="space-y-4 p-5 sm:p-6">
-        <div className="h-4 w-32 rounded bg-neutral-100 dark:bg-white/[0.08]" />
+        <div className="h-4 w-32 rounded bg-zinc-100 dark:bg-white/[0.08]" />
         {[1, 2, 3].map((item) => (
           <div key={item} className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-neutral-100 dark:bg-white/[0.08]" />
+            <div className="h-10 w-10 rounded-full bg-zinc-100 dark:bg-white/[0.08]" />
             <div className="flex-1 space-y-2">
-              <div className="h-3 w-1/2 rounded bg-neutral-100 dark:bg-white/[0.08]" />
-              <div className="h-3 w-1/3 rounded bg-neutral-100 dark:bg-white/[0.08]" />
+              <div className="h-3 w-1/2 rounded bg-zinc-100 dark:bg-white/[0.08]" />
+              <div className="h-3 w-1/3 rounded bg-zinc-100 dark:bg-white/[0.08]" />
             </div>
           </div>
         ))}
-        <div className="h-11 rounded-xl bg-neutral-100 dark:bg-white/[0.08]" />
+        <div className="h-11 rounded-xl bg-zinc-100 dark:bg-white/[0.08]" />
       </div>
     </div>
   );
@@ -700,13 +743,13 @@ function ProjectSkeleton() {
 
 function RecentProjectRow({ project }) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 px-5 py-4 transition-colors hover:bg-neutral-50 dark:hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <div className={cn(card, 'flex flex-col gap-3 p-3.5 focus-within:ring-2 focus-within:ring-zinc-500/25 sm:flex-row sm:items-center sm:justify-between sm:p-4')}>
       <div className="flex min-w-0 items-center gap-3">
-        <div className={cn(iconBox, 'h-10 w-10', TONES.sky)}>
+        <div className={cn(iconBox, 'h-10 w-10', ICON.sky)}>
           <FolderOpen size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
+          <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">
             {project.title}
           </p>
           <div className={cn('mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs', muted)}>
@@ -727,7 +770,7 @@ function RecentProjectRow({ project }) {
           to={`/app/projects/${project.id}`}
           className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}
         >
-          <Eye size={14} />
+          <Eye size={14} className={ICON.sky} />
           View
           <ArrowUpRight size={13} />
         </Link>
@@ -741,6 +784,23 @@ function RecentProjectRow({ project }) {
 ------------------------------------------------------- */
 
 export default function JoinProjectPage() {
+  const pageRef = useRef(null);
+
+  useLayoutEffect(() => {
+    function resetScroll() {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      // The app shell can scroll independently of the browser window.
+      for (let parent = pageRef.current?.parentElement; parent; parent = parent.parentElement) {
+        if (parent.scrollTop !== 0) parent.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+
+    resetScroll();
+    const frame = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
   const navigate = useNavigate();
 
   const [code, setCode] = useState('');
@@ -749,9 +809,7 @@ export default function JoinProjectPage() {
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState('');
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, []);
+  const [refreshing, setRefreshing] = useState(false);
 
   const projectsQuery = useQuery({
     queryKey: ['projects'],
@@ -842,6 +900,24 @@ export default function JoinProjectPage() {
     }
   };
 
+  const refresh = async () => {
+    if (refreshing || looking || loading) return;
+    setRefreshing(true);
+
+    try {
+      const results = await Promise.allSettled([
+        projectsQuery.refetch({ throwOnError: true, cancelRefetch: false }),
+        ...(preview ? [lookup()] : []),
+      ]);
+
+      if (results[0].status === 'rejected') {
+        toast.error('Could not refresh your projects.');
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const openProject = (project = preview) => {
     if (!project) return;
 
@@ -905,70 +981,49 @@ export default function JoinProjectPage() {
   };
 
   return (
-    <div className="join-project-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className="join-project-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{layoutStyles}</style>
-      <header className={cn(card, 'join-project-panel flex items-center gap-2.5 px-2.5 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-2.5')}>
-        <BrandMark size={32} className="sm:h-9 sm:w-9" />
-        <div className="hidden min-w-0 md:block">
-          <p className="text-sm font-semibold leading-4 tracking-tight text-slate-950 dark:text-white">{BRAND.name}</p>
-          <p className={cn('mt-0.5 text-xs leading-4', muted)}>{BRAND.tagline}</p>
-        </div>
+      <div className="hidden lg:contents">
+        <StudentGroupBreadcrumb
+          items={[
+            { label: 'Projects', to: '/app/projects', icon: FolderOpen },
+            { label: 'Join a project', icon: Hash },
+          ]}
+        />
+      </div>
 
-        <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-slate-200 dark:bg-white/10 md:block" />
-
-        <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs font-medium text-slate-600 dark:text-neutral-300 sm:text-sm">
-            <li className="hidden items-center gap-1.5 px-1.5 sm:inline-flex">
-              <Home aria-hidden="true" size={14} className="text-slate-400" />
-              <span>Workspace</span>
-            </li>
-            <li className="inline-flex items-center gap-1">
-              <ChevronRight aria-hidden="true" size={14} className="hidden shrink-0 text-slate-400 sm:block" />
-              <Link
-                to="/app/projects"
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 transition-colors hover:bg-slate-100 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-white/10 dark:hover:text-indigo-300"
-              >
-                <FolderOpen aria-hidden="true" size={14} />
-                <span>Projects</span>
-              </Link>
-            </li>
-            <li className="inline-flex min-w-0 items-center gap-1">
-              <ChevronRight aria-hidden="true" size={14} className="shrink-0 text-slate-400" />
-              <span
-                aria-current="page"
-                className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-1.5 font-medium text-indigo-700 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/20"
-              >
-                <Hash aria-hidden="true" size={14} className="shrink-0" />
-                <span>Join a project</span>
-              </span>
-            </li>
-          </ol>
-        </nav>
-      </header>
-
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      <section className={cn(card, 'p-3.5 sm:p-6')}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
-            <span className={cn(iconBox, 'h-11 w-11 ring-1 ring-inset ring-indigo-100 dark:ring-indigo-400/20 sm:h-14 sm:w-14 sm:rounded-[20px]', TONES.violet)}>
-              <UserPlus aria-hidden="true" size={23} strokeWidth={1.8} />
+            <span className={cn(iconBox, 'h-11 w-11 rounded-full sm:h-14 sm:w-14', ICON.violet)}>
+              <UserPlus aria-hidden="true" size={23} />
             </span>
             <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-3xl">Join a Project</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">Join a Project</h1>
               <p className={cn('mt-1 max-w-2xl text-sm leading-6', muted)}>
                 Enter your Project ID to review the project and its team before joining.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to="/app/projects" className={secondaryButton}>
-              <FolderOpen size={16} />
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={refreshing || looking || loading}
+              aria-busy={refreshing}
+              className={cn(secondaryButton, 'min-w-0')}
+            >
+              <RefreshCw aria-hidden="true" size={15} className={refreshing ? 'shrink-0 motion-safe:animate-spin' : 'shrink-0'} />
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </button>
+            <Link to="/app/projects" className={cn(secondaryButton, 'min-w-0')}>
+              <FolderOpen aria-hidden="true" size={16} className="shrink-0" />
               My projects
             </Link>
-            <Link to="/app/projects/new" className={primaryButton}>
-              <Plus size={16} />
+            <Link to="/app/projects/new" className={cn(primaryButton, 'col-span-2')}>
+              <Plus aria-hidden="true" size={16} />
               Create project
-              <ArrowRight size={15} />
             </Link>
           </div>
         </div>
@@ -977,7 +1032,7 @@ export default function JoinProjectPage() {
       <div className="join-project-layout grid min-w-0 items-start gap-4 sm:gap-5">
         {/* Lookup form */}
         <section className={cn(card, 'min-w-0 overflow-hidden')}>
-          <div className="border-b border-neutral-100 p-5 dark:border-white/[0.06] sm:p-6">
+          <div className={cn('border-b p-3.5 sm:p-6', panelSurface)}>
             <SectionHeading
               icon={KeyRound}
               title="Find your project"
@@ -991,7 +1046,7 @@ export default function JoinProjectPage() {
               <div>
                 <label
                   htmlFor="project-code"
-                  className="mb-2 block text-sm font-medium text-neutral-800 dark:text-neutral-200"
+                  className="mb-2 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
                 >
                   Project ID
                 </label>
@@ -1012,22 +1067,22 @@ export default function JoinProjectPage() {
                     onChange={onCodeChange}
                     placeholder="Enter your Project ID"
                     autoComplete="off"
-                    disabled={looking || loading}
+                    disabled={refreshing || looking || loading}
                     className={cn(
                       fieldClass,
                       lookupError &&
-                        'border-red-300 dark:border-red-500/50',
+                        'border-zinc-300 dark:border-zinc-500/50',
                     )}
                   />
                 </div>
 
                 {lookupError && (
-                  <div className="mt-3 flex items-start gap-2 join-project-option border border-red-200 bg-red-50 p-3 dark:border-red-500/20 dark:bg-red-500/[0.08]">
+                  <div className="mt-3 flex items-start gap-2 join-project-option border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-500/20 dark:bg-zinc-500">
                     <AlertCircle
                       size={17}
                       className="mt-0.5 shrink-0 text-red-600 dark:text-red-400"
                     />
-                    <p className="text-sm leading-5 text-red-700 dark:text-red-300">
+                    <p className="text-sm leading-5 text-zinc-700 dark:text-zinc-300">
                       {lookupError}
                     </p>
                   </div>
@@ -1037,7 +1092,7 @@ export default function JoinProjectPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
                 <button
                   type="submit"
-                  disabled={looking || loading || !code.trim()}
+                  disabled={refreshing || looking || loading || !code.trim()}
                   className={cn(primaryButton, 'min-h-11 w-full')}
                 >
                   {looking ? (
@@ -1056,7 +1111,7 @@ export default function JoinProjectPage() {
 
                 <button
                   type="button"
-                  disabled={looking || loading}
+                  disabled={refreshing || looking || loading}
                   onClick={reset}
                   className={cn(secondaryButton, 'min-h-11')}
                 >
@@ -1066,13 +1121,13 @@ export default function JoinProjectPage() {
               </div>
             </form>
 
-            <div className="join-project-panel border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className={cn('join-project-panel border p-3 sm:p-4', panelSurface)}>
               <div className="flex items-start gap-3">
-                <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}>
+                <span className={cn(iconBox, 'h-9 w-9', ICON.sky)}>
                   <Info size={16} />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
+                  <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                     Where can I find the Project ID?
                   </p>
                   <p className={cn('mt-1 text-sm leading-5', muted)}>
@@ -1085,11 +1140,11 @@ export default function JoinProjectPage() {
 
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className={cn(iconBox, 'h-9 w-9', TONES.sky)}>
+                <div className={cn(iconBox, 'h-9 w-9 rounded-full', ICON.sky)}>
                   <Eye size={17} />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
                     Review project details
                   </p>
                   <p className={cn('mt-0.5 text-xs leading-5', muted)}>
@@ -1099,11 +1154,11 @@ export default function JoinProjectPage() {
               </div>
 
               <div className="flex items-center gap-3">
-                <div className={cn(iconBox, 'h-9 w-9', TONES.emerald)}>
+                <div className={cn(iconBox, 'h-9 w-9', ICON.emerald)}>
                   <ShieldCheck size={17} />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
                     Verify the right project
                   </p>
                   <p className={cn('mt-0.5 text-xs leading-5', muted)}>
@@ -1113,11 +1168,11 @@ export default function JoinProjectPage() {
               </div>
 
               <div className="flex items-center gap-3">
-                <div className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
+                <div className={cn(iconBox, 'h-9 w-9', ICON.violet)}>
                   <Users size={17} />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
                     Collaborate with your team
                   </p>
                   <p className={cn('mt-0.5 text-xs leading-5', muted)}>
@@ -1146,20 +1201,21 @@ export default function JoinProjectPage() {
             <div
               className={cn(
                 card,
-                'flex min-h-[400px] flex-col items-center justify-center border-dashed px-6 py-12 text-center sm:min-h-[480px]',
+                panelSurface,
+                'flex min-h-56 flex-col items-center justify-center border-dashed px-4 py-7 text-center sm:min-h-[360px] sm:px-6 sm:py-12',
               )}
             >
-              <div className={cn(iconBox, 'h-16 w-16 rounded-2xl', TONES.violet)}>
+              <div className={cn(iconBox, 'h-16 w-16 rounded-2xl', ICON.violet)}>
                 <FileCode2 size={28} />
               </div>
-              <h2 className="mt-5 text-lg font-semibold text-neutral-900 dark:text-white">
+              <h2 className="mt-5 text-lg font-semibold text-zinc-900 dark:text-white">
                 Project preview
               </h2>
               <p className={cn('mt-2 max-w-sm text-sm leading-6', muted)}>
                 Your project details will appear here after you enter a valid
                 Project ID and search.
               </p>
-              <div className="mt-6 flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-400">
+              <div className="mt-6 flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400">
                 <CircleHelp size={14} />
                 Waiting for a Project ID
               </div>
@@ -1170,7 +1226,7 @@ export default function JoinProjectPage() {
 
       {/* Recent projects */}
       <section className={cn(card, 'min-w-0 overflow-hidden')}>
-        <div className="flex flex-col gap-4 border-b border-neutral-100 p-5 dark:border-white/[0.06] sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className={cn('flex flex-col gap-3 border-b p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-6', panelSurface)}>
           <SectionHeading
             icon={Clock3}
             title="Your recent projects"
@@ -1187,16 +1243,16 @@ export default function JoinProjectPage() {
           <div className="space-y-4 p-5 sm:p-6">
             {[1, 2, 3].map((item) => (
               <div key={item} className="flex animate-pulse items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-neutral-100 dark:bg-white/[0.08]" />
+                <div className="h-10 w-10 rounded-xl bg-zinc-100 dark:bg-white/[0.08]" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-3 w-1/3 rounded bg-neutral-100 dark:bg-white/[0.08]" />
-                  <div className="h-3 w-1/2 rounded bg-neutral-100 dark:bg-white/[0.08]" />
+                  <div className="h-3 w-1/3 rounded bg-zinc-100 dark:bg-white/[0.08]" />
+                  <div className="h-3 w-1/2 rounded bg-zinc-100 dark:bg-white/[0.08]" />
                 </div>
               </div>
             ))}
           </div>
         ) : recentProjects.length > 0 ? (
-          <div className="divide-y divide-neutral-100 dark:divide-white/[0.06]">
+          <div className="grid gap-3 p-3.5 sm:gap-4 sm:p-6">
             {recentProjects.map((project) => (
               <RecentProjectRow
                 key={project.id || project.project_id || project.code}
@@ -1206,10 +1262,10 @@ export default function JoinProjectPage() {
           </div>
         ) : (
           <div className="flex flex-col items-center px-5 py-10 text-center sm:px-6">
-            <div className={cn(iconBox, 'h-12 w-12', TONES.neutral)}>
+            <div className={cn(iconBox, 'h-12 w-12', ICON.neutral)}>
               <FolderOpen size={22} />
             </div>
-            <h3 className="mt-4 text-sm font-semibold text-neutral-900 dark:text-white">
+            <h3 className="mt-4 text-sm font-semibold text-zinc-900 dark:text-white">
               No projects found
             </h3>
             <p className={cn('mt-1 max-w-sm text-sm leading-5', muted)}>
@@ -1223,17 +1279,10 @@ export default function JoinProjectPage() {
         )}
       </section>
 
-      <footer className="flex flex-col gap-2 border-t border-neutral-200 pt-5 text-xs leading-5 text-neutral-500 dark:border-white/10 dark:text-neutral-400 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-center gap-2">
-          <ShieldCheck size={14} className={ICON.emerald} />
-          Check the project details before joining.
-        </p>
-        <Link
-          to="/app/projects"
-          className="inline-flex items-center gap-1.5 font-medium text-neutral-700 hover:underline dark:text-neutral-300"
-        >
+      <footer className={cn(card, 'flex justify-end p-3.5 sm:p-4')}>
+        <Link to="/app/projects" className={cn(secondaryButton, 'w-full sm:w-auto')}>
+          <ArrowLeft aria-hidden="true" size={16} />
           Back to My Projects
-          <ArrowRight size={14} />
         </Link>
       </footer>
     </div>

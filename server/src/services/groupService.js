@@ -1,68 +1,8 @@
+
 import { supabaseAdmin } from '../config/supabase.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 const STAFF_ROLES = ['faculty', 'reviewer', 'coordinator', 'admin'];
-
-const ACADEMIC_FIELDS = ['academic_year', 'session_year', 'semester', 'branch'];
-
-function normalizeSession(value) {
-  const text = String(value ?? '').trim().normalize('NFKC')
-    .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - '०'.charCodeAt(0)));
-  const match = /^(\d{2}|\d{4,})\s*(?:[-–—−/]|to|से)\s*(\d{2}|\d{4,})$/iu.exec(text);
-  if (!match) return '';
-
-  const [, startText, endText] = match;
-  const fullYear = startText.length >= 4 ? startText : endText.length >= 4 ? endText : '2000';
-  const century = (BigInt(fullYear) / 100n) * 100n;
-  const start = BigInt(startText) + (startText.length === 2 ? century : 0n);
-  const end = BigInt(endText) + (endText.length === 2 ? century : 0n);
-  if (start <= 0n || end <= start) return '';
-
-  return `${String(start).padStart(4, '0')}-${String(end).padStart(4, '0')}`;
-}
-
-function academicValue(value, field) {
-  if (field === 'session_year') return normalizeSession(value);
-  return String(value ?? '').trim().toLowerCase();
-}
-
-function hasCompleteAcademicDetails(record) {
-  return ACADEMIC_FIELDS.every((field) => academicValue(record?.[field], field) !== '');
-}
-
-function matchesStudentGroup(profile, group) {
-  return profile?.role === 'student'
-    && hasCompleteAcademicDetails(profile)
-    && ACADEMIC_FIELDS.every(
-      (field) => academicValue(profile[field], field) === academicValue(group[field], field)
-    );
-}
-
-async function getEligibleStudentGroup(groupId, userId, profile) {
-  const { data: group, error } = await supabaseAdmin
-    .from('submission_groups')
-    .select('id, is_published, academic_year, session_year, semester, branch')
-    .eq('id', groupId)
-    .maybeSingle();
-
-  if (error) throw AppError(500, 'QUERY_FAILED', error.message);
-  if (!group?.is_published) throw AppError(404, 'NOT_FOUND', 'Group not found');
-
-  let student = profile;
-  if (!student) {
-    const { data, error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .select('role, academic_year, session_year, semester, branch')
-      .eq('id', userId)
-      .maybeSingle();
-    if (profileError) throw AppError(500, 'QUERY_FAILED', profileError.message);
-    student = data;
-  }
-
-  if (!matchesStudentGroup(student, group)) {
-    throw AppError(404, 'NOT_FOUND', 'Group not found');
-  }
-}
 
 function assertStaff(profile) {
   if (!profile || !STAFF_ROLES.includes(profile.role)) {
@@ -109,7 +49,7 @@ async function getGroupForManagement(groupId, userId, profile) {
 async function getStudentSubmission(groupId, userId) {
   const { data, error } = await supabaseAdmin
     .from('group_submissions')
-    .select('*')
+    .select('*, group_submission_reviews(*)')
     .eq('group_id', groupId)
     .eq('student_id', userId)
     .maybeSingle();
@@ -124,7 +64,7 @@ async function getStudentSubmission(groupId, userId) {
     throw AppError(500, 'QUERY_FAILED', error.message);
   }
 
-  return data;
+  return data ? withCurrentSubmissionReview(data) : null;
 }
 
 function assertSubmissionEditable(submission) {
@@ -132,7 +72,11 @@ function assertSubmissionEditable(submission) {
     throw AppError(404, 'NOT_FOUND', 'Submission not found');
   }
 
-  if (submission.status !== 'submitted') return;
+  if (submission.faculty_review?.decision === 'approved') {
+    throw AppError(409, 'ALREADY_ACCEPTED', 'Faculty has already accepted this submission.');
+  }
+
+  if (submission.status !== 'submitted' || submission.faculty_review?.decision === 'rejected') return;
 
   if (submission.resubmission_status === 'approved') return;
 
@@ -154,23 +98,15 @@ function assertSubmissionEditable(submission) {
 export async function createGroup(userId, profile, payload) {
   assertStaff(profile);
 
-  if (!normalizeSession(payload.session_year)) {
-    throw AppError(400, 'INVALID_SESSION', 'Enter a session with the start year first, e.g. 2026-2027');
-  }
-
-  if (!hasCompleteAcademicDetails(payload)) {
-    throw AppError(400, 'INVALID_INPUT', 'Academic year, session, semester and branch are required');
-  }
-
   const { data: group, error: groupError } = await supabaseAdmin
     .from('submission_groups')
     .insert({
       title: payload.title,
       description: payload.description || null,
-      academic_year: String(payload.academic_year).trim(),
-      semester: String(payload.semester).trim(),
-      branch: String(payload.branch).trim(),
-      session_year: normalizeSession(payload.session_year),
+      academic_year: payload.academic_year,
+      semester: payload.semester || null,
+      branch: payload.branch || null,
+      session_year: payload.session_year || payload.academic_year,
       coordinator_name: payload.coordinator_name || profile.full_name || null,
       starts_at: payload.starts_at || null,
       submission_deadline: payload.submission_deadline || null,
@@ -189,11 +125,13 @@ export async function createGroup(userId, profile, payload) {
     );
   }
 
-  if (!group.is_published) return group;
+  const year = String(payload.academic_year || '').trim();
+
+  if (!year) return group;
 
   const { data: students, error: studentsError } = await supabaseAdmin
     .from('profiles')
-    .select('id, role, academic_year, session_year, semester, branch')
+    .select('id, academic_year')
     .eq('role', 'student')
     .eq('is_active', true)
     .not('academic_year', 'is', null);
@@ -208,7 +146,9 @@ export async function createGroup(userId, profile, payload) {
   }
 
   const matchingStudents = (students || []).filter(
-    (student) => matchesStudentGroup(student, group)
+    (student) =>
+      String(student.academic_year || '').trim().toLowerCase() ===
+      year.toLowerCase()
   );
 
   if (!matchingStudents.length) return group;
@@ -255,8 +195,68 @@ export async function listGroups(profile, userId) {
 
   if (error) throw AppError(500, 'QUERY_FAILED', error.message);
 
-  const groups = data || [];
-  return isStaff ? groups : groups.filter((group) => matchesStudentGroup(profile, group));
+  if (isStaff) return data || [];
+  const visibleGroups = data || [];
+  if (!visibleGroups.length) return visibleGroups;
+
+  const { data: links, error: linkError } = await supabaseAdmin
+    .from('group_submission_team')
+    .select('group_id, submission:group_submissions(status, project_title, submitted_at, approval_requested_at, group_submission_reviews(decision, submitted_at))')
+    .eq('student_id', userId)
+    .in('group_id', visibleGroups.map((group) => group.id));
+  if (linkError) throw AppError(500, 'QUERY_FAILED', linkError.message);
+  const submissionsByGroup = new Map((links || []).map(({ group_id, submission }) =>
+    [group_id, submission && withCurrentSubmissionReview(submission)]
+  ));
+  return visibleGroups.map((group) => {
+    const submission = submissionsByGroup.get(group.id);
+    return {
+      ...group,
+      submission_status: submission?.faculty_review?.decision ||
+        (submission?.approval_requested_at ? 'approval_requested' : submission?.status) || null,
+      submission_project_title: submission?.project_title || null,
+    };
+  });
+}
+
+function withCurrentSubmissionReview({ group_submission_reviews: reviews, ...submission }) {
+  return {
+    ...submission,
+    faculty_review: reviews?.find((review) => review.submitted_at === submission.submitted_at) ?? null,
+  };
+}
+
+export async function reviewGroupSubmission(groupId, submissionId, userId, profile, payload) {
+  await getGroupForManagement(groupId, userId, profile);
+  const { data, error } = await supabaseAdmin.rpc('review_group_submission', {
+    p_group_id: groupId,
+    p_submission_id: submissionId,
+    p_reviewer_id: userId,
+    p_submitted_at: payload.submitted_at,
+    p_decision: payload.decision,
+    p_feedback: payload.feedback,
+  });
+
+  if (!error) return data;
+  if (error.code === '23505') {
+    throw AppError(409, 'ALREADY_REVIEWED', 'This submission has already been reviewed.');
+  }
+  if (error.code === 'P0001') throw AppError(409, 'SUBMISSION_CHANGED', error.message);
+  if (error.code === 'P0002') throw AppError(404, 'NOT_FOUND', error.message);
+  if (error.code === '42501') throw AppError(403, 'FORBIDDEN', error.message);
+  console.error('[reviewGroupSubmission]', error);
+  throw AppError(500, 'REVIEW_FAILED', 'Could not save the review. Please try again.');
+}
+
+export async function requestGroupSubmissionApproval(groupId, userId) {
+  const { data, error } = await supabaseAdmin.rpc('request_group_submission_approval', {
+    p_group_id: groupId,
+    p_student_id: userId,
+  });
+  if (error?.code === 'P0002') throw AppError(404, 'SUBMISSION_NOT_FOUND', error.message);
+  if (error?.code === 'P0001') throw AppError(409, 'ALREADY_REVIEWED', error.message);
+  if (error) throw AppError(500, 'APPROVAL_REQUEST_FAILED', 'Unable to send the approval request');
+  return { approval_requested_at: data };
 }
 
 export async function getGroup(groupId, userId, profile) {
@@ -271,8 +271,8 @@ export async function getGroup(groupId, userId, profile) {
 
   const isStaff = profile && STAFF_ROLES.includes(profile.role);
 
-  if (!isStaff && (!group.is_published || !matchesStudentGroup(profile, group))) {
-    throw AppError(404, 'NOT_FOUND', 'Group not found');
+  if (!group.is_published && group.created_by !== userId && !isStaff) {
+    throw AppError(403, 'FORBIDDEN', 'Group not available');
   }
 
   const { data: membership, error: membershipError } = await supabaseAdmin
@@ -291,15 +291,12 @@ export async function getGroup(groupId, userId, profile) {
       .from('group_submissions')
       .select(`
         *,
+        group_submission_reviews(*),
         student:profiles!group_submissions_student_id_fkey(
           id,
           full_name,
           registration_number,
           roll_number,
-          academic_year,
-          session_year,
-          semester,
-          branch,
           avatar_url
         )
       `)
@@ -313,13 +310,29 @@ export async function getGroup(groupId, userId, profile) {
     return {
       group,
       joined: Boolean(membership),
-      submissions: submissions || [],
+      submissions: (submissions || []).map(withCurrentSubmissionReview),
+    };
+  }
+
+  const { data: teamLink, error: teamError } = await supabaseAdmin
+    .from('group_submission_team')
+    .select('submission:group_submissions(*, group_submission_reviews(*))')
+    .eq('group_id', groupId)
+    .eq('student_id', userId)
+    .maybeSingle();
+  if (teamError) throw AppError(500, 'QUERY_FAILED', teamError.message);
+  if (teamLink?.submission) {
+    return {
+      group,
+      joined: true,
+      submission: withCurrentSubmissionReview(teamLink.submission),
+      team_read_only: teamLink.submission.student_id !== userId,
     };
   }
 
   const { data: submission, error: submissionError } = await supabaseAdmin
     .from('group_submissions')
-    .select('*')
+    .select('*, group_submission_reviews(*)')
     .eq('group_id', groupId)
     .eq('student_id', userId)
     .maybeSingle();
@@ -331,7 +344,7 @@ export async function getGroup(groupId, userId, profile) {
   return {
     group,
     joined: Boolean(membership),
-    submission: submission || null,
+    submission: submission ? withCurrentSubmissionReview(submission) : null,
   };
 }
 
@@ -368,25 +381,8 @@ export async function updateGroup(groupId, userId, profile, payload) {
 
   if (updates.title !== undefined) updates.title = updates.title.trim();
 
-  for (const field of ACADEMIC_FIELDS) {
-    if (!Object.hasOwn(updates, field)) continue;
-    if (field === 'session_year') {
-      const session = normalizeSession(updates[field]);
-      if (!session) {
-        throw AppError(400, 'INVALID_SESSION', 'Enter a session with the start year first, e.g. 2026-2027');
-      }
-      updates[field] = session;
-      continue;
-    }
-
-    if (!academicValue(updates[field], field)) {
-      throw AppError(400, 'INVALID_INPUT', `${field} is required`);
-    }
-    updates[field] = String(updates[field]).trim();
-  }
-
-  if (updates.is_published === true && !hasCompleteAcademicDetails({ ...existingGroup, ...updates })) {
-    throw AppError(400, 'INVALID_INPUT', 'Complete all four academic fields before publishing');
+  if (updates.academic_year !== undefined) {
+    updates.academic_year = updates.academic_year.trim();
   }
 
   const { data, error } = await supabaseAdmin
@@ -462,7 +458,7 @@ export async function deleteGroup(groupId, userId, profile) {
     await supabaseAdmin
       .from('notifications')
       .select('id, metadata')
-      .eq('type', 'submission_group');
+      .in('type', ['submission_group', 'group_submission_review']);
 
   if (notificationLookupError) {
     throw AppError(500, 'DELETE_FAILED', notificationLookupError.message);
@@ -494,7 +490,19 @@ export async function deleteGroup(groupId, userId, profile) {
 }
 
 export async function joinGroup(groupId, userId) {
-  await getEligibleStudentGroup(groupId, userId);
+  const { data: group, error: groupError } = await supabaseAdmin
+    .from('submission_groups')
+    .select('id, is_published')
+    .eq('id', groupId)
+    .maybeSingle();
+
+  if (groupError) {
+    throw AppError(500, 'QUERY_FAILED', groupError.message);
+  }
+
+  if (!group || !group.is_published) {
+    throw AppError(404, 'NOT_FOUND', 'Group not found');
+  }
 
   const { error: membershipError } = await supabaseAdmin
     .from('submission_group_members')
@@ -533,8 +541,6 @@ export async function joinGroup(groupId, userId) {
 }
 
 export async function saveSubmission(groupId, userId, payload) {
-  await getEligibleStudentGroup(groupId, userId);
-
   const { data: membership, error: membershipError } = await supabaseAdmin
     .from('submission_group_members')
     .select('id')
@@ -580,9 +586,10 @@ export async function saveSubmission(groupId, userId, payload) {
 
   if (payload.submit) {
     updates.status = 'submitted';
+    updates.approval_requested_at = null;
     updates.submitted_at = new Date().toISOString();
 
-    if (submission.resubmission_status === 'approved') {
+    if (submission.resubmission_status === 'approved' || submission.faculty_review?.decision === 'rejected') {
       updates.resubmission_status = 'none';
       updates.resubmission_reason = null;
       updates.resubmission_requested_at = null;
@@ -598,13 +605,23 @@ export async function saveSubmission(groupId, userId, payload) {
     .eq('id', submission.id);
 
   if (submission.status === 'submitted') {
-    query = query.eq('resubmission_status', 'approved');
+    query = query.eq('status', 'submitted');
+    query = submission.submitted_at
+      ? query.eq('submitted_at', submission.submitted_at)
+      : query.is('submitted_at', null);
+    if (submission.faculty_review?.decision !== 'rejected') {
+      query = query.eq('resubmission_status', 'approved');
+    }
   } else {
     query = query.eq('status', 'draft');
   }
 
   const { data, error } = await query.select().maybeSingle();
 
+  if (error?.code === '23505') {
+    throw AppError(409, 'TEAM_ALREADY_SUBMITTED', 'A team member already belongs to a submitted project in this group.');
+  }
+  if (error?.code === '22023') throw AppError(400, 'INVALID_TEAM_MEMBER', error.message);
   if (error) throw AppError(500, 'UPDATE_FAILED', error.message);
 
   if (!data) {
@@ -619,8 +636,6 @@ export async function saveSubmission(groupId, userId, payload) {
 }
 
 export async function uploadPpt(groupId, userId, file) {
-  await getEligibleStudentGroup(groupId, userId);
-
   if (!file) {
     throw AppError(400, 'INVALID_FILE', 'Choose a presentation file');
   }
@@ -750,8 +765,6 @@ export async function uploadPpt(groupId, userId, file) {
 }
 
 export async function requestResubmission(groupId, userId, reason) {
-  await getEligibleStudentGroup(groupId, userId);
-
   const cleanReason = String(reason || '').trim();
 
   if (cleanReason.length < 10) {
@@ -783,6 +796,13 @@ export async function requestResubmission(groupId, userId, reason) {
 
   if (!submission) {
     throw AppError(404, 'NOT_FOUND', 'Submission not found');
+  }
+
+  if (submission.faculty_review?.decision === 'approved') {
+    throw AppError(409, 'ALREADY_ACCEPTED', 'Faculty has already accepted this submission.');
+  }
+  if (submission.faculty_review?.decision === 'rejected') {
+    throw AppError(409, 'ALREADY_EDITABLE', 'Edit and resubmit this rejected project directly.');
   }
 
   if (submission.status !== 'submitted') {
@@ -924,11 +944,9 @@ export async function getPptUrl(groupId, submissionId, profile) {
 export async function deletePpt(groupId, submissionId, userId, profile) {
   const isStaff = profile && STAFF_ROLES.includes(profile.role);
 
-  if (!isStaff) await getEligibleStudentGroup(groupId, userId, profile);
-
   const { data: submission, error: lookupError } = await supabaseAdmin
     .from('group_submissions')
-    .select('*')
+    .select('*, group_submission_reviews(*)')
     .eq('id', submissionId)
     .eq('group_id', groupId)
     .maybeSingle();
@@ -969,7 +987,7 @@ export async function deletePpt(groupId, submissionId, userId, profile) {
       throw AppError(403, 'FORBIDDEN', 'Join the group first');
     }
 
-    assertSubmissionEditable(submission);
+    assertSubmissionEditable(withCurrentSubmissionReview(submission));
   }
 
   if (!submission.ppt_path) {

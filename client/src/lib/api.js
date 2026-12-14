@@ -321,6 +321,11 @@ export const api = {
       method: 'DELETE',
     }),
 
+  finalizeProject: (id) =>
+    request(`/projects/${encodeURIComponent(id)}/finalize`, {
+      method: 'POST',
+    }),
+
   submitProject: (id) =>
     request(`/projects/${encodeURIComponent(id)}/submit`, {
       method: 'POST',
@@ -358,6 +363,17 @@ export const api = {
 
   listMyInvitations: () =>
     request('/invitations'),
+
+  clearMyInvitationInbox: async (invitationId) => {
+    const path = invitationId
+      ? `/invitations/${encodeURIComponent(invitationId)}/inbox`
+      : '/invitations/clear-inbox';
+    const result = await request(path, { method: invitationId ? 'DELETE' : 'POST' });
+    if (!Number.isInteger(result?.cleared_count)) {
+      throw new Error('The invitations endpoint returned an unexpected response. Expected cleared_count.');
+    }
+    return result;
+  },
 
   acceptInvitation: (id) =>
     request(`/invitations/${encodeURIComponent(id)}/accept`, {
@@ -478,6 +494,12 @@ export const api = {
   // Tasks
   listMyTasks: () =>
     request('/projects/my-tasks'),
+
+  deleteMyTasks: (taskIds) =>
+    request('/projects/my-tasks/bulk-delete', {
+      method: 'POST',
+      body: jsonBody({ task_ids: taskIds }),
+    }),
 
   listTasks: (projectId) =>
     request(`/projects/${encodeURIComponent(projectId)}/tasks`),

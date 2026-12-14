@@ -75,7 +75,8 @@ export async function getReviewQueue(profile, { status, reviewerId } = {}) {
         current_revision,
         created_by,
         creator:profiles!projects_created_by_fkey(id, full_name),
-        category:project_categories(id, name)
+        category:project_categories(id, name)${includeDecisions ? `,
+        latest_reviews:project_reviews(id, revision, decision, overall_comment, created_at)` : ''}
       `)
       .in('status', statuses);
 
