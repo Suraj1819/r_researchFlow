@@ -426,7 +426,7 @@ function LauncherHint({ text }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute bottom-full right-0 z-10 mb-2.5 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium leading-none text-neutral-700 shadow-md sm:px-3.5 sm:py-2 sm:text-[12px] dark:border-[#323236] dark:bg-[#222225] dark:text-neutral-200"
+      className="absolute right-full top-1/2 z-10 mr-2.5 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium leading-none text-neutral-700 shadow-md sm:mr-3 sm:px-3.5 sm:py-2 sm:text-[12px] dark:border-[#323236] dark:bg-[#222225] dark:text-neutral-200"
     >
       <Smile size={13} strokeWidth={1.8} />
       <span>{text}</span>
@@ -441,7 +441,7 @@ function CompletionBubble({ title }) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute bottom-full right-0 z-10 mb-2.5 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium leading-none text-neutral-800 shadow-md sm:px-3.5 sm:py-2 sm:text-[12px] dark:border-[#323236] dark:bg-[#222225] dark:text-neutral-100"
+      className="pointer-events-none absolute right-full top-1/2 z-10 mr-2.5 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium leading-none text-neutral-800 shadow-md sm:mr-3 sm:px-3.5 sm:py-2 sm:text-[12px] dark:border-[#323236] dark:bg-[#222225] dark:text-neutral-100"
     >
       <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
       {title}
@@ -1248,8 +1248,8 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       onClick={toggleOpen}
       className={`group relative flex min-h-[3.5rem] w-full touch-manipulation flex-col items-center justify-center gap-1 rounded-full px-0.5 pb-1.5 pt-1 text-[11px] font-medium leading-none transition-[background-color,color,box-shadow] duration-200 ease-out motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-500 ${dockOnDesktop ? '' : 'lg:hidden'} ${open ? 'bg-neutral-100 text-neutral-950 dark:bg-[#262629] dark:text-neutral-50' : 'text-neutral-600 dark:text-neutral-300'}`}
     >
+      {/* External floating hints hidden on mobile dock — suggestions live inside chat panel */}
       <CompletionBubble title={visibleCompletion} />
-      <LauncherHint text={hint} />
       <span className="grid h-9 w-10 place-items-center transition-transform group-active:scale-90 motion-reduce:transition-none">
         <span className="relative grid h-8 w-8 place-items-center rounded-full bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900">
           <Mark size={26} />
@@ -1664,7 +1664,10 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         style={{ width: '3.75rem', height: '3.75rem' }}
       >
         <CompletionBubble title={visibleCompletion} />
-        <LauncherHint text={hint} />
+        {/* Desktop / tablet: hint appears to the LEFT of the floating chat button */}
+        <span className="hidden lg:contents">
+          <LauncherHint text={hint} />
+        </span>
         <WorkingRing active={working} />
         <span className={`absolute inset-0 grid place-items-center transition-[opacity,transform] duration-200 motion-reduce:transition-none ${open ? 'rotate-90 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100'}`}>
           <svg

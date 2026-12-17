@@ -114,6 +114,7 @@ export default function App() {
               path="settings"
               element={<SettingsPage />}
             />
+            
 
             <Route
               path="ideas"

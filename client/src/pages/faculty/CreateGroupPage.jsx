@@ -1,14 +1,26 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import FacultyWorkspaceStrip from '../../components/layout/FacultyWorkspaceStrip';
 import { api } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
 
+/* -------------------------------------------------------
+   Solid Geometric Icons
+------------------------------------------------------- */
+
 function Icon({ children, size = 16, className }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
       {children}
     </svg>
   );
@@ -33,43 +45,45 @@ const Building2 = (props) => (
 );
 
 const CalendarDays = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></Icon>
+  <Icon {...p}>
+    <path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" />
+  </Icon>
 );
 
 const CheckCircle2 = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></Icon>
-);
-
-const ChevronRight = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M8 3l9 9-9 9-2-2 7-7-7-7Z" />
+  <Icon {...p}>
+    <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" />
   </Icon>
 );
 
 const ClipboardList = (props) => (
-  <Icon {...props}><path fillRule="evenodd" d="M9 2h6l1 3h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3Zm-1 8v2h8v-2Zm0 4v2h8v-2Zm0 4v1h6v-1Z" /></Icon>
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M9 2h6l1 3h3a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3Zm-1 8v2h8v-2Zm0 4v2h8v-2Zm0 4v1h6v-1Z" />
+  </Icon>
 );
 
 const Clock3 = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></Icon>
+  <Icon {...p}>
+    <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" />
+  </Icon>
 );
 
 const FileText = (props) => (
-  <Icon {...props}><path fillRule="evenodd" d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z" /></Icon>
+  <Icon {...props}>
+    <path fillRule="evenodd" d="M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z" />
+  </Icon>
 );
 
 const FolderKanban = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
-);
-
-const Plus = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z" />
+  <Icon {...p}>
+    <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" />
   </Icon>
 );
 
 const GraduationCap = (p) => (
-  <Icon {...p}><path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" /></Icon>
+  <Icon {...p}>
+    <path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" />
+  </Icon>
 );
 
 const Hash = (props) => (
@@ -97,38 +111,26 @@ const Loader2 = (props) => (
 );
 
 const RefreshCw = (p) => (
-  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
-);
-
-const RotateCcw = (p) => (
-  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z" /></Icon>
+  <Icon {...p}>
+    <path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" />
+  </Icon>
 );
 
 const UserRound = (p) => (
-  <Icon {...p}><path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" /></Icon>
+  <Icon {...p}>
+    <path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" />
+  </Icon>
+);
+
+const Users = (p) => (
+  <Icon {...p}>
+    <path d="M9 3.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm7.25 1.5a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5ZM2 18.25c0-3.05 3.02-5.25 7-5.25s7 2.2 7 5.25v.5c0 .69-.56 1.25-1.25 1.25h-11.5C2.56 20 2 19.44 2 18.75v-.5Zm15.4-4.75c2.75.34 4.6 2.13 4.6 4.6v.65c0 .69-.56 1.25-1.25 1.25h-3.1c.22-.45.35-.96.35-1.5v-.5c0-1.76-.88-3.34-2.32-4.38.55-.1 1.13-.14 1.72-.12Z" />
+  </Icon>
 );
 
 /* -------------------------------------------------------
-   Design system
+   Design System & Alignment Overrides
 ------------------------------------------------------- */
-
-function BrandMark({ size = 40, className }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      aria-hidden="true"
-      className={cn('shrink-0', className)}
-    >
-      <rect width="48" height="48" rx="14" fill="#52525b" />
-      {/* stacked layers = modules of a project */}
-      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#e4e4e7" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#d4d4d8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 const fullWidthStyles = `
   :where(main, [role="main"]):has(.faculty-create-group),
@@ -136,24 +138,28 @@ const fullWidthStyles = `
   :where(div, section, article):has(> .faculty-create-group) {
     min-inline-size: 0;
     max-inline-size: none !important;
-  }
-
-  :where(main, [role="main"]) :where(div, section, article):has(.faculty-create-group),
-  :where(div, section, article):has(> .faculty-create-group) {
     padding-block-start: 0 !important;
+    margin-block-start: 0 !important;
   }
 
   .faculty-create-group {
-    padding-block-start: 0.35rem;
+    padding-block-start: 0;
     container: faculty-group / inline-size;
-    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
+    padding-inline: clamp(0.25rem, 1%, 1rem);
   }
 
-  .faculty-group-form { grid-template-columns: minmax(0, 1fr); }
+  .faculty-group-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
   @container faculty-group (min-width: 58rem) {
-    .faculty-group-form { grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); }
-    .faculty-group-summary { position: sticky; top: 6rem; }
+    .faculty-group-form {
+      grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
+    }
+    .faculty-group-summary {
+      position: sticky;
+      top: 5.25rem;
+    }
   }
 `;
 
@@ -177,20 +183,59 @@ function formatSubmissionWindow(start, deadline) {
   return `Submission window · ${[days && `${days}d`, hours && `${hours}h`, remaining && `${remaining}m`].filter(Boolean).join(' ')}`;
 }
 
+function formatReadableDate(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (!Number.isFinite(d.getTime())) return null;
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/* Academic Session Formatter matching Student ProfilePage ("23-27" / "2023-27" / "2023-2027" -> "2023-27") */
+function formatSessionShort(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const nums = trimmed.match(/\d{2,4}/g);
+  if (nums && nums.length >= 2) {
+    const startYear = nums[0].length === 2 ? `20${nums[0]}` : nums[0];
+    const endTwoDigit = nums[1].slice(-2);
+    return `${startYear}-${endTwoDigit}`;
+  }
+  return trimmed;
+}
+
+/* Canonical session key so "23-27", "2023-27", "2023 to 2027", and "2023-2027" all match identically */
+function canonicalSessionKey(raw) {
+  const trimmed = String(raw || '').trim().toLowerCase();
+  if (!trimmed) return '';
+  const nums = trimmed.match(/\d{2,4}/g);
+  if (nums && nums.length >= 2) {
+    const startYear = nums[0].length === 2 ? `20${nums[0]}` : nums[0];
+    const endYear = nums[1].length === 2 ? `20${nums[1]}` : nums[1];
+    return `${startYear}-${endYear}`;
+  }
+  return trimmed.replace(/\s+/g, '');
+}
+
 const card =
-  'min-w-0 rounded-[18px] border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-800 sm:rounded-[22px]';
+  'min-w-0 rounded-[20px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[24px]';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
 
 const iconBox = 'flex shrink-0 items-center justify-center rounded-full';
 
 const TONES = {
-  sky: 'bg-zinc-100 text-sky-700 dark:bg-zinc-700 dark:text-sky-300',
-  emerald: 'bg-zinc-100 text-emerald-700 dark:bg-zinc-700 dark:text-emerald-300',
-  amber: 'bg-zinc-100 text-amber-700 dark:bg-zinc-700 dark:text-amber-300',
-  violet: 'bg-zinc-100 text-violet-700 dark:bg-zinc-700 dark:text-violet-300',
-  orange: 'bg-zinc-100 text-orange-700 dark:bg-zinc-700 dark:text-orange-300',
-  neutral: 'bg-zinc-100 text-zinc-600 dark:bg-white/[0.07] dark:text-zinc-300',
+  sky: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200/70 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20',
+  emerald: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20',
+  amber: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/70 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20',
+  violet: 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200/70 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/20',
+  orange: 'bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-200/70 dark:bg-orange-500/10 dark:text-orange-300 dark:ring-orange-500/20',
+  neutral: 'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-200/70 dark:bg-white/[0.06] dark:text-zinc-300 dark:ring-white/10',
 };
 
 const ICON = {
@@ -203,38 +248,40 @@ const ICON = {
 };
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-300 bg-zinc-200 px-6 text-sm font-semibold text-zinc-900 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-100 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 text-xs font-semibold text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-zinc-950 sm:min-h-11 sm:px-6 sm:text-sm';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-zinc-300 ';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-200 sm:text-sm';
 
 const input =
-  'w-full min-w-0 rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 py-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-400/20';
+  'w-full min-w-0 rounded-2xl border border-zinc-200 bg-zinc-50/80 px-3.5 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700/80 dark:bg-zinc-800/70 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-white/40 dark:focus:bg-zinc-800 dark:focus:ring-white/10';
 
 const labelCls =
   'mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300';
 
 const hint = 'mt-1.5 text-xs leading-5 text-zinc-500 dark:text-zinc-400';
 
-function SectionHeading({ icon: Icon, title, description, number, tone = 'violet' }) {
+function SectionHeading({ icon: IconComp, title, description, number, tone = 'violet' }) {
   return (
     <div className="flex items-start gap-3">
-      <div className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
-        <Icon size={18} aria-hidden="true" />
+      <div className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', TONES[tone])}>
+        <IconComp size={17} aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white sm:text-base">
             {title}
           </h2>
           {number && (
-            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-500 dark:bg-white/[0.06] dark:text-zinc-400">
+            <span className="hidden rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-zinc-600 dark:bg-white/[0.07] dark:text-zinc-300 lg:inline-flex">
               STEP {number}
             </span>
           )}
         </div>
         {description && (
-          <p className={cn('mt-1 text-sm leading-6', muted)}>{description}</p>
+          <p className={cn('mt-0.5 text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
+            {description}
+          </p>
         )}
       </div>
     </div>
@@ -246,6 +293,7 @@ function Field({
   name,
   value,
   onChange,
+  onBlur,
   placeholder,
   required = false,
   type = 'text',
@@ -253,14 +301,15 @@ function Field({
   min,
   max,
   step,
-  icon: Icon,
+  list,
+  icon: IconComp,
   tone = 'neutral',
 }) {
   return (
     <div className="min-w-0">
       <label className={labelCls} htmlFor={name}>
         <span className="inline-flex items-center gap-1.5">
-          {Icon ? <Icon size={14} aria-hidden="true" className={ICON[tone]} /> : null}
+          {IconComp ? <IconComp size={14} aria-hidden="true" className={ICON[tone]} /> : null}
           {fieldLabel}
         </span>
         {required && <span className="ml-1 text-red-500">*</span>}
@@ -271,11 +320,13 @@ function Field({
         type={type}
         value={value}
         onChange={onChange}
+        onBlur={onBlur}
         placeholder={placeholder}
         required={required}
         min={min}
         max={max}
         step={step}
+        list={list}
         className={input}
       />
       {hintText && <p className={hint}>{hintText}</p>}
@@ -291,14 +342,14 @@ function TextAreaField({
   placeholder,
   hintText,
   rows = 4,
-  icon: Icon,
+  icon: IconComp,
   tone = 'neutral',
 }) {
   return (
     <div>
       <label className={labelCls} htmlFor={name}>
         <span className="inline-flex items-center gap-1.5">
-          {Icon ? <Icon size={14} aria-hidden="true" className={ICON[tone]} /> : null}
+          {IconComp ? <IconComp size={14} aria-hidden="true" className={ICON[tone]} /> : null}
           {fieldLabel}
         </span>
       </label>
@@ -316,26 +367,78 @@ function TextAreaField({
   );
 }
 
-function SummaryItem({ icon: Icon, label: itemLabel, value, tone = 'neutral' }) {
+function SummaryItem({ icon: IconComp, label: itemLabel, value, tone = 'neutral' }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
+    <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-white/[0.03]">
       <div className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
-        <Icon size={16} />
+        <IconComp size={15} />
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className={cn('text-xs', muted)}>{itemLabel}</p>
-        <p className="mt-1 break-words text-sm font-medium text-zinc-900 dark:text-white">
-          {value || 'Not specified'}
+        <p className="mt-0.5 break-words text-sm font-medium text-zinc-900 dark:text-white">
+          {value || <span className="font-normal text-zinc-400 dark:text-zinc-500">Not specified</span>}
         </p>
       </div>
     </div>
   );
 }
 
-const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Final Year', 'Other'];
+/* Matches ProfilePage ACADEMIC_YEAR_OPTIONS; 4th Year and Final Year are unified */
+const ACADEMIC_YEAR_OPTIONS = [
+  { value: '1st Year', label: '1st Year' },
+  { value: '2nd Year', label: '2nd Year' },
+  { value: '3rd Year', label: '3rd Year' },
+  { value: '4th Year', label: '4th Year (Final Year)' },
+];
+
+const VALID_ACADEMIC_VALUES = ACADEMIC_YEAR_OPTIONS.map((o) => o.value);
+const SEMESTER_OPTIONS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+
+const DEFAULT_SESSIONS = [
+  '2022-26',
+  '2023-27',
+  '2024-28',
+  '2025-29',
+  '2026-30',
+];
+
+function normalizeSemester(v) {
+  const m = String(v || '').match(/([1-8])/);
+  return m ? m[1] : String(v || '').trim();
+}
+
+/* Treat 4th Year and Final Year as the exact same batch (matching ProfilePage options) */
+function normalizeYear(v) {
+  const s = String(v || '').trim().toLowerCase();
+  if (!s) return '';
+  if (s.startsWith('1') || s.includes('first')) return '1st year';
+  if (s.startsWith('2') || s.includes('second')) return '2nd year';
+  if (s.startsWith('3') || s.includes('third')) return '3rd year';
+  if (s.startsWith('4') || s.includes('fourth') || s.includes('final')) return '4th year';
+  return s;
+}
+
+/* Branch code match against ProfilePage `branch` (stored via researchflow_active_department_options code) */
+function matchesBranch(profileBranch, selectedCode, selectedName) {
+  const pb = String(profileBranch || '').trim().toUpperCase();
+  if (!pb) return false;
+  const code = String(selectedCode || '').trim().toUpperCase();
+  const name = String(selectedName || '').trim().toUpperCase();
+  return pb === code || (name && pb === name);
+}
 
 async function loadActiveDepartments() {
   const { data, error } = await supabase.rpc('researchflow_active_department_options');
+  if (error) throw error;
+  return data || [];
+}
+
+async function loadStudentAcademicProfiles() {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, registration_number, roll_number, academic_year, semester, session_year, branch, role')
+    .eq('role', 'student');
+
   if (error) throw error;
   return data || [];
 }
@@ -375,6 +478,17 @@ export default function CreateGroupPage() {
     staleTime: 60_000,
     retry: false,
   });
+
+  const {
+    data: studentProfiles = [],
+    isFetching: loadingProfiles,
+  } = useQuery({
+    queryKey: ['researchflow-student-academic-profiles'],
+    queryFn: loadStudentAcademicProfiles,
+    staleTime: 60_000,
+    retry: false,
+  });
+
   const navigate = useNavigate();
   const location = useLocation();
   const [saving, setSaving] = useState(false);
@@ -391,17 +505,7 @@ export default function CreateGroupPage() {
     submission_deadline: '',
   };
 
-  const [form, setForm] = useState({
-    title: '',
-    description: '',
-    academic_year: '',
-    session_year: '',
-    semester: '',
-    branch: '',
-    coordinator_name: '',
-    starts_at: '',
-    submission_deadline: '',
-  });
+  const [form, setForm] = useState(emptyForm);
 
   const [assistantDraft, setAssistantDraft] = useState(null);
   const groupFormRef = useRef(null);
@@ -419,15 +523,24 @@ export default function CreateGroupPage() {
   useEffect(() => {
     if (!assistantDraft || loadingDepartments) return;
 
-    const branch = departments.find(({ code }) =>
-      code.toLowerCase() === assistantDraft.branch?.trim().toLowerCase(),
-    )?.code ?? '';
+    const branch =
+      departments.find(
+        ({ code, name }) =>
+          code?.trim().toUpperCase() === assistantDraft.branch?.trim().toUpperCase() ||
+          name?.trim().toUpperCase() === assistantDraft.branch?.trim().toUpperCase(),
+      )?.code ?? '';
+
+    const normalizedYear =
+      ACADEMIC_YEAR_OPTIONS.find(
+        (opt) => normalizeYear(opt.value) === normalizeYear(assistantDraft.academic_year),
+      )?.value ?? '';
+
     const filledForm = {
       title: assistantDraft.title ?? '',
       description: assistantDraft.description ?? '',
-      academic_year: assistantDraft.academic_year ?? '',
-      session_year: assistantDraft.session_year ?? '',
-      semester: assistantDraft.semester ?? '',
+      academic_year: normalizedYear,
+      session_year: formatSessionShort(assistantDraft.session_year ?? ''),
+      semester: normalizeSemester(assistantDraft.semester),
       branch,
       coordinator_name: assistantDraft.coordinator_name ?? '',
       starts_at: toLocalDateTimeInput(assistantDraft.starts_at),
@@ -453,20 +566,114 @@ export default function CreateGroupPage() {
   }, [form]);
 
   const set = (key) => (event) => {
-    setForm((previous) => ({
-      ...previous,
-      [key]: event.target.value,
-    }));
+    const val = event.target.value;
+    setForm((previous) => {
+      if (key === 'academic_year' && !previous.semester) {
+        const defaultSemMap = {
+          '1st Year': '1',
+          '2nd Year': '3',
+          '3rd Year': '5',
+          '4th Year': '7',
+        };
+        return {
+          ...previous,
+          academic_year: val,
+          semester: defaultSemMap[val] || previous.semester,
+        };
+      }
+      return {
+        ...previous,
+        [key]: val,
+      };
+    });
   };
 
-  const sectionCounts = GROUP_SECTIONS.map(({ fields }) =>
-    fields?.filter((field) => form[field].trim()).length ?? 0
+  const handleSessionBlur = () => {
+    if (!form.session_year.trim()) return;
+    const formatted = formatSessionShort(form.session_year);
+    if (formatted !== form.session_year) {
+      setForm((prev) => ({ ...prev, session_year: formatted }));
+    }
+  };
+
+  /* Session suggestions directly from existing student profiles + standard sessions */
+  const sessionOptions = useMemo(() => {
+    const setVals = new Set(DEFAULT_SESSIONS);
+    studentProfiles.forEach((p) => {
+      if (p.session_year && String(p.session_year).trim()) {
+        setVals.add(formatSessionShort(p.session_year));
+      }
+    });
+    return Array.from(setVals).sort();
+  }, [studentProfiles]);
+
+  const selectedDepartment = useMemo(
+    () =>
+      departments.find(
+        (d) => d.code?.trim().toUpperCase() === form.branch?.trim().toUpperCase(),
+      ),
+    [departments, form.branch],
+  );
+
+  /* Exact 4-Field Student Profile Match (same schema as ProfilePage.jsx) */
+  const hasAllAcademicCriteria = Boolean(
+    form.academic_year.trim() &&
+      form.session_year.trim() &&
+      form.semester.trim() &&
+      form.branch.trim(),
+  );
+
+  const matchingStudents = useMemo(() => {
+    if (!hasAllAcademicCriteria) return [];
+
+    const targetYear = normalizeYear(form.academic_year);
+    const targetSession = canonicalSessionKey(form.session_year);
+    const targetSem = normalizeSemester(form.semester);
+
+    return studentProfiles.filter((student) => {
+      const sYear = normalizeYear(student.academic_year);
+      const sSession = canonicalSessionKey(student.session_year);
+      const sSem = normalizeSemester(student.semester);
+      const sBranch = student.branch;
+
+      if (!sYear || !sSession || !sSem || !sBranch) return false;
+
+      return (
+        sYear === targetYear &&
+        sSession === targetSession &&
+        sSem === targetSem &&
+        matchesBranch(sBranch, form.branch, selectedDepartment?.name)
+      );
+    });
+  }, [
+    hasAllAcademicCriteria,
+    studentProfiles,
+    form.academic_year,
+    form.session_year,
+    form.semester,
+    form.branch,
+    selectedDepartment,
+  ]);
+
+  /* Readiness check for Review Summary "Ready" status */
+  const hasValidSchedule =
+    !form.starts_at ||
+    !form.submission_deadline ||
+    new Date(form.submission_deadline) >= new Date(form.starts_at);
+
+  const isFormReady = Boolean(
+    form.title.trim() &&
+      VALID_ACADEMIC_VALUES.includes(form.academic_year) &&
+      form.session_year.trim() &&
+      SEMESTER_OPTIONS.includes(form.semester) &&
+      departments.some(({ code }) => code === form.branch) &&
+      hasValidSchedule,
+  );
+
+  const sectionCounts = GROUP_SECTIONS.map(
+    ({ fields }) => fields?.filter((field) => form[field].trim()).length ?? 0,
   );
   const filledCount = sectionCounts.reduce((sum, count) => sum + count, 0);
-
-  const resetForm = () => {
-    setForm({ ...emptyForm });
-  };
 
   const refreshPage = () => {
     if (saving) return;
@@ -479,36 +686,37 @@ export default function CreateGroupPage() {
     event.preventDefault();
     if (submittingRef.current) return;
 
+    const formattedSession = formatSessionShort(form.session_year);
+    if (formattedSession !== form.session_year) {
+      setForm((prev) => ({ ...prev, session_year: formattedSession }));
+    }
+
     if (!form.title.trim()) {
       toast.error('Please enter a group title');
       return;
     }
 
-    if (!ACADEMIC_YEARS.includes(form.academic_year)) {
-      toast.error('Select an academic year.');
+    if (!VALID_ACADEMIC_VALUES.includes(form.academic_year)) {
+      toast.error('Select a valid academic year.');
       return;
     }
 
-    if (!form.session_year.trim()) {
-      toast.error('Enter an academic session.');
+    if (!formattedSession) {
+      toast.error('Enter an academic session (e.g. 2023-27).');
       return;
     }
 
-    if (!/^[1-8]$/.test(form.semester)) {
-      toast.error('Select a semester.');
+    if (!SEMESTER_OPTIONS.includes(form.semester)) {
+      toast.error('Select semester.');
       return;
     }
 
     if (!departments.some(({ code }) => code === form.branch)) {
-      toast.error('Select an active department.');
+      toast.error('Select an active branch / department.');
       return;
     }
 
-    if (
-      form.starts_at &&
-      form.submission_deadline &&
-      new Date(form.submission_deadline) < new Date(form.starts_at)
-    ) {
+    if (!hasValidSchedule) {
       toast.error('Submission deadline cannot be before the start date');
       return;
     }
@@ -517,16 +725,19 @@ export default function CreateGroupPage() {
       title: form.title.trim(),
       description: form.description.trim() || null,
       academic_year: form.academic_year.trim(),
-      session_year: form.session_year.trim(),
+      academic_year_aliases:
+        form.academic_year === '4th Year' ? ['4th Year', 'Final Year'] : [form.academic_year.trim()],
+      session_year: formattedSession,
       semester: form.semester.trim(),
       branch: form.branch.trim(),
+      branch_name: selectedDepartment?.name || null,
       coordinator_name: form.coordinator_name.trim() || null,
-      starts_at: form.starts_at
-        ? new Date(form.starts_at).toISOString()
-        : null,
+      starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : null,
       submission_deadline: form.submission_deadline
         ? new Date(form.submission_deadline).toISOString()
         : null,
+      target_student_ids: matchingStudents.map((s) => s.id),
+      strict_profile_match: true,
     };
 
     submittingRef.current = true;
@@ -539,7 +750,11 @@ export default function CreateGroupPage() {
         throw new Error('Group was created, but its ID was not returned');
       }
 
-      toast.success('Group created successfully. Matching students notified.');
+      toast.success(
+        matchingStudents.length > 0
+          ? `Group created for ${form.branch} (Sem ${form.semester}) · ${matchingStudents.length} student(s) matched.`
+          : `Group created for ${form.branch} (Sem ${form.semester}).`,
+      );
       navigate(`/faculty/groups/${response.group.id}`);
     } catch (error) {
       toast.error(error.message || 'Failed to create group. Check Groups before retrying.');
@@ -550,91 +765,76 @@ export default function CreateGroupPage() {
   };
 
   const submissionWindow = formatSubmissionWindow(form.starts_at, form.submission_deadline);
-  const completion = Math.round((filledCount / 9) * 100);
+  const selectedYearLabel =
+    ACADEMIC_YEAR_OPTIONS.find((o) => o.value === form.academic_year)?.label || form.academic_year;
 
   return (
-    <div ref={pageRef} className="faculty-create-group w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className="faculty-create-group w-full min-w-0 space-y-3 pb-8 sm:space-y-4">
       <style>{fullWidthStyles}</style>
-      <header className={cn(card, 'flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4')}>
-        <Link to="/faculty" className="inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500">
-          <BrandMark size={36} />
-          <span className="leading-tight">
-            <span className="block text-sm font-semibold text-zinc-950 dark:text-white">ResearchFlow</span>
-            <span className={cn('block text-xs', muted)}>Faculty workspace</span>
-          </span>
-        </Link>
-        <span aria-hidden="true" className="hidden h-8 w-px bg-zinc-200 dark:bg-white/10 lg:block" />
-        <nav aria-label="Breadcrumb" className="hidden min-w-0 lg:block lg:flex-1">
-          <ol className="flex flex-wrap items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 sm:text-sm">
-            <li>
-              <Link to="/faculty" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2 focus-visible:ring-2 focus-visible:ring-zinc-500 ">
-                <GraduationCap size={15} aria-hidden="true" />
-                Faculty
-              </Link>
-            </li>
-            <li className="flex items-center">
-              <ChevronRight size={14} aria-hidden="true" className="text-zinc-400" />
-              <Link to="/faculty/groups" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2 focus-visible:ring-2 focus-visible:ring-zinc-500 ">
-                <FolderKanban size={15} aria-hidden="true" />
-                Submission groups
-              </Link>
-            </li>
-            <li className="flex items-center gap-1">
-              <ChevronRight size={14} aria-hidden="true" className="text-zinc-400" />
-              <span aria-current="page" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-zinc-50 px-2.5 font-semibold text-zinc-700 dark:bg-zinc-500/15 dark:text-zinc-200">
-                <Plus size={15} aria-hidden="true" /> Create group
-              </span>
-            </li>
-          </ol>
-        </nav>
-        <button
-          type="button"
-          onClick={refreshPage}
-          disabled={saving}
-          className={cn(secondaryButton, 'ml-auto shrink-0 px-3 sm:min-h-12 sm:px-5')}
-        >
-          <RefreshCw size={17} aria-hidden="true" />
-          Refresh
-        </button>
-      </header>
 
-      <section className={cn(card, 'flex flex-wrap items-center justify-between gap-5 p-4 sm:p-6')}>
-        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-          <div className={cn(iconBox, 'h-11 w-11 rounded-full sm:h-14 sm:w-14', TONES.violet)}>
-            <FolderKanban size={23} aria-hidden="true" />
+      {/* Faculty Workspace Breadcrumb — Laptop/Desktop Only */}
+      <div className="hidden lg:contents">
+        <FacultyWorkspaceStrip title="Create group" icon={FolderKanban} />
+      </div>
+
+      {/* Hero Header Card */}
+      <section className={cn(card, 'flex flex-col gap-3.5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-5')}>
+        <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
+          <div className={cn(iconBox, 'h-10 w-10 sm:h-12 sm:w-12', TONES.violet)}>
+            <FolderKanban size={20} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">Create submission group</h1>
-            <p className={cn('mt-1.5 text-sm leading-6', muted)}>
-              Configure the academic batch, timeline and instructions for project submissions.
+            <h1 className="text-base font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+              Create submission group
+            </h1>
+            <p className={cn('mt-0.5 hidden text-sm leading-5 sm:block', muted)}>
+              Set batch details, branch eligibility, and submission schedule for students.
             </p>
           </div>
         </div>
-        <div className="w-full min-w-0 rounded-2xl bg-zinc-50 p-3 dark:bg-white/[0.04] sm:w-56">
-          <div className="mb-2 flex items-center justify-between gap-2 text-xs font-medium">
-            <span className={muted}>{filledCount} of 9 fields filled</span>
-            <span className="tabular-nums text-zinc-700 dark:text-zinc-300">{completion}%</span>
-          </div>
-          <div role="progressbar" aria-label="Fields filled" aria-valuemin={0} aria-valuemax={9} aria-valuenow={filledCount} className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
-            <div className="h-full rounded-full bg-zinc-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-zinc-400" style={{ width: `${completion}%` }} />
-          </div>
+
+        <div className="flex w-full items-center gap-2.5 sm:w-auto sm:shrink-0">
+          <Link to="/faculty/groups" className={cn(secondaryButton, 'flex-1 sm:flex-none')}>
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Back to groups</span>
+          </Link>
+          <button
+            type="button"
+            onClick={refreshPage}
+            disabled={saving}
+            className={cn(secondaryButton, 'flex-1 sm:flex-none')}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            <span>Refresh</span>
+          </button>
         </div>
       </section>
 
-      <nav aria-label="Jump to a form section" className={cn(card, 'p-3 sm:p-4')}>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-          {GROUP_SECTIONS.map(({ id, label, icon: Icon, tone, fields }, index) => (
-            <li key={id} className={cn('min-w-0', !fields && 'col-span-2 sm:col-span-1')}>
+      {/* Quick Section Jump Pills — Laptop/Desktop Only */}
+      <nav aria-label="Jump to a form section" className={cn(card, 'hidden p-3 lg:block lg:p-3.5')}>
+        <ul className="grid grid-cols-5 gap-2">
+          {GROUP_SECTIONS.map(({ id, label, icon: IconComp, tone, fields }, index) => (
+            <li key={id} className="min-w-0">
               <a
                 href={`#${id}`}
-                className="flex h-full min-w-0 items-center gap-2.5 rounded-2xl border border-zinc-200 bg-zinc-50 p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:border-white/10 dark:bg-white/[0.03] "
+                className="flex h-full min-w-0 items-center gap-2.5 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:border-zinc-800 dark:bg-white/[0.03]"
               >
                 <span className={cn(iconBox, 'h-8 w-8', TONES[tone])}>
-                  <Icon size={16} aria-hidden="true" />
+                  <IconComp size={15} aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-zinc-900 dark:text-white sm:text-sm">{label}</span>
-                  {fields && <span className={cn('block text-xs tabular-nums', muted)}>{sectionCounts[index]}/{fields.length} filled</span>}
+                  <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-white">
+                    {label}
+                  </span>
+                  {fields ? (
+                    <span className={cn('block text-[11px] tabular-nums', muted)}>
+                      {sectionCounts[index]}/{fields.length} filled
+                    </span>
+                  ) : (
+                    <span className={cn('block text-[11px]', muted)}>
+                      {isFormReady ? 'Ready' : 'Live preview'}
+                    </span>
+                  )}
                 </span>
               </a>
             </li>
@@ -642,36 +842,35 @@ export default function CreateGroupPage() {
         </ul>
       </nav>
 
-      {/* Guidance banner */}
-      <div className="flex items-start gap-3 rounded-[24px] border border-sky-200 bg-sky-50 p-4 dark:border-sky-500/20 dark:bg-sky-500/[0.06]">
+      {/* Batch & Branch Eligibility Notice — Laptop/Desktop Only */}
+      <div className="hidden items-start gap-3.5 rounded-[22px] border border-sky-200/90 bg-sky-50/80 p-4 dark:border-sky-500/20 dark:bg-sky-500/[0.06] lg:flex">
         <span className={cn(iconBox, 'mt-0.5 h-8 w-8', TONES.sky)}>
           <Info size={15} />
         </span>
         <div>
-          <p className="text-sm font-semibold text-sky-900 dark:text-sky-200">
-            Before creating the group
+          <p className="text-sm font-semibold text-sky-950 dark:text-sky-200">
+            Batch &amp; Branch Eligibility
           </p>
-          <p className="mt-1 text-sm leading-6 text-sky-800 dark:text-sky-200/80">
-            Enter the correct academic year and session so eligible students
-            can identify the appropriate submission group. Check the deadline
-            before notifying students.
+          <p className="mt-0.5 text-sm leading-6 text-sky-800 dark:text-sky-200/80">
+            Select the target <strong>Academic Year</strong>, <strong>Academic Session</strong>, <strong>Semester</strong>, and <strong>Branch</strong> so the group is visible only to students matching those exact profile details (4th Year and Final Year are matched together).
           </p>
         </div>
       </div>
 
-      <form ref={groupFormRef} onSubmit={submit} className="faculty-group-form grid items-start gap-5">
-        <div className="min-w-0 space-y-5">
-          {/* Section 1 */}
-          <section id="group-information" className={cn(card, 'scroll-mt-28 space-y-5 p-5 sm:p-6')}>
+      {/* Main 2-Column Form + Sticky Review Summary */}
+      <form ref={groupFormRef} onSubmit={submit} className="faculty-group-form grid items-start gap-4 sm:gap-5">
+        <div className="min-w-0 space-y-4 sm:space-y-5">
+          {/* Section 01: Group Information */}
+          <section id="group-information" className={cn(card, 'scroll-mt-24 space-y-4 p-4 sm:space-y-5 sm:p-6')}>
             <SectionHeading
               icon={ClipboardList}
-              title="Group information"
-              description="Set the title and explain what students need to submit."
+              title="Group details"
+              description="Set the title and instructions for student submissions."
               number="01"
               tone="violet"
             />
 
-            <div className="border-t border-zinc-100 dark:border-white/[0.06]" />
+            <div className="border-t border-zinc-100 dark:border-zinc-800" />
 
             <Field
               label="Group title"
@@ -692,31 +891,32 @@ export default function CreateGroupPage() {
               onChange={set('description')}
               placeholder="Explain submission requirements, required documents, naming conventions and other instructions..."
               hintText="Mention the expected deliverables, report format and any important submission rules."
-              rows={5}
+              rows={4}
               icon={FileText}
               tone="sky"
             />
           </section>
 
-          {/* Section 2 */}
-          <section id="academic-details" className={cn(card, 'scroll-mt-28 space-y-5 p-5 sm:p-6')}>
+          {/* Section 02: Academic Details (Linked to Student ProfilePage schema) */}
+          <section id="academic-details" className={cn(card, 'scroll-mt-24 space-y-4 p-4 sm:space-y-5 sm:p-6')}>
             <SectionHeading
               icon={GraduationCap}
               title="Academic details"
-              description="Define the batch, session, semester and branch for this group."
+              description="Select the batch, session, semester, and branch."
               number="02"
               tone="emerald"
             />
 
-            <div className="border-t border-zinc-100 dark:border-white/[0.06]" />
+            <div className="border-t border-zinc-100 dark:border-zinc-800" />
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
               <div>
                 <label className={labelCls} htmlFor="academic_year">
                   <span className="inline-flex items-center gap-1.5">
                     <GraduationCap size={14} className={ICON.emerald} aria-hidden="true" />
                     Academic year
                   </span>
+                  <span className="ml-1 text-red-500">*</span>
                 </label>
                 <select
                   id="academic_year"
@@ -727,21 +927,35 @@ export default function CreateGroupPage() {
                   required
                 >
                   <option value="">Select academic year</option>
-                  {ACADEMIC_YEARS.map((year) => <option key={year} value={year}>{year}</option>)}
+                  {ACADEMIC_YEAR_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
+                <p className={hint}>4th Year and Final Year match the same student batch.</p>
               </div>
 
-              <Field
-                label="Academic session"
-                name="session_year"
-                value={form.session_year}
-                onChange={set('session_year')}
-                placeholder="e.g. 2026-27"
-                required
-                hintText="Enter the same session text used in student profiles, such as 2026-2027."
-                icon={CalendarDays}
-                tone="amber"
-              />
+              <div>
+                <Field
+                  label="Academic session"
+                  name="session_year"
+                  value={form.session_year}
+                  onChange={set('session_year')}
+                  onBlur={handleSessionBlur}
+                  placeholder="e.g. 2023-27 or 2026-27"
+                  list="session-year-options"
+                  required
+                  hintText="Matches student profile session (e.g. 2023-27)."
+                  icon={CalendarDays}
+                  tone="amber"
+                />
+                <datalist id="session-year-options">
+                  {sessionOptions.map((sess) => (
+                    <option key={sess} value={sess} />
+                  ))}
+                </datalist>
+              </div>
 
               <div>
                 <label className={labelCls} htmlFor="semester">
@@ -749,6 +963,7 @@ export default function CreateGroupPage() {
                     <Layers size={14} className={ICON.sky} />
                     Semester
                   </span>
+                  <span className="ml-1 text-red-500">*</span>
                 </label>
                 <select
                   id="semester"
@@ -759,13 +974,13 @@ export default function CreateGroupPage() {
                   required
                 >
                   <option value="">Select semester</option>
-                  {Array.from({ length: 8 }, (_, index) => (
-                    <option key={index + 1} value={String(index + 1)}>
-                      Semester {index + 1}
+                  {SEMESTER_OPTIONS.map((sem) => (
+                    <option key={sem} value={sem}>
+                      Semester {sem}
                     </option>
                   ))}
                 </select>
-                <p className={hint}>Select the semester relevant to this submission.</p>
+                <p className={hint}>Select semester.</p>
               </div>
 
               <div>
@@ -774,6 +989,7 @@ export default function CreateGroupPage() {
                     <Building2 size={14} className={ICON.violet} />
                     Branch / Department
                   </span>
+                  <span className="ml-1 text-red-500">*</span>
                 </label>
                 <select
                   id="branch"
@@ -783,69 +999,136 @@ export default function CreateGroupPage() {
                   className={cn(input, 'rounded-full')}
                   required
                 >
-                  <option value="">{loadingDepartments && !departments.length ? 'Loading departments…' : 'Select department'}</option>
+                  <option value="">
+                    {loadingDepartments && !departments.length
+                      ? 'Loading branches…'
+                      : 'Select branch'}
+                  </option>
                   {departments.map(({ code, name }) => (
-                    <option key={code} value={code}>{name} ({code})</option>
+                    <option key={code} value={code}>
+                      {name} ({code})
+                    </option>
                   ))}
                 </select>
+                <p className={hint}>Only students from this branch will see this group.</p>
                 {!loadingDepartments && !departments.length && (
                   <p role="status" className={hint}>
-                    {departmentError ? 'Could not load departments.' : 'No active departments are available.'}{' '}
-                    <button type="button" onClick={() => reloadDepartments()} className="rounded font-semibold text-zinc-700 underline dark:text-zinc-300">
+                    {departmentError ? 'Could not load branches.' : 'No active branches are available.'}{' '}
+                    <button
+                      type="button"
+                      onClick={() => reloadDepartments()}
+                      className="rounded font-semibold text-zinc-900 underline dark:text-white"
+                    >
                       Retry
                     </button>
                   </p>
                 )}
               </div>
             </div>
+
+            {/* Live Student Profile Match Preview */}
+            {hasAllAcademicCriteria && (
+              <div
+                className={cn(
+                  'rounded-2xl border p-3.5 sm:p-4',
+                  matchingStudents.length > 0
+                    ? 'border-emerald-200/80 bg-emerald-50/70 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06]'
+                    : 'border-amber-200/80 bg-amber-50/70 dark:border-amber-500/20 dark:bg-amber-500/[0.06]',
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={cn(
+                        iconBox,
+                        'h-8 w-8',
+                        matchingStudents.length > 0 ? TONES.emerald : TONES.amber,
+                      )}
+                    >
+                      <Users size={15} />
+                    </span>
+                    <div>
+                      <p className="text-xs font-semibold text-zinc-900 dark:text-white sm:text-sm">
+                        {loadingProfiles
+                          ? 'Checking matching student profiles…'
+                          : `${matchingStudents.length} eligible student(s) matched`}
+                      </p>
+                      <p className={cn('text-xs', muted)}>
+                        {selectedDepartment ? `${selectedDepartment.name} (${form.branch})` : form.branch} · {selectedYearLabel} · Session {formatSessionShort(form.session_year)} · Sem {form.semester}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {matchingStudents.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {matchingStudents.slice(0, 8).map((st) => (
+                      <span
+                        key={st.id}
+                        className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-200 dark:ring-white/10"
+                      >
+                        {st.full_name || 'Student'}
+                        {st.registration_number ? ` (${st.registration_number})` : ''}
+                        {st.roll_number ? ` · Roll ${st.roll_number}` : ''}
+                      </span>
+                    ))}
+                    {matchingStudents.length > 8 && (
+                      <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
+                        +{matchingStudents.length - 8} more
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
 
-          {/* Section 3 */}
-          <section id="group-coordinator" className={cn(card, 'scroll-mt-28 space-y-5 p-5 sm:p-6')}>
+          {/* Section 03: Coordinator Details */}
+          <section id="group-coordinator" className={cn(card, 'scroll-mt-24 space-y-4 p-4 sm:space-y-5 sm:p-6')}>
             <SectionHeading
               icon={UserRound}
               title="Coordinator details"
-              description="Add the faculty member or coordinator responsible for this group."
+              description="Add the faculty coordinator overseeing evaluations for this group."
               number="03"
               tone="sky"
             />
 
-            <div className="border-t border-zinc-100 dark:border-white/[0.06]" />
+            <div className="border-t border-zinc-100 dark:border-zinc-800" />
 
             <Field
               label="Coordinator name"
               name="coordinator_name"
               value={form.coordinator_name}
               onChange={set('coordinator_name')}
-              placeholder="e.g. Prof. Amit Kumar"
-              hintText="Optional. Name students should contact for submission queries."
+              placeholder="e.g. Prof. R. K. Sharma"
+              hintText="Optional — displayed to students on the submission group card."
               icon={UserRound}
               tone="sky"
             />
           </section>
 
-          {/* Section 4 */}
-          <section id="submission-schedule" className={cn(card, 'scroll-mt-28 space-y-5 p-5 sm:p-6')}>
+          {/* Section 04: Submission Schedule */}
+          <section id="submission-schedule" className={cn(card, 'scroll-mt-24 space-y-4 p-4 sm:space-y-5 sm:p-6')}>
             <SectionHeading
               icon={CalendarDays}
               title="Submission schedule"
-              description="Set when submissions begin and the final submission deadline."
+              description="Set when submissions open and the final cutoff date and time."
               number="04"
               tone="amber"
             />
 
-            <div className="border-t border-zinc-100 dark:border-white/[0.06]" />
+            <div className="border-t border-zinc-100 dark:border-zinc-800" />
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
               <Field
-                label="Start date and time"
+                label="Starts at"
                 name="starts_at"
                 type="datetime-local"
                 value={form.starts_at}
                 onChange={set('starts_at')}
-                hintText="Optional. When the submission period begins."
+                hintText="Leave blank to allow submissions immediately."
                 icon={Clock3}
-                tone="sky"
+                tone="emerald"
               />
 
               <Field
@@ -855,75 +1138,114 @@ export default function CreateGroupPage() {
                 value={form.submission_deadline}
                 onChange={set('submission_deadline')}
                 min={form.starts_at || undefined}
-                hintText="Optional. The final date and time for submitting a project."
+                hintText="Students will see a countdown up to this deadline."
                 icon={CalendarDays}
                 tone="amber"
               />
             </div>
 
             {submissionWindow && (
-              <p className={cn('flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-medium', TONES.sky)} aria-live="polite">
-                <Clock3 size={16} aria-hidden="true" />
-                {submissionWindow}
-              </p>
-            )}
-
-            <div className="flex items-start gap-3 rounded-[24px] border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/[0.06]">
-              <span className={cn(iconBox, 'mt-0.5 h-8 w-8', TONES.amber)}>
-                <Clock3 size={15} />
-              </span>
-              <div>
-                <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
-                  Review the schedule before publishing
-                </p>
-                <p className="mt-1 text-xs leading-5 text-amber-800 dark:text-amber-200/80">
-                  The deadline is included in the group configuration. Whether
-                  late submissions are blocked depends on server-side rules.
-                </p>
+              <div
+                className={cn(
+                  'flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs font-medium',
+                  submissionWindow.startsWith('Deadline is before')
+                    ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300'
+                    : 'border-amber-200/80 bg-amber-50/70 text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200',
+                )}
+              >
+                <Clock3 size={14} className="shrink-0" />
+                <span>{submissionWindow}</span>
               </div>
-            </div>
+            )}
           </section>
 
+          {/* Bottom Form Action Bar */}
+          <div className={cn(card, 'flex items-center justify-end gap-2.5 p-3.5 sm:p-5')}>
+            <Link to="/faculty/groups" className={cn(secondaryButton, 'flex-1 sm:flex-none')}>
+              Cancel
+            </Link>
+            <button type="submit" disabled={saving} className={cn(primaryButton, 'flex-1 sm:flex-none')}>
+              {saving ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  <span>Creating…</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  <span className="sm:hidden">Create group</span>
+                  <span className="hidden sm:inline">Create submission group</span>
+                  <ArrowRight size={15} aria-hidden="true" className="hidden sm:inline" />
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
-        {/* Section 5: Summary */}
-        <section id="group-summary" className={cn(card, 'faculty-group-summary scroll-mt-28 space-y-4 p-5 sm:p-6')}>
-          <SectionHeading
-            icon={FileText}
-            title="Group summary"
-            description="Check the main details before creating the group."
-            number="05"
-            tone="emerald"
-          />
+        {/* Sticky Live Review Summary Sidebar — Laptop/Desktop Only */}
+        <aside
+          id="group-summary"
+          aria-label="Review summary"
+          className={cn(card, 'faculty-group-summary hidden scroll-mt-24 space-y-4 p-5 lg:block')}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className={cn(iconBox, 'h-9 w-9', TONES.violet)}>
+                <FileText size={16} />
+              </span>
+              <div>
+                <h2 className="text-sm font-bold text-zinc-950 dark:text-white">Review summary</h2>
+                <p className={cn('text-xs', muted)}>Live preview before creating</p>
+              </div>
+            </div>
+            <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:bg-white/[0.07] dark:text-zinc-300">
+              {filledCount}/9
+            </span>
+          </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="border-t border-zinc-100 dark:border-zinc-800" />
+
+          <div className="space-y-2.5">
             <SummaryItem
-              icon={ClipboardList}
+              icon={Hash}
               label="Group title"
               value={form.title.trim()}
               tone="violet"
             />
             <SummaryItem
               icon={GraduationCap}
-              label="Academic year"
-              value={form.academic_year.trim()}
+              label="Batch & session"
+              value={
+                [selectedYearLabel, formatSessionShort(form.session_year)]
+                  .filter(Boolean)
+                  .join(' · ')
+              }
               tone="emerald"
             />
             <SummaryItem
-              icon={CalendarDays}
-              label="Session"
-              value={form.session_year.trim()}
-              tone="amber"
-            />
-            <SummaryItem
-              icon={Layers}
-              label="Semester / Branch"
+              icon={Building2}
+              label="Branch & semester"
               value={
-                [form.semester ? `Semester ${form.semester}` : '', form.branch]
+                [
+                  selectedDepartment
+                    ? `${selectedDepartment.name} (${selectedDepartment.code})`
+                    : form.branch,
+                  form.semester ? `Semester ${form.semester}` : '',
+                ]
                   .filter(Boolean)
-                  .join(' · ') || ''
+                  .join(' · ')
               }
               tone="sky"
+            />
+            <SummaryItem
+              icon={Users}
+              label="Eligible matched students"
+              value={
+                hasAllAcademicCriteria
+                  ? `${matchingStudents.length} student(s) matched`
+                  : 'Select year, session, semester & branch'
+              }
+              tone="emerald"
             />
             <SummaryItem
               icon={UserRound}
@@ -933,71 +1255,31 @@ export default function CreateGroupPage() {
             />
             <SummaryItem
               icon={Clock3}
-              label="Deadline"
-              value={
-                form.submission_deadline
-                  ? new Date(form.submission_deadline).toLocaleString(undefined, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    })
-                  : ''
-              }
-              tone="orange"
+              label="Opens at"
+              value={formatReadableDate(form.starts_at) || 'Immediately upon creation'}
+              tone="emerald"
+            />
+            <SummaryItem
+              icon={CalendarDays}
+              label="Submission deadline"
+              value={formatReadableDate(form.submission_deadline)}
+              tone="amber"
             />
           </div>
 
-          <div className="rounded-[24px] border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06]">
-            <div className="flex items-start gap-3">
-              <span className={cn(iconBox, 'mt-0.5 h-8 w-8', TONES.emerald)}>
-                <CheckCircle2 size={15} />
-              </span>
-              <div>
-                <p className="text-sm font-medium text-emerald-900 dark:text-emerald-200">
-                  Student notifications
-                </p>
-                <p className="mt-1 text-sm leading-6 text-emerald-800 dark:text-emerald-200/80">
-                  Matching students will be notified when the group is created.
-                  The target group is defined by academic year, session, semester and department.
-                </p>
+          <div className="border-t border-zinc-100 pt-3 dark:border-zinc-800">
+            {isFormReady ? (
+              <div className="flex items-center justify-center gap-2 rounded-full border border-emerald-200/90 bg-emerald-50/90 px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>Ready</span>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center justify-center gap-2 rounded-full border border-zinc-200/90 bg-zinc-50 px-4 py-2.5 text-xs font-medium text-zinc-500 dark:border-zinc-800 dark:bg-white/[0.03] dark:text-zinc-400">
+                <span>Fill required fields to mark Ready</span>
+              </div>
+            )}
           </div>
-        </section>
-
-        {/* Sticky actions */}
-        <div className={cn(card, 'z-10 p-3 sm:sticky sm:bottom-3 sm:p-4 col-span-full')}>
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap gap-2">
-              <Link to="/faculty/groups" className={secondaryButton}>
-                <ArrowLeft size={15} />
-                Cancel
-              </Link>
-              <button
-                type="button"
-                onClick={resetForm}
-                disabled={saving || filledCount === 0}
-                className={secondaryButton}
-              >
-                <RotateCcw size={15} />
-                Clear
-              </button>
-            </div>
-
-            <button type="submit" disabled={saving || !departments.length} className={primaryButton}>
-              {saving ? (
-                <>
-                  <Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" />
-                  Creating group...
-                </>
-              ) : (
-                <>
-                  Create group
-                  <ArrowRight size={16} />
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+        </aside>
       </form>
     </div>
   );

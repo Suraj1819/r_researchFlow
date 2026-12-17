@@ -813,6 +813,7 @@ export const api = {
       }
     ),
 
+
   // Supervision messages
   listSupervisionConversations: () =>
     request('/supervision/messages/conversations'),
@@ -854,6 +855,31 @@ export const api = {
     request(`/supervision/notes/${encodeURIComponent(noteId)}`, {
       method: 'DELETE',
     }),
+
+//Personal space endpoints
+listPersonalSpaceItems: (params = {}) => {
+  const qs = new URLSearchParams(params).toString();
+  return request(`/api/v1/personal-space${qs ? `?${qs}` : ''}`);
+},
+createPersonalSpaceItem: (payload) =>
+  request('/api/v1/personal-space', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+updatePersonalSpaceItem: (id, payload) =>
+  request(`/api/v1/personal-space/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  }),
+deletePersonalSpaceItem: (id) =>
+  request(`/api/v1/personal-space/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  }),
+
+
 };
+
+
+
 
 export default api;

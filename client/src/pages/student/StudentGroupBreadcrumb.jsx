@@ -1,22 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 const BRAND = {
   name: 'Research Flow',
   tagline: 'Research & Project Workspace',
-  // AppLayout ki tarah yahan bhi baad mein logo image URL daal sakte hain:
   logoUrl: '',
 };
 
-/* The breadcrumb is rendered by every student page (also while a page is
-   loading), so the width rule lives here. Whatever page is open, the wrappers
-   around it get the same unconstrained width and the bar never jumps. */
+const TRAIL_STORAGE_KEY = 'rf_student_breadcrumb_trail_v1';
+
 const breadcrumbStyles = `
-  /*
-    Shared shell rules for every student page that mounts this bar
-    (My Groups, Project Wizard, submission, …). Keeping them ONLY here
-    stops the sticky bar and content width from jumping on navigation.
-  */
   :where(main, [role="main"]):has(.student-breadcrumb),
   :where(main, [role="main"]) :where(div, section, article):has(.student-breadcrumb),
   :where(div, section, article):has(> .student-breadcrumb) {
@@ -27,6 +20,12 @@ const breadcrumbStyles = `
   :where(main, [role="main"]) :where(div, section, article):has(.student-breadcrumb),
   :where(div, section, article):has(> .student-breadcrumb) {
     padding-block-start: 0 !important;
+  }
+
+  /* Prevent duplicate breadcrumb stacking if rendered twice on a page */
+  .student-breadcrumb ~ .student-breadcrumb,
+  :has(> .student-breadcrumb) ~ :has(> .student-breadcrumb) .student-breadcrumb {
+    display: none !important;
   }
 
   .student-breadcrumb {
@@ -42,11 +41,51 @@ const breadcrumbStyles = `
   .rf-crumb-scroll::-webkit-scrollbar {
     display: none;
   }
-`;
 
-/* -------------------------------------------------------
-   Circular Brand Logo Container (Symmetric with AppLayout)
-------------------------------------------------------- */
+  .rf-crumb-track {
+    position: relative;
+  }
+
+  .rf-sliding-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    will-change: transform, width, height, opacity;
+    transition:
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms ease;
+  }
+
+  .rf-sliding-pill--hover {
+    z-index: 0;
+    background: rgba(244, 244, 245, 0.96);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  :is(.dark .rf-sliding-pill--hover) {
+    background: rgba(39, 39, 42, 0.9);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  }
+
+  .rf-sliding-pill--active {
+    z-index: 0;
+    background: rgba(238, 242, 255, 0.96);
+    box-shadow: inset 0 0 0 1px rgba(199, 210, 254, 0.8);
+  }
+  :is(.dark .rf-sliding-pill--active) {
+    background: rgba(99, 102, 241, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.24);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rf-sliding-pill {
+      transition: none;
+    }
+  }
+`;
 
 function OriginalBrandIcon({ size = 36 }) {
   return (
@@ -91,7 +130,7 @@ function BrandLogo({ src = BRAND.logoUrl, className = '' }) {
 
   return (
     <div
-      className={`relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-600 shadow-xs ring-2 ring-indigo-500/15 sm:h-9 sm:w-9 dark:ring-white/10 ${className}`}
+      className={`relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-600 ring-1 ring-indigo-500/15 sm:h-9 sm:w-9 dark:ring-white/10 ${className}`}
     >
       {showImage ? (
         <img
@@ -106,10 +145,6 @@ function BrandLogo({ src = BRAND.logoUrl, className = '' }) {
     </div>
   );
 }
-
-/* -------------------------------------------------------
-   100% Solid-Filled Geometric Icons (Matching AppLayout)
-------------------------------------------------------- */
 
 function SolidOverviewIcon({ size = 15, className = '' }) {
   return (
@@ -263,11 +298,6 @@ function SolidChevronRightIcon({ size = 14, className = '' }) {
   );
 }
 
-/* -------------------------------------------------------
-   Map passed Lucide / route icons to our Solid Icon Set
-   for 100% visual symmetry across all pages
-------------------------------------------------------- */
-
 const ICON_NAME_MAP = {
   Home: SolidOverviewIcon,
   LayoutDashboard: SolidOverviewIcon,
@@ -292,6 +322,91 @@ const ICON_NAME_MAP = {
   User: SolidProfileIcon,
   Settings: SolidSettingsIcon,
 };
+
+const ROUTE_LABEL_MAP = {
+  dashboard: 'Dashboard',
+  groups: 'My Groups',
+  projects: 'Projects',
+  new: 'New Project',
+  join: 'Join',
+  tasks: 'Tasks',
+  ideas: 'Ideas',
+  meetings: 'Meetings',
+  invitations: 'Invitations',
+  notifications: 'Notifications',
+  profile: 'Profile',
+  settings: 'Settings',
+  submission: 'Submission',
+  submissions: 'Submissions',
+};
+
+function formatSegmentLabel(segment, isLast, customCurrentLabel) {
+  if (isLast && typeof customCurrentLabel === 'string' && customCurrentLabel.trim()) {
+    return customCurrentLabel.trim();
+  }
+  const clean = decodeURIComponent(segment).trim();
+  const lower = clean.toLowerCase();
+  if (ROUTE_LABEL_MAP[lower]) return ROUTE_LABEL_MAP[lower];
+  if (/^[a-f\d]{16,}$/i.test(clean) || /^\d+$/.test(clean)) {
+    return isLast ? 'Details' : `#${clean.slice(0, 6)}`;
+  }
+  return clean
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function buildPathHierarchy(pathname, submission, customCurrentLabel) {
+  const cleanPath = (pathname || '/app/groups').replace(/\/+$/, '') || '/app/groups';
+  const parts = cleanPath.split('/').filter(Boolean);
+  const appIndex = parts.indexOf('app');
+  const routeParts = appIndex >= 0 ? parts.slice(appIndex + 1) : parts;
+
+  if (routeParts.length === 0) {
+    return [{ label: 'Dashboard', to: '/app/dashboard' }];
+  }
+
+  const nodes = [];
+  let accPath = appIndex >= 0 ? '/app' : '';
+
+  routeParts.forEach((seg, idx) => {
+    accPath = `${accPath}/${seg}`;
+    const isLast = idx === routeParts.length - 1;
+    nodes.push({
+      label: formatSegmentLabel(seg, isLast, isLast ? customCurrentLabel : null),
+      to: accPath,
+    });
+  });
+
+  if (submission) {
+    const label = (typeof customCurrentLabel === 'string' && customCurrentLabel.trim()) || 'Project Submission';
+    const lastNode = nodes[nodes.length - 1];
+    if (!lastNode || lastNode.label !== label) {
+      nodes.push({ label, to: cleanPath });
+    }
+  }
+
+  return nodes;
+}
+
+function readStoredTrail() {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.sessionStorage.getItem(TRAIL_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredTrail(trail) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(TRAIL_STORAGE_KEY, JSON.stringify(trail.slice(-8)));
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
 
 function resolveSymmetricIcon(item) {
   if (!item) return null;
@@ -323,26 +438,132 @@ function resolveSymmetricIcon(item) {
 }
 
 const crumb =
-  'inline-flex h-8.5 touch-manipulation items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all duration-150 motion-safe:active:scale-95 sm:h-9 sm:px-3.5 sm:text-[13.5px]';
-const current =
-  'bg-indigo-50/95 text-indigo-700 shadow-2xs ring-1 ring-inset ring-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/25';
+  'relative z-10 inline-flex h-9 shrink-0 touch-manipulation items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold leading-none transition-colors duration-150 motion-safe:active:scale-95 sm:text-[13.5px]';
+const current = 'cursor-default select-none text-indigo-700 dark:text-indigo-200';
 const crumbLink =
-  'text-zinc-600 hover:bg-zinc-100/90 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-300 dark:hover:bg-zinc-800/80 dark:hover:text-white';
+  'text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-300 dark:hover:text-white';
 
-/**
-- Props
--  - submission: legacy flag -> "My Groups > Project Submission"
--  - items: custom trail after "Workspace", e.g.
--      [{ label: 'Projects', to: '/app/projects', icon: FolderKanban },
--       { label: project.title, icon: FileText }]
--    The last item is always the current page.
--  - Neither prop -> "My Groups" (current page)
- */
-export default function StudentGroupBreadcrumb({ submission = false, items = null }) {
+const EMPTY_BOX = { x: 0, y: 0, width: 0, height: 0, visible: false };
+
+export default function StudentGroupBreadcrumb({
+  submission = false,
+  items = null,
+  currentLabel = null,
+}) {
+  const location = useLocation();
+  const trackRef = useRef(null);
+  const itemRefs = useRef(new Map());
+  const [historyTrail, setHistoryTrail] = useState(() => readStoredTrail());
+  const [activeBox, setActiveBox] = useState(EMPTY_BOX);
+  const [hoverBox, setHoverBox] = useState(EMPTY_BOX);
+
+  const hierarchyNodes = useMemo(
+    () => buildPathHierarchy(location.pathname, submission, currentLabel),
+    [location.pathname, submission, currentLabel],
+  );
+
+  useEffect(() => {
+    const activeNode = hierarchyNodes[hierarchyNodes.length - 1];
+    if (!activeNode) return;
+
+    setHistoryTrail((prev) => {
+      const existingIdx = prev.findIndex((entry) => entry.to === activeNode.to);
+      let next;
+      if (existingIdx >= 0) {
+        next = [...prev.slice(0, existingIdx), activeNode];
+      } else {
+        const parentNodes = hierarchyNodes.slice(0, -1).filter(
+          (parent) => !prev.some((p) => p.to === parent.to),
+        );
+        next = [...prev, ...parentNodes, activeNode];
+      }
+      writeStoredTrail(next);
+      return next;
+    });
+  }, [hierarchyNodes]);
+
+  const resolvedTrail = useMemo(() => {
+    if (Array.isArray(items) && items.length > 0) {
+      return items.map((item, idx) => ({
+        ...item,
+        isCurrent: idx === items.length - 1,
+      }));
+    }
+
+    const baseList =
+      historyTrail.length > 1 &&
+      historyTrail[historyTrail.length - 1]?.to === hierarchyNodes[hierarchyNodes.length - 1]?.to
+        ? historyTrail
+        : hierarchyNodes;
+
+    return baseList.map((node, idx) => ({
+      ...node,
+      isCurrent: idx === baseList.length - 1,
+    }));
+  }, [items, historyTrail, hierarchyNodes]);
+
+  const measureElement = useCallback((el) => {
+    const track = trackRef.current;
+    if (!el || !track) return null;
+    const trackRect = track.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    return {
+      x: elRect.left - trackRect.left,
+      y: elRect.top - trackRect.top,
+      width: elRect.width,
+      height: elRect.height,
+      visible: true,
+    };
+  }, []);
+
+  const syncActivePill = useCallback(() => {
+    const currentEl = itemRefs.current.get('current');
+    const box = measureElement(currentEl);
+    setActiveBox(box || EMPTY_BOX);
+  }, [measureElement]);
+
+  useLayoutEffect(() => {
+    syncActivePill();
+    const frame = window.requestAnimationFrame(syncActivePill);
+    return () => window.cancelAnimationFrame(frame);
+  }, [syncActivePill, resolvedTrail, location.pathname]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const handleResize = () => {
+      syncActivePill();
+    };
+    window.addEventListener('resize', handleResize);
+
+    let observer;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(handleResize);
+      observer.observe(track);
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      observer?.disconnect();
+    };
+  }, [syncActivePill]);
+
+  // Hover pill only moves across previous/clickable items, never on the current page crumb
+  const handlePreviousEnter = (key) => {
+    const el = itemRefs.current.get(key);
+    const box = measureElement(el);
+    if (box) setHoverBox(box);
+  };
+
+  const handleTrackLeave = () => {
+    setHoverBox((prev) => ({ ...prev, visible: false }));
+  };
+
   return (
     <>
       <style>{breadcrumbStyles}</style>
-      <header className="student-breadcrumb sticky top-[4.25rem] z-30 flex h-12 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-200/90 bg-white/95 px-2.5 shadow-xs backdrop-blur-md transition-all duration-200 sm:h-14 sm:gap-3 sm:px-4 lg:top-2.5 dark:border-zinc-800/90 dark:bg-[#0e0e11]/95">
+      <header className="student-breadcrumb sticky top-[4.25rem] z-30 flex min-h-12 w-full min-w-0 items-center gap-2.5 overflow-visible rounded-full border border-zinc-200 bg-white px-2.5 py-1 shadow-2xs transition-all duration-200 sm:min-h-14 sm:gap-3 sm:px-4 lg:top-2.5 dark:border-zinc-800 dark:bg-[#0e0e11]">
         <Link
           to="/app/dashboard"
           aria-label={BRAND.name}
@@ -363,101 +584,111 @@ export default function StudentGroupBreadcrumb({ submission = false, items = nul
 
         <span aria-hidden="true" className="hidden h-7 w-px shrink-0 bg-zinc-200 md:block dark:bg-zinc-800" />
 
-        <nav aria-label="Breadcrumb" className="rf-crumb-scroll min-w-0 flex-1 overflow-x-auto">
-          <ol className="flex min-w-0 items-center gap-1 text-zinc-600 dark:text-zinc-300">
-            <li className="hidden shrink-0 items-center gap-1.5 sm:flex">
+        <nav aria-label="Breadcrumb" className="rf-crumb-scroll min-w-0 flex-1 overflow-x-auto overflow-y-visible py-1">
+          <ol
+            ref={trackRef}
+            onMouseLeave={handleTrackLeave}
+            className="rf-crumb-track flex w-max min-w-full items-center gap-1 py-0.5 text-zinc-600 dark:text-zinc-300"
+          >
+            {/* Subtle highlight pill on current page crumb */}
+            <span
+              aria-hidden="true"
+              className="rf-sliding-pill rf-sliding-pill--active"
+              style={{
+                width: `${activeBox.width}px`,
+                height: `${activeBox.height}px`,
+                opacity: activeBox.visible ? 1 : 0,
+                transform: `translate3d(${activeBox.x}px, ${activeBox.y}px, 0)`,
+              }}
+            />
+
+            {/* Smooth sliding hover pill ONLY on previous/clickable links */}
+            <span
+              aria-hidden="true"
+              className="rf-sliding-pill rf-sliding-pill--hover"
+              style={{
+                width: `${hoverBox.width}px`,
+                height: `${hoverBox.height}px`,
+                opacity: hoverBox.visible ? 1 : 0,
+                transform: `translate3d(${hoverBox.x}px, ${hoverBox.y}px, 0)`,
+              }}
+            />
+
+            <li className="flex shrink-0 items-center gap-1">
               <Link
+                ref={(node) => {
+                  if (node) itemRefs.current.set('workspace', node);
+                  else itemRefs.current.delete('workspace');
+                }}
+                onMouseEnter={() => handlePreviousEnter('workspace')}
+                onFocus={() => handlePreviousEnter('workspace')}
+                onBlur={handleTrackLeave}
                 to="/app/dashboard"
-                className="inline-flex h-8.5 touch-manipulation items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-zinc-500 transition-colors hover:bg-zinc-100/90 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-white"
+                className={`${crumb} ${crumbLink} group`}
               >
-                <SolidOverviewIcon size={15} className="text-zinc-400 dark:text-zinc-500" />
+                <SolidOverviewIcon
+                  size={15}
+                  className="shrink-0 text-zinc-500 transition-colors group-hover:text-indigo-600 dark:text-zinc-400 dark:group-hover:text-indigo-400"
+                />
                 <span>Workspace</span>
               </Link>
-              <SolidChevronRightIcon size={14} className="shrink-0 text-zinc-400 dark:text-zinc-500" />
             </li>
 
-            {items ? (
-              items.map((item, index) => {
-                const Icon = resolveSymmetricIcon(item);
-                const last = index === items.length - 1;
-                return (
-                  <li
-                    key={`${item.label}-${index}`}
-                    className={`flex items-center gap-1 ${last ? 'min-w-0' : 'shrink-0'}`}
-                  >
-                    {index > 0 && (
-                      <SolidChevronRightIcon
-                        size={14}
-                        className="shrink-0 text-zinc-400 dark:text-zinc-500"
-                      />
-                    )}
-                    {last || !item.to ? (
-                      <span
-                        aria-current={last ? 'page' : undefined}
-                        className={`${crumb} ${current} min-w-0`}
-                      >
-                        {Icon && (
-                          <Icon
-                            size={15}
-                            className="shrink-0 text-indigo-600 dark:text-indigo-400"
-                          />
-                        )}
-                        <span className="truncate" title={item.label}>
-                          {item.label}
-                        </span>
-                      </span>
-                    ) : (
-                      <Link to={item.to} className={`${crumb} ${crumbLink} group shrink-0`}>
-                        {Icon && (
-                          <Icon
-                            size={15}
-                            className="shrink-0 text-zinc-400 transition-colors group-hover:text-indigo-600 dark:text-zinc-500 dark:group-hover:text-indigo-400"
-                          />
-                        )}
-                        <span>{item.label}</span>
-                      </Link>
-                    )}
-                  </li>
-                );
-              })
-            ) : (
-              <>
-                <li className="shrink-0">
-                  {submission ? (
-                    <Link to="/app/groups" className={`${crumb} ${crumbLink} group shrink-0`}>
-                      <SolidGroupsIcon
-                        size={15}
-                        className="shrink-0 text-zinc-400 transition-colors group-hover:text-indigo-600 dark:text-zinc-500 dark:group-hover:text-indigo-400"
-                      />
-                      <span>My Groups</span>
-                    </Link>
-                  ) : (
-                    <span aria-current="page" className={`${crumb} ${current} shrink-0`}>
-                      <SolidGroupsIcon
-                        size={15}
-                        className="shrink-0 text-indigo-600 dark:text-indigo-400"
-                      />
-                      <span>My Groups</span>
+            {resolvedTrail.map((item, index) => {
+              const Icon = resolveSymmetricIcon(item);
+              const isLast = index === resolvedTrail.length - 1;
+              const key = `crumb-${index}`;
+
+              return (
+                <li
+                  key={`${item.to || item.label}-${index}`}
+                  className="flex shrink-0 items-center gap-1"
+                >
+                  <SolidChevronRightIcon
+                    size={14}
+                    className="shrink-0 text-zinc-400 dark:text-zinc-500"
+                  />
+                  {isLast || !item.to ? (
+                    <span
+                      ref={(node) => {
+                        if (node) itemRefs.current.set('current', node);
+                        else itemRefs.current.delete('current');
+                      }}
+                      aria-current={isLast ? 'page' : undefined}
+                      className={`${crumb} ${current}`}
+                    >
+                      {Icon && (
+                        <Icon
+                          size={15}
+                          className="shrink-0 text-indigo-600 dark:text-indigo-400"
+                        />
+                      )}
+                      <span title={item.label}>{item.label}</span>
                     </span>
+                  ) : (
+                    <Link
+                      ref={(node) => {
+                        if (node) itemRefs.current.set(key, node);
+                        else itemRefs.current.delete(key);
+                      }}
+                      onMouseEnter={() => handlePreviousEnter(key)}
+                      onFocus={() => handlePreviousEnter(key)}
+                      onBlur={handleTrackLeave}
+                      to={item.to}
+                      className={`${crumb} ${crumbLink} group`}
+                    >
+                      {Icon && (
+                        <Icon
+                          size={15}
+                          className="shrink-0 text-zinc-500 transition-colors group-hover:text-indigo-600 dark:text-zinc-400 dark:group-hover:text-indigo-400"
+                        />
+                      )}
+                      <span>{item.label}</span>
+                    </Link>
                   )}
                 </li>
-                {submission && (
-                  <li className="flex min-w-0 items-center gap-1">
-                    <SolidChevronRightIcon
-                      size={14}
-                      className="shrink-0 text-zinc-400 dark:text-zinc-500"
-                    />
-                    <span aria-current="page" className={`${crumb} ${current} min-w-0`}>
-                      <SolidSubmissionIcon
-                        size={15}
-                        className="hidden shrink-0 text-indigo-600 sm:block dark:text-indigo-400"
-                      />
-                      <span className="truncate">Project Submission</span>
-                    </span>
-                  </li>
-                )}
-              </>
-            )}
+              );
+            })}
           </ol>
         </nav>
       </header>

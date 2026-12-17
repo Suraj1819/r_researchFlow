@@ -11,7 +11,6 @@ import { cn } from '../../lib/utils';
 const BRAND = {
   name: 'Research Flow',
   tagline: 'Research & Project Workspace',
-  // Baad mein yahan apni logo image ka URL ya imported path daal sakte hain:
   logoUrl: '',
 };
 
@@ -653,7 +652,6 @@ export default function AppLayout() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
-  // Touch swipe-to-close state for native-feeling mobile drawer
   const [drawerDragX, setDrawerDragX] = useState(0);
   const [isSwipingDrawer, setIsSwipingDrawer] = useState(false);
   const swipeStartRef = useRef({ x: 0, y: 0, tracking: false });
@@ -897,7 +895,6 @@ export default function AppLayout() {
 
     return (
       <div className="flex h-full flex-col bg-white dark:bg-[#0e0e11]">
-        {/* Brand Header with Image / Icon Container */}
         <div
           className={cn(
             'flex shrink-0 items-center border-b border-zinc-200/80 dark:border-zinc-800/80',
@@ -925,7 +922,6 @@ export default function AppLayout() {
             <Link
               to="/app/dashboard"
               title={BRAND.name}
-              
             >
               <BrandLogo size={38} />
             </Link>
@@ -948,7 +944,6 @@ export default function AppLayout() {
           ) : null}
         </div>
 
-        {/* Quick Command Search Pill inside Sidebar */}
         <div className={cn('shrink-0 pt-3.5', showIconsOnly ? 'px-2' : 'px-3.5')}>
           {!showIconsOnly ? (
             <button
@@ -977,7 +972,6 @@ export default function AppLayout() {
           )}
         </div>
 
-        {/* Navigation Sections */}
         <nav
           aria-label="Workspace navigation"
           className={cn(
@@ -1016,7 +1010,6 @@ export default function AppLayout() {
           />
         </nav>
 
-        {/* Bottom Profile, Theme & Session Footer */}
         <div
           className={cn(
             'shrink-0 border-t border-zinc-200/80 bg-zinc-50/70 dark:border-zinc-800/80 dark:bg-zinc-900/40',
@@ -1192,6 +1185,7 @@ export default function AppLayout() {
           max-inline-size: 82rem;
           margin-inline: auto;
           padding: 1rem 0.75rem 2.25rem;
+          overflow-x: clip;
         }
         @media (min-width: 640px) {
           .student-project-frame { padding: 1.5rem 1.25rem 2.5rem; }
@@ -1207,7 +1201,6 @@ export default function AppLayout() {
           padding-block-start: 0.25rem;
           padding-inline: clamp(0.2rem, 1%, 1rem);
         }
-        /* Keep any bottom-pinned Edit Profile bar cleanly above the mobile bottom navbar */
         @media (max-width: 1023px) {
           [data-profile-actions],
           .profile-edit-bar,
@@ -1228,7 +1221,7 @@ export default function AppLayout() {
         }
       `}</style>
 
-      {/* Always-Mounted GPU-Accelerated Mobile Drawer */}
+      {/* Mobile Drawer */}
       <div
         aria-hidden={!mobileOpen}
         className={cn(
@@ -1286,7 +1279,7 @@ export default function AppLayout() {
         theme={theme}
       />
 
-      <div className="flex w-full min-w-0">
+      <div className="flex w-full min-w-0 overflow-x-clip">
         {/* Desktop Full-Height Docked Sidebar */}
         <div
           className={cn(
@@ -1354,16 +1347,14 @@ export default function AppLayout() {
           </div>
         </div>
 
-        {/* Right Workspace Column */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* Mobile-Only Spacious Sticky Header (Hidden on Laptop / Desktop: lg:hidden) */}
+        {/* Right Workspace Column — overflow-x-clip keeps position: sticky working across all pages */}
+        <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
           <header
             className={cn(
               'sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-1 border-b border-zinc-200/85 bg-white px-2.5 transition-shadow duration-200 dark:border-zinc-800/85 dark:bg-zinc-950 sm:px-5 lg:hidden',
               isScrolled && 'shadow-sm',
             )}
           >
-            {/* Left: Circular Menu Button + Project Logo Only */}
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
               <button
                 type="button"
@@ -1384,7 +1375,6 @@ export default function AppLayout() {
               </Link>
             </div>
 
-            {/* Right: Circular Search, Large Dark Mode, Large Notification, New Project Icon Button */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 type="button"
@@ -1435,10 +1425,9 @@ export default function AppLayout() {
             </div>
           </header>
 
-          {/* Main Routed Workspace Content */}
           <main
             className={cn(
-              'min-h-[calc(100dvh-4rem)] min-w-0 flex-1 lg:min-h-dvh',
+              'min-h-[calc(100dvh-4rem)] min-w-0 flex-1 overflow-x-clip lg:min-h-dvh',
               'pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:pb-0',
             )}
           >

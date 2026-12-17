@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowUpRight,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -17,60 +19,326 @@ import {
   GraduationCap,
   Hash,
   Hourglass,
+  Layers3,
   Loader2,
   MessageSquare,
   RefreshCw,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
+  UserRound,
   Users,
   UsersRound,
   X,
   XCircle,
 } from 'lucide-react';
+
+import FacultyWorkspaceStrip from '../../components/layout/FacultyWorkspaceStrip';
 import { api } from '../../lib/api';
 import { formatDate, cn } from '../../lib/utils';
 
 import GroupSubmissionDetailPage, {
-  AutoRefreshToggle,
-  EmptyState,
-  ICON,
-  InfoItem,
-  LastRefreshedBadge,
-  LiveBadge,
-  PageHeader,
-  ProgressBar,
-  ProgressRing,
-  SectionCard,
-  StatCard,
-  StatusBadge,
-  TONES,
-  card,
-  cardHover,
-  cardTint,
-  chip,
   exportCsv,
   exportPdf,
   extractSubmission,
-  fieldClass,
-  fullWidthStyles,
   getResubState,
-  heading,
-  iconBox,
-  muted,
   normalizeStatus,
-  primaryButton,
   safeFormatDate,
-  secondaryButton,
-  statusTone,
-  useAutoRefresh,
 } from './GroupSubmissionDetailPage';
 
+/* ---------- Workspace Styles (Consistent Matte Slate/Zinc Design System) ---------- */
+
+const fullWidthStyles = `
+  :where(main, [role="main"]):has(.faculty-wizard-page),
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
+  :where(div, section, article):has(> .faculty-wizard-page) {
+    padding-block-start: 0 !important;
+  }
+
+  .faculty-wizard-page {
+    padding-block-start: 0.25rem;
+    box-sizing: border-box;
+    container: faculty-page / inline-size;
+    padding-inline: clamp(0.15rem, 0.8%, 0.75rem);
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .faculty-wizard-page :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #71717a;
+    outline-offset: 2px;
+  }
+`;
+
 const PAGE_SIZE = 10;
+
+const muted = 'text-zinc-500 dark:text-zinc-400';
+const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
+
+const card =
+  'min-w-0 rounded-[22px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[24px]';
+
+const subtleSurface =
+  'border-zinc-200/80 bg-zinc-50 dark:border-zinc-700/70 dark:bg-zinc-800/50';
+
+const control =
+  'min-h-10 w-full rounded-full border border-zinc-200/90 bg-zinc-50 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-white/10 sm:min-h-11';
+
+const searchInput = cn(
+  control,
+  'rounded-full pl-9 pr-9 text-xs sm:pl-10 sm:pr-10 sm:text-sm [&::-webkit-search-cancel-button]:hidden',
+);
+
+const buttonBase =
+  'inline-flex min-h-9 max-w-full min-w-0 shrink-0 touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:px-4 sm:text-sm';
+
+const primaryBtn = cn(
+  buttonBase,
+  'border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324962] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577393]',
+);
+const secondaryBtn = cn(
+  buttonBase,
+  'border-zinc-200/90 bg-white text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
+);
+const smallBtn = cn(secondaryBtn, 'min-h-8 px-3 text-xs');
+
+const heroBtn = 'min-h-10 flex-1 px-4 text-xs sm:w-auto sm:min-w-[10.5rem] sm:flex-none sm:px-5 sm:text-sm';
+
+const NEUTRAL_PILL =
+  'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-200/90 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700';
+
+const STATUS_OPTIONS = [
+  { id: 'all', label: 'All statuses' },
+  { id: 'submitted', label: 'Submitted' },
+  { id: 'under_review', label: 'Under review' },
+  { id: 'changes_requested', label: 'Changes requested' },
+  { id: 'approved', label: 'Approved' },
+  { id: 'resub_pending', label: 'Resub requests' },
+  { id: 'rejected', label: 'Rejected' },
+];
+
+/* ---------- Helpers ---------- */
+
+function getSubmissionStatusMeta(rawStatus) {
+  const s = normalizeStatus(rawStatus);
+  if (s === 'approved' || s === 'accepted') {
+    return {
+      label: 'Approved',
+      tone: 'green',
+      pill: NEUTRAL_PILL,
+      icon: CheckCircle2,
+      iconColor: 'text-emerald-600 dark:text-emerald-400',
+    };
+  }
+  if (s === 'rejected') {
+    return {
+      label: 'Rejected',
+      tone: 'red',
+      pill: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25',
+      icon: XCircle,
+      iconColor: 'text-rose-600 dark:text-rose-400',
+    };
+  }
+  if (s === 'changes_requested') {
+    return {
+      label: 'Changes requested',
+      tone: 'orange',
+      pill: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
+      icon: MessageSquare,
+      iconColor: 'text-amber-600 dark:text-amber-400',
+    };
+  }
+  if (s === 'under_review') {
+    return {
+      label: 'Under review',
+      tone: 'violet',
+      pill: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/25',
+      icon: Hourglass,
+      iconColor: 'text-indigo-600 dark:text-indigo-400',
+    };
+  }
+  return {
+    label: 'Submitted',
+    tone: 'blue',
+    pill: NEUTRAL_PILL,
+    icon: Clock3,
+    iconColor: 'text-sky-600 dark:text-sky-400',
+  };
+}
+
+/* ---------- Small UI Pieces ---------- */
+
+function GhostBlock({ className }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'animate-pulse rounded-full bg-zinc-200/80 dark:bg-zinc-800',
+        className,
+      )}
+    />
+  );
+}
+
+function DetailGhostLoader() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading group details"
+      className="space-y-3 sm:space-y-4"
+    >
+      <div className={cn(card, 'p-4 sm:p-5')}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <GhostBlock className="h-11 w-11 shrink-0" />
+            <div className="space-y-2">
+              <GhostBlock className="h-5 w-44 rounded-lg" />
+              <GhostBlock className="h-3.5 w-64 rounded-lg" />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <GhostBlock className="h-10 w-28" />
+            <GhostBlock className="h-10 w-36" />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-3.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <div
+            key={idx}
+            className={cn(card, 'flex flex-col overflow-hidden p-4 sm:p-5')}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <GhostBlock className="h-9 w-9" />
+                <GhostBlock className="h-4 w-36 rounded-lg" />
+              </div>
+              <GhostBlock className="h-6 w-20" />
+            </div>
+            <div className="mt-4 space-y-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+              <GhostBlock className="h-3.5 w-full rounded-lg" />
+              <GhostBlock className="h-3.5 w-full rounded-lg" />
+              <GhostBlock className="h-3.5 w-4/5 rounded-lg" />
+            </div>
+            <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
+              <GhostBlock className="h-6 w-20" />
+              <GhostBlock className="h-8 w-28" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function IconTile({ icon: Icon, tone = 'neutral', size = 'normal' }) {
+  const tones = {
+    blue: 'bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-200/70 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/20',
+    violet:
+      'bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20',
+    green:
+      'bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20',
+    orange:
+      'bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
+    red: 'bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/20',
+    neutral:
+      'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700/80',
+  };
+
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center rounded-full',
+        size === 'small'
+          ? 'h-9 w-9'
+          : size === 'lg'
+            ? 'h-11 w-11 sm:h-12 sm:w-12'
+            : 'h-10 w-10',
+        tones[tone] || tones.neutral,
+      )}
+    >
+      <Icon
+        size={size === 'small' ? 16 : size === 'lg' ? 20 : 18}
+        strokeWidth={2}
+        aria-hidden="true"
+      />
+    </span>
+  );
+}
+
+function SubmissionStatusBadge({ status }) {
+  const meta = getSubmissionStatusMeta(status);
+  const Icon = meta.icon;
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none sm:text-xs',
+        meta.pill,
+      )}
+    >
+      <Icon size={12} aria-hidden="true" className={cn('shrink-0', meta.iconColor)} />
+      <span>{meta.label}</span>
+    </span>
+  );
+}
+
+function RoundedSelect({ value, onChange, children, ariaLabel, className }) {
+  return (
+    <div className={cn('relative min-w-0', className)}>
+      <select
+        value={value}
+        onChange={onChange}
+        aria-label={ariaLabel}
+        className={cn(control, 'appearance-none px-4 py-2.5 pr-10')}
+      >
+        {children}
+      </select>
+      <ChevronDown
+        size={16}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
+      />
+    </div>
+  );
+}
+
+function EmptyState({
+  icon: Icon,
+  tone = 'neutral',
+  title,
+  description,
+  action,
+}) {
+  return (
+    <div className="flex min-h-52 flex-col items-center justify-center px-4 py-10 text-center sm:py-12">
+      <IconTile icon={Icon} tone={tone} size="lg" />
+      <h3 className={cn('mt-3.5 text-sm sm:text-base', heading)}>{title}</h3>
+      <p
+        className={cn(
+          'mx-auto mt-1 max-w-md text-xs leading-5 sm:text-sm sm:leading-6',
+          muted,
+        )}
+      >
+        {description}
+      </p>
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+/* ---------- Submission Card (MeetingsPage & GroupsPage Style) ---------- */
 
 function SubmissionCard({ submission, groupId, index }) {
   const navigate = useNavigate();
   const d = useMemo(() => extractSubmission(submission), [submission]);
-  const tone = statusTone(d.status);
+  const meta = getSubmissionStatusMeta(d.status);
 
   const openDetail = () => {
     if (!d.id) {
@@ -81,86 +349,173 @@ function SubmissionCard({ submission, groupId, index }) {
   };
 
   return (
-    <article className={cn(card, cardHover, 'group flex min-w-0 flex-col overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500/25')}>
-      <button type="button" onClick={openDetail} className="flex min-w-0 flex-1 flex-col text-left focus-visible:outline-none">
-        <div className={cn('flex min-w-0 items-start gap-2 border-b px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5', cardTint[tone])}>
-          <span className={cn(iconBox, 'h-8 w-8 rounded-full text-[11px] font-semibold tabular-nums sm:h-10 sm:w-10 sm:text-sm', TONES[tone])}>
+    <article
+      className={cn(
+        card,
+        'flex min-w-0 flex-col justify-between overflow-hidden transition-colors duration-150 hover:border-zinc-300 dark:hover:border-zinc-700',
+      )}
+    >
+      {/* Card Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-800 sm:px-5">
+        <button
+          type="button"
+          onClick={openDetail}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none"
+        >
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xs font-bold tabular-nums text-zinc-800 ring-1 ring-inset ring-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-100 dark:ring-zinc-700">
             {String(index).padStart(2, '0')}
           </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="break-words text-xs font-semibold leading-5 text-neutral-900 dark:text-white sm:text-sm sm:leading-6">{d.title}</h3>
-            <p className={cn('mt-0.5 truncate text-[11px] sm:text-xs', muted)}>
-              {d.studentName}
-              {d.registration ? ` · ${d.registration}` : d.roll ? ` · ${d.roll}` : ''}
-            </p>
-          </div>
-          <div className="hidden sm:block">
-            <StatusBadge status={d.status} />
-          </div>
+          <h3
+            className={cn(
+              'truncate text-sm transition hover:text-sky-600 dark:hover:text-sky-400 sm:text-[15.5px]',
+              heading,
+            )}
+          >
+            {d.title}
+          </h3>
+        </button>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <SubmissionStatusBadge status={d.status} />
+          <button
+            type="button"
+            onClick={openDetail}
+            aria-label={`Open ${d.title}`}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"
+          >
+            <ArrowUpRight size={15} />
+          </button>
+        </div>
+      </div>
+
+      {/* Detailed Metadata Rows */}
+      <div
+        onClick={openDetail}
+        className="cursor-pointer divide-y divide-zinc-100 px-4 dark:divide-zinc-800 sm:px-5"
+      >
+        <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
+          <span
+            className={cn('inline-flex items-center gap-2 font-medium', muted)}
+          >
+            <UserRound size={14} className="shrink-0 text-zinc-400" />
+            Student
+          </span>
+          <span className="max-w-[65%] truncate font-semibold text-zinc-900 dark:text-zinc-100">
+            {d.studentName}
+            {d.registration ? ` · ${d.registration}` : d.roll ? ` · ${d.roll}` : ''}
+          </span>
         </div>
 
-        <div className="flex flex-1 flex-col p-3 sm:p-5">
-          <div className="mb-2 sm:hidden">
-            <StatusBadge status={d.status} />
+        {d.teamName && (
+          <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
+            <span
+              className={cn('inline-flex items-center gap-2 font-medium', muted)}
+            >
+              <Users size={14} className="shrink-0 text-zinc-400" />
+              Team
+            </span>
+            <span className="max-w-[65%] truncate font-semibold text-zinc-900 dark:text-zinc-100">
+              {d.teamName}
+              {d.members.length > 0 ? ` (${d.members.length})` : ''}
+            </span>
           </div>
-          {d.summary ? (
-            <p className={cn('line-clamp-2 break-words text-xs leading-5 sm:text-sm sm:leading-6', muted)}>{d.summary}</p>
-          ) : (
-            <p className={cn('text-xs italic sm:text-sm', muted)}>No summary provided.</p>
+        )}
+
+        {d.projectType && (
+          <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
+            <span
+              className={cn('inline-flex items-center gap-2 font-medium', muted)}
+            >
+              <Layers3 size={14} className="shrink-0 text-zinc-400" />
+              Category
+            </span>
+            <span className="max-w-[65%] truncate font-semibold text-zinc-900 dark:text-zinc-100">
+              {d.projectType}
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
+          <span
+            className={cn('inline-flex items-center gap-2 font-medium', muted)}
+          >
+            <Clock3 size={14} className="shrink-0 text-zinc-400" />
+            Submitted
+          </span>
+          <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
+            {d.submittedAt ? safeFormatDate(d.submittedAt) : 'Not recorded'}
+          </span>
+        </div>
+
+        {d.summary && (
+          <div className="flex items-start justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
+            <span
+              className={cn(
+                'inline-flex shrink-0 items-center gap-2 font-medium',
+                muted,
+              )}
+            >
+              <FileText size={14} className="shrink-0 text-zinc-400" />
+              Summary
+            </span>
+            <span className="line-clamp-1 text-right font-medium text-zinc-700 dark:text-zinc-300">
+              {d.summary}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Card Footer: Tags + View Pill Button */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/40 sm:px-5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {d.resubState === 'pending' && (
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25">
+              <MessageSquare size={11} />
+              Resub request
+            </span>
           )}
-
-          <div className="mt-3 space-y-2 sm:mt-4 sm:space-y-2.5">
-            {d.submittedAt ? (
-              <div className={cn('flex items-center gap-1.5 text-xs sm:gap-2 sm:text-sm', muted)}>
-                <Clock3 size={13} aria-hidden="true" className={cn('shrink-0 sm:h-[15px] sm:w-[15px]', ICON.sky)} />
-                <span className="truncate">Submitted {safeFormatDate(d.submittedAt)}</span>
-              </div>
-            ) : null}
-            {d.members.length > 0 ? (
-              <div className={cn('flex items-center gap-1.5 text-xs sm:gap-2 sm:text-sm', muted)}>
-                <UsersRound size={13} aria-hidden="true" className={cn('shrink-0 sm:h-[15px] sm:w-[15px]', ICON.violet)} />
-                <span>
-                  {d.members.length} team member{d.members.length !== 1 ? 's' : ''}
-                </span>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
-            {d.teamName ? <span className={chip}><Users size={10} aria-hidden="true" className="sm:h-3 sm:w-3" />{d.teamName}</span> : null}
-            {d.projectType ? (
-              <span className={cn('inline-flex items-center rounded-md px-2 py-1 text-[10px] font-medium sm:rounded-[14px] sm:px-2.5 sm:py-1.5 sm:text-xs', TONES.violet)}>
-                {d.projectType}
-              </span>
-            ) : null}
-            {d.resubState === 'pending' ? (
-              <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium sm:px-2.5 sm:py-1.5 sm:text-xs', TONES.amber)}>
-                <MessageSquare size={10} aria-hidden="true" className="sm:h-3 sm:w-3" />
-                Resub request
-              </span>
-            ) : null}
-            {d.resubState === 'approved' ? (
-              <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium sm:px-2.5 sm:py-1.5 sm:text-xs', TONES.emerald)}>
-                <Hourglass size={10} aria-hidden="true" className="sm:h-3 sm:w-3" />
-                Awaiting resub
-              </span>
-            ) : null}
-            {d.presentation.name || d.presentation.url ? (
-              <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium sm:px-2.5 sm:py-1.5 sm:text-xs', TONES.sky)}>
-                <FileText size={10} aria-hidden="true" className="sm:h-3 sm:w-3" />
-                PPT
-              </span>
-            ) : null}
-          </div>
-
-          <div className="mt-auto border-t border-neutral-100 pt-3 dark:border-white/[0.07] sm:pt-4">
-            <div className="mt-0 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-[14px] bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm transition group-hover:bg-indigo-700 dark:bg-indigo-500 dark:group-hover:bg-indigo-600 sm:min-h-10 sm:gap-2 sm:rounded-[16px] sm:px-4 sm:text-sm">
-              View submission
-              <ArrowUpRight size={14} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 sm:h-4 sm:w-4" />
-            </div>
-          </div>
+          {d.resubState === 'approved' && (
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25">
+              <Hourglass size={11} />
+              Awaiting resub
+            </span>
+          )}
+          {(d.presentation.name || d.presentation.url) && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                NEUTRAL_PILL,
+              )}
+            >
+              <FileText size={11} className="text-sky-600 dark:text-sky-400" />
+              PPT
+            </span>
+          )}
+          {!d.resubState && !d.presentation.name && !d.presentation.url && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                NEUTRAL_PILL,
+              )}
+            >
+              <UsersRound size={11} className={meta.iconColor} />
+              {d.members.length > 0
+                ? `${d.members.length} member${d.members.length !== 1 ? 's' : ''}`
+                : 'Individual'}
+            </span>
+          )}
         </div>
-      </button>
+
+        <button
+          type="button"
+          onClick={openDetail}
+          className={cn(primaryBtn, 'min-h-8 px-3.5 text-xs')}
+        >
+          <span className="sm:hidden">View</span>
+          <span className="hidden sm:inline">View submission</span>
+          <ArrowUpRight size={13} />
+        </button>
+      </div>
     </article>
   );
 }
@@ -171,37 +526,44 @@ export default function GroupDetailPage() {
   const { groupId } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const queryClient = useQueryClient();
+  const submissionsRef = useRef(null);
 
   const selectedSubmissionId = searchParams.get('submission');
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(null);
 
-  const [autoRefresh, setAutoRefresh] = useState(false);
-  const [lastRefreshedAt, setLastRefreshedAt] = useState(() => Date.now());
-
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const { data, isLoading, isPending, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['faculty-group', groupId],
     queryFn: () => api.getGroup(groupId),
     enabled: Boolean(groupId),
-    refetchOnWindowFocus: true,
-    staleTime: 0,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: 'always',
+    staleTime: 10_000,
   });
 
-  const doManualRefresh = useCallback(async () => {
-    await refetch();
-    setLastRefreshedAt(Date.now());
+  const handleManualRefresh = useCallback(async () => {
+    try {
+      const result = await refetch();
+      if (result.isError) {
+        toast.error('Could not refresh submissions');
+      } else {
+        toast.success('Submissions refreshed');
+      }
+    } catch {
+      toast.error('Could not refresh submissions');
+    }
   }, [refetch]);
 
-  const onAutoTick = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: ['faculty-group', groupId] });
-    setLastRefreshedAt(Date.now());
-  }, [queryClient, groupId]);
-
-  const { remaining: autoRemaining } = useAutoRefresh(autoRefresh, onAutoTick);
+  const scrollToSubmissions = useCallback(() => {
+    submissionsRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }, []);
 
   const payload = data?.data || data || {};
   const group = payload.group || payload;
@@ -211,12 +573,16 @@ export default function GroupDetailPage() {
       ? group.submissions
       : [];
 
+  const showGhost = (isLoading || isPending) && !data;
+
   const selectedSubmission = useMemo(() => {
     if (!selectedSubmissionId) return null;
     const target = String(selectedSubmissionId);
     return (
       submissions.find((s) =>
-        [s.id, s.submission_id, s.submissionId, s._id, s.uuid].some((v) => v != null && String(v) === target),
+        [s.id, s.submission_id, s.submissionId, s._id, s.uuid].some(
+          (v) => v != null && String(v) === target,
+        ),
       ) || null
     );
   }, [submissions, selectedSubmissionId]);
@@ -230,7 +596,16 @@ export default function GroupDetailPage() {
         [d.title, d.studentName, d.registration, d.roll, d.teamName, d.summary]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(query));
-      const matchesStatus = statusFilter === 'all' || normalizeStatus(d.status) === statusFilter;
+
+      const normalized = normalizeStatus(d.status);
+      const matchesStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'approved' &&
+          ['approved', 'accepted'].includes(normalized)) ||
+        (statusFilter === 'resub_pending' &&
+          getResubState(submission) === 'pending') ||
+        normalized === statusFilter;
+
       return matchesSearch && matchesStatus;
     });
   }, [submissions, search, statusFilter]);
@@ -240,12 +615,22 @@ export default function GroupDetailPage() {
     [submissions],
   );
   const approvedSubmissions = useMemo(
-    () => submissions.filter((s) => ['approved', 'accepted'].includes(normalizeStatus(s.faculty_review?.decision || s.status))).length,
+    () =>
+      submissions.filter((s) =>
+        ['approved', 'accepted'].includes(
+          normalizeStatus(s.faculty_review?.decision || s.status),
+        ),
+      ).length,
     [submissions],
   );
-  const approvalPercent = submissions.length ? Math.round((approvedSubmissions / submissions.length) * 100) : 0;
+  const approvalPercent = submissions.length
+    ? Math.round((approvedSubmissions / submissions.length) * 100)
+    : 0;
 
-  const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / PAGE_SIZE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredSubmissions.length / PAGE_SIZE),
+  );
 
   useEffect(() => {
     setPage(1);
@@ -260,8 +645,22 @@ export default function GroupDetailPage() {
     return filteredSubmissions.slice(start, start + PAGE_SIZE);
   }, [filteredSubmissions, page]);
 
-  const groupName = group.name || group.group_name || group.title || 'Submission Group';
+  const groupName =
+    group.name || group.group_name || group.title || 'Submission Group';
   const groupCode = group.group_code || group.code || group.join_code;
+
+  const activeFilterCount = statusFilter !== 'all' ? 1 : 0;
+  const hasFilters = Boolean(search.trim() || activeFilterCount > 0);
+
+  const clearFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+  };
+
+  const handleStatCardFilter = (filterId) => {
+    setStatusFilter(filterId);
+    scrollToSubmissions();
+  };
 
   const runExport = (type) => {
     setExporting(type);
@@ -273,74 +672,83 @@ export default function GroupDetailPage() {
     }
   };
 
-  if (isLoading) {
+  /* ---------- Loading State ---------- */
+  if (showGhost) {
     return (
-      <div className="faculty-wizard-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <div className="faculty-wizard-page w-full min-w-0 space-y-3 pb-6 text-zinc-950 dark:text-white sm:space-y-4 sm:pb-8">
         <style>{fullWidthStyles}</style>
-        <PageHeader crumbs={[{ label: 'Group details', icon: FileText }]} />
-        <div className="group-metrics grid gap-3 sm:gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className={cn(card, 'h-28 animate-pulse bg-neutral-50 dark:bg-white/[0.02]')} />
-          ))}
+        <div className="hidden lg:contents">
+          <FacultyWorkspaceStrip title="Group details" icon={FolderKanban} />
         </div>
-        <div className={cn(card, 'flex min-h-24 items-center justify-center gap-3 p-6')}>
-          <Loader2 size={20} className="animate-spin text-neutral-400" />
-          <span className={cn('text-sm', muted)}>Loading group details...</span>
+        <DetailGhostLoader />
+      </div>
+    );
+  }
+
+  /* ---------- Error State ---------- */
+  if (isError && !data) {
+    return (
+      <div className="faculty-wizard-page w-full min-w-0 space-y-3 pb-6 text-zinc-950 dark:text-white sm:space-y-4 sm:pb-8">
+        <style>{fullWidthStyles}</style>
+        <div className="hidden lg:contents">
+          <FacultyWorkspaceStrip title="Group details" icon={FolderKanban} />
+        </div>
+        <div className={card}>
+          <EmptyState
+            icon={XCircle}
+            tone="red"
+            title="Unable to load group"
+            description={
+              error?.message || 'Something went wrong while loading this group.'
+            }
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link to="/faculty/groups" className={secondaryBtn}>
+                  <ArrowLeft size={14} />
+                  Back to groups
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  className={primaryBtn}
+                >
+                  <RefreshCw size={14} />
+                  Try again
+                </button>
+              </div>
+            }
+          />
         </div>
       </div>
     );
   }
 
-  if (isError) {
-    return (
-      <div className="faculty-wizard-page w-full min-w-0 space-y-4 pb-8">
-        <style>{fullWidthStyles}</style>
-        <PageHeader crumbs={[{ label: 'Group details', icon: FileText }]} />
-        <Link
-          to="/faculty/groups"
-          className={cn('inline-flex items-center gap-2 text-sm transition hover:text-neutral-900 dark:hover:text-white', muted)}
-        >
-          <ArrowLeft size={16} />
-          Back to groups
-        </Link>
-        <div className={cn(card, 'p-6 text-center sm:p-10')}>
-          <div className={cn(iconBox, 'mx-auto h-12 w-12', TONES.red)}>
-            <XCircle size={21} />
-          </div>
-          <h2 className={cn('mt-4 text-lg', heading)}>Unable to load group</h2>
-          <p className={cn('mx-auto mt-2 max-w-md break-words text-sm leading-6', muted)}>
-            {error?.message || 'Something went wrong while loading this group.'}
-          </p>
-          <button type="button" onClick={() => refetch()} className={cn(primaryButton, 'mt-5')}>
-            <RefreshCw size={15} />
-            Try again
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  /* ---------- Selected Submission Detail View ---------- */
   if (selectedSubmissionId) {
     if (!selectedSubmission) {
       return (
-        <div className="faculty-wizard-page w-full min-w-0 space-y-4 pb-8">
+        <div className="faculty-wizard-page w-full min-w-0 space-y-3 pb-6 text-zinc-950 dark:text-white sm:space-y-4 sm:pb-8">
           <style>{fullWidthStyles}</style>
-          <PageHeader
-            crumbs={[
-              { label: groupName, onClick: () => navigate(`/faculty/groups/${groupId}`) },
-              { label: 'Submission', icon: FileText },
-            ]}
-          />
-          <div className={cn(card, 'border-dashed px-5 py-14 text-center')}>
-            <div className={cn(iconBox, 'mx-auto h-12 w-12 rounded-[24px]', TONES.amber)}>
-              <FileText size={21} />
-            </div>
-            <h2 className={cn('mt-4 text-lg', heading)}>Submission not found</h2>
-            <p className={cn('mt-2 text-sm', muted)}>This submission is not in the current group data.</p>
-            <button type="button" onClick={() => navigate(`/faculty/groups/${groupId}`)} className={cn(primaryButton, 'mt-5')}>
-              <ArrowLeft size={15} />
-              Back to group
-            </button>
+          <div className="hidden lg:contents">
+            <FacultyWorkspaceStrip title={groupName} icon={FolderKanban} />
+          </div>
+          <div className={card}>
+            <EmptyState
+              icon={FileText}
+              tone="orange"
+              title="Submission not found"
+              description="This submission is not in the current group data."
+              action={
+                <button
+                  type="button"
+                  onClick={() => navigate(`/faculty/groups/${groupId}`)}
+                  className={primaryBtn}
+                >
+                  <ArrowLeft size={14} />
+                  Back to group
+                </button>
+              }
+            />
           </div>
         </div>
       );
@@ -356,217 +764,478 @@ export default function GroupDetailPage() {
     );
   }
 
+  /* ---------- Main Group Detail View ---------- */
   return (
-    <main className="faculty-wizard-page w-full min-w-0 space-y-2.5 pb-5 sm:space-y-4 sm:pb-8">
+    <main className="faculty-wizard-page w-full min-w-0 space-y-3 pb-6 text-zinc-950 dark:text-white sm:space-y-4 sm:pb-8">
       <style>{fullWidthStyles}</style>
-      <PageHeader crumbs={[{ label: 'Group details', icon: FileText }]} />
 
-      {/* Hero */}
-      <section className={cn(card, cardTint.violet, 'space-y-3 p-3 sm:space-y-4 sm:p-6')}>
-        <div className="flex flex-col gap-3 sm:gap-5 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex min-w-0 items-start gap-2.5 sm:gap-4">
-            <div className={cn(iconBox, 'h-10 w-10 sm:h-14 sm:w-14', TONES.violet)}>
-              <UsersRound size={18} aria-hidden="true" className="sm:hidden" />
-              <UsersRound size={24} aria-hidden="true" className="hidden sm:block" />
+      {/* Top Breadcrumb */}
+      <div className="hidden lg:contents">
+        <FacultyWorkspaceStrip title={groupName} icon={FolderKanban} />
+      </div>
+
+      {/* Hero Card with Single-Line Refresh & View / View Submissions Buttons */}
+      <header className={cn(card, 'overflow-hidden')}>
+        <div className="space-y-3.5 p-4 sm:p-5">
+          <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <IconTile icon={UsersRound} tone="violet" size="lg" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to="/faculty/groups"
+                    aria-label="Back to all groups"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 lg:hidden"
+                  >
+                    <ArrowLeft size={14} />
+                  </Link>
+                  <h1
+                    className={cn(
+                      'break-words text-lg leading-snug sm:text-2xl',
+                      heading,
+                    )}
+                  >
+                    {groupName}
+                  </h1>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                    {submissions.length} submissions
+                  </span>
+                </div>
+
+                <p className={cn('mt-1 text-xs leading-5 sm:text-sm', muted)}>
+                  {group.description ||
+                    'Review student submissions, approve resubmission requests and export reports.'}
+                </p>
+
+                {/* Metadata Chips */}
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  {groupCode && (
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold',
+                        NEUTRAL_PILL,
+                      )}
+                    >
+                      <Hash
+                        size={11}
+                        className="text-indigo-600 dark:text-indigo-400"
+                      />
+                      {groupCode}
+                    </span>
+                  )}
+                  {group.branch && (
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                        NEUTRAL_PILL,
+                      )}
+                    >
+                      <GraduationCap
+                        size={11}
+                        className="text-sky-600 dark:text-sky-400"
+                      />
+                      {group.branch}
+                    </span>
+                  )}
+                  {group.academic_year && (
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                        NEUTRAL_PILL,
+                      )}
+                    >
+                      <CalendarDays
+                        size={11}
+                        className="text-emerald-600 dark:text-emerald-400"
+                      />
+                      {group.academic_year}
+                    </span>
+                  )}
+                  {group.submission_deadline && (
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                        NEUTRAL_PILL,
+                      )}
+                    >
+                      <Clock3
+                        size={11}
+                        className="text-amber-600 dark:text-amber-400"
+                      />
+                      Due {formatDate(group.submission_deadline)}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
+
+            {/* Right Action Buttons: Never wrap text; "View" on mobile, "View submissions" on laptop/desktop */}
+            <div className="flex items-center gap-2.5 lg:shrink-0">
+              <button
+                type="button"
+                onClick={handleManualRefresh}
+                disabled={isFetching}
+                className={cn(secondaryBtn, heroBtn)}
+              >
+                <RefreshCw
+                  size={15}
+                  className={cn('shrink-0', isFetching && 'animate-spin')}
+                />
+                <span>{isFetching ? 'Refreshing…' : 'Refresh'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={scrollToSubmissions}
+                className={cn(primaryBtn, heroBtn)}
+              >
+                <span className="sm:hidden">View</span>
+                <span className="hidden sm:inline">View submissions</span>
+                <ArrowDown size={15} className="shrink-0" />
+              </button>
+            </div>
+          </div>
+
+          {/* Pending Resubmission Requests Alert Banner */}
+          {pendingRequests > 0 && (
+            <div
+              className={cn(
+                'flex flex-col gap-2.5 rounded-[20px] border p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4',
+                subtleSurface,
+              )}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <IconTile icon={MessageSquare} tone="orange" size="small" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-zinc-900 dark:text-white sm:text-sm">
+                    {pendingRequests} resubmission request
+                    {pendingRequests === 1 ? '' : 's'} awaiting your decision
+                  </p>
+                  <p className={cn('text-[11px] sm:text-xs', muted)}>
+                    Open a submission below to approve or reject the
+                    student&apos;s request.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleStatCardFilter('resub_pending')}
+                className={cn(smallBtn, 'shrink-0 self-start sm:self-auto')}
+              >
+                <span>Review now</span>
+                <ArrowDown size={13} />
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Desktop-Only Clickable Quick Filter Stats Cards */}
+      <section className="hidden gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-4">
+        {[
+          {
+            id: 'all',
+            label: 'Total submissions',
+            value: submissions.length,
+            icon: FileText,
+            tone: 'blue',
+          },
+          {
+            id: 'approved',
+            label: 'Approved',
+            value: approvedSubmissions,
+            icon: CheckCircle2,
+            tone: 'green',
+          },
+          {
+            id: 'resub_pending',
+            label: 'Resub requests',
+            value: pendingRequests,
+            icon: MessageSquare,
+            tone: 'orange',
+          },
+          {
+            id: 'matching',
+            label: 'Matching results',
+            value: filteredSubmissions.length,
+            icon: ShieldCheck,
+            tone: 'violet',
+          },
+        ].map((stat) => {
+          const isActive =
+            stat.id === 'matching'
+              ? hasFilters
+              : statusFilter === stat.id;
+
+          return (
+            <button
+              key={stat.id}
+              type="button"
+              onClick={() =>
+                stat.id === 'matching'
+                  ? scrollToSubmissions()
+                  : handleStatCardFilter(stat.id)
+              }
+              className={cn(
+                card,
+                'flex items-center justify-between p-4 text-left transition-all duration-150 hover:border-zinc-300 dark:hover:border-zinc-700',
+                isActive &&
+                  'border-zinc-900 ring-1 ring-zinc-900/10 dark:border-zinc-300 dark:ring-white/10',
+              )}
+            >
+              <div>
+                <p className={cn('text-xs font-medium', muted)}>{stat.label}</p>
+                <p className={cn('mt-1 text-2xl tabular-nums', heading)}>
+                  {stat.value}
+                </p>
+              </div>
+              <IconTile icon={stat.icon} tone={stat.tone} />
+            </button>
+          );
+        })}
+      </section>
+
+      {/* Professional Approval Progress Card (Mobile + Desktop) */}
+      <section className={cn(card, 'p-4 sm:p-5')}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <IconTile icon={CheckCircle2} tone="green" size="small" />
             <div className="min-w-0">
-              <p className={cn('text-[10px] font-medium uppercase tracking-wide sm:text-xs', muted)}>Faculty workspace</p>
-              <h1 className="mt-0.5 break-words text-lg font-semibold tracking-tight text-neutral-900 dark:text-white sm:mt-1 sm:text-3xl">
-                {groupName}
-              </h1>
-              <p className={cn('mt-1 max-w-2xl whitespace-pre-wrap text-xs leading-5 sm:mt-1.5 sm:text-sm sm:leading-6', muted)}>
-                {group.description || 'Review student submissions, approve resubmission requests and export reports.'}
+              <h2 className={cn('truncate text-xs sm:text-sm', heading)}>
+                Approval progress
+              </h2>
+              <p className={cn('text-[11px] sm:text-xs', muted)}>
+                {approvedSubmissions} of {submissions.length} approved
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:mt-3 sm:gap-2">
-                {group.status ? <StatusBadge status={group.status} /> : null}
-                {groupCode ? <span className={chip}><Hash size={10} aria-hidden="true" className={cn(ICON.violet, 'sm:h-3 sm:w-3')} />{groupCode}</span> : null}
-                {group.branch ? <span className={chip}><GraduationCap size={11} aria-hidden="true" className={cn(ICON.violet, 'sm:h-[13px] sm:w-[13px]')} />{group.branch}</span> : null}
-                {group.academic_year ? <span className={chip}><CalendarDays size={11} aria-hidden="true" className={cn(ICON.sky, 'sm:h-[13px] sm:w-[13px]')} />{group.academic_year}</span> : null}
-                <LastRefreshedBadge lastRefreshedAt={lastRefreshedAt} />
-                {autoRefresh ? <LiveBadge /> : null}
-              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={doManualRefresh}
-              disabled={isFetching}
-              className={secondaryButton}
-              title="Refresh submissions and resubmission states"
-            >
-              <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
-              {isFetching ? 'Refreshing...' : 'Refresh'}
-            </button>
-            <AutoRefreshToggle enabled={autoRefresh} onToggle={() => setAutoRefresh((v) => !v)} remaining={autoRemaining} />
-          </div>
+          <span
+            className={cn(
+              'shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold tabular-nums sm:text-sm',
+              approvalPercent === 100 && submissions.length > 0
+                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25'
+                : NEUTRAL_PILL,
+            )}
+          >
+            {approvalPercent}%
+          </span>
         </div>
 
-        {pendingRequests > 0 ? (
-          <div className={cn(card, 'flex flex-col gap-2.5 border-amber-200/80 bg-amber-50/60 p-3 dark:border-amber-500/20 dark:bg-amber-500/[0.06] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4')}>
-            <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
-              <div className={cn(iconBox, 'h-8 w-8 sm:h-10 sm:w-10', TONES.amber)}>
-                <MessageSquare size={15} aria-hidden="true" className="sm:h-[18px] sm:w-[18px]" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-neutral-900 dark:text-white sm:text-sm">
-                  {pendingRequests} resubmission request{pendingRequests === 1 ? '' : 's'} awaiting your decision
-                </p>
-                <p className={cn('mt-0.5 text-[11px] leading-4 sm:text-xs sm:leading-5', muted)}>
-                  Open a submission to approve or reject the student&apos;s request.
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </section>
-
-      {/* Meta row */}
-      {(group.created_at || group.submission_deadline || groupCode || group.branch || group.academic_year) && (
-        <section className="grid gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
-          {groupCode ? <InfoItem icon={ShieldCheck} label="Group code" value={groupCode} tone="sky" /> : null}
-          {group.created_at ? <InfoItem icon={CalendarDays} label="Created" tone="violet" value={formatDate(group.created_at)} /> : null}
-          {group.submission_deadline ? (
-            <InfoItem icon={Clock3} label="Submission deadline" tone="amber" value={formatDate(group.submission_deadline)} />
-          ) : null}
-          {group.branch ? <InfoItem icon={Users} label="Branch" value={group.branch} tone="emerald" /> : null}
-          {group.academic_year ? <InfoItem icon={GraduationCap} label="Academic year" tone="rose" value={group.academic_year} /> : null}
-        </section>
-      )}
-
-      {/* Summary cards */}
-      <section className="group-metrics grid gap-2 sm:gap-3">
-        <StatCard icon={FileText} label="Total submissions" value={submissions.length} hint="All student submissions" tone="sky" />
-        <StatCard icon={CheckCircle2} label="Approved" value={approvedSubmissions} hint="Approved projects" tone="emerald" />
-        <StatCard icon={MessageSquare} label="Resubmission requests" value={pendingRequests} hint="Awaiting faculty decision" tone="amber" />
-        <StatCard icon={Search} label="Matching results" value={filteredSubmissions.length} hint="Based on current filters" tone="violet" />
-      </section>
-
-      {/* Approval progress */}
-      <section className={cn(card, 'flex flex-wrap items-center gap-3 p-3 sm:gap-4 sm:p-5')}>
-        <div className="hidden sm:block">
-          <ProgressRing percent={approvalPercent} size={64} stroke={5} label="Approved submissions" />
-        </div>
-        <div className="sm:hidden">
-          <ProgressRing percent={approvalPercent} size={52} stroke={4} label="Approved submissions" />
-        </div>
-        <div className="min-w-0 flex-1" style={{ minWidth: '10rem' }}>
-          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:mb-2 sm:text-sm">
-            <span className={cn('inline-flex items-center gap-1.5 sm:gap-2', heading)}>
-              <CheckCircle2 size={14} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400 sm:h-[17px] sm:w-[17px]" />
-              Approval progress
-            </span>
-            <span className={cn('text-[11px] tabular-nums sm:text-sm', muted)}>
-              {approvedSubmissions} of {submissions.length} approved
-            </span>
-          </div>
-          <ProgressBar value={approvalPercent} label="Approved submissions" barClass="bg-emerald-500 dark:bg-emerald-400" />
+        <div
+          role="progressbar"
+          aria-valuenow={approvalPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Approval progress"
+          className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
+        >
+          <div
+            className="h-full rounded-full bg-emerald-500 transition-[width] duration-500 dark:bg-emerald-400"
+            style={{ width: `${approvalPercent}%` }}
+          />
         </div>
       </section>
 
-      {/* Filters + export */}
-      <SectionCard
-        title="Student submissions"
-        description="Search by project, student, team or roll number. Export as CSV or PDF."
-        icon={FolderKanban}
-        tone="sky"
-        action={
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => runExport('csv')}
-              disabled={!filteredSubmissions.length || exporting !== null}
-              className={secondaryButton}
-            >
-              {exporting === 'csv' ? <Loader2 size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />}
-              {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
-            </button>
-            <button
-              type="button"
-              onClick={() => runExport('pdf')}
-              disabled={!filteredSubmissions.length || exporting !== null}
-              className={secondaryButton}
-            >
-              {exporting === 'pdf' ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={15} />}
-              {exporting === 'pdf' ? 'Preparing PDF...' : 'Export PDF'}
-            </button>
-          </div>
-        }
+      {/* Search Bar + Filter Icon Toggle + Collapsible Filter Panel */}
+      <section
+        ref={submissionsRef}
+        id="group-submissions-section"
+        className={cn(card, 'scroll-mt-20 p-3.5 sm:scroll-mt-24 sm:p-4')}
       >
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+            <Search
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 sm:h-4 sm:w-4"
+              aria-hidden="true"
+            />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search project, student, team or roll number..."
+              placeholder="Search project, student, team or roll..."
               aria-label="Search submissions"
-              className={cn(fieldClass, 'pl-10 pr-12 [&::-webkit-search-cancel-button]:hidden')}
+              className={searchInput}
             />
-            {search ? (
+            {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Clear search"
-                className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-slate-500 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-200"
+                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-zinc-700 dark:hover:text-white"
               >
-                <X size={15} />
+                <X size={13} />
               </button>
-            ) : null}
+            )}
           </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className={cn(fieldClass, 'pr-8 sm:w-52')}
-            aria-label="Filter submissions by status"
+          {/* Filter Icon Toggle Button */}
+          <button
+            type="button"
+            onClick={() => setShowFilters((prev) => !prev)}
+            aria-expanded={showFilters}
+            aria-label="Toggle filters and export options"
+            className={cn(
+              showFilters || activeFilterCount > 0
+                ? primaryBtn
+                : secondaryBtn,
+              'min-h-10 shrink-0 px-3.5 sm:min-h-11 sm:px-4',
+            )}
           >
-            <option value="all">All statuses</option>
-            <option value="submitted">Submitted</option>
-            <option value="under_review">Under review</option>
-            <option value="changes_requested">Changes requested</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-          </select>
+            <SlidersHorizontal size={15} />
+            <span className="hidden sm:inline">Filter</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white/20 px-1 text-[10px] font-bold">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              aria-label="Reset all filters"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 sm:h-11 sm:w-11"
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-4 dark:border-white/[0.07]">
-          <span className={cn('text-sm', muted)}>
+        {/* Collapsible Filter & Export Controls */}
+        {showFilters && (
+          <div className="mt-3 space-y-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {STATUS_OPTIONS.map((item) => {
+                const active = statusFilter === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setStatusFilter(item.id)}
+                    className={cn(
+                      'whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition-colors sm:text-xs',
+                      active
+                        ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
+                        : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100/80 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700',
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <RoundedSelect
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                ariaLabel="Filter submissions by status"
+                className="sm:w-56"
+              >
+                {STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </RoundedSelect>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => runExport('csv')}
+                  disabled={!filteredSubmissions.length || exporting !== null}
+                  className={smallBtn}
+                >
+                  {exporting === 'csv' ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <FileSpreadsheet
+                      size={13}
+                      className="text-emerald-600 dark:text-emerald-400"
+                    />
+                  )}
+                  <span>{exporting === 'csv' ? 'Exporting…' : 'Export CSV'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => runExport('pdf')}
+                  disabled={!filteredSubmissions.length || exporting !== null}
+                  className={smallBtn}
+                >
+                  {exporting === 'pdf' ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <FileDown
+                      size={13}
+                      className="text-rose-600 dark:text-rose-400"
+                    />
+                  )}
+                  <span>
+                    {exporting === 'pdf' ? 'Preparing PDF…' : 'Export PDF'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 text-xs dark:border-zinc-800">
+          <span className={muted}>
             {filteredSubmissions.length
-              ? `${(page - 1) * PAGE_SIZE + 1} – ${Math.min(page * PAGE_SIZE, filteredSubmissions.length)} of ${filteredSubmissions.length}`
-              : '0'}{' '}
-            submissions
+              ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(
+                  page * PAGE_SIZE,
+                  filteredSubmissions.length,
+                )} of ${filteredSubmissions.length} submissions`
+              : '0 submissions'}
           </span>
-          <span className={chip}>{PAGE_SIZE} per page</span>
+          <span
+            className={cn(
+              'whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+              NEUTRAL_PILL,
+            )}
+          >
+            {PAGE_SIZE} / page
+          </span>
         </div>
-      </SectionCard>
+      </section>
 
-      {/* Cards grid */}
+      {/* Submissions Cards Grid */}
       {paginatedSubmissions.length === 0 ? (
-        <EmptyState
-          title={submissions.length === 0 ? 'No submissions yet' : 'No matching submissions'}
-          description={
-            submissions.length === 0
-              ? 'Student submissions will appear here once they are submitted.'
-              : 'Try a different search term or change the status filter.'
-          }
-        />
+        <div className={card}>
+          <EmptyState
+            icon={hasFilters ? Search : FolderKanban}
+            tone={hasFilters ? 'neutral' : 'blue'}
+            title={
+              submissions.length === 0
+                ? 'No submissions yet'
+                : 'No matching submissions'
+            }
+            description={
+              submissions.length === 0
+                ? 'Student submissions will appear here once students submit their projects.'
+                : 'Try a different search term or reset your active filters.'
+            }
+            action={
+              hasFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className={secondaryBtn}
+                >
+                  <X size={14} />
+                  Clear filters
+                </button>
+              ) : null
+            }
+          />
+        </div>
       ) : (
         <section className="space-y-3 sm:space-y-4">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <span className={cn(iconBox, 'h-7 w-7 rounded-[10px] sm:h-8 sm:w-8 sm:rounded-[11px]', TONES.violet)}>
-              <FolderKanban size={13} aria-hidden="true" className="sm:h-[15px] sm:w-[15px]" />
-            </span>
-            <h2 className={cn('text-xs sm:text-sm', heading)}>Submissions</h2>
-            <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums sm:px-2.5 sm:text-xs', TONES.violet)}>
-              {filteredSubmissions.length}
-            </span>
-            <div className="h-px flex-1 bg-neutral-200 dark:bg-white/10" />
-          </div>
-
-          <div className="submission-cards-grid grid min-w-0 gap-3 sm:gap-4">
+          <div className="grid min-w-0 gap-3.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
             {paginatedSubmissions.map((submission, index) => (
               <SubmissionCard
                 key={submission.id ?? `idx-${index}`}
@@ -579,33 +1248,39 @@ export default function GroupDetailPage() {
         </section>
       )}
 
-      {filteredSubmissions.length > PAGE_SIZE ? (
-        <div className={cn(card, 'flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4')}>
-          <p className={cn('text-xs sm:text-sm', muted)}>
+      {/* Pagination Bar */}
+      {filteredSubmissions.length > PAGE_SIZE && (
+        <div
+          className={cn(
+            card,
+            'flex items-center justify-between gap-3 p-3.5 sm:p-4',
+          )}
+        >
+          <p className={cn('text-xs font-medium sm:text-sm', muted)}>
             Page {page} of {totalPages}
           </p>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setPage((c) => Math.max(1, c - 1))}
               disabled={page === 1}
-              className={secondaryButton}
+              className={smallBtn}
             >
-              <ChevronLeft size={14} className="sm:h-4 sm:w-4" />
-              Prev
+              <ChevronLeft size={14} />
+              <span>Prev</span>
             </button>
             <button
               type="button"
               onClick={() => setPage((c) => Math.min(totalPages, c + 1))}
               disabled={page === totalPages}
-              className={secondaryButton}
+              className={smallBtn}
             >
-              Next
-              <ChevronRight size={14} className="sm:h-4 sm:w-4" />
+              <span>Next</span>
+              <ChevronRight size={14} />
             </button>
           </div>
         </div>
-      ) : null}
+      )}
     </main>
   );
 }

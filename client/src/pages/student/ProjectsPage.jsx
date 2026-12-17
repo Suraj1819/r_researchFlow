@@ -1,4 +1,10 @@
-/* Projects page restyled to match the new Dashboard + StudentGroupsPage design language. */
+/* Projects page — professional mobile-first design matching Invitation / Notifications / Profile pages.
+   - Circular/rounded cards & controls
+   - Custom rounded dropdowns (no native mobile blue select popup)
+   - Top stat cards removed from mobile view (shown on laptop/desktop only)
+   - Mobile filter bottom sheet with all options
+   - Constant semantic color pattern across status overview, badges, cards & progress bars
+*/
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -9,176 +15,62 @@ import { PROJECT_TYPES } from '../../schemas/project';
 import { formatDate, cn } from '../../lib/utils';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 
-function Icon({ children, size = 16, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={cn('project-glyph', className)}>
-      {children}
-    </svg>
-  );
+/* -------------------------------------------------------
+   Solid-Filled Geometric Icons
+------------------------------------------------------- */
+
+function solidIcon(path, rule = 'evenodd') {
+  return function SolidIcon({ size = 16, className, ...props }) {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+        className={cn('project-glyph shrink-0', className)}
+        {...props}
+      >
+        <path fillRule={rule} clipRule={rule} d={path} />
+      </svg>
+    );
+  };
 }
 
-const Plus = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z" />
-  </Icon>
-);
-
-const Hash = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z" />
-  </Icon>
-);
-
-const FolderKanban = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
-);
-
-const Loader2 = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z" />
-  </Icon>
-);
-
-const ArrowUpRight = (p) => (
-  <Icon {...p}><path d="M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z" /></Icon>
-);
-
-const Copy = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M3 2h12v3H6v12H3zm6 5h12v15H9z" />
-  </Icon>
-);
-
-const Check = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M3 12l2-2 4 4 10-10 2 2L9 18Z" />
-  </Icon>
-);
-
-const Clock3 = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></Icon>
-);
-
-const CheckCircle2 = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></Icon>
-);
-
-const AlertCircle = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></Icon>
-);
-
-const AlertTriangle = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M10.3 3.5a2 2 0 0 1 3.4 0l8.2 14A2.3 2.3 0 0 1 20 21H4a2.3 2.3 0 0 1-1.9-3.5ZM11 8v6h2V8Zm1 8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" />
-  </Icon>
-);
-
-const FileEdit = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M4 2h10l5 5v3h-3V8h-4V4H6v16h3v2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm13 9 4 4-6 6-5 1 1-5Zm2-2 1-1 4 4-1 1Z" />
-  </Icon>
-);
-
-const Send = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M2 3 23 12 2 21l2-7 11-2L4 10z" />
-  </Icon>
-);
-
-const Users = (p) => (
-  <Icon {...p}><path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" /></Icon>
-);
-
-const Layers = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z" />
-  </Icon>
-);
-
-const Search = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" /></Icon>
-);
-
-const Filter = (p) => (
-  <Icon {...p}><path d="M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z" /></Icon>
-);
-
-const CalendarDays = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></Icon>
-);
-
-const GraduationCap = (p) => (
-  <Icon {...p}><path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" /></Icon>
-);
-
-const FolderOpen = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
-);
-
-const X = (p) => (
-  <Icon {...p}><path d="M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z" /></Icon>
-);
-
-const ChevronRight = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M8 3l9 9-9 9-2-2 7-7-7-7Z" />
-  </Icon>
-);
-
-const ChevronDown = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M3 8l9 9 9-9-2-2-7 7-7-7Z" />
-  </Icon>
-);
-
-const BriefcaseBusiness = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M9 2h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2Zm0 2v2h6V4ZM4 12v2h7v2h2v-2h7v-2Z" />
-  </Icon>
-);
-
-const Edit3 = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z" />
-  </Icon>
-);
-
-const Trash2 = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z" />
-  </Icon>
-);
-
-const RefreshCw = (p) => (
-  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
-);
-
-const LayoutGrid = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z" />
-  </Icon>
-);
-
-const List = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z" />
-  </Icon>
-);
-
-const Lock = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z" />
-  </Icon>
-);
-
-const Flag = (props) => (
-  <Icon {...props}>
-    <path fillRule="evenodd" d="M3 2h2v2h16l-3 5 3 5H5v8H3Z" />
-  </Icon>
-);
+const Plus = solidIcon('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z');
+const Hash = solidIcon('M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
+const FolderKanban = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const Loader2 = solidIcon('M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z');
+const ArrowUpRight = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
+const Copy = solidIcon('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
+const Check = solidIcon('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
+const Clock3 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
+const CheckCircle2 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
+const AlertCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
+const AlertTriangle = solidIcon('M10.27 3.75a2 2 0 0 1 3.46 0l8 14a2 2 0 0 1-1.73 3H4a2 2 0 0 1-1.73-3l8-14ZM12 8.25a1.1 1.1 0 0 0-1.1 1.1v3.9a1.1 1.1 0 0 0 2.2 0v-3.9a1.1 1.1 0 0 0-1.1-1.1Zm0 7.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z');
+const FileEdit = solidIcon('M4 2h10l5 5v3h-3V8h-4V4H6v16h3v2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm13 9 4 4-6 6-5 1 1-5Zm2-2 1-1 4 4-1 1Z');
+const Send = solidIcon('M2 3 23 12 2 21l2-7 11-2L4 10z');
+const Users = solidIcon('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
+const Layers = solidIcon('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z');
+const Search = solidIcon('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z');
+const Filter = solidIcon('M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z');
+const CalendarDays = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
+const GraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
+const FolderOpen = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const X = solidIcon('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
+const ChevronRight = solidIcon('M8 3l9 9-9 9-2-2 7-7-7-7Z');
+const ChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
+const BriefcaseBusiness = solidIcon('M9 2h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2Zm0 2v2h6V4ZM4 12v2h7v2h2v-2h7v-2Z');
+const Edit3 = solidIcon('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z');
+const Trash2 = solidIcon('M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z');
+const RefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
+const LayoutGrid = solidIcon('M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
+const List = solidIcon('M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
+const Lock = solidIcon('M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z');
+const Flag = solidIcon('M3 2h2v2h16l-3 5 3 5H5v8H3Z');
 
 /* -------------------------------------------------------
-   Layout styles — aligned with Dashboard / StudentGroupsPage
+   Layout styles — circular, mobile-first, container-query
 ------------------------------------------------------- */
 
 const layoutStyles = `
@@ -188,23 +80,27 @@ const layoutStyles = `
     max-inline-size: none;
     container: projects / inline-size;
     padding-block-start: 0.35rem;
-    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
-    overflow-wrap: anywhere;
+    padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
+    overflow-x: clip;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
 
   .projects-page * { min-inline-size: 0; }
 
-  .projects-page .projects-card { border-radius: 18px; }
+  /* Circular / extra-rounded card system */
+  .projects-page .projects-card { border-radius: 28px; }
   @media (min-width: 640px) {
-    .projects-page .projects-card { border-radius: 22px; }
+    .projects-page .projects-card { border-radius: 34px; }
   }
-  .projects-panel { border-radius: 18px; }
+  .projects-panel { border-radius: 26px; }
   @media (min-width: 640px) {
-    .projects-panel { border-radius: 22px; }
+    .projects-panel { border-radius: 30px; }
   }
-  .projects-option { border-radius: 16px; }
+  .projects-option { border-radius: 26px; }
   .projects-control { border-radius: 9999px; }
   .projects-icon { border-radius: 9999px; }
+  .projects-pill { border-radius: 9999px; }
 
   .projects-page :is(button, a, input:not(.projects-search-input), select, textarea):focus-visible {
     outline: 2px solid #71717a;
@@ -218,36 +114,46 @@ const layoutStyles = `
     box-shadow: none;
   }
 
+  /* Personal project accent */
   .projects-page .personal-project .project-glyph:not(.project-status-glyph):not(.project-danger-glyph) {
-    color: #0369a1;
+    color: #7c3aed;
   }
   .dark .projects-page .personal-project .project-glyph:not(.project-status-glyph):not(.project-danger-glyph) {
-    color: #7dd3fc;
+    color: #a78bfa;
+  }
+
+  /* Top stat cards: HIDDEN on mobile, shown ONLY on laptop/desktop */
+  .projects-stats {
+    display: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
   }
 
   .projects-overview,
   .projects-grid,
-  .projects-filters,
-  .projects-stats {
+  .projects-filters {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  /* Stats cards: laptop and up only */
-  .projects-stats { display: none; }
 
   @container projects (min-width: 38rem) {
     .projects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .projects-filters { grid-template-columns: minmax(0, 1fr) minmax(10rem, 12rem) auto; }
   }
   @container projects (min-width: 60rem) {
-    .projects-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .projects-stats {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+    .projects-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .projects-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
+  /* Mobile filter drawer vs Desktop inline pills */
+  .projects-mobile-filter-bar { display: flex; }
+  .projects-desktop-filters { display: none; }
+  @container projects (min-width: 38rem) {
+    .projects-mobile-filter-bar { display: none; }
+    .projects-desktop-filters { display: flex; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .projects-page * {
@@ -258,7 +164,7 @@ const layoutStyles = `
 `;
 
 /* -------------------------------------------------------
-   Design tokens — matte black gray
+   Design tokens — constant professional color system
 ------------------------------------------------------- */
 
 const card =
@@ -270,14 +176,14 @@ const muted = 'text-zinc-500 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white break-words';
 const iconBox = 'projects-icon inline-flex shrink-0 items-center justify-center rounded-full';
 
-/* Neutral icon palette shared across project statuses. */
+/* Constant tone palette — semantic color per status */
 const TONES = {
-  sky: 'bg-zinc-100 text-sky-600 dark:bg-zinc-800 dark:text-sky-400',
-  emerald: 'bg-zinc-100 text-emerald-600 dark:bg-zinc-800 dark:text-emerald-400',
-  amber: 'bg-zinc-100 text-amber-600 dark:bg-zinc-800 dark:text-amber-400',
-  orange: 'bg-zinc-100 text-orange-600 dark:bg-zinc-800 dark:text-orange-400',
-  violet: 'bg-zinc-100 text-indigo-600 dark:bg-zinc-800 dark:text-indigo-400',
-  red: 'bg-zinc-100 text-rose-600 dark:bg-zinc-800 dark:text-rose-400',
+  sky: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+  emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+  orange: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
+  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
+  red: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
   neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
 };
 
@@ -286,13 +192,13 @@ const ICON = {
   emerald: 'text-emerald-600 dark:text-emerald-400',
   amber: 'text-amber-600 dark:text-amber-400',
   orange: 'text-orange-600 dark:text-orange-400',
-  violet: 'text-indigo-600 dark:text-indigo-400',
+  violet: 'text-violet-600 dark:text-violet-400',
   red: 'text-rose-600 dark:text-rose-400',
   neutral: 'text-zinc-500 dark:text-zinc-400',
 };
 
 const buttonBase =
-  'inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'projects-control inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
 const primaryButton = cn(
   buttonBase,
@@ -301,17 +207,17 @@ const primaryButton = cn(
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ',
+  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
 );
 
 const fieldClass =
   'projects-option min-h-11 w-full min-w-0 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-800 sm:text-sm';
 
 const chip =
-  'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
+  'projects-pill inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
 
 /* -------------------------------------------------------
-   Status config — semantic colors only on dots/bars
+   Status config — constant semantic colors
 ------------------------------------------------------- */
 
 const STATUS_META = {
@@ -322,30 +228,34 @@ const STATUS_META = {
     bar: 'bg-zinc-400 dark:bg-zinc-500',
     stroke: 'stroke-zinc-400 dark:stroke-zinc-500',
     dot: 'bg-zinc-400 dark:bg-zinc-500',
+    badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
   },
   personal: {
     label: 'Personal',
     icon: Lock,
-    tone: 'emerald',
-    bar: 'bg-emerald-500 dark:bg-emerald-400',
-    stroke: 'stroke-emerald-500 dark:stroke-emerald-400',
-    dot: 'bg-emerald-500 dark:bg-emerald-400',
+    tone: 'violet',
+    bar: 'bg-violet-500 dark:bg-violet-400',
+    stroke: 'stroke-violet-500 dark:stroke-violet-400',
+    dot: 'bg-violet-500 dark:bg-violet-400',
+    badge: 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
   },
   team_project: {
     label: 'Team project',
-    icon: Users,
-    tone: 'violet',
-    bar: 'bg-indigo-500 dark:bg-indigo-400',
-    stroke: 'stroke-indigo-500 dark:stroke-indigo-400',
-    dot: 'bg-indigo-500 dark:bg-indigo-400',
-  },
-  awaiting_members: {
-    label: 'Awaiting members',
     icon: Users,
     tone: 'amber',
     bar: 'bg-amber-500 dark:bg-amber-400',
     stroke: 'stroke-amber-500 dark:stroke-amber-400',
     dot: 'bg-amber-500 dark:bg-amber-400',
+    badge: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  },
+  awaiting_members: {
+    label: 'Awaiting members',
+    icon: Users,
+    tone: 'orange',
+    bar: 'bg-orange-500 dark:bg-orange-400',
+    stroke: 'stroke-orange-500 dark:stroke-orange-400',
+    dot: 'bg-orange-500 dark:bg-orange-400',
+    badge: 'bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300',
   },
   submitted: {
     label: 'Submitted',
@@ -354,14 +264,16 @@ const STATUS_META = {
     bar: 'bg-sky-500 dark:bg-sky-400',
     stroke: 'stroke-sky-500 dark:stroke-sky-400',
     dot: 'bg-sky-500 dark:bg-sky-400',
+    badge: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
   },
   under_review: {
     label: 'Under review',
     icon: Clock3,
-    tone: 'violet',
-    bar: 'bg-indigo-500 dark:bg-indigo-400',
-    stroke: 'stroke-indigo-500 dark:stroke-indigo-400',
-    dot: 'bg-indigo-500 dark:bg-indigo-400',
+    tone: 'sky',
+    bar: 'bg-sky-500 dark:bg-sky-400',
+    stroke: 'stroke-sky-500 dark:stroke-sky-400',
+    dot: 'bg-sky-500 dark:bg-sky-400',
+    badge: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
   },
   changes_requested: {
     label: 'Changes requested',
@@ -370,6 +282,7 @@ const STATUS_META = {
     bar: 'bg-orange-500 dark:bg-orange-400',
     stroke: 'stroke-orange-500 dark:stroke-orange-400',
     dot: 'bg-orange-500 dark:bg-orange-400',
+    badge: 'bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300',
   },
   approved: {
     label: 'Approved',
@@ -378,6 +291,7 @@ const STATUS_META = {
     bar: 'bg-emerald-500 dark:bg-emerald-400',
     stroke: 'stroke-emerald-500 dark:stroke-emerald-400',
     dot: 'bg-emerald-500 dark:bg-emerald-400',
+    badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   },
   rejected: {
     label: 'Rejected',
@@ -386,6 +300,7 @@ const STATUS_META = {
     bar: 'bg-rose-500 dark:bg-rose-400',
     stroke: 'stroke-rose-500 dark:stroke-rose-400',
     dot: 'bg-rose-500 dark:bg-rose-400',
+    badge: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
   },
   archived: {
     label: 'Archived',
@@ -394,6 +309,7 @@ const STATUS_META = {
     bar: 'bg-zinc-400 dark:bg-zinc-500',
     stroke: 'stroke-zinc-400 dark:stroke-zinc-500',
     dot: 'bg-zinc-400 dark:bg-zinc-500',
+    badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
   },
 };
 
@@ -415,7 +331,6 @@ const SORTS = [
 ];
 
 const PAGE_SIZE = 9;
-
 const initialForm = { title: '', short_description: '', project_type: '' };
 
 /* -------------------------------------------------------
@@ -424,7 +339,6 @@ const initialForm = { title: '', short_description: '', project_type: '' };
 
 function normalizeStatus(status) {
   const value = String(status || 'draft').toLowerCase().trim().replace(/[\s-]+/g, '_');
-
   if (['accept', 'accepted', 'final_approved', 'approved_final', 'accepted_final'].includes(value)) return 'approved';
   if (['submit', 'submission', 'project_submitted'].includes(value)) return 'submitted';
   if (['reject', 'declined', 'denied'].includes(value)) return 'rejected';
@@ -432,7 +346,6 @@ function normalizeStatus(status) {
   if (['change_requested', 'changes', 'rework'].includes(value)) return 'changes_requested';
   if (['personal', 'private', 'finalized', 'finalize', 'private_final'].includes(value)) return 'personal';
   if (['team', 'team_only', 'team_finalized'].includes(value)) return 'team_project';
-
   return value;
 }
 
@@ -505,12 +418,12 @@ function timeOf(project) {
 
 function SectionCard({ title, description, action, children, className = '', icon: Icon, tone = 'violet' }) {
   return (
-    <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
+    <section className={cn(card, 'projects-panel flex min-w-0 flex-col overflow-hidden', className)}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
         <div className="flex min-w-0 items-start gap-3">
           {Icon && (
             <span className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
-              <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+              <Icon aria-hidden="true" size={17} />
             </span>
           )}
           <div className="min-w-0">
@@ -527,23 +440,12 @@ function SectionCard({ title, description, action, children, className = '', ico
   );
 }
 
-const statusIconColor = {
-  approved: 'text-emerald-700 dark:text-emerald-400',
-  rejected: 'text-rose-700 dark:text-rose-400',
-  personal: 'text-sky-700 dark:text-sky-400',
-  team_project: 'text-violet-700 dark:text-violet-400',
-  awaiting_members: 'text-amber-700 dark:text-amber-400',
-  submitted: 'text-indigo-700 dark:text-indigo-400',
-  under_review: 'text-amber-700 dark:text-amber-400',
-  changes_requested: 'text-orange-700 dark:text-orange-400',
-};
-
 function StatusBadge({ status }) {
   const meta = getStatusMeta(status);
   const Icon = meta.icon;
   return (
-    <span className="inline-flex max-w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-      <Icon size={12} aria-hidden="true" className={cn('project-status-glyph shrink-0', statusIconColor[status] || ICON.neutral)} />
+    <span className={cn('projects-pill inline-flex max-w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', meta.badge)}>
+      <Icon size={12} aria-hidden="true" className="project-status-glyph shrink-0" />
       <span className="truncate">{meta.label}</span>
     </span>
   );
@@ -571,14 +473,14 @@ function CopyId({ code }) {
       type="button"
       onClick={handleCopy}
       title="Copy Project ID"
-      className={cn(chip, 'max-w-full font-mono transition-colors ')}
+      className={cn(chip, 'max-w-full font-mono transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-700')}
     >
-      <Hash size={12} className={cn('shrink-0', ICON.violet)} />
+      <Hash size={12} className="shrink-0 text-violet-600 dark:text-violet-400" />
       <span className="truncate">{code}</span>
       {done ? (
-        <Check size={12} className="shrink-0 text-zinc-600 dark:text-zinc-300" />
+        <Check size={12} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
       ) : (
-        <Copy size={12} className={cn('shrink-0', ICON.sky)} />
+        <Copy size={12} className="shrink-0 text-sky-600 dark:text-sky-400" />
       )}
     </button>
   );
@@ -586,19 +488,19 @@ function CopyId({ code }) {
 
 function StatCard({ label, value, hint, icon: Icon, tone = 'neutral' }) {
   return (
-    <article className={cn(card, 'min-w-0 p-4 sm:p-5')}>
-      <div className="flex items-start justify-between gap-3">
+    <article className={cn(card, 'min-w-0 p-3.5 sm:p-5')}>
+      <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1">
-          <p className={cn('text-sm font-medium break-words', muted)}>{label}</p>
-          <p className="mt-2 break-words text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:text-3xl">
+          <p className={cn('text-xs font-medium break-words sm:text-sm', muted)}>{label}</p>
+          <p className="mt-1.5 break-words text-xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:mt-2 sm:text-3xl">
             {value}
           </p>
         </div>
-        <div className={cn(iconBox, 'h-10 w-10', TONES[tone])}>
-          <Icon size={18} aria-hidden="true" />
+        <div className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', TONES[tone])}>
+          <Icon size={16} aria-hidden="true" />
         </div>
       </div>
-      {hint && <p className={cn('mt-3 line-clamp-2 break-words text-xs leading-5', muted)}>{hint}</p>}
+      {hint && <p className={cn('mt-2 line-clamp-2 break-words text-[11px] leading-4 sm:mt-3 sm:text-xs sm:leading-5', muted)}>{hint}</p>}
     </article>
   );
 }
@@ -748,7 +650,7 @@ function AttentionList({ projects, onOpenFilter }) {
           return (
             <li key={project.id}>
               <Link to={`/app/projects/${project.id}`}
-                className="group flex min-w-0 items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:border-zinc-700/60 dark:bg-zinc-900 ">
+                className="group flex min-w-0 items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 transition-colors hover:border-zinc-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:border-zinc-700/60 dark:bg-zinc-900 dark:hover:border-zinc-600">
                 <span className={cn(iconBox, 'h-10 w-10', TONES[meta.tone])}>
                   <Icon size={18} aria-hidden="true" />
                 </span>
@@ -834,7 +736,7 @@ function ProjectMeta({ project }) {
         </div>
       )}
       <div className="flex min-w-0 items-center gap-2.5">
-        <CalendarDays size={15} className={cn('shrink-0', ICON.sky)} />
+        <CalendarDays size={15} className="shrink-0 text-sky-600 dark:text-sky-400" />
         <span className="min-w-0 break-words text-zinc-700 dark:text-zinc-300">
           Updated {updatedAt ? formatDate(updatedAt) : 'not available'}
         </span>
@@ -865,57 +767,76 @@ function ActionButtons({ project, onEdit, onDelete, isDeleting }) {
       <button type="button"
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(project); }}
         className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}>
-        <Edit3 size={14} className={ICON.violet} /> Edit
+        <Edit3 size={14} className="text-violet-600 dark:text-violet-400" /> Edit
       </button>
       <button type="button"
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDelete(project, event.currentTarget); }}
         disabled={isDeleting}
         aria-haspopup="dialog"
-        className="inline-flex min-h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ">
-        <Trash2 size={14} className={cn('project-danger-glyph', ICON.red)} /> Delete
+        className="projects-control inline-flex min-h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:border-rose-300 hover:text-rose-600 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-rose-500/50 dark:hover:text-rose-400">
+        <Trash2 size={14} className="project-danger-glyph text-rose-600 dark:text-rose-400" /> Delete
       </button>
     </div>
   );
 }
 
+/* Detailed Workspace Card */
 function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
-  const meta = getStatusMeta(getProjectStatus(project));
+  const status = getProjectStatus(project);
+  const meta = getStatusMeta(status);
   const title = project.title || 'Untitled project';
   const progress = getProgress(project);
   const personal = isPersonalProject(project);
-  const progressColor = personal ? 'bg-sky-600 dark:bg-sky-400' : undefined;
+  const progressColor = personal ? 'bg-violet-600 dark:bg-violet-400' : meta.bar;
 
   return (
     <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col overflow-hidden', personal && 'personal-project')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 flex-col focus-visible:outline-none">
+        {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
-          <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
-            <FolderOpen size={21} aria-hidden="true" />
+          <div className="flex min-w-0 items-center gap-3">
+            <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
+              <FolderOpen size={21} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="break-words text-base font-bold text-zinc-950 dark:text-white">{title}</h3>
+              {project.project_code && (
+                <p className={cn('mt-0.5 truncate font-mono text-[11px]', muted)}>{project.project_code}</p>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <StatusBadge status={getProjectStatus(project)} />
-            <ArrowUpRight size={17} aria-hidden="true" className="text-zinc-400" />
-          </div>
+          <ArrowUpRight size={17} aria-hidden="true" className="mt-1 shrink-0 text-zinc-400" />
         </div>
 
+        {/* Body */}
         <div className="flex flex-1 flex-col p-4 sm:p-5">
-          <h3 className="break-words text-base font-bold text-zinc-950 dark:text-white">{title}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={status} />
+            {project.category?.name && (
+              <span className={chip}>
+                <GraduationCap size={12} className="shrink-0 text-sky-600 dark:text-sky-400" />
+                <span className="truncate">{project.category.name}</span>
+              </span>
+            )}
+          </div>
+
           {project.short_description && (
-            <p className={cn('mt-2 line-clamp-2 break-words text-sm leading-6', muted)}>{project.short_description}</p>
+            <p className={cn('mt-3 line-clamp-3 break-words text-sm leading-6', muted)}>{project.short_description}</p>
           )}
-          {project.category?.name && (
-            <span className={cn(chip, 'mt-3 w-fit max-w-full')}>
-              <GraduationCap size={12} className={cn('shrink-0', ICON.sky)} />
-              <span className="truncate">{project.category.name}</span>
-            </span>
+
+          {progress !== null && (
+            <div className="mt-4">
+              <ProgressBar value={progress} barClass={progressColor} />
+            </div>
           )}
-          {progress !== null && <div className="mt-4"><ProgressBar value={progress} barClass={progressColor} /></div>}
+
           <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-700/60">
             <ProjectMeta project={project} />
           </div>
         </div>
       </Link>
 
+      {/* Footer */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60 sm:px-5">
         <CopyId code={project.project_code} />
         <ActionButtons project={project} onEdit={onEdit} onDelete={onDelete} isDeleting={isDeleting} />
@@ -925,10 +846,11 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
 }
 
 function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
-  const meta = getStatusMeta(getProjectStatus(project));
+  const status = getProjectStatus(project);
+  const meta = getStatusMeta(status);
   const progress = getProgress(project);
   const personal = isPersonalProject(project);
-  const progressColor = personal ? 'bg-sky-600 dark:bg-sky-400' : undefined;
+  const progressColor = personal ? 'bg-violet-600 dark:bg-violet-400' : meta.bar;
   const updatedAt = project.updated_at || project.created_at;
 
   return (
@@ -948,16 +870,124 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
       </Link>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 lg:justify-end">
-        <StatusBadge status={getProjectStatus(project)} />
+        <StatusBadge status={status} />
         {progress !== null && <div className="w-28"><ProgressBar value={progress} barClass={progressColor} /></div>}
         <span className={cn('inline-flex items-center gap-1.5 text-xs', muted)}>
-          <CalendarDays size={13} className={cn('shrink-0', ICON.sky)} />
+          <CalendarDays size={13} className="shrink-0 text-sky-600 dark:text-sky-400" />
           {updatedAt ? formatDate(updatedAt) : 'N/A'}
         </span>
         <CopyId code={project.project_code} />
         <ActionButtons project={project} onEdit={onEdit} onDelete={onDelete} isDeleting={isDeleting} />
       </div>
     </article>
+  );
+}
+
+/* Custom rounded sort dropdown — no native blue select popup */
+function SortDropdown({ value, onChange, ariaLabel = 'Sort projects' }) {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+  const [coords, setCoords] = useState({ left: 0, top: 0, width: 0 });
+
+  const selected = SORTS.find((item) => item.id === value) || SORTS[0];
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    function updatePosition() {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = Math.min(Math.max(rect.width, 210), document.documentElement.clientWidth - 16);
+      const left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - width - 8));
+      const menuHeight = menuRef.current?.offsetHeight || 220;
+      const spaceBelow = window.innerHeight - rect.bottom - 8;
+      const top = spaceBelow >= menuHeight
+        ? rect.bottom + 8
+        : Math.max(8, rect.top - menuHeight - 8);
+      setCoords({ left, top, width });
+    }
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleOutside(event) {
+      if (!menuRef.current?.contains(event.target) && !buttonRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+    function handleEscape(event) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="projects-control flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-left text-sm font-medium text-zinc-950 transition-colors hover:border-zinc-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:hover:border-zinc-600"
+      >
+        <span className="truncate">{selected.label}</span>
+        <ChevronDown
+          size={16}
+          className={cn('shrink-0 text-zinc-500 transition-transform dark:text-zinc-400', open && 'rotate-180')}
+        />
+      </button>
+
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            aria-label={ariaLabel}
+            style={{ position: 'fixed', left: coords.left, top: coords.top, width: coords.width, zIndex: 120 }}
+            className="overflow-hidden rounded-[22px] border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
+          >
+            {SORTS.map((item) => {
+              const active = item.id === value;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    onChange(item.id);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-full px-3.5 py-2.5 text-left text-sm font-medium transition-colors',
+                    active
+                      ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
+                      : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800',
+                  )}
+                >
+                  <span className="truncate">{item.label}</span>
+                  {active && <Check size={14} className="shrink-0" />}
+                </button>
+              );
+            })}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -970,7 +1000,6 @@ function EditDialog({ children, onClose, busy }) {
     dialog.showModal();
     dialog.querySelector('#edit-project-name')?.focus({ preventScroll: true });
     document.body.style.overflow = 'hidden';
-
     return () => {
       dialog.close();
       document.body.style.overflow = previousOverflow;
@@ -984,7 +1013,7 @@ function EditDialog({ children, onClose, busy }) {
       aria-busy={busy}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className="m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-[22px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-xl backdrop:bg-zinc-950/50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+      className="m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-[26px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-xl backdrop:bg-zinc-950/50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white sm:rounded-[30px]"
     >
       {children}
     </dialog>,
@@ -998,7 +1027,6 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
-
     function positionPanel() {
       const rect = anchor.getBoundingClientRect();
       const width = Math.min(272, document.documentElement.clientWidth - 16);
@@ -1010,14 +1038,12 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
       panel.style.left = `${left}px`;
       panel.style.top = `${top}px`;
     }
-
     positionPanel();
     const observer = new ResizeObserver(positionPanel);
     observer.observe(panel);
     window.addEventListener('resize', positionPanel);
     window.addEventListener('scroll', positionPanel, true);
     cancelRef.current.focus({ preventScroll: true });
-
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', positionPanel);
@@ -1030,11 +1056,7 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
     function handleOutside(event) {
       if (!panelRef.current?.contains(event.target) && !anchor.contains(event.target)) onCancel();
     }
-
-    function handleEscape(event) {
-      if (event.key === 'Escape') onCancel();
-    }
-
+    function handleEscape(event) { if (event.key === 'Escape') onCancel(); }
     document.addEventListener('pointerdown', handleOutside);
     document.addEventListener('keydown', handleEscape);
     return () => {
@@ -1049,7 +1071,7 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
       role="dialog"
       aria-label="Delete project confirmation"
       aria-busy={pending}
-      className="fixed z-[100] max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-3 text-zinc-950 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+      className="fixed z-[100] max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-[26px] border border-zinc-200 bg-white p-3 text-zinc-950 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-white sm:rounded-[30px]"
     >
       <p className="text-sm font-semibold">Delete project?</p>
       <p className={cn('mt-1 break-words text-xs', muted)}>{title || 'This project'}</p>
@@ -1061,6 +1083,72 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
         <button type="button" onClick={onConfirm} disabled={pending} className={cn(primaryButton, 'min-h-9 px-3 text-xs')}>
           {pending ? 'Deleting…' : 'Delete'}
         </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/* Mobile filter sheet */
+function MobileFilterSheet({ open, onClose, filter, setFilter, filterCounts, sort, setSort, dash }) {
+  const sheetRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function handleEscape(event) { if (event.key === 'Escape') onClose(); }
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-zinc-950/50 p-0 sm:items-center sm:p-4"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <div
+        ref={sheetRef}
+        role="dialog"
+        aria-label="Filter projects"
+        className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-zinc-200 bg-white p-5 text-zinc-950 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-white sm:rounded-[30px]"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className={cn('text-lg', heading)}>Filter projects</h2>
+          <button type="button" onClick={onClose} aria-label="Close filters"
+            className="projects-control flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800">
+            <X size={17} />
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {FILTERS.map((item) => (
+            <button key={item.id} type="button"
+              onClick={() => { setFilter(item.id); onClose(); }}
+              aria-pressed={filter === item.id}
+              className={cn(
+                'flex w-full items-center justify-between gap-2 rounded-full px-4 py-3 text-sm font-medium transition-colors',
+                filter === item.id
+                  ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
+                  : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+              )}>
+              <span>{item.label}</span>
+              {!dash && <span className="tabular-nums opacity-60">{filterCounts[item.id]}</span>}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4">
+          <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Sort by</label>
+          <div className="mt-1.5">
+            <SortDropdown value={sort} onChange={setSort} />
+          </div>
+        </div>
       </div>
     </div>,
     document.body,
@@ -1082,7 +1170,6 @@ export default function ProjectsPage() {
         if (parent.scrollTop !== 0) parent.scrollTo({ top: 0, behavior: 'instant' });
       }
     }
-
     resetScroll();
     const frame = window.requestAnimationFrame(resetScroll);
     return () => window.cancelAnimationFrame(frame);
@@ -1093,17 +1180,16 @@ export default function ProjectsPage() {
   const [sort, setSort] = useState('recent');
   const [view, setView] = useState('grid');
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   useEffect(() => {
     const wideView = window.matchMedia('(min-width: 640px)');
-
     function resetHiddenFilter(event) {
       if (!event.matches) {
         setFilter('all');
         setVisible(PAGE_SIZE);
       }
     }
-
     wideView.addEventListener('change', resetHiddenFilter);
     return () => wideView.removeEventListener('change', resetHiddenFilter);
   }, []);
@@ -1111,7 +1197,6 @@ export default function ProjectsPage() {
   const [editingProject, setEditingProject] = useState(null);
   const [editForm, setEditForm] = useState(initialForm);
   const [editError, setEditError] = useState('');
-
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteError, setDeleteError] = useState('');
 
@@ -1194,7 +1279,6 @@ export default function ProjectsPage() {
         project.project_type,
       ].some((value) => String(value || '').toLowerCase().includes(term));
     });
-
     const sorted = [...list];
     if (sort === 'recent') sorted.sort((a, b) => timeOf(b) - timeOf(a));
     if (sort === 'oldest') sorted.sort((a, b) => timeOf(a) - timeOf(b));
@@ -1267,12 +1351,12 @@ export default function ProjectsPage() {
         <StudentGroupBreadcrumb items={[{ label: 'Projects', icon: FolderOpen }]} />
       </div>
 
-      {/* Hero — neutral card */}
+      {/* Hero */}
       <section className={cn(card, 'p-4 sm:p-6')}>
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <span className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14', TONES.violet)}>
-              <FolderKanban aria-hidden="true" size={22} strokeWidth={1.8} />
+              <FolderKanban aria-hidden="true" size={22} />
             </span>
             <div className="min-w-0">
               <h1 className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
@@ -1288,11 +1372,11 @@ export default function ProjectsPage() {
                     {stats.total} total
                   </span>
                   <span className={chip}>
-                    <Clock3 size={13} className={cn('shrink-0', ICON.sky)} />
+                    <Clock3 size={13} className="shrink-0 text-sky-600 dark:text-sky-400" />
                     {stats.review} in review
                   </span>
                   <span className={chip}>
-                    <CheckCircle2 size={13} className="text-zinc-500 dark:text-zinc-400" />
+                    <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-400" />
                     {stats.approved} approved
                   </span>
                 </div>
@@ -1328,12 +1412,12 @@ export default function ProjectsPage() {
         </div>
       )}
 
-      {/* Stat cards — laptop / desktop only */}
-      <section className="projects-stats gap-3 sm:gap-4" aria-label="Project stats">
-        <StatCard label="Total projects" value={dash ? '—' : stats.total} hint="All workspaces" icon={FolderOpen} tone="neutral" />
+      {/* Stat cards — hidden on mobile, visible on laptop/desktop only */}
+      <section className="projects-stats" aria-label="Project stats">
+        <StatCard label="Total" value={dash ? '—' : stats.total} hint="All workspaces" icon={FolderOpen} tone="neutral" />
         <StatCard label="Drafts" value={dash ? '—' : stats.draft} hint="Not yet submitted" icon={FileEdit} tone="neutral" />
-        <StatCard label="In review" value={dash ? '—' : stats.review} hint="Awaiting feedback" icon={Clock3} tone="neutral" />
-        <StatCard label="Approved" value={dash ? '—' : stats.approved} hint="Completed successfully" icon={CheckCircle2} tone="neutral" />
+        <StatCard label="In review" value={dash ? '—' : stats.review} hint="Awaiting feedback" icon={Clock3} tone="sky" />
+        <StatCard label="Approved" value={dash ? '—' : stats.approved} hint="Completed successfully" icon={CheckCircle2} tone="emerald" />
       </section>
 
       {/* Status overview + attention */}
@@ -1353,7 +1437,7 @@ export default function ProjectsPage() {
         action={
           hasFilters ? (
             <button type="button" onClick={clearFilters}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 transition-colors dark:text-zinc-300 ">
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 transition-colors dark:text-zinc-300">
               <X size={14} aria-hidden="true" /> Clear all
             </button>
           ) : null
@@ -1361,7 +1445,7 @@ export default function ProjectsPage() {
       >
         <div className="projects-filters grid gap-3">
           <div className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-950 focus-within:border-zinc-950 focus-within:ring-2 focus-within:ring-zinc-950/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-white dark:focus-within:ring-white/20">
-            <Search size={16} className={cn('pointer-events-none shrink-0', ICON.sky)} />
+            <Search size={16} className="pointer-events-none shrink-0 text-sky-600 dark:text-sky-400" />
             <input
               type="search"
               aria-label="Search projects"
@@ -1383,12 +1467,7 @@ export default function ProjectsPage() {
           </div>
 
           <div className="relative min-w-0">
-            <select value={sort} onChange={(event) => setSort(event.target.value)}
-              className={cn(fieldClass, 'appearance-none pr-10')} aria-label="Sort projects">
-              {SORTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-            <ChevronDown aria-hidden="true" size={16}
-              className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
+            <SortDropdown value={sort} onChange={setSort} />
           </div>
 
           <div className="flex w-fit rounded-full border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800"
@@ -1403,7 +1482,7 @@ export default function ProjectsPage() {
                   'flex h-9 w-10 items-center justify-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500',
                   view === id
                     ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
-                    : 'text-zinc-500 dark:text-zinc-400 ',
+                    : 'text-zinc-500 dark:text-zinc-400',
                 )}>
                 <Icon size={16} />
               </button>
@@ -1411,7 +1490,17 @@ export default function ProjectsPage() {
           </div>
         </div>
 
-        <div className="mt-4 hidden flex-wrap items-center gap-2 sm:flex">
+        {/* Mobile filter trigger */}
+        <div className="projects-mobile-filter-bar mt-4 items-center gap-2">
+          <button type="button" onClick={() => setMobileFilterOpen(true)}
+            className={cn(secondaryButton, 'min-h-10 flex-1 px-4 text-sm')}>
+            <Filter size={15} /> Filters
+            {filter !== 'all' && <span className="rounded-full bg-[#3D5875] px-2 py-0.5 text-[10px] font-bold text-white">1</span>}
+          </button>
+        </div>
+
+        {/* Desktop filter pills */}
+        <div className="projects-desktop-filters mt-4 flex-wrap items-center gap-2">
           {FILTERS.map((item) => (
             <button key={item.id} type="button"
               onClick={() => { setFilter(item.id); setVisible(PAGE_SIZE); }}
@@ -1420,7 +1509,7 @@ export default function ProjectsPage() {
                 'inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500',
                 filter === item.id
                   ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
-                  : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 ',
+                  : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
               )}>
               {item.label}
               {!dash && <span className="tabular-nums opacity-60">{filterCounts[item.id]}</span>}
@@ -1516,7 +1605,7 @@ export default function ProjectsPage() {
               </div>
               <button type="button" onClick={closeEdit} disabled={updateMutation.isPending}
                 aria-label="Close edit form"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white transition-colors dark:border-zinc-700 dark:bg-zinc-800 ">
+                className="projects-control flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white transition-colors dark:border-zinc-700 dark:bg-zinc-800">
                 <X size={17} />
               </button>
             </div>
@@ -1554,7 +1643,7 @@ export default function ProjectsPage() {
 
               {editError && (
                 <div role="alert" className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm dark:border-rose-500/30 dark:bg-rose-500/10">
-                  <AlertCircle size={16} className={cn('mt-0.5 shrink-0', ICON.red)} />
+                  <AlertCircle size={16} className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" />
                   <span className="break-words">{editError}</span>
                 </div>
               )}
@@ -1583,6 +1672,17 @@ export default function ProjectsPage() {
           onConfirm={() => { if (!deleteMutation.isPending) deleteMutation.mutate(deleteTarget.id); }}
         />
       )}
+
+      <MobileFilterSheet
+        open={mobileFilterOpen}
+        onClose={() => setMobileFilterOpen(false)}
+        filter={filter}
+        setFilter={setFilter}
+        filterCounts={filterCounts}
+        sort={sort}
+        setSort={setSort}
+        dash={dash}
+      />
     </div>
   );
 }

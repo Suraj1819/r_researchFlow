@@ -1,35 +1,370 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Home } from 'lucide-react';
-import { cn } from '../../lib/utils';
 
-export default function FacultyWorkspaceStrip({ title, icon: Icon }) {
+const BRAND = {
+  name: 'ProjectHub',
+  tagline: 'Faculty Workspace',
+  // Yahan apna custom logo / photo URL daal sakte hain (empty chhodne par default SVG icon dikhega):
+  logoUrl: '',
+};
+
+/* Shared shell rules for every faculty page that mounts this bar.
+   Keeps the sticky bar and content width locked so it never jumps on page load or navigation. */
+const facultyStripStyles = `
+  :where(main, [role="main"]):has(.faculty-breadcrumb),
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-breadcrumb),
+  :where(div, section, article):has(> .faculty-breadcrumb) {
+    min-inline-size: 0;
+    max-inline-size: none !important;
+  }
+
+  :where(main, [role="main"]) :where(div, section, article):has(.faculty-breadcrumb),
+  :where(div, section, article):has(> .faculty-breadcrumb) {
+    padding-block-start: 0 !important;
+  }
+
+  .faculty-breadcrumb {
+    inline-size: 100%;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+
+  .rf-crumb-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .rf-crumb-scroll::-webkit-scrollbar {
+    display: none;
+  }
+`;
+
+/* -------------------------------------------------------
+   Circular Brand Logo / Photo Container
+------------------------------------------------------- */
+
+function OriginalBrandIcon({ size = 36 }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] border border-slate-200 bg-white px-4 py-2.5 shadow-sm dark:border-white/10 dark:bg-white/[0.04]">
-      <div className="flex items-center gap-2.5 sm:gap-3 sm:border-r sm:border-slate-200 sm:pr-4 sm:dark:border-white/10">
-        <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
-          <rect width="48" height="48" rx="14" fill="#4f46e5" />
-          <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="white" />
-          <path d="m11 24 13 6.5L37 24" fill="none" stroke="#c7d2fe" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <div>
-          <p className="text-sm font-semibold text-slate-950 dark:text-white">ProjectHub</p>
-          <p className="text-xs text-slate-600 dark:text-slate-400">Faculty workspace</p>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label={`${BRAND.name} logo`}
+      className="h-full w-full"
+    >
+      <rect width="48" height="48" rx="24" fill="#4f46e5" />
+      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+      <path
+        d="m11 24 13 6.5L37 24"
+        fill="none"
+        stroke="#c7d2fe"
+        strokeWidth="2.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m11 30.5 13 6.5 13-6.5"
+        fill="none"
+        stroke="#a5b4fc"
+        strokeWidth="2.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function BrandLogo({ src = BRAND.logoUrl, className = '' }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
+
+  const showImage = Boolean(src) && !imgFailed;
+
+  return (
+    <div
+      className={`relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-600 shadow-xs ring-2 ring-indigo-500/15 sm:h-9 sm:w-9 dark:ring-white/10 ${className}`}
+    >
+      {showImage ? (
+        <img
+          src={src}
+          alt={BRAND.name}
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <OriginalBrandIcon size={36} />
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------
+   100% Solid-Filled Geometric Icons (Symmetric Design)
+------------------------------------------------------- */
+
+function SolidOverviewIcon({ size = 15, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M4.5 3A2.5 2.5 0 0 0 2 5.5v4A2.5 2.5 0 0 0 4.5 12h5A2.5 2.5 0 0 0 12 9.5v-4A2.5 2.5 0 0 0 9.5 3h-5Zm10 0A2.5 2.5 0 0 0 12 5.5v1A2.5 2.5 0 0 0 14.5 9h5A2.5 2.5 0 0 0 22 6.5v-1A2.5 2.5 0 0 0 19.5 3h-5Zm0 8A2.5 2.5 0 0 0 12 13.5v5A2.5 2.5 0 0 0 14.5 21h5a2.5 2.5 0 0 0 2.5-2.5v-5a2.5 2.5 0 0 0-2.5-2.5h-5Zm-10 3A2.5 2.5 0 0 0 2 16.5v2A2.5 2.5 0 0 0 4.5 21h5a2.5 2.5 0 0 0 2.5-2.5v-2A2.5 2.5 0 0 0 9.5 14h-5Z" />
+    </svg>
+  );
+}
+
+function SolidProjectsIcon({ size = 15, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z"
+      />
+    </svg>
+  );
+}
+
+function SolidGroupsIcon({ size = 15, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" />
+    </svg>
+  );
+}
+
+function SolidEvaluationIcon({ size = 15, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M8.75 2.25A2 2 0 0 0 6.75 4.25v.5H5.75A2.75 2.75 0 0 0 3 7.5v11.75A2.75 2.75 0 0 0 5.75 22h12.5A2.75 2.75 0 0 0 21 19.25V7.5a2.75 2.75 0 0 0-2.75-2.75h-1v-.5a2 2 0 0 0-2-2h-6.5Zm7.03 8.53a1 1 0 0 0-1.42-1.4l-3.46 3.5-1.25-1.25a1 1 0 1 0-1.42 1.4l1.96 1.96a1 1 0 0 0 1.42 0l4.17-4.21Z"
+      />
+    </svg>
+  );
+}
+
+function SolidDocumentIcon({ size = 15, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M6 2.5A2.5 2.5 0 0 0 3.5 5v14A2.5 2.5 0 0 0 6 21.5h12a2.5 2.5 0 0 0 2.5-2.5V8.41c0-.66-.26-1.3-.73-1.77l-3.41-3.41A2.5 2.5 0 0 0 14.59 2.5H6Zm2.5 8.25a.9.9 0 0 0 0 1.8h7a.9.9 0 1 0 0-1.8h-7Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z"
+      />
+    </svg>
+  );
+}
+
+function SolidAnalyticsIcon({ size = 15, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M4.5 13.5A1.5 1.5 0 0 0 3 15v4.5A1.5 1.5 0 0 0 4.5 21h2A1.5 1.5 0 0 0 8 19.5V15a1.5 1.5 0 0 0-1.5-1.5h-2Zm6.5-4A1.5 1.5 0 0 0 9.5 11v8.5A1.5 1.5 0 0 0 11 21h2a1.5 1.5 0 0 0 1.5-1.5V11A1.5 1.5 0 0 0 13 9.5h-2Zm6.5-5A1.5 1.5 0 0 0 16 6v13.5A1.5 1.5 0 0 0 17.5 21h2a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5h-2Z" />
+    </svg>
+  );
+}
+
+function SolidVideoIcon({ size = 15, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M2.25 7.25A2.75 2.75 0 0 1 5 4.5h9a2.75 2.75 0 0 1 2.75 2.75v9.5A2.75 2.75 0 0 1 14 19.5H5a2.75 2.75 0 0 1-2.75-2.75v-9.5Zm15.75 2.2 2.75-1.83A1.3 1.3 0 0 1 22.75 8.7v6.6a1.3 1.3 0 0 1-2 1.08L18 14.55v-5.1Z" />
+    </svg>
+  );
+}
+
+function SolidBellIcon({ size = 15, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M12 2a1.1 1.1 0 0 1 1.1 1.1v.58a6.85 6.85 0 0 1 5.75 6.75v3.52l1.34 2.02A1.35 1.35 0 0 1 19.06 18H4.94a1.35 1.35 0 0 1-1.13-2.03l1.34-2.02v-3.52a6.85 6.85 0 0 1 5.75-6.75V3.1A1.1 1.1 0 0 1 12 2ZM9.1 19.45a2.95 2.95 0 0 0 5.8 0H9.1Z" />
+    </svg>
+  );
+}
+
+function SolidSettingsIcon({ size = 15, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M10.25 2.4a1.85 1.85 0 0 1 3.5 0l.37 1.14c.28.1.55.21.81.34l1.08-.55a1.85 1.85 0 0 1 2.46.8l.88 1.52a1.85 1.85 0 0 1-.54 2.54l-.98.7c.03.29.05.59.05.89s-.02.6-.05.89l.98.7a1.85 1.85 0 0 1 .54 2.54l-.88 1.52a1.85 1.85 0 0 1-2.46.8l-1.08-.55c-.26.13-.53.24-.81.34l-.37 1.14a1.85 1.85 0 0 1-3.5 0l-.37-1.14a7.3 7.3 0 0 1-.81-.34l-1.08.55a1.85 1.85 0 0 1-2.46-.8l-.88-1.52a1.85 1.85 0 0 1 .54-2.54l.98-.7A7.2 7.2 0 0 1 6.12 12c0-.3.02-.6.05-.89l-.98-.7a1.85 1.85 0 0 1-.54-2.54l.88-1.52a1.85 1.85 0 0 1 2.46-.8l1.08.55c.26-.13.53-.24.81-.34l.37-1.14ZM12 8.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z"
+      />
+    </svg>
+  );
+}
+
+function SolidChevronRightIcon({ size = 14, className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M9.22 6.22a1.1 1.1 0 0 1 1.56 0l5 5a1.1 1.1 0 0 1 0 1.56l-5 5a1.1 1.1 0 1 1-1.56-1.56L13.44 12 9.22 7.78a1.1 1.1 0 0 1 0-1.56Z" />
+    </svg>
+  );
+}
+
+/* -------------------------------------------------------
+   Map passed Lucide / route icons to Solid Icon Set
+------------------------------------------------------- */
+
+const ICON_NAME_MAP = {
+  Home: SolidOverviewIcon,
+  LayoutDashboard: SolidOverviewIcon,
+  FolderKanban: SolidProjectsIcon,
+  Folder: SolidProjectsIcon,
+  UsersRound: SolidGroupsIcon,
+  Users: SolidGroupsIcon,
+  ClipboardCheck: SolidEvaluationIcon,
+  ClipboardList: SolidEvaluationIcon,
+  CheckCircle2: SolidEvaluationIcon,
+  FileText: SolidDocumentIcon,
+  File: SolidDocumentIcon,
+  BarChart3: SolidAnalyticsIcon,
+  PieChart: SolidAnalyticsIcon,
+  Video: SolidVideoIcon,
+  Bell: SolidBellIcon,
+  Settings: SolidSettingsIcon,
+};
+
+function resolveSymmetricIcon(rawIcon, toPath) {
+  if (typeof toPath === 'string') {
+    if (toPath === '/faculty' || toPath === '/faculty/dashboard') return SolidOverviewIcon;
+    if (toPath.startsWith('/faculty/projects')) return SolidProjectsIcon;
+    if (toPath.startsWith('/faculty/groups') || toPath.startsWith('/faculty/students')) return SolidGroupsIcon;
+    if (toPath.startsWith('/faculty/evaluations') || toPath.startsWith('/faculty/submissions')) return SolidEvaluationIcon;
+    if (toPath.startsWith('/faculty/analytics') || toPath.startsWith('/faculty/reports')) return SolidAnalyticsIcon;
+    if (toPath.startsWith('/faculty/meetings')) return SolidVideoIcon;
+    if (toPath.startsWith('/faculty/notifications')) return SolidBellIcon;
+    if (toPath.startsWith('/faculty/settings')) return SolidSettingsIcon;
+  }
+
+  if (!rawIcon) return null;
+
+  const iconName = rawIcon.displayName || rawIcon.name;
+  if (iconName && ICON_NAME_MAP[iconName]) {
+    return ICON_NAME_MAP[iconName];
+  }
+
+  return rawIcon;
+}
+
+const crumb =
+  'inline-flex h-8.5 touch-manipulation items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all duration-150 motion-safe:active:scale-95 sm:h-9 sm:px-3.5 sm:text-[13.5px]';
+const current =
+  'bg-indigo-50/95 text-indigo-700 shadow-2xs ring-1 ring-inset ring-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/25';
+const crumbLink =
+  'text-zinc-600 hover:bg-zinc-100/90 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-300 dark:hover:bg-zinc-800/80 dark:hover:text-white';
+
+/**
+ * Props:
+ * - title: Current page title (backward compatible with existing usage)
+ * - icon: Lucide icon component for current page
+ * - logoUrl: Optional override URL for faculty/brand photo
+ * - items: Optional multi-level breadcrumb array [{ label, to, icon }]
+ */
+export default function FacultyWorkspaceStrip({
+  title,
+  icon: Icon,
+  logoUrl = BRAND.logoUrl,
+  items = null,
+}) {
+  const trail =
+    items && items.length > 0
+      ? items
+      : title
+        ? [{ label: title, icon: Icon }]
+        : [];
+
+  return (
+    <>
+      <style>{facultyStripStyles}</style>
+      <header className="faculty-breadcrumb sticky top-[4.25rem] z-30 flex h-12 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-200/90 bg-white/95 px-2.5 shadow-xs backdrop-blur-md transition-all duration-200 sm:h-14 sm:gap-3 sm:px-4 lg:top-2.5 dark:border-zinc-800/90 dark:bg-[#0e0e11]/95">
+        <Link
+          to="/faculty"
+          aria-label={BRAND.name}
+          title={BRAND.name}
+          className="shrink-0 touch-manipulation rounded-full transition-transform motion-safe:active:scale-95"
+        >
+          <BrandLogo src={logoUrl} />
+        </Link>
+
+        <div className="hidden shrink-0 md:block">
+          <p className="text-sm font-bold leading-4 tracking-tight text-zinc-950 dark:text-white">
+            {BRAND.name}
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium leading-4 text-zinc-500 dark:text-zinc-400">
+            {BRAND.tagline}
+          </p>
         </div>
-      </div>
-      <nav aria-label="Breadcrumb" className="min-w-0">
-        <ol className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-          <li>
-            <Link to="/faculty" className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 font-medium text-slate-600 hover:text-indigo-700 dark:text-slate-300 dark:hover:text-indigo-200">
-              <Home size={14} aria-hidden="true" /> Faculty
-            </Link>
-          </li>
-          <li aria-hidden="true"><ChevronRight size={14} className="text-slate-400" /></li>
-          <li aria-current="page" className={cn('inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200')}>
-            <Icon size={15} aria-hidden="true" /> {title}
-          </li>
-        </ol>
-      </nav>
-    </header>
+
+        <span aria-hidden="true" className="hidden h-7 w-px shrink-0 bg-zinc-200 md:block dark:bg-zinc-800" />
+
+        <nav aria-label="Breadcrumb" className="rf-crumb-scroll min-w-0 flex-1 overflow-x-auto">
+          <ol className="flex min-w-0 items-center gap-1 text-zinc-600 dark:text-zinc-300">
+            <li className="shrink-0">
+              {trail.length > 0 ? (
+                <Link
+                  to="/faculty"
+                  className="inline-flex h-8.5 touch-manipulation items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-zinc-500 transition-colors hover:bg-zinc-100/90 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-white"
+                >
+                  <SolidOverviewIcon size={15} className="text-zinc-400 dark:text-zinc-500" />
+                  <span>Faculty</span>
+                </Link>
+              ) : (
+                <span aria-current="page" className={`${crumb} ${current} shrink-0`}>
+                  <SolidOverviewIcon
+                    size={15}
+                    className="shrink-0 text-indigo-600 dark:text-indigo-400"
+                  />
+                  <span>Faculty</span>
+                </span>
+              )}
+            </li>
+
+            {trail.map((item, index) => {
+              const ResolvedIcon = resolveSymmetricIcon(item.icon, item.to);
+              const isLast = index === trail.length - 1;
+
+              return (
+                <li
+                  key={`${item.label}-${index}`}
+                  className={`flex items-center gap-1 ${isLast ? 'min-w-0' : 'shrink-0'}`}
+                >
+                  <SolidChevronRightIcon
+                    size={14}
+                    className="shrink-0 text-zinc-400 dark:text-zinc-500"
+                  />
+
+                  {isLast || !item.to ? (
+                    <span
+                      aria-current={isLast ? 'page' : undefined}
+                      className={`${crumb} ${current} min-w-0`}
+                    >
+                      {ResolvedIcon && (
+                        <ResolvedIcon
+                          size={15}
+                          className="shrink-0 text-indigo-600 dark:text-indigo-400"
+                        />
+                      )}
+                      <span className="truncate" title={item.label}>
+                        {item.label}
+                      </span>
+                    </span>
+                  ) : (
+                    <Link to={item.to} className={`${crumb} ${crumbLink} group shrink-0`}>
+                      {ResolvedIcon && (
+                        <ResolvedIcon
+                          size={15}
+                          className="shrink-0 text-zinc-400 transition-colors group-hover:text-indigo-600 dark:text-zinc-500 dark:group-hover:text-indigo-400"
+                        />
+                      )}
+                      <span>{item.label}</span>
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      </header>
+    </>
   );
 }

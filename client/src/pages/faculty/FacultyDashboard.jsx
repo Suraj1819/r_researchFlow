@@ -233,7 +233,7 @@ const Users = (p) => (
 );
 
 /* ------------------------------------------------------------------ */
-/* Design tokens (MeetingRoomDetailsPage के समान neutral zinc palette)  */
+/* Styles & Design Tokens                                             */
 /* ------------------------------------------------------------------ */
 
 const fullWidthStyles = `
@@ -258,8 +258,7 @@ const fullWidthStyles = `
     word-break: normal;
   }
 
-  .faculty-wizard-page :is(a, button, input:not(.faculty-queue-search), select, textarea):focus-visible,
-  [data-faculty-dialog] :is(a, button, input, select, textarea):focus-visible {
+  .faculty-wizard-page :is(a, button, input:not(.faculty-queue-search), select, textarea):focus-visible {
     outline: 2px solid #71717a;
     outline-offset: 2px;
   }
@@ -311,11 +310,11 @@ const iconBox =
   'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300';
 
 const buttonBase =
-  'inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-10 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:text-sm';
 
 const primaryButton = cn(
   buttonBase,
-  'border-zinc-300 bg-zinc-200 text-zinc-950 hover:bg-zinc-300 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-600',
+  'border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#334b64] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577394]',
 );
 
 const secondaryButton = cn(
@@ -324,38 +323,48 @@ const secondaryButton = cn(
 );
 
 /* ------------------------------------------------------------------ */
-/* Status                                                             */
+/* Semantic Status Colors (Approved = Green, Waiting = Yellow, Rejected = Red) */
 /* ------------------------------------------------------------------ */
 
 const STATUS = {
   submitted: {
     label: 'Submitted',
-    dot: 'bg-zinc-400 dark:bg-zinc-400',
-    bar: 'bg-zinc-400 dark:bg-zinc-400',
+    badge: 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
+    dot: 'bg-amber-500 dark:bg-amber-400',
+    bar: 'bg-amber-400 dark:bg-amber-400',
+    iconTone: 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
     icon: FileText,
   },
   under_review: {
     label: 'Under review',
-    dot: 'bg-zinc-600 dark:bg-zinc-300',
-    bar: 'bg-zinc-600 dark:bg-zinc-300',
+    badge: 'bg-yellow-50 text-yellow-800 ring-1 ring-inset ring-yellow-600/25 dark:bg-yellow-500/15 dark:text-yellow-300 dark:ring-yellow-500/30',
+    dot: 'bg-yellow-500 dark:bg-yellow-400',
+    bar: 'bg-yellow-500 dark:bg-yellow-400',
+    iconTone: 'bg-yellow-100/80 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300',
     icon: Clock3,
   },
   changes_requested: {
     label: 'Changes requested',
-    dot: 'bg-zinc-500 dark:bg-zinc-400',
-    bar: 'bg-zinc-500 dark:bg-zinc-400',
+    badge: 'bg-orange-50 text-orange-800 ring-1 ring-inset ring-orange-600/20 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30',
+    dot: 'bg-orange-500 dark:bg-orange-400',
+    bar: 'bg-orange-500 dark:bg-orange-400',
+    iconTone: 'bg-orange-100/80 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300',
     icon: AlertCircle,
   },
   approved: {
     label: 'Approved',
-    dot: 'bg-zinc-900 dark:bg-white',
-    bar: 'bg-zinc-900 dark:bg-white',
+    badge: 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
+    bar: 'bg-emerald-500 dark:bg-emerald-400',
+    iconTone: 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
     icon: CheckCircle2,
   },
   rejected: {
     label: 'Rejected',
-    dot: 'bg-zinc-500 dark:bg-zinc-500',
-    bar: 'bg-zinc-500 dark:bg-zinc-500',
+    badge: 'bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30',
+    dot: 'bg-rose-500 dark:bg-rose-400',
+    bar: 'bg-rose-500 dark:bg-rose-400',
+    iconTone: 'bg-rose-100/80 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
     icon: AlertCircle,
   },
 };
@@ -365,13 +374,84 @@ function StatusBadge({ status }) {
   const label = item?.label || String(status || 'Pending').replaceAll('_', ' ');
 
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold capitalize text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize',
+        item?.badge || 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200',
+      )}
+    >
       <span
         aria-hidden="true"
         className={cn('h-1.5 w-1.5 rounded-full', item?.dot || 'bg-zinc-500 dark:bg-zinc-400')}
       />
       {label}
     </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Ghost Skeleton Loaders (Smooth inline loading without full spinner) */
+/* ------------------------------------------------------------------ */
+
+function GhostQueueList() {
+  return (
+    <div aria-busy="true" aria-label="Loading submissions">
+      {/* Mobile Ghost Rows */}
+      <div className="divide-y divide-zinc-100 dark:divide-zinc-700/60 sm:hidden">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="flex items-center justify-between gap-3 px-3.5 py-3">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="h-4 w-3/4 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+              <div className="h-3 w-1/2 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
+            </div>
+            <div className="h-6 w-20 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Ghost Cards */}
+      <div className="faculty-projects hidden gap-4 bg-zinc-50/70 p-4 dark:bg-zinc-900/30 sm:grid sm:p-5">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className={cn(card, 'space-y-4 p-5')}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-24 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
+                <div className="h-5 w-3/4 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+                <div className="h-3.5 w-1/2 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
+              </div>
+              <div className="h-6 w-24 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+            </div>
+            <div className="h-12 w-full animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-700/50" />
+            <div className="flex gap-2">
+              <div className="h-6 w-24 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
+              <div className="h-6 w-20 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
+            </div>
+            <div className="flex justify-end border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+              <div className="h-9 w-24 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GhostGroupsGrid() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading groups">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className={cn(card, 'space-y-3 p-5')}>
+          <div className="flex items-center justify-between">
+            <div className="h-10 w-10 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+            <div className="h-6 w-20 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
+          </div>
+          <div className="h-5 w-2/3 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+          <div className="h-3.5 w-1/2 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
+          <div className="h-16 w-full animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-700/50" />
+          <div className="h-10 w-full animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -445,7 +525,7 @@ function ProgressRing({ percent, label = 'Approval rate', size = 64, stroke = 6 
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={circumference * (1 - value / 100)}
-            className="stroke-zinc-800 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-zinc-200"
+            className="stroke-emerald-500 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-emerald-400"
           />
         )}
       </svg>
@@ -462,7 +542,7 @@ function ProgressRing({ percent, label = 'Approval rate', size = 64, stroke = 6 
   );
 }
 
-function SectionCard({ title, description, action, children, className = '', bodyClassName = '', icon: Icon }) {
+function SectionCard({ title, description, action, children, className = '', bodyClassName = '', icon: Icon, iconTone }) {
   return (
     <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
       <div
@@ -473,14 +553,14 @@ function SectionCard({ title, description, action, children, className = '', bod
       >
         <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
           {Icon && (
-            <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9')}>
+            <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', iconTone)}>
               <Icon aria-hidden="true" size={16} />
             </span>
           )}
           <div className="min-w-0">
             <h2 className={cn('text-sm sm:text-base', heading)}>{title}</h2>
             {description && (
-              <p className={cn('mt-0.5 text-[11px] leading-4 sm:text-[13px] sm:leading-5', muted)}>{description}</p>
+              <p className={cn('mt-0.5 hidden text-[13px] leading-5 sm:block', muted)}>{description}</p>
             )}
           </div>
         </div>
@@ -491,7 +571,7 @@ function SectionCard({ title, description, action, children, className = '', bod
   );
 }
 
-function StatCard({ title, value, icon: Icon, description }) {
+function StatCard({ title, value, icon: Icon, description, iconTone }) {
   return (
     <article className={cn(card, cardHover, 'flex min-w-0 flex-col p-3.5 sm:p-5')}>
       <div className="flex items-start justify-between gap-2 sm:gap-3">
@@ -501,7 +581,7 @@ function StatCard({ title, value, icon: Icon, description }) {
             {value}
           </p>
         </div>
-        <div className={cn(iconBox, 'h-8 w-8 sm:h-10 sm:w-10')}>
+        <div className={cn(iconBox, 'h-8 w-8 sm:h-10 sm:w-10', iconTone)}>
           <Icon size={16} />
         </div>
       </div>
@@ -512,7 +592,7 @@ function StatCard({ title, value, icon: Icon, description }) {
   );
 }
 
-function InsightCard({ label, value, detail, icon: Icon, to }) {
+function InsightCard({ label, value, detail, icon: Icon, to, iconTone }) {
   const body = (
     <article className={cn(card, cardHover, 'flex h-full min-w-0 flex-col p-3.5 sm:p-4')}>
       <div className="flex items-start justify-between gap-2">
@@ -522,7 +602,7 @@ function InsightCard({ label, value, detail, icon: Icon, to }) {
             {value}
           </p>
         </div>
-        <div className={cn(iconBox, 'h-9 w-9')}>
+        <div className={cn(iconBox, 'h-9 w-9', iconTone)}>
           <Icon size={16} />
         </div>
       </div>
@@ -544,12 +624,12 @@ function InsightCard({ label, value, detail, icon: Icon, to }) {
 
 function EmptyState({ icon: Icon = FolderKanban, title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
+    <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
       <div className={cn(iconBox, 'h-12 w-12')}>
         <Icon size={21} />
       </div>
       <h3 className={cn('mt-4 text-sm', heading)}>{title}</h3>
-      <p className={cn('mt-1 max-w-sm text-sm leading-6', muted)}>{description}</p>
+      <p className={cn('mt-1 max-w-sm text-xs leading-5 sm:text-sm sm:leading-6', muted)}>{description}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -636,6 +716,9 @@ function ReviewStages({ status }) {
   const stage = REVIEW_STAGE_BY_STATUS.get(status);
   if (!stage) return null;
 
+  const isRejected = status === 'rejected';
+  const isApproved = status === 'approved';
+
   return (
     <div className={cn('mt-4 rounded-[16px] border p-3', subtleSurface)}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -654,7 +737,11 @@ function ReviewStages({ status }) {
                   aria-hidden="true"
                   className={cn(
                     'absolute left-5 right-0 top-2.5 h-px',
-                    index + 1 < stage ? 'bg-zinc-600 dark:bg-zinc-300' : 'bg-zinc-200 dark:bg-zinc-700',
+                    index + 1 < stage
+                      ? isApproved
+                        ? 'bg-emerald-500'
+                        : 'bg-amber-500'
+                      : 'bg-zinc-200 dark:bg-zinc-700',
                   )}
                 />
               )}
@@ -663,7 +750,11 @@ function ReviewStages({ status }) {
                 className={cn(
                   'relative inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold',
                   reached
-                    ? 'bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900'
+                    ? isRejected && current
+                      ? 'bg-rose-600 text-white'
+                      : isApproved
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-amber-500 text-white'
                     : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300',
                 )}
               >
@@ -687,13 +778,18 @@ function RecentDecisions({ projects }) {
   if (!latest.length) return null;
 
   return (
-    <SectionCard title="Recent decisions" icon={ClipboardCheck}>
+    <SectionCard
+      title="Recent decisions"
+      icon={ClipboardCheck}
+      iconTone="bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+      className="hidden sm:flex"
+    >
       <ol className="ml-2 space-y-3 border-l border-zinc-200 dark:border-zinc-700">
         {latest.map((project) => (
           <li key={project.id} className="relative pl-4">
             <span
               aria-hidden="true"
-              className={cn('absolute -left-1 top-2 h-2 w-2 rounded-full', STATUS[project.status].dot)}
+              className={cn('absolute -left-1 top-2 h-2 w-2 rounded-full', STATUS[project.status]?.dot)}
             />
             <Link
               to={`/faculty/reviews/${encodeURIComponent(project.id)}`}
@@ -716,7 +812,7 @@ function RecentDecisions({ projects }) {
                 />
               </div>
               {project.latest_rejection?.overall_comment && (
-                <p className={cn('mt-1 line-clamp-2 break-words text-xs', muted)}>
+                <p className={cn('mt-1 line-clamp-2 break-words text-xs text-rose-700 dark:text-rose-300')}>
                   {project.latest_rejection.overall_comment}
                 </p>
               )}
@@ -743,7 +839,7 @@ function RejectedProjectCard({ project }) {
       )}
     >
       <div className="flex items-start gap-3">
-        <span className={cn(iconBox, 'h-9 w-9')}>
+        <span className={cn(iconBox, 'h-9 w-9 bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300')}>
           <AlertCircle size={17} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
@@ -752,16 +848,16 @@ function RejectedProjectCard({ project }) {
         </div>
         <StatusBadge status="rejected" />
       </div>
-      <div className={cn('rounded-[16px] border border-l-4 border-l-zinc-500 p-3 dark:border-l-zinc-400', subtleSurface)}>
-        <p className={cn('text-xs font-semibold', heading)}>Rejection feedback</p>
-        <p className={cn('mt-1 line-clamp-4 whitespace-pre-line break-words text-sm leading-6', muted)}>
+      <div className="rounded-[16px] border border-rose-200/80 border-l-4 border-l-rose-500 bg-rose-50/60 p-3 dark:border-rose-500/20 dark:border-l-rose-400 dark:bg-rose-500/10">
+        <p className="text-xs font-semibold text-rose-800 dark:text-rose-300">Rejection feedback</p>
+        <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm leading-6 text-rose-700 dark:text-rose-200">
           {message || 'No message recorded.'}
         </p>
       </div>
       <ReviewStages status="rejected" />
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs">
         {feedback?.created_at && <span className={muted}>{formatDate(feedback.created_at)}</span>}
-        <span className="ml-auto inline-flex items-center gap-1.5 font-semibold text-zinc-800 dark:text-zinc-200">
+        <span className="ml-auto inline-flex items-center gap-1.5 font-semibold text-rose-700 dark:text-rose-300">
           View review <ArrowRight size={14} aria-hidden="true" />
         </span>
       </div>
@@ -783,6 +879,7 @@ function ProjectCard({ project }) {
   const submittedDate = project.submitted_at || project.created_at || null;
   const leader = members.find((member) => member.team_role === 'leader' || member.role === 'leader');
   const memberCount = project.member_count ?? project.active_member_count ?? (members.length || null);
+  const statusInfo = STATUS[project.status];
 
   return (
     <article className={cn(card, cardHover, 'group flex min-w-0 flex-col overflow-hidden')}>
@@ -792,7 +889,7 @@ function ProjectCard({ project }) {
         aria-label={`Open project review for ${title}`}
       >
         <div className={cn('flex items-center justify-between gap-2 border-b px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-3.5', insetSurface)}>
-          <span className={cn(iconBox, 'h-9 w-9')}>
+          <span className={cn(iconBox, 'h-9 w-9', statusInfo?.iconTone)}>
             <FolderKanban size={16} />
           </span>
           <ArrowUpRight
@@ -1108,34 +1205,39 @@ export default function FacultyDashboard() {
   const insightItems = [
     {
       label: 'Needs attention',
-      value: pendingAction,
+      value: isLoading ? '—' : pendingAction,
       detail: 'Submitted, reviewing or changes',
       icon: Flag,
+      iconTone: 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
     },
     {
       label: 'Approval rate',
-      value: `${approvalRate}%`,
+      value: isLoading ? '—' : `${approvalRate}%`,
       detail: `${approved.length} of ${projects.length} approved`,
       icon: TrendingUp,
+      iconTone: 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
     },
     {
       label: 'Submission groups',
-      value: groups.length,
+      value: groupsLoading ? '—' : groups.length,
       detail: `${publishedGroups} published`,
       icon: Users,
+      iconTone: 'bg-sky-100/80 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
       to: '/faculty/groups',
     },
     {
       label: 'In review now',
-      value: underReview.length,
+      value: isLoading ? '—' : underReview.length,
       detail: 'Currently being assessed',
       icon: Clock3,
+      iconTone: 'bg-yellow-100/80 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300',
     },
     {
       label: 'Rejected',
-      value: rejected.length,
+      value: isLoading ? '—' : rejected.length,
       detail: 'Not approved by faculty',
       icon: AlertCircle,
+      iconTone: 'bg-rose-100/80 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
     },
   ];
 
@@ -1148,25 +1250,27 @@ export default function FacultyDashboard() {
   };
 
   const quickLinks = [
-    { to: '/faculty/groups/new', icon: FolderPlus, title: 'New group', description: 'Create a submission group' },
+    { to: '/faculty/groups/new', icon: FolderPlus, title: 'New group', description: 'Create a submission group', tone: 'bg-sky-100/80 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' },
     { to: '/faculty/groups', icon: Users, title: 'All groups', description: 'Browse cohort groups' },
-    { to: '/faculty/meetings', icon: CalendarDays, title: 'Meetings', description: 'Schedule supervision' },
+    { to: '/faculty/meetings', icon: CalendarDays, title: 'Meetings', description: 'Schedule supervision', tone: 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' },
     { to: '/faculty/meetings?tab=messages', icon: MessageSquare, title: 'Messages', description: 'Student conversations' },
   ];
 
   return (
     <div className="faculty-wizard-page w-full min-w-0 space-y-3 pb-20 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-8">
       <style>{fullWidthStyles}</style>
+
+      {/* Desktop Breadcrumb (Same pattern as StudentGroupBreadcrumb) */}
       <div className="hidden lg:contents">
         <FacultyWorkspaceStrip title="Dashboard" icon={Activity} />
       </div>
 
-      {/* Hero (MeetingRoomDetailsPage के header card जैसा layout) */}
+      {/* Hero Header Card (Always renders immediately; only inner counts shimmer if loading) */}
       <section className={cn(card, 'overflow-hidden')}>
         <div className="space-y-4 p-4 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-              <span className={cn(iconBox, 'h-11 w-11 sm:h-14 sm:w-14')}>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span className={cn(iconBox, 'h-11 w-11 sm:h-14 sm:w-14', pendingAction > 0 && 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300')}>
                 <GraduationCap size={22} />
               </span>
               <div className="min-w-0 flex-1">
@@ -1178,26 +1282,44 @@ export default function FacultyDashboard() {
                 >
                   Faculty review dashboard
                 </h1>
-                <p className={cn('mt-1 text-sm leading-6', muted)}>
-                  {isLoading
-                    ? 'Loading the review queue…'
-                    : error
-                    ? 'Unable to load the review queue.'
-                    : pendingAction > 0
-                    ? `${pendingAction} submission${pendingAction === 1 ? '' : 's'} need faculty attention.`
-                    : 'Queue is clear — no pending reviews right now.'}
-                </p>
+                {isLoading ? (
+                  <div className="mt-2 h-4 w-56 max-w-full animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+                ) : (
+                  <p className={cn('mt-0.5 text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
+                    {error ? (
+                      <span className="text-rose-600 dark:text-rose-400">Unable to load the review queue.</span>
+                    ) : pendingAction > 0 ? (
+                      <>
+                        <span className="font-semibold text-amber-700 dark:text-amber-300">
+                          {pendingAction} submission{pendingAction === 1 ? '' : 's'}
+                        </span>{' '}
+                        need faculty review.
+                      </>
+                    ) : (
+                      <span className="font-medium text-emerald-700 dark:text-emerald-300">
+                        Queue is clear — all reviews up to date.
+                      </span>
+                    )}
+                  </p>
+                )}
               </div>
             </div>
 
-            {data && !error && (
-              <div className="flex flex-wrap items-center gap-2 pl-14 sm:pl-0">
-                <StatusBadge status={pendingAction > 0 ? 'under_review' : 'approved'} />
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400" />
-                  {projects.length} total
-                </span>
+            {isLoading ? (
+              <div className="flex items-center gap-2">
+                <div className="h-6 w-24 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+                <div className="h-6 w-16 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
               </div>
+            ) : (
+              data &&
+              !error && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={pendingAction > 0 ? 'under_review' : 'approved'} />
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
+                    {projects.length} total
+                  </span>
+                </div>
+              )
             )}
           </div>
         </div>
@@ -1206,11 +1328,11 @@ export default function FacultyDashboard() {
           <div className="flex flex-wrap gap-2">
             <Link to="/faculty/groups" className={secondaryButton}>
               <Users size={15} aria-hidden="true" />
-              All groups
+              <span>All groups</span>
             </Link>
-            <Link to="/faculty/meetings" className={secondaryButton}>
+            <Link to="/faculty/meetings" className={cn(secondaryButton, 'hidden sm:inline-flex')}>
               <CalendarDays size={15} aria-hidden="true" />
-              Meetings
+              <span>Meetings</span>
             </Link>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1224,12 +1346,11 @@ export default function FacultyDashboard() {
               className={secondaryButton}
             >
               <RefreshCw size={15} aria-hidden="true" className={isFetching ? 'animate-spin' : ''} />
-              Refresh
+              <span>Refresh</span>
             </button>
             <Link to="/faculty/groups/new" className={primaryButton}>
               <FolderPlus size={15} aria-hidden="true" />
-              New group
-              <ArrowUpRight size={15} aria-hidden="true" />
+              <span>New group</span>
             </Link>
           </div>
         </div>
@@ -1237,57 +1358,81 @@ export default function FacultyDashboard() {
 
       <RecentDecisions projects={[...approved, ...rejected]} />
 
-      {/* Metrics */}
+      {/* Desktop Metrics (Hidden on Mobile) */}
       <section id="statistics" className="faculty-metrics hidden gap-3 scroll-mt-24 sm:grid sm:gap-4">
         <StatCard
           title="Total submissions"
-          value={data ? projects.length : '—'}
-          description={data ? `${approved.length} approved · ${pendingAction} need action` : 'Review queue summary'}
+          value={isLoading ? '—' : data ? projects.length : '—'}
+          description={data ? `${approved.length} approved · ${pendingAction} waiting` : 'Review queue summary'}
           icon={FileText}
         />
         <StatCard
           title="Awaiting review"
-          value={data ? submitted.length : '—'}
+          value={isLoading ? '—' : data ? submitted.length : '—'}
           description="New submissions to evaluate"
           icon={Inbox}
+          iconTone={submitted.length > 0 ? 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : undefined}
         />
         <StatCard
           title="Under review"
-          value={data ? underReview.length : '—'}
+          value={isLoading ? '—' : data ? underReview.length : '—'}
           description="Currently being assessed"
           icon={Activity}
+          iconTone={underReview.length > 0 ? 'bg-yellow-100/80 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300' : undefined}
         />
         <StatCard
-          title="Changes requested"
-          value={data ? changesRequested.length : '—'}
-          description="Waiting for student updates"
-          icon={AlertCircle}
+          title="Approved"
+          value={isLoading ? '—' : data ? approved.length : '—'}
+          description={`${rejected.length} rejected · ${changesRequested.length} changes`}
+          icon={CheckCircle2}
+          iconTone="bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
         />
       </section>
 
+      {/* Desktop Approval Rate & Workspace Insights (Hidden on Mobile) */}
       <section className="hidden min-w-0 gap-4 sm:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
-        <SectionCard title="Approval rate" icon={ShieldCheck}>
-          <div className="flex flex-wrap items-center gap-3">
-            {data && <ProgressRing percent={approvalRate} size={64} stroke={5} />}
-            <div>
-              <p className={cn('text-sm', heading)}>
-                {data ? `${approved.length} of ${projects.length} approved` : 'Review queue unavailable'}
-              </p>
+        <SectionCard
+          title="Approval rate"
+          icon={ShieldCheck}
+          iconTone="bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+        >
+          {isLoading ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="h-16 w-16 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-36 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
+                  <div className="h-3 w-28 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
+                </div>
+              </div>
+              <div className="h-14 w-full animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-700/50" />
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-3">
+                {data && <ProgressRing percent={approvalRate} size={64} stroke={5} />}
+                <div>
+                  <p className={cn('text-sm', heading)}>
+                    {data ? `${approved.length} of ${projects.length} approved` : 'Review queue unavailable'}
+                  </p>
+                  {data && (
+                    <p className={cn('mt-1 text-xs', muted)}>
+                      <span className="font-medium text-amber-700 dark:text-amber-300">{pendingAction} waiting</span> ·{' '}
+                      <span className="font-medium text-rose-600 dark:text-rose-400">{rejected.length} rejected</span>
+                    </p>
+                  )}
+                </div>
+              </div>
               {data && (
-                <p className={cn('mt-1 text-xs', muted)}>
-                  {pendingAction} need action · {rejected.length} rejected
-                </p>
+                <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+                  <p className={cn('mb-2 text-xs', heading)}>Pipeline distribution</p>
+                  <SegmentedBar
+                    total={projects.length}
+                    segments={statusBreakdown.map((item) => ({ ...item, bar: STATUS[item.key].bar }))}
+                  />
+                </div>
               )}
-            </div>
-          </div>
-          {data && (
-            <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
-              <p className={cn('mb-2 text-xs', heading)}>Pipeline distribution</p>
-              <SegmentedBar
-                total={projects.length}
-                segments={statusBreakdown.map((item) => ({ ...item, bar: STATUS[item.key].bar }))}
-              />
-            </div>
+            </>
           )}
         </SectionCard>
 
@@ -1300,19 +1445,22 @@ export default function FacultyDashboard() {
         </SectionCard>
       </section>
 
-      {/* Status breakdown + quick actions */}
+      {/* Status breakdown (Compact on mobile, full on desktop) + Quick actions (Desktop only) */}
       <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <SectionCard
           title="Status breakdown"
           icon={Layers3}
+          iconTone="bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
           description="How submissions are distributed across the review pipeline."
         >
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-700/60 sm:space-y-3 sm:divide-y-0">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-700/60 sm:space-y-2.5 sm:divide-y-0">
             {statusBreakdown.map((item) => {
               const share = projects.length ? (item.count / projects.length) * 100 : 0;
               const isDecision = item.key === 'approved' || item.key === 'rejected';
               const selected = statusFilter === item.key;
-              const Icon = STATUS[item.key].icon;
+              const statusStyle = STATUS[item.key];
+              const Icon = statusStyle.icon;
+
               return (
                 <button
                   key={item.key}
@@ -1327,17 +1475,30 @@ export default function FacultyDashboard() {
                   )}
                 >
                   {isDecision && data ? (
-                    <ProgressRing percent={share} label={`${item.label} share`} size={38} stroke={3} />
+                    <ProgressRing percent={share} label={`${item.label} share`} size={36} stroke={3} />
                   ) : (
-                    <span className={cn(iconBox, 'h-9 w-9')}>
+                    <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', statusStyle.iconTone)}>
                       <Icon size={15} aria-hidden="true" />
                     </span>
                   )}
                   <span className={cn('min-w-0 flex-1 break-words text-xs sm:text-sm', heading)}>{item.label}</span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-zinc-950 dark:text-white">
-                    {data ? item.count : '—'}
+                  <span
+                    className={cn(
+                      'shrink-0 text-sm font-semibold tabular-nums',
+                      item.key === 'approved'
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : item.key === 'rejected'
+                          ? 'text-rose-700 dark:text-rose-300'
+                          : item.count > 0
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-zinc-950 dark:text-white',
+                    )}
+                  >
+                    {isLoading ? '—' : data ? item.count : '—'}
                     {!isDecision && data && (
-                      <span className={cn('ml-1.5 text-xs font-normal', muted)}>{Math.round(share)}%</span>
+                      <span className={cn('ml-1.5 hidden text-xs font-normal sm:inline', muted)}>
+                        {Math.round(share)}%
+                      </span>
                     )}
                   </span>
                   <ArrowRight
@@ -1358,7 +1519,7 @@ export default function FacultyDashboard() {
           description="Jump to common faculty tools."
         >
           <div className="grid gap-3">
-            {quickLinks.map(({ to, icon: Icon, title, description }) => (
+            {quickLinks.map(({ to, icon: Icon, title, description, tone }) => (
               <Link
                 key={to}
                 to={to}
@@ -1368,12 +1529,12 @@ export default function FacultyDashboard() {
                   'group flex min-w-0 items-center gap-3 rounded-[20px] p-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500',
                 )}
               >
-                <div className={cn(iconBox, 'h-9 w-9')}>
+                <div className={cn(iconBox, 'h-9 w-9', tone)}>
                   <Icon size={16} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className={cn('text-sm', heading)}>{title}</p>
-                  <p className={cn('mt-0.5 hidden text-xs leading-5 sm:block', muted)}>{description}</p>
+                  <p className={cn('mt-0.5 text-xs leading-5', muted)}>{description}</p>
                 </div>
                 <ChevronRight
                   size={16}
@@ -1385,50 +1546,51 @@ export default function FacultyDashboard() {
         </SectionCard>
       </section>
 
-      {/* Review queue */}
+      {/* Review Queue (Ghost Skeleton reloads inline items instead of full-page spinner) */}
       <section id="review-queue" className="scroll-mt-24 space-y-4">
         <SectionCard
           title="Review queue"
           icon={ClipboardCheck}
+          iconTone="bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
           description="Search submissions, filter by status, and open projects for review."
           action={
             <button
               type="button"
               onClick={() => refetch()}
               disabled={isFetching}
-              className={cn(secondaryButton, 'min-h-10 px-3 text-sm')}
+              className={cn(secondaryButton, 'min-h-9 px-3 text-xs sm:min-h-10 sm:text-sm')}
             >
               <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
-              Refresh list
+              <span>Refresh</span>
             </button>
           }
           bodyClassName="p-0"
         >
           <div>
-            <div className="border-b border-zinc-100 p-4 dark:border-zinc-700/60 sm:p-5">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <label className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-700 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 lg:max-w-md">
-                  <Search size={16} aria-hidden="true" className="pointer-events-none shrink-0 text-zinc-500" />
+            <div className="border-b border-zinc-100 p-3.5 dark:border-zinc-700/60 sm:p-5">
+              <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+                <label className="flex min-h-10 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-3.5 text-zinc-700 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 sm:min-h-11 sm:px-4 lg:max-w-md">
+                  <Search size={15} aria-hidden="true" className="pointer-events-none shrink-0 text-zinc-500" />
                   <input
                     type="search"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search projects, students, technologies..."
+                    placeholder="Search projects or students..."
                     aria-label="Search projects"
-                    className="faculty-queue-search min-h-10 min-w-0 flex-1 appearance-none bg-transparent p-0 text-base text-inherit placeholder:text-zinc-500 dark:placeholder:text-zinc-400 sm:text-sm"
+                    className="faculty-queue-search min-h-9 min-w-0 flex-1 appearance-none bg-transparent p-0 text-sm text-inherit placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
                   />
                 </label>
 
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium', muted)}>
+                <div className="flex items-center gap-2">
+                  <span className={cn('hidden items-center gap-1.5 text-xs font-medium sm:inline-flex', muted)}>
                     <Filter size={14} />
-                    Filter status
+                    Status
                   </span>
                   <select
                     value={statusFilter}
                     onChange={(event) => setStatusFilter(event.target.value)}
                     aria-label="Filter projects by status"
-                    className="min-h-11 min-w-44 rounded-full border border-zinc-300 bg-white px-4 text-sm text-zinc-800 outline-none focus:border-zinc-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
+                    className="min-h-10 flex-1 rounded-full border border-zinc-300 bg-white px-3.5 text-xs font-medium text-zinc-800 outline-none focus:border-zinc-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 sm:min-h-11 sm:min-w-44 sm:px-4 sm:text-sm"
                   >
                     <option value="all">All statuses</option>
                     <option value="submitted">Submitted</option>
@@ -1452,34 +1614,37 @@ export default function FacultyDashboard() {
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p role="status" className={cn('text-xs tabular-nums', muted)}>
-                  Showing{' '}
-                  <span className="font-semibold text-zinc-900 dark:text-zinc-100">{filteredProjects.length}</span> of{' '}
-                  {projects.length} submissions
-                </p>
-                <div className={cn('hidden flex-wrap items-center gap-3 text-xs sm:flex', muted)}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
-                    {submitted.length} submitted
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-zinc-600 dark:bg-zinc-300" />
-                    {underReview.length} under review
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-zinc-900 dark:bg-white" />
-                    {approved.length} approved
-                  </span>
+              {!isLoading && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <p role="status" className={cn('text-xs tabular-nums', muted)}>
+                    Showing{' '}
+                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">{filteredProjects.length}</span> of{' '}
+                    {projects.length}
+                  </p>
+                  <div className="hidden flex-wrap items-center gap-3 text-xs sm:flex">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      {submitted.length} submitted
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-yellow-700 dark:text-yellow-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-yellow-500" />
+                      {underReview.length} reviewing
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      {approved.length} approved
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-rose-700 dark:text-rose-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                      {rejected.length} rejected
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {isLoading ? (
-              <div className={cn('flex min-h-48 items-center justify-center gap-3 text-sm', muted)}>
-                <Loader2 size={19} className="animate-spin text-zinc-500" />
-                Loading submissions...
-              </div>
+              <GhostQueueList />
             ) : error ? (
               <EmptyState
                 icon={AlertCircle}
@@ -1517,6 +1682,7 @@ export default function FacultyDashboard() {
               />
             ) : (
               <>
+                {/* Mobile View: Compact scannable rows */}
                 <ul
                   className="divide-y divide-zinc-100 dark:divide-zinc-700/60 sm:hidden"
                   aria-label="Projects in review queue"
@@ -1525,11 +1691,11 @@ export default function FacultyDashboard() {
                     <li key={project.id}>
                       <Link
                         to={`/faculty/reviews/${encodeURIComponent(project.id)}`}
-                        className="flex flex-wrap items-center gap-2.5 px-3.5 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
+                        className="flex items-center gap-2.5 px-3.5 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-700/40"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className={cn('break-words text-sm', heading)}>{getProjectTitle(project)}</p>
-                          <p className={cn('mt-0.5 break-words text-xs', muted)}>{getStudentName(project)}</p>
+                          <p className={cn('truncate text-sm', heading)}>{getProjectTitle(project)}</p>
+                          <p className={cn('mt-0.5 truncate text-xs', muted)}>{getStudentName(project)}</p>
                         </div>
                         <StatusBadge status={project.status} />
                         <ArrowRight size={14} aria-hidden="true" className="shrink-0 text-zinc-400" />
@@ -1537,6 +1703,8 @@ export default function FacultyDashboard() {
                     </li>
                   ))}
                 </ul>
+
+                {/* Desktop View: Rich Project Cards */}
                 <div className="faculty-projects hidden items-stretch gap-4 bg-zinc-50/70 p-4 dark:bg-zinc-900/30 sm:grid sm:p-5">
                   {filteredProjects.map((project) =>
                     project.status === 'rejected' ? (
@@ -1552,16 +1720,17 @@ export default function FacultyDashboard() {
         </SectionCard>
       </section>
 
-      {/* Submission progress */}
+      {/* Desktop: Submission Progress */}
       <section id="submission-overview" className="hidden scroll-mt-24 sm:block">
         <SectionCard
           title="Submission progress"
           icon={TrendingUp}
+          iconTone="bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
           description="A quick summary of approved projects and current workflow."
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <span className={cn(iconBox, 'h-10 w-10')}>
+              <span className={cn(iconBox, 'h-10 w-10 bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300')}>
                 <CheckCircle2 size={18} />
               </span>
               <div>
@@ -1572,7 +1741,7 @@ export default function FacultyDashboard() {
               </div>
             </div>
 
-            <p className="text-2xl font-semibold tabular-nums text-zinc-950 dark:text-white">
+            <p className="text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
               {approved.length}
               <span className={cn('ml-1 text-sm font-normal', muted)}>/ {projects.length}</span>
             </p>
@@ -1580,17 +1749,17 @@ export default function FacultyDashboard() {
 
           <p className={cn('mt-3 text-xs', muted)}>{data ? `${approvalRate}% approved` : '—'}</p>
 
-          <div className="mt-5 hidden gap-3 sm:grid sm:grid-cols-3">
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
             {[
-              { label: 'Submitted', value: submitted.length },
-              { label: 'Under review', value: underReview.length },
-              { label: 'Changes requested', value: changesRequested.length },
+              { label: 'Submitted', value: submitted.length, color: 'text-amber-700 dark:text-amber-300' },
+              { label: 'Under review', value: underReview.length, color: 'text-yellow-700 dark:text-yellow-300' },
+              { label: 'Changes requested', value: changesRequested.length, color: 'text-orange-700 dark:text-orange-300' },
             ].map((item) => {
               const share = projects.length ? Math.round((item.value / projects.length) * 100) : 0;
               return (
                 <div key={item.label} className={cn('rounded-[18px] border p-4', subtleSurface)}>
                   <p className={cn('text-xs font-medium', muted)}>{item.label}</p>
-                  <p className="mt-1 text-lg font-semibold tabular-nums text-zinc-950 dark:text-white">{item.value}</p>
+                  <p className={cn('mt-1 text-lg font-semibold tabular-nums', item.color)}>{item.value}</p>
                   <p className={cn('mt-1 text-xs', muted)}>{share}% of submissions</p>
                 </div>
               );
@@ -1599,11 +1768,12 @@ export default function FacultyDashboard() {
         </SectionCard>
       </section>
 
+      {/* Mobile View Groups CTA */}
       <Link to="/faculty/groups" className={cn(secondaryButton, 'w-full sm:hidden')}>
-        <Users size={15} aria-hidden="true" /> View groups
+        <Users size={15} aria-hidden="true" /> View all groups
       </Link>
 
-      {/* Groups */}
+      {/* Desktop: Submission Groups (Ghost Skeleton reload) */}
       <section id="submission-groups" className="hidden scroll-mt-24 space-y-4 sm:block">
         <SectionCard
           title="Submission groups"
@@ -1617,10 +1787,7 @@ export default function FacultyDashboard() {
           }
         >
           {groupsLoading ? (
-            <div className={cn('flex min-h-32 items-center justify-center gap-3 text-sm', muted)}>
-              <Loader2 size={18} className="animate-spin text-zinc-500" />
-              Loading groups...
-            </div>
+            <GhostGroupsGrid />
           ) : groupsError ? (
             <EmptyState
               icon={AlertCircle}
@@ -1647,7 +1814,7 @@ export default function FacultyDashboard() {
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {groups.slice(0, 6).map((group, index) => {
+                {groups.slice(0, 6).map((group) => {
                   const isDraft = group.is_published !== true;
                   const coordinator = group.coordinator_name || group.creator?.full_name;
                   const deadline = group.submission_deadline ? formatDate(group.submission_deadline) : null;
@@ -1667,23 +1834,33 @@ export default function FacultyDashboard() {
                   return (
                     <article
                       key={group.id}
-                      className={cn(
-                        card,
-                        cardHover,
-                        'min-w-0 flex-col p-4 sm:p-5',
-                        index >= 3 ? 'hidden sm:flex' : 'flex',
-                      )}
+                      className={cn(card, cardHover, 'flex min-w-0 flex-col p-5')}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <span className={cn(iconBox, 'h-10 w-10')}>
+                        <span
+                          className={cn(
+                            iconBox,
+                            'h-10 w-10',
+                            isDraft
+                              ? 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
+                              : 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+                          )}
+                        >
                           <Users size={18} aria-hidden="true" />
                         </span>
-                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
+                        <span
+                          className={cn(
+                            'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+                            isDraft
+                              ? 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300'
+                              : 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300',
+                          )}
+                        >
                           <span
                             aria-hidden="true"
                             className={cn(
                               'h-1.5 w-1.5 rounded-full',
-                              isDraft ? 'bg-zinc-400' : 'bg-zinc-900 dark:bg-white',
+                              isDraft ? 'bg-amber-500' : 'bg-emerald-500',
                             )}
                           />
                           {isDraft ? 'Draft' : 'Published'}
@@ -1696,10 +1873,10 @@ export default function FacultyDashboard() {
                         {isDraft ? 'Hidden from students' : 'Visible to matching students'}
                       </p>
                       {group.description && (
-                        <p className={cn('mt-2 hidden text-sm leading-5 sm:line-clamp-2', muted)}>{group.description}</p>
+                        <p className={cn('mt-2 line-clamp-2 text-sm leading-5', muted)}>{group.description}</p>
                       )}
                       {meta.length > 0 && (
-                        <dl className={cn('mt-4 hidden grid-cols-2 gap-3 rounded-[16px] border p-3 sm:grid', subtleSurface)}>
+                        <dl className={cn('mt-4 grid grid-cols-2 gap-3 rounded-[16px] border p-3', subtleSurface)}>
                           {meta.map(({ icon: MetaIcon, label, value }) => (
                             <div key={label} className="min-w-0">
                               <dt className={cn('flex items-center gap-1.5 text-xs', muted)}>
@@ -1747,7 +1924,8 @@ export default function FacultyDashboard() {
         </SectionCard>
       </section>
 
-      <footer className={cn(card, 'flex flex-col gap-2 p-4 text-xs sm:flex-row sm:items-center sm:justify-between', muted)}>
+      {/* Footer (Desktop Only) */}
+      <footer className={cn(card, 'hidden flex-col gap-2 p-4 text-xs sm:flex sm:flex-row sm:items-center sm:justify-between', muted)}>
         <span className="inline-flex items-center gap-2">
           <GraduationCap size={15} className="text-zinc-500" />
           {BRAND.name} · Faculty workspace
