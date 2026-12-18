@@ -943,7 +943,7 @@ export default function GroupsPage() {
     queryFn: api.listGroups,
     placeholderData: keepPreviousData,
     staleTime: 15_000,
-    refetchOnWindowFocus: 'always',
+    refetchOnWindowFocus: false,
   });
 
   const groups = data?.groups || [];

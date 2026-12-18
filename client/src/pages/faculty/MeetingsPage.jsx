@@ -136,7 +136,7 @@ const successBtn = cn(
 // Refresh + Schedule share one size.
 const heroBtn = 'min-h-10 flex-1 basis-0 px-4 text-sm sm:w-44 sm:flex-none';
 
-const meetingRefreshInterval = 30_000;
+const meetingRefreshInterval = 60_000;
 
 const TABS = [
   {
@@ -2514,7 +2514,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
     placeholderData: keepPreviousData,
     retry: 1,
     refetchInterval: meetingRefreshInterval,
-    refetchOnWindowFocus: 'always',
+    refetchOnWindowFocus: false,
   });
 
   const detail = detailQuery.data?.meeting || detailQuery.data || meeting;
@@ -3080,7 +3080,7 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
     placeholderData: keepPreviousData,
     staleTime: 15000,
     refetchInterval: meetingRefreshInterval,
-    refetchOnWindowFocus: 'always',
+    refetchOnWindowFocus: false,
     retry: 1,
   });
 
@@ -3528,7 +3528,7 @@ function MessagesTab() {
     queryFn: () => api.listSupervisionConversations(),
     placeholderData: keepPreviousData,
     staleTime: 10000,
-    refetchInterval: 20000,
+    refetchInterval: 60_000,
     retry: 1,
   });
 
@@ -3576,7 +3576,7 @@ function MessagesTab() {
     queryFn: () => api.listSupervisionMessages(selectedStudent.id),
     enabled: Boolean(selectedStudent?.id),
     placeholderData: keepPreviousData,
-    refetchInterval: 10000,
+    refetchInterval: 30_000,
     retry: 1,
   });
 
@@ -3900,7 +3900,7 @@ function NotesTab() {
     placeholderData: keepPreviousData,
     staleTime: 15000,
     refetchInterval: meetingRefreshInterval,
-    refetchOnWindowFocus: 'always',
+    refetchOnWindowFocus: false,
     retry: 1,
   });
 

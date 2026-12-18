@@ -1167,14 +1167,14 @@ export default function Dashboard() {
 
   const queryOptions = {
     retry: 1,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     refetchInterval: autoRefreshMs > 0 ? autoRefreshMs : false,
   };
 
   const profileQuery = useQuery({ queryKey: ['student-dashboard-profile'], queryFn: () => api.getMe(), ...queryOptions });
   const projectsQuery = useQuery({ queryKey: ['student-dashboard-projects'], queryFn: () => api.listProjects(), ...queryOptions });
   const tasksQuery = useQuery({ queryKey: ['student-dashboard-tasks'], queryFn: () => api.listMyTasks(), ...queryOptions });
-  const notificationsQuery = useQuery({ queryKey: ['student-dashboard-notifications'], queryFn: () => api.listNotifications(), ...queryOptions });
+  const notificationsQuery = useQuery({ queryKey: ['notifications'], queryFn: () => api.listNotifications(), ...queryOptions });
   const invitationsQuery = useQuery({ queryKey: ['student-dashboard-invitations'], queryFn: () => api.listMyInvitations(), ...queryOptions });
 
   const profile = useMemo(() => {

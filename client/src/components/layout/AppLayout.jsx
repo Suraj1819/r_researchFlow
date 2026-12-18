@@ -690,9 +690,9 @@ export default function AppLayout() {
     queryKey: ['notifications'],
     queryFn: () => api.listNotifications(false),
     enabled: Boolean(user),
-    refetchInterval: 15000,
+    refetchInterval: 120_000,
     refetchIntervalInBackground: false,
-    staleTime: 5000,
+    staleTime: 60_000,
     retry: 1,
   });
 

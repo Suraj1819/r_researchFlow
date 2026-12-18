@@ -1,7 +1,7 @@
 import { useAuth } from '../../features/auth/AuthContext';
 import { mergePrefill, useAssistantPrefill } from '../../lib/assistantPrefill';
 import { cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -29,7 +29,6 @@ import {
   Cpu,
   LayoutTemplate,
   Braces,
-  Home,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
@@ -162,7 +161,7 @@ const Trash2 = (props) => (
 
 const Eye = (props) => (
   <Icon {...props}>
-    <path fillRule="evenodd" d="M12 4c4.2 0 8 3 10 8-2 5-5.8 8-10 8S4 17 2 12c2-5 5.8-8 10-8Zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 1 1 0-6Z" />
+    <path fillRule="evenodd" d="M12 4c4.2 0 8 3 10 8-2 5-5.8 8-10 8S4 17 2 12c2-5 5.8-8 10-8Zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z" />
   </Icon>
 );
 
@@ -194,53 +193,11 @@ const Inbox = (props) => (
   </Icon>
 );
 
-const RotateCcw = (p) => (
-  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z" /></Icon>
+const Copy = (p) => (
+  <Icon {...p}><path fillRule="evenodd" d="M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z" /></Icon>
 );
 
-/* -------------------------------------------------------
-   Brand (edit name / tagline here)
-------------------------------------------------------- */
-
-const BRAND = {
-  name: 'ProjectHub',
-  tagline: 'Student project workspace',
-};
-
-function BrandMark({ size = 40, className }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label={`${BRAND.name} logo`}
-      className={cn('shrink-0', className)}
-    >
-      <rect width="48" height="48" rx="14" fill="#27272a" />
-      {/* stacked layers = modules of a project */}
-      <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#d4d4d8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a5b4fc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/* -------------------------------------------------------
-   Styles
-   Layout switches use CONTAINER queries (not viewport), so
-   the wizard adapts correctly next to a sidebar as well.
-------------------------------------------------------- */
-
 const layoutStyles = `
-  /*
-    Width / top-padding release is owned by StudentGroupBreadcrumb
-    (.student-breadcrumb). Do NOT duplicate max-inline-size rules here —
-    mismatched parent selectors between pages make the sticky breadcrumb
-    and cards jump when navigating Wizard ↔ My Groups.
-  */
-
-  /* Match My Groups outer spacing exactly so the bar never resizes. */
   .project-wizard {
     padding-block-start: 0.35rem;
     box-sizing: border-box;
@@ -248,17 +205,17 @@ const layoutStyles = `
     max-inline-size: none;
     container: project-wizard / inline-size;
     padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
-    overflow-wrap: anywhere;
-    /* Same radii as .groups-card on StudentGroupsPage */
-    --wizard-card-radius: 18px;
-    --wizard-panel-radius: 18px;
-    --wizard-option-radius: 20px;
+    overflow-wrap: normal;
+    word-break: normal;
+    --wizard-card-radius: 28px;
+    --wizard-panel-radius: 24px;
+    --wizard-option-radius: 24px;
   }
 
   @media (min-width: 640px) {
     .project-wizard {
-      --wizard-card-radius: 22px;
-      --wizard-panel-radius: 22px;
+      --wizard-card-radius: 34px;
+      --wizard-panel-radius: 28px;
     }
   }
 
@@ -302,12 +259,10 @@ const layoutStyles = `
     max-inline-size: 100%;
   }
 
-  /* Stepper: compact segmented bar on small containers, connected stepper on wider ones. */
   .pw-stepper-full { display: none; }
   .pw-stepper-compact { display: block; }
   .pw-step-hint { display: none; }
 
-  /* Summary: collapsible panel on small containers, sticky sidebar on large ones. */
   .pw-summary-desktop { display: none; }
   .pw-summary-mobile { display: block; }
 
@@ -324,7 +279,6 @@ const layoutStyles = `
     .project-wizard-body { grid-template-columns: minmax(0, 1fr) clamp(17rem, 23%, 22rem); }
     .pw-summary-desktop { display: block; }
     .pw-summary-mobile { display: none; }
-    /* Sit below the sticky student breadcrumb (h-11 / sm:h-14) */
     .project-wizard-summary { position: sticky; top: calc(3.75rem + 3.5rem + 0.75rem); }
   }
 
@@ -351,64 +305,60 @@ const layoutStyles = `
   }
 `;
 
-// Same card surface as StudentGroupsPage (.groups-card)
 const card =
-  'wizard-card min-w-0 border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-900';
+  'wizard-card min-w-0 border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
 
 const innerCard =
-  'wizard-panel min-w-0 border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-800';
+  'wizard-panel min-w-0 border border-zinc-200/90 bg-white dark:border-zinc-700/60 dark:bg-zinc-900';
 
 const mutedPanel =
-  'wizard-panel min-w-0 border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900';
+  'wizard-panel min-w-0 border border-zinc-200/90 bg-zinc-50/70 dark:border-zinc-700/60 dark:bg-zinc-800/40';
 
-const muted = 'text-zinc-600 dark:text-zinc-400';
+const muted = 'text-zinc-500 dark:text-zinc-400';
 
 const labelClass =
   'mb-1.5 block text-[13px] font-medium text-zinc-800 dark:text-zinc-200 sm:text-sm';
 
 const inputClass =
-  'wizard-option min-h-11 w-full min-w-0 border border-zinc-300 bg-white px-3 py-2.5 text-base text-zinc-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-zinc-500 aria-[invalid=true]:focus:ring-zinc-500/15 dark:border-white/15 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-400/20 sm:px-3.5 sm:text-sm';
+  'wizard-option min-h-11 w-full min-w-0 border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-rose-400 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-800 dark:focus:ring-zinc-400/15 sm:text-sm';
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-transparent bg-zinc-900 px-4 text-sm font-semibold text-white shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 sm:px-5';
+  'inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-[#3D5875] bg-[#3D5875] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#324a63] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#3D5875]/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494] sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-zinc-200 sm:px-4';
+  'inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 shadow-sm transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/80 sm:px-4';
 
 const ghostButton =
-  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-zinc-600 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:opacity-50 dark:text-zinc-300 ';
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-zinc-600 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:opacity-50 dark:text-zinc-300';
 
-const dangerGhost =
-  'text-zinc-600 dark:text-zinc-400 ';
+const dangerGhost = 'text-rose-600 dark:text-rose-400';
 
-const iconBox = 'wizard-icon inline-flex shrink-0 items-center justify-center';
+const iconBox =
+  'wizard-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
 
-// Monochrome-leaning palette: violet maps to indigo, pink maps to slate.
 const TONES = {
-  sky: 'bg-zinc-50 text-zinc-700 ring-1 ring-inset ring-zinc-100 dark:bg-zinc-500/10 dark:text-zinc-300 dark:ring-zinc-400/15',
-  emerald: 'bg-zinc-50 text-zinc-700 ring-1 ring-inset ring-zinc-100 dark:bg-zinc-500/10 dark:text-zinc-300 dark:ring-zinc-400/15',
-  amber: 'bg-zinc-50 text-zinc-700 ring-1 ring-inset ring-zinc-100 dark:bg-zinc-500/10 dark:text-zinc-300 dark:ring-zinc-400/15',
-  violet: 'bg-zinc-50 text-zinc-700 ring-1 ring-inset ring-zinc-100 dark:bg-zinc-500/15 dark:text-zinc-200 dark:ring-zinc-400/20',
-  pink: 'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-500/20 dark:text-zinc-200 dark:ring-white/10',
-  indigo: 'bg-zinc-50 text-zinc-700 ring-1 ring-inset ring-zinc-100 dark:bg-zinc-500/10 dark:text-zinc-300 dark:ring-zinc-400/15',
-  red: 'bg-zinc-50 text-zinc-700 ring-1 ring-inset ring-zinc-100 dark:bg-zinc-500/10 dark:text-zinc-300 dark:ring-zinc-400/15',
-  neutral: 'bg-zinc-100 text-zinc-600 ring-1 ring-inset ring-zinc-200 dark:bg-white/[0.07] dark:text-zinc-300 dark:ring-white/10',
+  sky: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
+  emerald: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
+  amber: 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
+  violet: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30',
+  pink: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30',
+  indigo: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30',
+  red: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30',
+  neutral: 'bg-zinc-100 text-zinc-600 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
 };
 
 const ICON = {
-  sky: 'text-sky-600 dark:text-sky-300',
-  emerald: 'text-emerald-600 dark:text-emerald-300',
-  amber: 'text-amber-600 dark:text-amber-300',
-  violet: 'text-indigo-600 dark:text-indigo-300',
-  pink: 'text-zinc-600 dark:text-zinc-300',
-  indigo: 'text-indigo-600 dark:text-indigo-300',
-  red: 'text-red-600 dark:text-red-300',
+  sky: 'text-sky-600 dark:text-sky-400',
+  emerald: 'text-emerald-600 dark:text-emerald-400',
+  amber: 'text-amber-600 dark:text-amber-400',
+  violet: 'text-indigo-600 dark:text-indigo-400',
+  pink: 'text-rose-600 dark:text-rose-400',
+  indigo: 'text-indigo-600 dark:text-indigo-400',
+  red: 'text-rose-600 dark:text-rose-400',
   neutral: 'text-zinc-500 dark:text-zinc-400',
 };
 
-/* -------------------------------------------------------
-   Constants
-------------------------------------------------------- */
+const EMPTY_ICON = 'text-zinc-400 dark:text-zinc-500';
 
 const STEPS = [
   { id: 1, label: 'Basics', icon: FileText, tone: 'sky', hint: 'Title, problem and objectives' },
@@ -435,16 +385,21 @@ const LINK_TYPE_META = {
 };
 
 const MEMBER_ROLES = ['Team Lead', 'Developer', 'Designer', 'Researcher', 'Tester', 'Documentation', 'Other'];
-
-
 const MAX_TEAM_MEMBERS = 4;
 
 const emptyMember = () => ({
+  full_name: '',
   registration_number: '',
   roll_number: '',
   branch: '',
+  semester: '',
+  session: '',
+  academic_year: '',
   role: '',
   status: 'idle',
+  lookupStatus: 'idle',
+  lookupMessage: '',
+  inviteError: '',
 });
 
 const defaultForm = {
@@ -465,6 +420,82 @@ const defaultForm = {
 };
 
 const normalizeReg = (value) => String(value || '').trim().toLowerCase();
+
+const isSelfRecord = (record, currentUserId) => {
+  if (!record || !currentUserId) return false;
+  const recordUserId = record.user_id || record.profile_id || record.auth_id || record.id;
+  return recordUserId && String(recordUserId) === String(currentUserId);
+};
+
+// Fetch any student's profile from database (my_profile / profiles / etc.), not limited to the logged-in user
+const extractStudentProfileFromDb = async ({ registrationNumber, rollNumber, currentUserId }) => {
+  const cleanReg = String(registrationNumber || '').trim();
+  const cleanRoll = String(rollNumber || '').trim();
+
+  if (!cleanReg && !cleanRoll) return null;
+
+  // 1. Try app API student lookup methods if exposed
+  for (const methodName of ['lookupStudentProfile', 'lookupStudent', 'getStudentProfile', 'findStudent', 'getStudentByIdentifier']) {
+    if (typeof api?.[methodName] === 'function') {
+      try {
+        const res = await api[methodName]({
+          registration_number: cleanReg || undefined,
+          roll_number: cleanRoll || undefined,
+          identifier: cleanReg || cleanRoll,
+          scope: 'all_students',
+        });
+        const candidates = Array.isArray(res?.students)
+          ? res.students
+          : Array.isArray(res?.profiles)
+            ? res.profiles
+            : res?.student || res?.profile || res?.data || (res?.id || res?.registration_number || res?.roll_number ? [res] : []);
+        const list = Array.isArray(candidates) ? candidates : [candidates].filter(Boolean);
+        const otherMatch = list.find((item) => !isSelfRecord(item, currentUserId));
+        if (otherMatch && typeof otherMatch === 'object') return otherMatch;
+      } catch {
+        // Continue to next source
+      }
+    }
+  }
+
+  // 2. Try Supabase RPC if available
+  try {
+    const { data: rpcData, error: rpcError } = await supabase.rpc('researchflow_student_profile_lookup', {
+      p_registration_number: cleanReg || null,
+      p_roll_number: cleanRoll || null,
+    });
+    if (!rpcError && rpcData) {
+      const list = Array.isArray(rpcData) ? rpcData : [rpcData];
+      const otherMatch = list.find((item) => item && typeof item === 'object' && !isSelfRecord(item, currentUserId));
+      if (otherMatch) return otherMatch;
+    }
+  } catch {
+    // Ignore if RPC does not exist
+  }
+
+  // 3. Query public/student profile tables (including my_profile / profiles / student_profiles / students)
+  for (const tableName of ['my_profile', 'my_profiles', 'profiles', 'public_profiles', 'student_profiles', 'students']) {
+    try {
+      let query = supabase.from(tableName).select('*');
+      if (cleanReg && cleanRoll) {
+        query = query.or(`registration_number.ilike.${cleanReg},roll_number.ilike.${cleanRoll}`);
+      } else if (cleanReg) {
+        query = query.ilike('registration_number', cleanReg);
+      } else if (cleanRoll) {
+        query = query.ilike('roll_number', cleanRoll);
+      }
+      const { data, error } = await query.limit(5);
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const otherStudent = data.find((row) => !isSelfRecord(row, currentUserId));
+        if (otherStudent) return otherStudent;
+      }
+    } catch {
+      // Try next table
+    }
+  }
+
+  return null;
+};
 
 const detectLinkType = (url) => {
   const value = String(url || '').toLowerCase();
@@ -498,25 +529,21 @@ const formatDate = (value) => {
     : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-/* -------------------------------------------------------
-   Small components
-------------------------------------------------------- */
-
-function SectionHeading({ icon: Icon, title, description, tone = 'neutral' }) {
+function SectionHeading({ icon: Icon, title, description, tone = 'neutral', filled = false }) {
   return (
     <div className="mb-4 flex items-start gap-2.5 sm:mb-5 sm:gap-3">
-      <div className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', ICON[tone])}>
-        <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+      <div className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', filled ? ICON[tone] : EMPTY_ICON)}>
+        <Icon aria-hidden="true" size={18} />
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-base">{title}</h3>
+        <h3 className="text-sm font-bold tracking-tight text-zinc-950 dark:text-white sm:text-base">{title}</h3>
         <p className={cn('mt-0.5 hidden max-w-prose text-sm leading-6 sm:block', muted)}>{description}</p>
       </div>
     </div>
   );
 }
 
-function Field({ label, required, error, hint, counter, children, className, icon: Icon }) {
+function Field({ label, required, error, hint, counter, children, className, icon: FieldIcon, filled = false, tone = 'sky' }) {
   const generatedId = useId();
   const isControl =
     isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type);
@@ -538,10 +565,16 @@ function Field({ label, required, error, hint, counter, children, className, ico
     <div className={cn('min-w-0', className)}>
       {label && (
         <label htmlFor={controlId} className={cn(labelClass, 'flex items-center gap-1.5')}>
-          {Icon && <Icon aria-hidden="true" size={14} className="shrink-0 text-zinc-600 dark:text-zinc-300" />}
+          {FieldIcon && (
+            <FieldIcon
+              aria-hidden="true"
+              size={14}
+              className={cn('shrink-0', filled ? ICON[tone] : EMPTY_ICON)}
+            />
+          )}
           <span>
             {label}
-            {required && <span aria-hidden="true" className="ml-1 text-zinc-600 dark:text-zinc-400">*</span>}
+            {required && <span aria-hidden="true" className="ml-1 text-zinc-500">*</span>}
           </span>
         </label>
       )}
@@ -557,7 +590,7 @@ function Field({ label, required, error, hint, counter, children, className, ico
         <div className="mt-1.5 flex items-start justify-between gap-3 text-xs leading-5">
           <p
             id={messageId}
-            className={cn('flex min-w-0 items-start gap-1.5', error ? 'text-zinc-700 dark:text-zinc-400' : muted)}
+            className={cn('flex min-w-0 items-start gap-1.5', error ? 'text-rose-600 dark:text-rose-400' : muted)}
           >
             {error && <AlertTriangle aria-hidden="true" size={13} className="mt-1 shrink-0" />}
             <span>{error || hint}</span>
@@ -569,10 +602,10 @@ function Field({ label, required, error, hint, counter, children, className, ico
   );
 }
 
-function InfoNote({ icon: Icon = Info, tone = 'sky', title, children }) {
+function InfoNote({ icon: Icon = Info, tone = 'sky', title, children, filled = true }) {
   return (
     <div className={cn(mutedPanel, 'flex items-start gap-2.5 p-3 sm:gap-3 sm:p-4')}>
-      <div className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', ICON[tone])}>
+      <div className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', filled ? ICON[tone] : EMPTY_ICON)}>
         <Icon size={15} />
       </div>
       <div className={cn('min-w-0 text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
@@ -610,7 +643,7 @@ function StatusBadge({ status }) {
           : Circle;
 
   return (
-    <span className={cn('inline-flex w-fit shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium', tone)}>
+    <span className={cn('inline-flex w-fit shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', tone)}>
       <Icon aria-hidden="true" size={12} />
       {STATUS_LABELS[status] || status}
     </span>
@@ -621,18 +654,17 @@ function SummaryItem({ done, label, value, icon: Icon, tone, onClick }) {
   const body = (
     <>
       <span className="flex min-w-0 items-center gap-2.5">
-        <span className={cn(iconBox, 'h-8 w-8 rounded-[10px]', ICON[tone] || TONES.neutral)}>
-          <Icon aria-hidden="true" size={15} strokeWidth={1.8} />
+        <span className={cn(iconBox, 'h-8 w-8', done ? (ICON[tone] || ICON.neutral) : EMPTY_ICON)}>
+          <Icon aria-hidden="true" size={15} />
         </span>
-        <span className="truncate font-medium text-zinc-800 dark:text-zinc-200">{label}</span>
+        <span className={cn('truncate font-medium', done ? 'text-zinc-900 dark:text-white' : 'text-zinc-500 dark:text-zinc-400')}>{label}</span>
       </span>
       <span
         className={cn(
-          'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-medium tabular-nums',
-          done ? TONES.emerald : TONES.neutral,
+          'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold tabular-nums',
+          done ? TONES[tone] || TONES.emerald : TONES.neutral,
         )}
       >
-        {done && <Check aria-hidden="true" size={12} className="shrink-0" />}
         {value}
       </span>
     </>
@@ -644,7 +676,7 @@ function SummaryItem({ done, label, value, icon: Icon, tone, onClick }) {
         <button
           type="button"
           onClick={onClick}
-          className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-lg px-1.5 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 "
+          className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center justify-between gap-2 rounded-lg px-1.5 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500"
         >
           {body}
         </button>
@@ -655,15 +687,15 @@ function SummaryItem({ done, label, value, icon: Icon, tone, onClick }) {
   );
 }
 
-function MiniStat({ label, value, tone = 'neutral', icon: Icon = Circle }) {
+function MiniStat({ label, value, tone = 'neutral', icon: Icon = Circle, filled = false }) {
   return (
-    <div className={cn(innerCard, 'flex items-center justify-between gap-3 p-3 sm:p-4')}>
+    <div className={cn(innerCard, 'flex min-w-0 items-center justify-between gap-2 p-3 sm:p-4')}>
       <div className="min-w-0">
-        <p className={cn('text-xs font-medium', muted)}>{label}</p>
-        <p className="mt-0.5 text-xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:mt-1 sm:text-2xl">{value}</p>
+        <p className={cn('truncate whitespace-nowrap text-xs font-medium', muted)}>{label}</p>
+        <p className="mt-0.5 text-lg font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:mt-1 sm:text-2xl">{value}</p>
       </div>
-      <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', ICON[tone] || TONES.neutral)}>
-        <Icon aria-hidden="true" size={16} />
+      <span className={cn(iconBox, 'h-8 w-8 sm:h-10 sm:w-10', filled ? (ICON[tone] || TONES.neutral) : EMPTY_ICON)}>
+        <Icon aria-hidden="true" size={15} />
       </span>
     </div>
   );
@@ -687,7 +719,7 @@ function ProgressRing({ percent, size = 64, stroke = 6 }) {
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="stroke-zinc-600 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-zinc-400"
+          className="stroke-[#3D5875] transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-[#6885A5]"
         />
       </svg>
       <span
@@ -702,12 +734,12 @@ function ProgressRing({ percent, size = 64, stroke = 6 }) {
   );
 }
 
-function ReviewSection({ icon: Icon, tone, title, onEdit, children }) {
+function ReviewSection({ icon: Icon, tone, title, onEdit, children, filled = false }) {
   return (
     <section className={cn(innerCard, 'p-3 sm:p-5')}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-zinc-950 dark:text-white">
-          <span className={cn(iconBox, 'h-8 w-8 rounded-lg', ICON[tone])}>
+          <span className={cn(iconBox, 'h-8 w-8', filled ? ICON[tone] : EMPTY_ICON)}>
             <Icon aria-hidden="true" size={15} />
           </span>
           <span className="min-w-0 truncate">{title}</span>
@@ -727,21 +759,22 @@ function EmptyLine({ children }) {
   return <p className={cn('text-sm italic', muted)}>{children}</p>;
 }
 
-/* Shared body for the desktop sidebar and the mobile collapsible summary. */
 function SummaryContent({ form, typeLabel, visibilityMeta, checklist, step, onGo, acceptedInvites, pendingInvites }) {
+  const hasTitle = Boolean(form.title?.trim() && form.title.trim() !== 'Untitled project');
+
   return (
     <>
       <div className="wizard-panel border border-zinc-100 bg-zinc-50/60 p-3 dark:border-zinc-400/20 dark:bg-zinc-400/10">
         <p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">{form.title || 'Untitled project'}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium capitalize', TONES.indigo)}>
-            <Flag aria-hidden="true" size={11} /> {typeLabel}
+          <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium capitalize', hasTitle ? TONES.indigo : TONES.neutral)}>
+            <Flag aria-hidden="true" size={11} className={hasTitle ? undefined : EMPTY_ICON} /> {typeLabel}
           </span>
-          <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium capitalize', TONES.emerald)}>
+          <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium capitalize', form.ownership_mode ? TONES.emerald : TONES.neutral)}>
             {form.ownership_mode === 'solo' ? <User aria-hidden="true" size={11} /> : <Users aria-hidden="true" size={11} />}
             {form.ownership_mode}
           </span>
-          <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', TONES[visibilityMeta.tone])}>
+          <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', form.visibility ? TONES[visibilityMeta.tone] : TONES.neutral)}>
             <visibilityMeta.icon aria-hidden="true" size={11} /> {visibilityMeta.label}
           </span>
         </div>
@@ -763,7 +796,7 @@ function SummaryContent({ form, typeLabel, visibilityMeta, checklist, step, onGo
 
       {form.ownership_mode === 'team' && (
         <div className="mt-3 flex items-center gap-2 border-t border-zinc-100 pt-3 text-xs dark:border-white/[0.06]">
-          <Clock3 aria-hidden="true" size={13} className={ICON.amber} />
+          <Clock3 aria-hidden="true" size={13} className={acceptedInvites.length || pendingInvites.length ? ICON.amber : EMPTY_ICON} />
           <span className={muted}>
             {acceptedInvites.length} accepted · {pendingInvites.length} pending
           </span>
@@ -773,9 +806,60 @@ function SummaryContent({ form, typeLabel, visibilityMeta, checklist, step, onGo
   );
 }
 
-/* -------------------------------------------------------
-   Main wizard
-------------------------------------------------------- */
+// Ghost / Skeleton matching MyTasksPage with StudentGroupBreadcrumb preserved
+function ProjectWizardSkeleton({ pageRef, projectId }) {
+  return (
+    <div ref={pageRef} className="project-wizard w-full min-w-0 space-y-3.5 pb-6 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-10">
+      <style>{layoutStyles}</style>
+
+      <div className="hidden lg:contents">
+        <StudentGroupBreadcrumb
+          items={[
+            { label: 'Projects', to: '/app/projects', icon: FolderOpen },
+            {
+              label: projectId ? 'Continue setup' : 'New project',
+              icon: projectId ? FileText : FilePlus2,
+            },
+          ]}
+        />
+      </div>
+
+      <div className={cn(card, 'animate-pulse p-4 sm:p-6')}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3.5">
+            <div className="h-12 w-12 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+            <div className="space-y-2">
+              <div className="h-5 w-40 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+              <div className="h-3.5 w-64 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:flex">
+            <div className="h-10 w-24 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+            <div className="h-10 w-28 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          </div>
+        </div>
+      </div>
+
+      <div className={cn(card, 'animate-pulse p-4 sm:p-5')}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="h-5 w-36 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-4 w-24 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-6">
+          {[1, 2, 3, 4, 5, 6].map((item) => (
+            <div key={item} className="h-10 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {[1, 2, 3, 4].map((item) => (
+          <div key={item} className={cn(card, 'h-44 animate-pulse p-5')} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 async function loadActiveDepartments() {
   const { data, error } = await supabase.rpc('researchflow_active_department_options');
@@ -796,6 +880,7 @@ export default function ProjectWizard() {
     staleTime: 60_000,
     retry: false,
   });
+
   const ownershipGroupId = useId();
   const { projectId } = useParams();
   const navigate = useNavigate();
@@ -806,12 +891,14 @@ export default function ProjectWizard() {
   const previousStep = useRef(step);
   const pageRef = useRef(null);
   const basicsEdited = useRef(false);
+  const lookupTimers = useRef({});
 
   useEffect(() => {
     if (previousStep.current === step) return;
     previousStep.current = step;
     stepStatusRef.current?.focus({ preventScroll: true });
   }, [step]);
+
   const [form, setForm] = useState(defaultForm);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -821,6 +908,7 @@ export default function ProjectWizard() {
 
   const [techSearch, setTechSearch] = useState('');
   const [selectedTechs, setSelectedTechs] = useState([]);
+  const [addingTechId, setAddingTechId] = useState(null);
 
   const [invitations, setInvitations] = useState([]);
   const [loadingInvitations, setLoadingInvitations] = useState(false);
@@ -839,8 +927,6 @@ export default function ProjectWizard() {
   useLayoutEffect(() => {
     function resetScroll() {
       window.scrollTo({ top: 0, behavior: 'instant' });
-
-      // The app shell can scroll independently of the browser window.
       for (let parent = pageRef.current?.parentElement; parent; parent = parent.parentElement) {
         if (parent.scrollTop !== 0) parent.scrollTo({ top: 0, behavior: 'instant' });
       }
@@ -858,25 +944,26 @@ export default function ProjectWizard() {
 
   useEffect(() => {
     if (!projectData?.project) return;
-
     const p = projectData.project;
 
-    if (!basicsEdited.current) setForm({
-      title: p.title || 'Untitled project',
-      short_description: p.short_description || '',
-      problem_statement: p.problem_statement || '',
-      objectives: p.objectives?.length ? p.objectives : [''],
-      project_type: p.project_type || 'major',
-      ownership_mode: p.ownership_mode || 'team',
-      category_id: p.category_id || null,
-      stage: p.stage || 'planning',
-      duration_preset: 'custom',
-      duration_min_months: p.duration_min_months ?? 3,
-      duration_max_months: p.duration_max_months ?? 6,
-      start_date: p.start_date || '',
-      target_end_date: p.target_end_date || '',
-      visibility: p.visibility || 'team',
-    });
+    if (!basicsEdited.current) {
+      setForm({
+        title: p.title || 'Untitled project',
+        short_description: p.short_description || '',
+        problem_statement: p.problem_statement || '',
+        objectives: p.objectives?.length ? p.objectives : [''],
+        project_type: p.project_type || 'major',
+        ownership_mode: p.ownership_mode || 'team',
+        category_id: p.category_id || null,
+        stage: p.stage || 'planning',
+        duration_preset: 'custom',
+        duration_min_months: p.duration_min_months ?? 3,
+        duration_max_months: p.duration_max_months ?? 6,
+        start_date: p.start_date || '',
+        target_end_date: p.target_end_date || '',
+        visibility: p.visibility || 'team',
+      });
+    }
 
     if (p.technologies?.length) {
       setSelectedTechs(
@@ -902,7 +989,6 @@ export default function ProjectWizard() {
     }
 
     setLoadingInvitations(true);
-
     try {
       const response = await api.listProjectInvitations(currentId);
       const list = response.invitations || [];
@@ -959,9 +1045,111 @@ export default function ProjectWizard() {
     return changed;
   }, user?.id);
 
-  const updateMember = (index, key, value) => {
+  // Fetch any student's profile from database by registration / roll number
+  const lookupMemberAcademicDetails = async (index, regNo, rollNo) => {
+    const cleanReg = String(regNo || '').trim();
+    const cleanRoll = String(rollNo || '').trim();
+
+    if (!cleanReg && !cleanRoll) {
+      setMembers((previous) =>
+        previous.map((m, i) =>
+          i === index
+            ? {
+                ...m,
+                full_name: '',
+                branch: '',
+                semester: '',
+                session: '',
+                academic_year: '',
+                lookupStatus: 'idle',
+                lookupMessage: '',
+              }
+            : m,
+        ),
+      );
+      return;
+    }
+
     setMembers((previous) =>
-      previous.map((member, i) =>
+      previous.map((m, i) =>
+        i === index ? { ...m, lookupStatus: 'loading', lookupMessage: 'Fetching student profile from database…' } : m,
+      ),
+    );
+
+    const student = await extractStudentProfileFromDb({
+      registrationNumber: cleanReg,
+      rollNumber: cleanRoll,
+      currentUserId: user?.id,
+    });
+
+    if (!student) {
+      setMembers((previous) =>
+        previous.map((m, i) =>
+          i === index
+            ? {
+                ...m,
+                full_name: '',
+                branch: '',
+                semester: '',
+                session: '',
+                academic_year: '',
+                lookupStatus: 'not_found',
+                lookupMessage: 'No student profile found for this registration/roll number; marked as Not specified.',
+              }
+            : m,
+        ),
+      );
+      return;
+    }
+
+    const dbReg = student.registration_number ? String(student.registration_number).trim() : cleanReg;
+    const dbRoll = student.roll_number ? String(student.roll_number).trim() : cleanRoll;
+    const dbBranch = student.branch || student.department_code || student.department || '';
+    const dbSemester = student.semester ? String(student.semester) : '';
+    const dbSession = student.session || student.batch_session || '';
+    const dbAcademicYear = student.academic_year || student.academicYear || '';
+    const dbName = student.full_name || student.name || '';
+
+    setMembers((previous) =>
+      previous.map((m, i) => {
+        if (i !== index) return m;
+        return {
+          ...m,
+          full_name: dbName,
+          registration_number: m.registration_number || dbReg,
+          roll_number: m.roll_number || dbRoll,
+          branch: dbBranch,
+          semester: dbSemester,
+          session: dbSession,
+          academic_year: dbAcademicYear,
+          lookupStatus: 'found',
+          lookupMessage: dbName
+            ? `Fetched profile for ${dbName} from database.`
+            : 'Student profile details fetched from database.',
+        };
+      }),
+    );
+  };
+
+  const scheduleMemberLookup = (index, nextReg, nextRoll) => {
+    if (lookupTimers.current[index]) {
+      clearTimeout(lookupTimers.current[index]);
+    }
+    lookupTimers.current[index] = setTimeout(() => {
+      lookupMemberAcademicDetails(index, nextReg, nextRoll);
+    }, 350);
+  };
+
+  useEffect(() => {
+    const timers = lookupTimers.current;
+    return () => {
+      Object.values(timers).forEach((id) => clearTimeout(id));
+    };
+  }, []);
+
+  const updateMember = (index, key, value) => {
+    setMembers((previous) => {
+      const updated = previous.map((member, i) =>
         i === index
           ? {
               ...member,
@@ -970,11 +1158,19 @@ export default function ProjectWizard() {
               inviteError: key === 'registration_number' ? '' : member.inviteError,
             }
           : member,
-      ),
-    );
+      );
+      if (key === 'registration_number' || key === 'roll_number') {
+        const target = updated[index];
+        scheduleMemberLookup(index, target.registration_number, target.roll_number);
+      }
+      return updated;
+    });
   };
 
   const clearMember = (index) => {
+    if (lookupTimers.current[index]) {
+      clearTimeout(lookupTimers.current[index]);
+    }
     setMembers((previous) => previous.map((member, i) => (i === index ? emptyMember() : member)));
   };
 
@@ -1078,13 +1274,19 @@ export default function ProjectWizard() {
   const goBack = () => setStep((previous) => Math.max(1, previous - 1));
 
   const addTech = async (technology) => {
-    if (selectedTechs.some((item) => item.id === technology.id)) return;
+    if (!technology?.id) return;
+    if (addingTechId === technology.id) return;
+    if (selectedTechs.some((item) => item.id === technology.id)) {
+      toast.message(`${technology.name} is already added.`);
+      return;
+    }
 
     if (!currentId) {
       toast.error('Save the draft first.');
       return;
     }
 
+    setAddingTechId(technology.id);
     try {
       const response = await api.addProjectTechnology(currentId, {
         technology_id: technology.id,
@@ -1093,19 +1295,24 @@ export default function ProjectWizard() {
 
       const saved = response.technology;
 
-      setSelectedTechs((previous) => [
-        ...previous,
-        {
-          id: saved.technology.id,
-          name: saved.technology.name,
-          category: saved.technology.category,
-          usage_status: saved.usage_status,
-        },
-      ]);
+      setSelectedTechs((previous) => {
+        if (previous.some((item) => item.id === technology.id)) return previous;
+        return [
+          ...previous,
+          {
+            id: saved?.technology?.id || technology.id,
+            name: saved?.technology?.name || technology.name,
+            category: saved?.technology?.category || technology.category || '',
+            usage_status: saved?.usage_status || 'planned',
+          },
+        ];
+      });
 
       await queryClient.invalidateQueries({ queryKey: ['project', currentId] });
     } catch (err) {
       toast.error(err.message || 'Failed to add technology');
+    } finally {
+      setAddingTechId(null);
     }
   };
 
@@ -1267,21 +1474,17 @@ export default function ProjectWizard() {
   };
 
   if (loadingProject && currentId) {
-    return (
-      <div ref={pageRef} className="mx-auto flex min-h-[40vh] max-w-[1600px] flex-col items-center justify-center gap-3">
-        <BrandMark size={44} />
-        <Loader2 className="h-6 w-6 animate-spin text-zinc-500" aria-hidden="true" />
-        <p className={cn('text-sm', muted)}>Loading your project…</p>
-      </div>
-    );
+    return <ProjectWizardSkeleton pageRef={pageRef} projectId={currentId} />;
   }
 
   const CurrentStepIcon = STEPS[step - 1].icon;
   const pendingInvites = invitations.filter((item) => item.status === 'pending');
   const acceptedInvites = invitations.filter((item) => item.status === 'accepted');
-  const filledMembers = members.filter((member) => member.registration_number.trim());
+  const filledMembers = members.filter(
+    (member) => member.registration_number.trim() || member.roll_number.trim() || member.branch.trim() || member.role.trim(),
+  );
   const filledLinks = links.filter((link) => link.url.trim());
-  const filledModules = modules.filter((m) => m.title.trim());
+  const filledModules = modules.filter((m) => m.title.trim() || m.description.trim());
   const cleanObjectives = form.objectives.filter((objective) => objective.trim());
 
   const basicsDone =
@@ -1317,10 +1520,7 @@ export default function ProjectWizard() {
   const visibilityMeta = VISIBILITY_OPTIONS.find((o) => o.value === form.visibility) || VISIBILITY_OPTIONS[1];
 
   const busy = saving || savingDraft || inviting || refreshing;
-
-  const filteredCatalog = (techCatalog?.technologies || []).filter(
-    (technology) => !selectedTechs.some((selected) => selected.id === technology.id),
-  );
+  const catalogSource = techCatalog?.technologies || [];
 
   const summaryProps = {
     form,
@@ -1359,7 +1559,6 @@ export default function ProjectWizard() {
     <div ref={pageRef} className="project-wizard min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{layoutStyles}</style>
 
-      {/* Breadcrumb — Workspace → Projects → New project / Continue setup */}
       <div className="hidden lg:contents">
         <StudentGroupBreadcrumb
           items={[
@@ -1372,72 +1571,85 @@ export default function ProjectWizard() {
         />
       </div>
 
-      {/* Title header — same structure as StudentGroupsPage */}
-      <section className={cn(card, 'p-3.5 sm:p-6')}>
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+      {/* Compact single-row header */}
+      <section className={cn(card, 'px-4 py-3 sm:px-5 sm:py-3.5')}>
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3">
             <span
               className={cn(
                 iconBox,
-                'h-11 w-11 rounded-full sm:h-14 sm:w-14',
-                TONES.violet,
+                'h-10 w-10 shrink-0 sm:h-11 sm:w-11',
+                ICON.violet,
               )}
             >
               {currentId ? (
-                <FileText aria-hidden="true" size={22} strokeWidth={1.8} />
+                <FileText aria-hidden="true" size={20} />
               ) : (
-                <FilePlus2 aria-hidden="true" size={22} strokeWidth={1.8} />
+                <FilePlus2 aria-hidden="true" size={20} />
               )}
             </span>
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-                {currentId ? 'Continue project setup' : 'Create a new project'}
-              </h1>
-              <p className={cn('mt-0.5 max-w-2xl text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-lg font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+                  {currentId ? 'Continue project setup' : 'Create a new project'}
+                </h1>
+                <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', TONES.neutral)}>
+                  <Pencil aria-hidden="true" size={11} /> Project draft
+                </span>
+              </div>
+              <p className={cn('truncate text-xs leading-5 sm:text-sm', muted)}>
                 Define your project, add your team and review the details before submitting.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', TONES.amber)}>
-              <Pencil aria-hidden="true" size={12} /> Draft
-            </span>
+          <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
             {currentId && (
-              <span className="hidden items-center gap-1.5 rounded-full border border-zinc-200 bg-white/80 px-2.5 py-1 text-xs text-zinc-600 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-300 sm:inline-flex">
-                <Hash aria-hidden="true" size={12} />
-                <span className="font-mono font-medium">{String(currentId).slice(0, 8)}</span>
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(String(currentId)).then(
+                    () => toast.success('Project ID copied'),
+                    () => toast.error('Could not copy ID'),
+                  );
+                }}
+                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                title="Copy project ID"
+              >
+                <Hash aria-hidden="true" size={12} className={ICON.sky} />
+                <span className="font-mono">{String(currentId).slice(0, 8)}</span>
+                <Copy aria-hidden="true" size={12} className="opacity-60" />
+              </button>
             )}
             <button
               type="button"
               onClick={handleRefresh}
               disabled={busy || loadingProject}
-              className={cn(secondaryButton, 'w-full sm:w-auto')}
+              className={cn(secondaryButton, 'min-h-10 h-10 whitespace-nowrap px-3.5 text-xs font-semibold sm:text-sm')}
             >
-              <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
+              <RefreshCw size={15} className={cn(refreshing ? 'animate-spin' : '', ICON.emerald)} />
               {refreshing ? 'Refreshing…' : 'Refresh'}
             </button>
           </div>
         </div>
       </section>
 
-      {/* Overview stats */}
       <dl aria-label="Project overview" className="project-overview gap-2 sm:gap-4">
         {[
-          { label: 'Current step', value: STEPS[step - 1].label, detail: `Step ${step} of ${STEPS.length}`, icon: CurrentStepIcon, tone: 'indigo' },
-          { label: 'Technologies', value: selectedTechs.length, detail: 'in your stack', icon: Code2, tone: 'violet' },
+          { label: 'Current step', value: STEPS[step - 1].label, detail: `Step ${step} of ${STEPS.length}`, icon: CurrentStepIcon, tone: 'indigo', filled: true },
+          { label: 'Technologies', value: selectedTechs.length, detail: 'in your stack', icon: Code2, tone: 'violet', filled: selectedTechs.length > 0 },
           {
             label: 'Team members',
             value: form.ownership_mode === 'solo' ? 'Solo' : filledMembers.length,
             detail: form.ownership_mode === 'team' ? `of ${MAX_TEAM_MEMBERS} slots` : 'no invitations',
             icon: Users,
             tone: 'emerald',
+            filled: form.ownership_mode === 'solo' || filledMembers.length > 0,
           },
-          { label: 'Project links', value: filledLinks.length, detail: 'added', icon: Link2, tone: 'sky' },
-        ].map(({ label, value, detail, icon: Icon, tone }) => (
+          { label: 'Project links', value: filledLinks.length, detail: 'added', icon: Link2, tone: 'sky', filled: filledLinks.length > 0 },
+        ].map(({ label, value, detail, icon: Icon, tone, filled }) => (
           <div key={label} className={cn(innerCard, 'flex min-w-0 items-center gap-2.5 p-2.5 shadow-sm motion-reduce:transition-none sm:gap-3 sm:p-4')}>
-            <span className={cn(iconBox, 'h-9 w-9 sm:h-11 sm:w-11', ICON[tone])}>
+            <span className={cn(iconBox, 'h-9 w-9 sm:h-11 sm:w-11', filled ? ICON[tone] : EMPTY_ICON)}>
               <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
             </span>
             <div className="min-w-0">
@@ -1451,7 +1663,6 @@ export default function ProjectWizard() {
         ))}
       </dl>
 
-      {/* Stepper */}
       <section className={cn(card, 'p-3 sm:p-5')} aria-label="Setup progress">
         <div className="mb-2 flex items-center justify-between gap-3 sm:mb-4">
           <h2
@@ -1469,10 +1680,10 @@ export default function ProjectWizard() {
             </span>
           </h2>
 
-          <span className="shrink-0 text-xs font-medium tabular-nums text-zinc-700 dark:text-zinc-300 sm:hidden">
+          <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-zinc-700 dark:text-zinc-300 sm:hidden">
             Step {step}/{STEPS.length}
           </span>
-          <span className="hidden shrink-0 items-center gap-2 text-xs font-medium tabular-nums text-zinc-700 dark:text-zinc-300 sm:inline-flex">
+          <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium tabular-nums text-zinc-700 dark:text-zinc-300 sm:inline-flex">
             <span className="h-1.5 w-20 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
               <span
                 role="progressbar"
@@ -1488,7 +1699,6 @@ export default function ProjectWizard() {
           </span>
         </div>
 
-        {/* Labeled steps for compact layouts */}
         <div className="pw-stepper-compact">
           <ol className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3">
             {STEPS.map((item) => {
@@ -1504,15 +1714,15 @@ export default function ProjectWizard() {
                     aria-label={`Step ${item.id}: ${item.label}`}
                     className={cn(
                       'flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-left text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:cursor-not-allowed',
-                      active ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
-                        : done ? 'border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-400/25 dark:bg-zinc-500/10 dark:text-zinc-200'
-                          : 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-400',
+                      active ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]'
+                        : done ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
+                          : 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
                     )}
                   >
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/80 text-[10px] tabular-nums dark:bg-black/20">
                       {done ? <Check size={13} aria-hidden="true" /> : item.id}
                     </span>
-                    <span className="min-w-0 break-words">{item.label}</span>
+                    <span className="min-w-0 truncate">{item.label}</span>
                   </button>
                 </li>
               );
@@ -1520,7 +1730,6 @@ export default function ProjectWizard() {
           </ol>
         </div>
 
-        {/* Full stepper: wider containers */}
         <div className="pw-stepper-full">
           <ol className="flex items-start">
             {STEPS.map((item, index) => {
@@ -1536,7 +1745,7 @@ export default function ProjectWizard() {
                       aria-hidden="true"
                       className={cn(
                         'absolute left-[-50%] top-5 h-0.5 w-full -translate-y-1/2 rounded-full transition-colors',
-                        connectorFilled ? 'bg-zinc-500 dark:bg-zinc-400' : 'bg-zinc-200 dark:bg-white/10',
+                        connectorFilled ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-zinc-200 dark:bg-zinc-700',
                       )}
                     />
                   )}
@@ -1553,11 +1762,10 @@ export default function ProjectWizard() {
                       className={cn(
                         'flex h-10 w-10 items-center justify-center rounded-full border-2 bg-white transition dark:bg-zinc-950',
                         active
-                          ? 'border-zinc-900 text-zinc-900 dark:border-zinc-100 dark:text-zinc-100'
+                          ? 'border-[#3D5875] text-[#3D5875] dark:border-[#6885A5] dark:text-[#A8C0D8]'
                           : done
-                            ? 'border-zinc-500 bg-zinc-500 text-white dark:border-zinc-400 dark:bg-zinc-500'
-                            : 'border-zinc-200 text-zinc-400 dark:border-white/10 dark:text-zinc-500',
-
+                            ? 'border-emerald-500 bg-emerald-500 text-white dark:border-emerald-400 dark:bg-emerald-500'
+                            : 'border-zinc-200 text-zinc-400 dark:border-zinc-700 dark:text-zinc-500',
                       )}
                     >
                       {done ? <Check aria-hidden="true" size={18} strokeWidth={2.6} /> : <Icon aria-hidden="true" size={17} />}
@@ -1582,7 +1790,6 @@ export default function ProjectWizard() {
       </section>
 
       <div className="project-wizard-body items-start gap-3 sm:gap-6">
-        {/* Mobile / tablet: collapsible summary */}
         <details className={cn(card, 'pw-summary-mobile group')}>
           <summary className="pw-summary-toggle wizard-card flex cursor-pointer list-none items-center gap-3 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-500 sm:p-4">
             <ProgressRing percent={completionPercent} size={40} stroke={4} />
@@ -1599,7 +1806,6 @@ export default function ProjectWizard() {
           </div>
         </details>
 
-        {/* Step content */}
         <div className={cn(card, 'project-wizard-form')}>
           {/* ───────── STEP 1: Basics ───────── */}
           {step === 1 && (
@@ -1610,10 +1816,19 @@ export default function ProjectWizard() {
                   tone="sky"
                   title="Project basics"
                   description="Define the title, scope and key details of your project."
+                  filled={basicsDone}
                 />
 
                 <div className="project-basics-grid grid gap-3 sm:gap-4">
-                  <Field className="project-basics-title" label="Project title" required error={errors.title}>
+                  <Field
+                    className="project-basics-title"
+                    label="Project title"
+                    required
+                    error={errors.title}
+                    icon={FileText}
+                    tone="sky"
+                    filled={Boolean(form.title?.trim() && form.title.trim() !== 'Untitled project')}
+                  >
                     <input
                       value={form.title}
                       onChange={(event) => updateField('title', event.target.value)}
@@ -1628,6 +1843,9 @@ export default function ProjectWizard() {
                     error={errors.short_description}
                     hint="30 to 500 characters"
                     counter={`${form.short_description.length}/500`}
+                    icon={BookOpen}
+                    tone="sky"
+                    filled={form.short_description.trim().length >= 30}
                   >
                     <textarea
                       rows={4}
@@ -1644,9 +1862,12 @@ export default function ProjectWizard() {
                     error={errors.problem_statement}
                     hint="Minimum 50 characters"
                     counter={`${form.problem_statement.length} characters`}
+                    icon={Target}
+                    tone="amber"
+                    filled={form.problem_statement.trim().length >= 50}
                   >
                     <textarea
-                      rows={4}
+                      rows={5}
                       value={form.problem_statement}
                       onChange={(event) => updateField('problem_statement', event.target.value)}
                       className={cn(inputClass, 'resize-y')}
@@ -1662,49 +1883,58 @@ export default function ProjectWizard() {
                   tone="emerald"
                   title="Objectives"
                   description="List the concrete goals this project aims to achieve."
+                  filled={cleanObjectives.length > 0}
                 />
 
                 <Field required error={errors.objectives}>
                   <ol className="space-y-2">
-                    {form.objectives.map((objective, index) => (
-                      <li key={index} className="flex items-center gap-2">
-                        <span
-                          aria-hidden="true"
-                          className={cn(iconBox, 'h-11 w-8 shrink-0 text-xs font-semibold tabular-nums sm:w-11 sm:text-sm', ICON.emerald)}
-                        >
-                          {index + 1}
-                        </span>
-                        <input
-                          value={objective}
-                          onChange={(event) => {
-                            const next = [...form.objectives];
-                            next[index] = event.target.value;
-                            updateField('objectives', next);
-                          }}
-                          className={inputClass}
-                          placeholder={`Objective ${index + 1}`}
-                          aria-label={`Objective ${index + 1}`}
-                        />
-                        {form.objectives.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateField('objectives', form.objectives.filter((_, i) => i !== index))
-                            }
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-300 text-zinc-500 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-500/20 dark:border-white/15 dark:text-zinc-400 "
-                            aria-label={`Remove objective ${index + 1}`}
+                    {form.objectives.map((objective, index) => {
+                      const hasObj = Boolean(objective.trim());
+                      return (
+                        <li key={index} className="flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums',
+                              hasObj
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                : 'border-zinc-200 bg-zinc-100 text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-500',
+                            )}
                           >
-                            <X size={15} />
-                          </button>
-                        )}
-                      </li>
-                    ))}
+                            {index + 1}
+                          </span>
+                          <input
+                            value={objective}
+                            onChange={(event) => {
+                              const next = [...form.objectives];
+                              next[index] = event.target.value;
+                              updateField('objectives', next);
+                            }}
+                            className={inputClass}
+                            placeholder={`Objective ${index + 1}`}
+                            aria-label={`Objective ${index + 1}`}
+                          />
+                          {form.objectives.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateField('objectives', form.objectives.filter((_, i) => i !== index))
+                              }
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-zinc-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                              aria-label={`Remove objective ${index + 1}`}
+                            >
+                              <X size={15} />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ol>
 
                   <button
                     type="button"
                     onClick={() => updateField('objectives', [...form.objectives, ''])}
-                    className={cn(ghostButton, 'mt-3 text-zinc-700 dark:text-zinc-300 ')}
+                    className={cn(ghostButton, 'mt-3 text-zinc-700 dark:text-zinc-300')}
                   >
                     <Plus size={14} /> Add objective
                   </button>
@@ -1717,10 +1947,11 @@ export default function ProjectWizard() {
                   tone="violet"
                   title="Classification"
                   description="Help reviewers understand your project type and ownership."
+                  filled={Boolean(form.project_type || form.stage)}
                 />
 
                 <div className="project-fields-two grid gap-3 sm:gap-4">
-                  <Field label="Project type">
+                  <Field label="Project type" icon={Flag} tone="violet" filled={Boolean(form.project_type)}>
                     <select
                       className={inputClass}
                       value={form.project_type}
@@ -1734,7 +1965,7 @@ export default function ProjectWizard() {
                     </select>
                   </Field>
 
-                  <Field label="Lifecycle stage">
+                  <Field label="Lifecycle stage" icon={Layers} tone="sky" filled={Boolean(form.stage)}>
                     <select
                       className={inputClass}
                       value={form.stage}
@@ -1782,13 +2013,13 @@ export default function ProjectWizard() {
                           />
                           <span
                             className={cn(
-                              'wizard-option flex h-full items-center gap-3 border p-3 transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-zinc-500/25 sm:p-4',
+                              'wizard-option flex h-full items-center gap-3 border p-3.5 transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-[#3D5875]/25 sm:p-4',
                               selected
-                                ? 'border-zinc-500 bg-zinc-50/70 ring-1 ring-inset ring-zinc-500/20 dark:border-zinc-400/60 dark:bg-zinc-500/10'
-                                : 'border-zinc-200 bg-white dark:border-white/10 dark:bg-white/[0.02] ',
+                                ? 'border-[#3D5875] bg-[#3D5875]/[0.06] ring-2 ring-[#3D5875]/25 dark:border-[#6885A5] dark:bg-[#4B6582]/15 dark:ring-[#6885A5]/30'
+                                : 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800/60',
                             )}
                           >
-                            <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', ICON[tone])}>
+                            <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', selected ? ICON[tone] : EMPTY_ICON)}>
                               <Icon aria-hidden="true" size={17} />
                             </span>
                             <span className="min-w-0 flex-1">
@@ -1796,7 +2027,7 @@ export default function ProjectWizard() {
                               <span className={cn('mt-0.5 block text-xs leading-5', muted)}>{description}</span>
                             </span>
                             {selected ? (
-                              <CheckCircle2 aria-hidden="true" size={20} className="shrink-0 text-zinc-600 dark:text-zinc-300" />
+                              <CheckCircle2 aria-hidden="true" size={20} className={cn('shrink-0', ICON.emerald)} />
                             ) : (
                               <Circle aria-hidden="true" size={20} className="shrink-0 text-zinc-300 dark:text-zinc-600" />
                             )}
@@ -1829,28 +2060,28 @@ export default function ProjectWizard() {
                           onClick={() => updateField('visibility', option.value)}
                           aria-pressed={selected}
                           className={cn(
-                            'wizard-option h-full min-w-0 border p-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-500/25 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4',
+                            'wizard-option h-full min-w-0 border p-3.5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#3D5875]/25 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4',
                             selected
-                              ? 'border-zinc-500 bg-zinc-50/70 text-zinc-950 ring-1 ring-inset ring-zinc-500/20 dark:border-zinc-400/60 dark:bg-zinc-500/10 dark:text-zinc-100'
-                              : 'border-zinc-200 bg-white text-zinc-700 dark:border-white/10 dark:bg-transparent dark:text-zinc-300 ',
+                              ? 'border-[#3D5875] bg-[#3D5875]/[0.06] text-zinc-950 ring-2 ring-[#3D5875]/25 dark:border-[#6885A5] dark:bg-[#4B6582]/15 dark:text-white dark:ring-[#6885A5]/30'
+                              : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800/60',
                           )}
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2.5">
                             <span
                               className={cn(
                                 iconBox,
-                                'h-8 w-8 rounded-lg',
-                                selected ? 'bg-zinc-100 text-zinc-700 dark:bg-zinc-400/20 dark:text-zinc-200' : TONES[option.tone],
+                                'h-9 w-9',
+                                selected ? ICON[option.tone] : EMPTY_ICON,
                               )}
                             >
-                              <Icon aria-hidden="true" size={15} />
+                              <Icon aria-hidden="true" size={16} />
                             </span>
                             <span className="text-sm font-semibold">{option.label}</span>
                             {selected && (
-                              <CheckCircle2 aria-hidden="true" size={17} className="ml-auto shrink-0 text-zinc-600 dark:text-zinc-300" />
+                              <CheckCircle2 aria-hidden="true" size={17} className={cn('ml-auto shrink-0', ICON.emerald)} />
                             )}
                           </div>
-                          <p className={cn('mt-1.5 text-xs leading-5 sm:mt-2', selected ? 'text-zinc-900 dark:text-zinc-200' : muted)}>
+                          <p className={cn('mt-1.5 text-xs leading-5 sm:mt-2', selected ? 'text-zinc-800 dark:text-zinc-200' : muted)}>
                             {option.desc}
                           </p>
                         </button>
@@ -1866,6 +2097,7 @@ export default function ProjectWizard() {
                   tone="amber"
                   title="Timeline"
                   description="Set an expected duration and target dates."
+                  filled={Boolean(form.start_date || form.target_end_date)}
                 />
 
                 <div className="mb-3 sm:mb-4">
@@ -1883,7 +2115,7 @@ export default function ProjectWizard() {
                             'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-500/25 sm:px-3.5',
                             active
                               ? 'border-zinc-500 bg-zinc-50 text-zinc-800 dark:border-zinc-400/60 dark:bg-zinc-500/15 dark:text-zinc-200'
-                              : 'border-zinc-300 bg-white text-zinc-600 dark:border-white/15 dark:bg-transparent dark:text-zinc-300 ',
+                              : 'border-zinc-300 bg-white text-zinc-600 dark:border-white/15 dark:bg-transparent dark:text-zinc-300',
                           )}
                         >
                           {active ? <Check aria-hidden="true" size={14} /> : <Clock3 aria-hidden="true" size={13} className="opacity-60" />}
@@ -1895,7 +2127,7 @@ export default function ProjectWizard() {
                 </div>
 
                 <div className="project-fields-two grid gap-3 sm:gap-4">
-                  <Field label="Start date" icon={CalendarDays}>
+                  <Field label="Start date" icon={CalendarDays} tone="amber" filled={Boolean(form.start_date)}>
                     <input
                       type="date"
                       value={form.start_date || ''}
@@ -1904,7 +2136,7 @@ export default function ProjectWizard() {
                     />
                   </Field>
 
-                  <Field label="Expected completion" icon={Flag} error={errors.target_end_date}>
+                  <Field label="Expected completion" icon={Flag} tone="emerald" filled={Boolean(form.target_end_date)} error={errors.target_end_date}>
                     <input
                       type="date"
                       value={form.target_end_date || ''}
@@ -1926,12 +2158,14 @@ export default function ProjectWizard() {
                   tone="violet"
                   title="Technologies"
                   description="Select the tools, frameworks and platforms you plan to use."
+                  filled={selectedTechs.length > 0 || Boolean(techSearch.trim())}
                 />
 
                 <div className="relative">
-                  <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                  <Search aria-hidden="true" className={cn('pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2', techSearch.trim() ? ICON.violet : EMPTY_ICON)} />
                   <input
-                    className={cn(inputClass, 'pl-10 pr-10')} style={{ paddingInlineStart: 44, paddingInlineEnd: 44 }}
+                    className={cn(inputClass, 'pl-10 pr-10')}
+                    style={{ paddingInlineStart: 44, paddingInlineEnd: 44 }}
                     placeholder="Search, e.g. React, PostgreSQL"
                     aria-label="Search technologies"
                     value={techSearch}
@@ -1941,7 +2175,7 @@ export default function ProjectWizard() {
                     <button
                       type="button"
                       onClick={() => setTechSearch('')}
-                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 "
+                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400"
                       aria-label="Clear search"
                     >
                       <X size={14} />
@@ -1952,7 +2186,7 @@ export default function ProjectWizard() {
 
               <div className={cn(innerCard, 'p-3 sm:p-5')}>
                 <div className="mb-3 flex items-center gap-2.5">
-                  <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', ICON.emerald)}>
+                  <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', selectedTechs.length > 0 ? ICON.emerald : EMPTY_ICON)}>
                     <CheckCircle2 aria-hidden="true" size={16} />
                   </span>
                   <div>
@@ -1963,7 +2197,7 @@ export default function ProjectWizard() {
 
                 {selectedTechs.length === 0 ? (
                   <div className={cn(mutedPanel, 'flex items-center gap-3 border-dashed p-3 text-xs sm:p-4 sm:text-sm', muted)}>
-                    <Inbox aria-hidden="true" size={18} className="shrink-0" />
+                    <Inbox aria-hidden="true" size={18} className={cn('shrink-0', EMPTY_ICON)} />
                     Nothing selected yet. Pick from the catalog below.
                   </div>
                 ) : (
@@ -1980,7 +2214,7 @@ export default function ProjectWizard() {
                           <button
                             type="button"
                             onClick={() => removeTech(technology.id)}
-                            className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 "
+                            className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-500"
                             aria-label={`Remove ${technology.name}`}
                           >
                             <X className="h-3 w-3" />
@@ -1996,9 +2230,9 @@ export default function ProjectWizard() {
                 <div className="flex items-center justify-between gap-3 border-b border-zinc-200 bg-zinc-50/70 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.03] sm:px-5 sm:py-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-zinc-950 dark:text-white">Technology catalog</p>
-                    <p className={cn('hidden text-xs sm:block', muted)}>Click a technology to add it to your project</p>
+                    <p className={cn('hidden text-xs sm:block', muted)}>Click Add to include a technology once in your project</p>
                   </div>
-                  <span className={cn('shrink-0 text-xs tabular-nums', muted)}>{filteredCatalog.length} available</span>
+                  <span className={cn('shrink-0 text-xs tabular-nums', muted)}>{catalogSource.length} available</span>
                 </div>
 
                 <div className="max-h-80 overflow-y-auto overscroll-contain sm:max-h-96">
@@ -2006,23 +2240,24 @@ export default function ProjectWizard() {
                     <div className="flex items-center justify-center gap-2 p-8 text-sm text-zinc-500">
                       <Loader2 className="h-4 w-4 animate-spin" /> Loading technologies…
                     </div>
-                  ) : filteredCatalog.length === 0 ? (
+                  ) : catalogSource.length === 0 ? (
                     <div className={cn('flex flex-col items-center gap-2 p-8 text-center text-sm', muted)}>
-                      <Search aria-hidden="true" size={20} />
-                      {techSearch ? `No technologies match “${techSearch}”.` : 'No more technologies to add.'}
+                      <Search aria-hidden="true" size={20} className={EMPTY_ICON} />
+                      {techSearch ? `No technologies match “${techSearch}”.` : 'No technologies available.'}
                     </div>
                   ) : (
-                    filteredCatalog.slice(0, 40).map((technology) => {
+                    catalogSource.slice(0, 40).map((technology) => {
                       const Icon = techIcon(technology.category);
+                      const isProcessing = addingTechId === technology.id;
+                      const isAlreadyAdded = selectedTechs.some((item) => item.id === technology.id);
+
                       return (
-                        <button
+                        <div
                           key={technology.id}
-                          type="button"
-                          onClick={() => addTech(technology)}
-                          className="group flex min-h-14 w-full items-center justify-between gap-3 border-b border-zinc-100 px-3 py-2.5 text-left text-sm transition-colors last:border-b-0 focus-visible:bg-zinc-50/60 focus-visible:outline-none dark:border-white/[0.06] sm:px-5 sm:py-3"
+                          className="flex min-h-14 w-full items-center justify-between gap-3 border-b border-zinc-100 px-3 py-2.5 text-left text-sm transition-colors last:border-b-0 dark:border-white/[0.06] sm:px-5 sm:py-3"
                         >
                           <span className="flex min-w-0 items-center gap-3">
-                            <span className={cn(iconBox, 'h-9 w-9', ICON.violet)}>
+                            <span className={cn(iconBox, 'h-9 w-9', isAlreadyAdded ? ICON.violet : EMPTY_ICON)}>
                               <Icon aria-hidden="true" size={15} />
                             </span>
                             <span className="min-w-0">
@@ -2032,10 +2267,36 @@ export default function ProjectWizard() {
                               )}
                             </span>
                           </span>
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-600 transition-colors dark:border-white/15 dark:text-zinc-300">
-                            <Plus aria-hidden="true" size={12} /> Add
-                          </span>
-                        </button>
+
+                          <button
+                            type="button"
+                            disabled={isProcessing || isAlreadyAdded || addingTechId !== null}
+                            onClick={() => addTech(technology)}
+                            aria-disabled={isProcessing || isAlreadyAdded || addingTechId !== null}
+                            className={cn(
+                              'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:cursor-not-allowed',
+                              isAlreadyAdded
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 opacity-75 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                : isProcessing
+                                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300'
+                                  : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/15 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
+                            )}
+                          >
+                            {isProcessing ? (
+                              <>
+                                <Loader2 aria-hidden="true" size={13} className="animate-spin" />
+                                <span>Adding…</span>
+                              </>
+                            ) : isAlreadyAdded ? (
+                              <span>Added</span>
+                            ) : (
+                              <>
+                                <Plus aria-hidden="true" size={12} />
+                                <span>Add</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       );
                     })
                   )}
@@ -2052,17 +2313,13 @@ export default function ProjectWizard() {
                   icon={Users}
                   tone="emerald"
                   title="Team members"
-                  description="Add up to 4 teammates. Registered students get an invitation notification."
+                  description="Add up to 4 teammates. Student details are fetched directly from the database by registration or roll number."
+                  filled={filledMembers.length > 0}
                 />
 
-                {!canInvite ? (
+                {!canInvite && (
                   <InfoNote icon={Check} tone="emerald" title="Private project">
-                    Only the creator has access. Choose Team ownership and Team only or Faculty visibility to add members.
-                  </InfoNote>
-                ) : (
-                  <InfoNote title="How invitations work">
-                    When you send invitations, every registration number that matches a registered student receives a
-                    notification. If an invitation fails, correct or remove that registration number before completing the project.
+                    Only you can see this project. Switch ownership to Team and visibility to Team only or Faculty to invite members.
                   </InfoNote>
                 )}
               </div>
@@ -2071,9 +2328,24 @@ export default function ProjectWizard() {
                 <>
                   <div className="space-y-3 sm:space-y-4">
                     {members.map((member, index) => {
-                      const initials = (member.registration_number || '').trim().slice(0, 2).toUpperCase();
-                      const hasData =
-                        member.registration_number || member.roll_number || member.branch || member.role;
+                      const initials = (member.full_name || member.registration_number || member.roll_number || '')
+                        .trim()
+                        .slice(0, 2)
+                        .toUpperCase();
+                      const hasAnyInput = Boolean(
+                        member.registration_number.trim() ||
+                          member.roll_number.trim() ||
+                          member.branch.trim() ||
+                          member.role.trim(),
+                      );
+
+                      const regValue = member.registration_number.trim() || 'Not defined';
+                      const rollValue = member.roll_number.trim() || 'Not defined';
+                      const branchValue = member.branch.trim() || 'Not specified';
+                      const semesterValue = member.semester.trim() || 'Not specified';
+                      const sessionValue = member.session.trim() || 'Not specified';
+                      const academicYearValue = member.academic_year.trim() || 'Not specified';
+                      const roleValue = member.role.trim() || 'Not defined';
 
                       return (
                         <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
@@ -2083,25 +2355,30 @@ export default function ProjectWizard() {
                                 aria-hidden="true"
                                 className={cn(
                                   'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold sm:h-10 sm:w-10',
-                                  initials ? 'bg-zinc-600 text-white dark:bg-zinc-500' : TONES.neutral,
+                                  initials ? 'bg-[#3D5875] text-white dark:bg-[#4B6582]' : TONES.neutral,
                                 )}
                               >
-                                {initials || <UserPlus size={16} />}
+                                {initials || <UserPlus size={16} className={EMPTY_ICON} />}
                               </span>
                               <span className="min-w-0 truncate">
-                                Member {index + 1}
-                                {member.role && <span className={cn('ml-2 text-xs font-normal', muted)}>{member.role}</span>}
+                                {member.full_name ? member.full_name : `Member ${index + 1}`}
+                                <span className={cn('ml-2 text-xs font-normal', muted)}>{roleValue}</span>
                               </span>
                             </h3>
 
                             <div className="flex items-center gap-2">
+                              {member.lookupStatus === 'loading' && (
+                                <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', TONES.sky)}>
+                                  <Loader2 size={12} className="animate-spin" /> Fetching…
+                                </span>
+                              )}
                               {member.status === 'sent' && <StatusBadge status="sent" />}
 
-                              {hasData && (
+                              {hasAnyInput && (
                                 <button
                                   type="button"
                                   onClick={() => clearMember(index)}
-                                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition dark:border-white/10 dark:text-zinc-400 "
+                                  className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-zinc-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
                                   aria-label={`Clear member ${index + 1}`}
                                 >
                                   <Trash2 size={14} />
@@ -2111,32 +2388,50 @@ export default function ProjectWizard() {
                           </div>
 
                           {member.status === 'failed' && (
-                            <p role="alert" className="mb-3 text-sm text-zinc-700 dark:text-zinc-300">
+                            <p role="alert" className="mb-3 text-sm text-rose-600 dark:text-rose-400">
                               {member.inviteError}
                             </p>
                           )}
+
                           <div className="project-fields-two grid gap-3 sm:gap-4">
-                            <Field label="Registration number">
+                            <Field
+                              label="Registration number"
+                              icon={Hash}
+                              tone="sky"
+                              filled={Boolean(member.registration_number.trim())}
+                            >
                               <input
                                 value={member.registration_number}
                                 onChange={(event) => updateMember(index, 'registration_number', event.target.value)}
                                 className={inputClass}
-                                placeholder="Exact registration number"
+                                placeholder="Enter registration number"
+                                inputMode="numeric"
+                                autoCapitalize="characters"
                                 disabled={inviting}
                               />
                             </Field>
 
-                            <Field label="Roll number">
+                            <Field
+                              label="Roll number"
+                              icon={CheckCircle2}
+                              tone="emerald"
+                              filled={Boolean(member.roll_number.trim())}
+                            >
                               <input
                                 value={member.roll_number}
                                 onChange={(event) => updateMember(index, 'roll_number', event.target.value)}
                                 className={inputClass}
-                                placeholder="e.g. 21"
+                                placeholder="Enter roll number"
                                 disabled={inviting}
                               />
                             </Field>
 
-                            <Field label="Branch">
+                            <Field
+                              label="Branch"
+                              icon={GraduationCap}
+                              tone="violet"
+                              filled={Boolean(branchValue && branchValue !== 'Not specified')}
+                            >
                               <select
                                 aria-label={`Branch for member ${index + 1}`}
                                 value={member.branch}
@@ -2144,9 +2439,9 @@ export default function ProjectWizard() {
                                 className={cn(inputClass, 'rounded-full')}
                                 disabled={inviting}
                               >
-                                <option value="">{departmentsLoading && !departments.length ? 'Loading branches…' : 'Select branch'}</option>
+                                <option value="">{departmentsLoading && !departments.length ? 'Loading branches…' : 'Not specified'}</option>
                                 {member.branch && !departments.some(({ code }) => code === member.branch) && (
-                                  <option value={member.branch}>{member.branch} (saved)</option>
+                                  <option value={member.branch}>{member.branch}</option>
                                 )}
                                 {departments.map(({ code, name }) => (
                                   <option key={code} value={code}>{name} ({code})</option>
@@ -2154,14 +2449,19 @@ export default function ProjectWizard() {
                               </select>
                             </Field>
 
-                            <Field label="Role in project">
+                            <Field
+                              label="Role in project"
+                              icon={User}
+                              tone="amber"
+                              filled={Boolean(member.role.trim())}
+                            >
                               <select
                                 value={member.role}
                                 onChange={(event) => updateMember(index, 'role', event.target.value)}
                                 className={inputClass}
                                 disabled={inviting}
                               >
-                                <option value="">Select a role</option>
+                                <option value="">Not defined</option>
                                 {MEMBER_ROLES.map((role) => (
                                   <option key={role} value={role}>
                                     {role}
@@ -2170,6 +2470,60 @@ export default function ProjectWizard() {
                               </select>
                             </Field>
                           </div>
+
+                          <dl className="mt-4 grid grid-cols-1 gap-2.5 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/40 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                <Hash size={13} className={member.registration_number.trim() ? ICON.sky : EMPTY_ICON} />
+                                Registration no.
+                              </span>
+                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{regValue}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                <CheckCircle2 size={13} className={member.roll_number.trim() ? ICON.emerald : EMPTY_ICON} />
+                                Roll no.
+                              </span>
+                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{rollValue}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                <GraduationCap size={13} className={branchValue !== 'Not specified' ? ICON.violet : EMPTY_ICON} />
+                                Branch
+                              </span>
+                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{branchValue}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                <BookOpen size={13} className={semesterValue !== 'Not specified' ? ICON.indigo : EMPTY_ICON} />
+                                Semester
+                              </span>
+                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{semesterValue}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                <CalendarDays size={13} className={sessionValue !== 'Not specified' ? ICON.amber : EMPTY_ICON} />
+                                Session
+                              </span>
+                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{sessionValue}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                <Layers size={13} className={academicYearValue !== 'Not specified' ? ICON.pink : EMPTY_ICON} />
+                                Academic year
+                              </span>
+                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{academicYearValue}</span>
+                            </div>
+                          </dl>
+
+                          {member.lookupMessage && (
+                            <p className={cn('mt-2 text-xs', muted)}>{member.lookupMessage}</p>
+                          )}
                         </div>
                       );
                     })}
@@ -2195,23 +2549,23 @@ export default function ProjectWizard() {
                       type="button"
                       onClick={handleSendInvites}
                       disabled={busy || !filledMembers.length}
-                      className={cn(primaryButton, 'w-full max-w-full sm:w-auto')}
+                      className={cn(primaryButton, 'w-full max-w-full whitespace-nowrap sm:w-auto')}
                     >
                       {inviting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
                       {inviting ? 'Sending…' : 'Send invitations'}
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                    <MiniStat label="Pending" value={pendingInvites.length} tone="amber" icon={Clock3} />
-                    <MiniStat label="Accepted" value={acceptedInvites.length} tone="emerald" icon={CheckCircle2} />
-                    <MiniStat label="Total" value={invitations.length} tone="sky" icon={Send} />
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+                    <MiniStat label="Pending" value={pendingInvites.length} tone="amber" icon={Clock3} filled={pendingInvites.length > 0} />
+                    <MiniStat label="Accepted" value={acceptedInvites.length} tone="emerald" icon={CheckCircle2} filled={acceptedInvites.length > 0} />
+                    <MiniStat label="Total" value={invitations.length} tone="sky" icon={Send} filled={invitations.length > 0} />
                   </div>
 
                   <div className={cn(innerCard, 'p-3 sm:p-5')}>
                     <div className="mb-3 flex items-center justify-between gap-3 sm:mb-4">
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', ICON.violet)}>
+                        <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', invitations.length > 0 ? ICON.violet : EMPTY_ICON)}>
                           <Users aria-hidden="true" size={16} />
                         </span>
                         <div className="min-w-0">
@@ -2236,7 +2590,7 @@ export default function ProjectWizard() {
                           muted,
                         )}
                       >
-                        <Inbox aria-hidden="true" size={20} />
+                        <Inbox aria-hidden="true" size={20} className={EMPTY_ICON} />
                         No invitations have been sent yet.
                       </div>
                     ) : (
@@ -2258,7 +2612,7 @@ export default function ProjectWizard() {
                                 <div className="min-w-0">
                                   <p className="truncate text-sm font-medium text-zinc-950 dark:text-white">{name}</p>
                                   <p className={cn('mt-0.5 truncate text-xs', muted)}>
-                                    {invitation.invitee?.registration_number || 'Not available'}
+                                    {invitation.invitee?.registration_number || 'Not defined'}
                                     {invitation.created_at && (
                                       <span className="hidden sm:inline">
                                         {` · Sent ${new Date(invitation.created_at).toLocaleDateString()}`}
@@ -2289,67 +2643,79 @@ export default function ProjectWizard() {
                   tone="amber"
                   title="Project planning"
                   description="Define high-level modules. You can add detailed tasks later."
+                  filled={filledModules.length > 0}
                 />
-
-                <InfoNote tone="amber">
-                  Modules help structure your work. Permanent storage requires a backend save endpoint — for now they
-                  are kept in this form.
-                </InfoNote>
               </div>
 
               <div className="space-y-3 sm:space-y-4">
-                {modules.map((module, index) => (
-                  <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
-                    <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
-                      <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-zinc-950 dark:text-white">
-                        <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', ICON.amber)}>
-                          <ClipboardList aria-hidden="true" size={15} />
-                        </span>
-                        Module {index + 1}
-                      </h3>
+                {modules.map((module, index) => {
+                  const hasTitle = Boolean(module.title.trim());
+                  const hasDesc = Boolean(module.description.trim());
+                  const hasModuleData = hasTitle || hasDesc;
 
-                      {modules.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => setModules((previous) => previous.filter((_, i) => i !== index))}
-                          className={cn(ghostButton, dangerGhost)}
-                          aria-label={`Remove module ${index + 1}`}
+                  return (
+                    <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
+                      <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
+                        <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-zinc-950 dark:text-white">
+                          <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', hasModuleData ? ICON.amber : EMPTY_ICON)}>
+                            <ClipboardList aria-hidden="true" size={15} />
+                          </span>
+                          Module {index + 1}
+                        </h3>
+
+                        {modules.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setModules((previous) => previous.filter((_, i) => i !== index))}
+                            className={cn(ghostButton, dangerGhost, 'h-9 w-9 !rounded-full p-0')}
+                            aria-label={`Remove module ${index + 1}`}
+                          >
+                            <Trash2 aria-hidden="true" size={13} /> <span className="hidden sm:inline">Remove</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="space-y-3">
+                        <Field
+                          label="Title"
+                          icon={Layers}
+                          tone="amber"
+                          filled={hasTitle}
                         >
-                          <Trash2 aria-hidden="true" size={13} /> <span className="hidden sm:inline">Remove</span>
-                        </button>
-                      )}
-                    </div>
+                          <input
+                            value={module.title}
+                            onChange={(event) =>
+                              setModules((previous) =>
+                                previous.map((item, i) => (i === index ? { ...item, title: event.target.value } : item)),
+                              )
+                            }
+                            className={inputClass}
+                            placeholder="e.g. Authentication module"
+                          />
+                        </Field>
 
-                    <div className="space-y-3">
-                      <Field label="Title">
-                        <input
-                          value={module.title}
-                          onChange={(event) =>
-                            setModules((previous) =>
-                              previous.map((item, i) => (i === index ? { ...item, title: event.target.value } : item)),
-                            )
-                          }
-                          className={inputClass}
-                          placeholder="e.g. Authentication module"
-                        />
-                      </Field>
-
-                      <Field label="Description">
-                        <textarea
-                          rows={2}
-                          value={module.description}
-                          onChange={(event) =>
-                            setModules((previous) =>
-                              previous.map((item, i) => (i === index ? { ...item, description: event.target.value } : item)),
-                            )
-                          }
-                          className={cn(inputClass, 'resize-y')}
-                          placeholder="What will this module do?"
-                        />
-                      </Field>
+                        <Field
+                          label="Description"
+                          icon={FileText}
+                          tone="sky"
+                          filled={hasDesc}
+                        >
+                          <textarea
+                            rows={2}
+                            value={module.description}
+                            onChange={(event) =>
+                              setModules((previous) =>
+                                previous.map((item, i) => (i === index ? { ...item, description: event.target.value } : item)),
+                              )
+                            }
+                            className={cn(inputClass, 'resize-y')}
+                            placeholder="What will this module do?"
+                          />
+                        </Field>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <button
@@ -2371,11 +2737,11 @@ export default function ProjectWizard() {
                   tone="pink"
                   title="Project links"
                   description="Add GitHub, demo, documentation or design links."
+                  filled={filledLinks.length > 0}
                 />
 
-                <InfoNote tone="pink">
-                  Links are currently held in this form's state. Permanent storage requires a backend save endpoint.
-                  The link type is picked automatically from the URL, and you can change it.
+                <InfoNote tone="pink" filled={filledLinks.length > 0}>
+                  Add repository, live demo, documentation or design links. Link type is detected automatically from the URL — you can change it anytime.
                 </InfoNote>
               </div>
 
@@ -2383,6 +2749,9 @@ export default function ProjectWizard() {
                 {links.map((link, index) => {
                   const meta = LINK_TYPE_META[link.link_type] || LINK_TYPE_META.other;
                   const TypeIcon = meta.icon;
+                  const hasUrl = Boolean(link.url.trim());
+                  const hasLabel = Boolean(link.label.trim());
+
                   const patch = (key, value) =>
                     setLinks((previous) =>
                       previous.map((item, i) => (i === index ? { ...item, [key]: value } : item)),
@@ -2392,18 +2761,18 @@ export default function ProjectWizard() {
                     <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
                       <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
                         <h3 className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-zinc-950 dark:text-white sm:gap-2.5">
-                          <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', ICON[meta.tone])}>
+                          <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', hasUrl ? ICON[meta.tone] : EMPTY_ICON)}>
                             <TypeIcon aria-hidden="true" size={15} />
                           </span>
                           Link {index + 1}
-                          <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', TONES[meta.tone])}>{meta.label}</span>
+                          <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', hasUrl ? TONES[meta.tone] : TONES.neutral)}>{meta.label}</span>
                         </h3>
 
                         {links.length > 1 && (
                           <button
                             type="button"
                             onClick={() => setLinks((previous) => previous.filter((_, i) => i !== index))}
-                            className={cn(ghostButton, dangerGhost)}
+                            className={cn(ghostButton, dangerGhost, 'h-9 w-9 !rounded-full p-0')}
                             aria-label={`Remove link ${index + 1}`}
                           >
                             <Trash2 aria-hidden="true" size={13} /> <span className="hidden sm:inline">Remove</span>
@@ -2412,7 +2781,7 @@ export default function ProjectWizard() {
                       </div>
 
                       <div className="project-fields-three grid gap-3">
-                        <Field label="Label">
+                        <Field label="Label" icon={Pencil} tone="sky" filled={hasLabel}>
                           <input
                             value={link.label}
                             onChange={(event) => patch('label', event.target.value)}
@@ -2421,7 +2790,7 @@ export default function ProjectWizard() {
                           />
                         </Field>
 
-                        <Field label="URL">
+                        <Field label="URL" icon={Link2} tone="pink" filled={hasUrl}>
                           <input
                             type="url"
                             inputMode="url"
@@ -2441,7 +2810,7 @@ export default function ProjectWizard() {
                           />
                         </Field>
 
-                        <Field label="Type">
+                        <Field label="Type" icon={Globe} tone="indigo" filled={hasUrl}>
                           <select
                             className={inputClass}
                             value={link.link_type}
@@ -2479,6 +2848,7 @@ export default function ProjectWizard() {
                   tone="indigo"
                   title="Review and submit"
                   description="Check your project details before submitting. Use Edit to jump back to any section."
+                  filled={basicsDone}
                 />
 
                 {!basicsDone && (
@@ -2489,15 +2859,21 @@ export default function ProjectWizard() {
                 )}
               </div>
 
-              <ReviewSection icon={FileText} tone="sky" title="Project details" onEdit={() => setStep(1)}>
-                <p className="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">{form.title || 'Untitled project'}</p>
+              <ReviewSection
+                icon={FileText}
+                tone="sky"
+                title="Project details"
+                onEdit={() => setStep(1)}
+                filled={Boolean(form.title?.trim() || form.short_description?.trim() || form.problem_statement?.trim())}
+              >
+                <p className="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">{form.title || 'Not defined'}</p>
                 <div className="mt-3 space-y-3">
                   <div>
                     <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Description</p>
                     {form.short_description ? (
                       <p className={cn('mt-1 whitespace-pre-wrap text-sm leading-6', muted)}>{form.short_description}</p>
                     ) : (
-                      <EmptyLine>No description added.</EmptyLine>
+                      <EmptyLine>Not defined</EmptyLine>
                     )}
                   </div>
                   <div>
@@ -2505,18 +2881,18 @@ export default function ProjectWizard() {
                     {form.problem_statement ? (
                       <p className={cn('mt-1 whitespace-pre-wrap text-sm leading-6', muted)}>{form.problem_statement}</p>
                     ) : (
-                      <EmptyLine>No problem statement added.</EmptyLine>
+                      <EmptyLine>Not defined</EmptyLine>
                     )}
                   </div>
                 </div>
               </ReviewSection>
 
-              <ReviewSection icon={Target} tone="emerald" title="Objectives" onEdit={() => setStep(1)}>
+              <ReviewSection icon={Target} tone="emerald" title="Objectives" onEdit={() => setStep(1)} filled={cleanObjectives.length > 0}>
                 {cleanObjectives.length ? (
                   <ol className="space-y-2">
                     {cleanObjectives.map((objective, index) => (
                       <li key={index} className="flex items-start gap-2.5 text-sm leading-6">
-                        <span className={cn(iconBox, 'mt-0.5 h-6 w-6 rounded-md text-xs font-semibold tabular-nums', ICON.emerald)}>
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold tabular-nums text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30">
                           {index + 1}
                         </span>
                         <span className="min-w-0 text-zinc-800 dark:text-zinc-200">{objective}</span>
@@ -2524,35 +2900,58 @@ export default function ProjectWizard() {
                     ))}
                   </ol>
                 ) : (
-                  <EmptyLine>No objectives added.</EmptyLine>
+                  <EmptyLine>Not defined</EmptyLine>
                 )}
               </ReviewSection>
 
-              <div className="project-fields-two grid gap-2.5 sm:gap-3">
-                {[
-                  { label: 'Type', value: typeLabel, icon: Flag, tone: 'violet' },
-                  { label: 'Stage', value: stageLabel, icon: Layers, tone: 'sky' },
-                  { label: 'Ownership', value: form.ownership_mode === 'solo' ? 'Solo project' : 'Team project', icon: form.ownership_mode === 'solo' ? User : Users, tone: 'emerald' },
-                  { label: 'Visibility', value: visibilityMeta.label, icon: Eye, tone: visibilityMeta.tone },
-                  { label: 'Duration', value: durationLabel, icon: Clock3, tone: 'amber' },
-                  { label: 'Dates', value: `${formatDate(form.start_date)} → ${formatDate(form.target_end_date)}`, icon: CalendarDays, tone: 'amber' },
-                ].map((row) => {
-                  const Icon = row.icon;
-                  return (
-                    <div key={row.label} className={cn(innerCard, 'flex items-center gap-3 p-3 sm:p-4')}>
-                      <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', ICON[row.tone])}>
-                        <Icon aria-hidden="true" size={16} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className={cn('text-xs', muted)}>{row.label}</p>
-                        <p className="mt-0.5 text-sm font-medium capitalize text-zinc-950 dark:text-white">{row.value}</p>
+              {/* Single card with Left: Icon + Label, Right: Details */}
+              <section className={cn(innerCard, 'p-3 sm:p-5')} aria-label="Project classification and timeline">
+                <dl className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {[
+                    { label: 'Type', value: typeLabel, icon: Flag, tone: 'violet', filled: Boolean(form.project_type) },
+                    { label: 'Stage', value: stageLabel, icon: Layers, tone: 'sky', filled: Boolean(form.stage) },
+                    {
+                      label: 'Ownership',
+                      value: form.ownership_mode === 'solo' ? 'Solo project' : 'Team project',
+                      icon: form.ownership_mode === 'solo' ? User : Users,
+                      tone: 'emerald',
+                      filled: Boolean(form.ownership_mode),
+                    },
+                    {
+                      label: 'Visibility',
+                      value: visibilityMeta.label,
+                      icon: visibilityMeta.icon || Eye,
+                      tone: visibilityMeta.tone,
+                      filled: Boolean(form.visibility),
+                    },
+                    { label: 'Duration', value: durationLabel, icon: Clock3, tone: 'amber', filled: Boolean(form.duration_preset) },
+                    {
+                      label: 'Timeline',
+                      value: `${formatDate(form.start_date)} → ${formatDate(form.target_end_date)}`,
+                      icon: CalendarDays,
+                      tone: 'amber',
+                      filled: Boolean(form.start_date || form.target_end_date),
+                    },
+                  ].map((row) => {
+                    const Icon = row.icon;
+                    return (
+                      <div key={row.label} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                        <dt className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                          <span className={cn(iconBox, 'h-9 w-9', row.filled ? (ICON[row.tone] || ICON.neutral) : EMPTY_ICON)}>
+                            <Icon aria-hidden="true" size={16} />
+                          </span>
+                          <span className="truncate">{row.label}</span>
+                        </dt>
+                        <dd className="text-right text-sm font-semibold capitalize text-zinc-950 dark:text-white">
+                          {row.value}
+                        </dd>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </dl>
+              </section>
 
-              <ReviewSection icon={Code2} tone="violet" title={`Technology stack (${selectedTechs.length})`} onEdit={() => setStep(2)}>
+              <ReviewSection icon={Code2} tone="violet" title={`Technology stack (${selectedTechs.length})`} onEdit={() => setStep(2)} filled={selectedTechs.length > 0}>
                 {selectedTechs.length ? (
                   <ul className="flex flex-wrap gap-2">
                     {selectedTechs.map((technology) => {
@@ -2569,38 +2968,96 @@ export default function ProjectWizard() {
                     })}
                   </ul>
                 ) : (
-                  <EmptyLine>No technologies selected.</EmptyLine>
+                  <EmptyLine>Not defined</EmptyLine>
                 )}
               </ReviewSection>
 
               {form.ownership_mode === 'team' && (
-                <ReviewSection icon={Users} tone="emerald" title={`Team (${filledMembers.length} of ${MAX_TEAM_MEMBERS})`} onEdit={() => setStep(3)}>
+                <ReviewSection icon={Users} tone="emerald" title={`Team (${filledMembers.length} of ${MAX_TEAM_MEMBERS})`} onEdit={() => setStep(3)} filled={filledMembers.length > 0}>
                   {filledMembers.length ? (
-                    <ul className="wizard-panel divide-y divide-zinc-100 border border-zinc-200 dark:divide-white/[0.06] dark:border-white/10">
-                      {filledMembers.map((member, index) => (
-                        <li key={index} className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span
-                              aria-hidden="true"
-                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-600 text-xs font-semibold text-white dark:bg-zinc-500"
-                            >
-                              {member.registration_number.trim().slice(0, 2).toUpperCase()}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-zinc-950 dark:text-white">{member.registration_number}</p>
-                              <p className={cn('truncate text-xs', muted)}>
-                                {[member.branch, member.roll_number && `Roll ${member.roll_number}`, member.role]
-                                  .filter(Boolean)
-                                  .join(' · ') || 'No extra details'}
-                              </p>
+                    <ul className="grid gap-3 sm:grid-cols-2">
+                      {filledMembers.map((member, index) => {
+                        const initials = (member.full_name.trim() || member.registration_number.trim() || member.roll_number.trim() || 'TM')
+                          .slice(0, 2)
+                          .toUpperCase();
+                        const regVal = member.registration_number.trim() || 'Not defined';
+                        const rollVal = member.roll_number.trim() || 'Not defined';
+                        const branchVal = member.branch.trim() || 'Not specified';
+                        const semVal = member.semester.trim() || 'Not specified';
+                        const sessVal = member.session.trim() || 'Not specified';
+                        const acadVal = member.academic_year.trim() || 'Not specified';
+
+                        return (
+                          <li key={index} className={cn(mutedPanel, 'p-3.5 sm:p-4')}>
+                            <div className="flex items-center gap-3">
+                              <span
+                                aria-hidden="true"
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#3D5875] text-sm font-bold text-white"
+                              >
+                                {initials}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">
+                                  {member.full_name.trim() || regVal}
+                                </p>
+                                <div className="mt-1 flex flex-wrap gap-1.5">
+                                  <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold', member.role ? TONES.amber : TONES.neutral)}>
+                                    {member.role || 'Not defined'}
+                                  </span>
+                                  {member.status === 'sent' && <StatusBadge status="sent" />}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                          {member.status === 'sent' && <StatusBadge status="sent" />}
-                        </li>
-                      ))}
+                            <dl className="mt-3 space-y-1.5 border-t border-zinc-200/80 pt-3 dark:border-zinc-700/60">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                  <Hash size={12} className={member.registration_number.trim() ? ICON.sky : EMPTY_ICON} />
+                                  Registration no.
+                                </span>
+                                <span className="truncate whitespace-nowrap font-medium tabular-nums text-zinc-900 dark:text-white">{regVal}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                  <CheckCircle2 size={12} className={member.roll_number.trim() ? ICON.emerald : EMPTY_ICON} />
+                                  Roll no.
+                                </span>
+                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{rollVal}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                  <GraduationCap size={12} className={branchVal !== 'Not specified' ? ICON.violet : EMPTY_ICON} />
+                                  Branch
+                                </span>
+                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{branchVal}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                  <BookOpen size={12} className={semVal !== 'Not specified' ? ICON.indigo : EMPTY_ICON} />
+                                  Semester
+                                </span>
+                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{semVal}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                  <CalendarDays size={12} className={sessVal !== 'Not specified' ? ICON.amber : EMPTY_ICON} />
+                                  Session
+                                </span>
+                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{sessVal}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+                                  <Layers size={12} className={acadVal !== 'Not specified' ? ICON.pink : EMPTY_ICON} />
+                                  Academic year
+                                </span>
+                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{acadVal}</span>
+                              </div>
+                            </dl>
+                          </li>
+                        );
+                      })}
                     </ul>
                   ) : (
-                    <EmptyLine>No teammates added.</EmptyLine>
+                    <EmptyLine>Not defined</EmptyLine>
                   )}
                   <p className={cn('mt-3 text-xs', muted)}>
                     {acceptedInvites.length} accepted · {pendingInvites.length} pending
@@ -2608,43 +3065,59 @@ export default function ProjectWizard() {
                 </ReviewSection>
               )}
 
-              <ReviewSection icon={ClipboardList} tone="amber" title={`Planning modules (${filledModules.length})`} onEdit={() => setStep(4)}>
+              <ReviewSection icon={ClipboardList} tone="amber" title={`Planning modules (${filledModules.length})`} onEdit={() => setStep(4)} filled={filledModules.length > 0}>
                 {filledModules.length ? (
                   <ul className="space-y-2">
                     {filledModules.map((module, index) => (
                       <li key={index} className={cn(mutedPanel, 'p-3')}>
-                        <p className="text-sm font-medium text-zinc-950 dark:text-white">{module.title}</p>
-                        {module.description && <p className={cn('mt-0.5 text-xs leading-5', muted)}>{module.description}</p>}
+                        <div className="flex items-center gap-2">
+                          <Layers size={14} className={module.title.trim() ? ICON.amber : EMPTY_ICON} />
+                          <p className="text-sm font-medium text-zinc-950 dark:text-white">{module.title.trim() || 'Not defined'}</p>
+                        </div>
+                        <div className="mt-1 flex items-start gap-2">
+                          <FileText size={13} className={cn('mt-0.5 shrink-0', module.description.trim() ? ICON.sky : EMPTY_ICON)} />
+                          <p className={cn('text-xs leading-5', muted)}>{module.description.trim() || 'Not defined'}</p>
+                        </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <EmptyLine>No modules added.</EmptyLine>
+                  <EmptyLine>Not defined</EmptyLine>
                 )}
               </ReviewSection>
 
-              <ReviewSection icon={Link2} tone="pink" title={`Links (${filledLinks.length})`} onEdit={() => setStep(5)}>
+              <ReviewSection icon={Link2} tone="pink" title={`Project links (${filledLinks.length})`} onEdit={() => setStep(5)} filled={filledLinks.length > 0}>
                 {filledLinks.length ? (
-                  <ul className="space-y-2">
+                  <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
                     {filledLinks.map((link, index) => {
                       const meta = LINK_TYPE_META[link.link_type] || LINK_TYPE_META.other;
                       const Icon = meta.icon;
                       return (
-                        <li key={index} className={cn(mutedPanel, 'flex items-center gap-3 p-3')}>
-                          <span className={cn(iconBox, 'h-8 w-8 rounded-lg', ICON[meta.tone])}>
-                            <Icon aria-hidden="true" size={14} />
+                        <li key={index} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                          <span className={cn(iconBox, 'h-9 w-9', ICON[meta.tone])}>
+                            <Icon aria-hidden="true" size={15} />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-zinc-950 dark:text-white">{link.label || meta.label}</p>
-                            <p className={cn('truncate text-xs', muted)}>{link.url}</p>
+                            <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">{link.label || meta.label}</p>
                           </div>
-                          <ExternalLink aria-hidden="true" size={14} className="shrink-0 text-zinc-400" />
+                          <div className="flex min-w-0 max-w-[50%] items-center gap-1.5">
+                            <span className="truncate text-sm font-medium text-zinc-950 dark:text-white">{link.url.replace(/^https?:\/\//, '')}</span>
+                            <a
+                              href={link.url.startsWith('http') ? link.url : `https://${link.url}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 transition hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                              aria-label={`Open ${meta.label}`}
+                            >
+                              <ExternalLink size={13} />
+                            </a>
+                          </div>
                         </li>
                       );
                     })}
                   </ul>
                 ) : (
-                  <EmptyLine>No links added.</EmptyLine>
+                  <EmptyLine>Not defined</EmptyLine>
                 )}
               </ReviewSection>
 
@@ -2658,7 +3131,6 @@ export default function ProjectWizard() {
             </div>
           )}
 
-          {/* Sticky wizard actions */}
           <div className="wizard-footer sticky bottom-0 z-10 border-t border-zinc-200 bg-white p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] dark:border-white/10 dark:bg-zinc-900 sm:p-4">
             {step < 6 ? (
               <div className={cn('ml-auto grid w-full gap-1.5 sm:max-w-md sm:gap-2', step > 1 ? 'grid-cols-3' : 'grid-cols-2')}>
@@ -2716,7 +3188,6 @@ export default function ProjectWizard() {
           </div>
         </div>
 
-        {/* Large containers: sticky summary sidebar */}
         <aside className={cn(card, 'project-wizard-summary pw-summary-desktop p-4 sm:p-5')} aria-label="Project summary">
           <div className="mb-4 flex items-center gap-3">
             <ProgressRing percent={completionPercent} />

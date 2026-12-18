@@ -541,7 +541,7 @@ export default function GroupDetailPage() {
     queryFn: () => api.getGroup(groupId),
     enabled: Boolean(groupId),
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: 'always',
+    refetchOnWindowFocus: false,
     staleTime: 10_000,
   });
 

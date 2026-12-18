@@ -755,9 +755,9 @@ export default function StudentGroupsPage() {
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['student-groups'],
     queryFn: loadStudentGroups,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
-    refetchInterval: 10_000,
+    refetchInterval: false,
     refetchIntervalInBackground: false,
   });
 

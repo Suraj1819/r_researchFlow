@@ -1203,8 +1203,8 @@ export default function ProjectsPage() {
   const { data, isLoading, error, refetch, isFetching, isRefetching } = useQuery({
     queryKey: ['projects'],
     queryFn: () => api.listProjects(),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: 'always',
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
   });
 
   const projects = useMemo(() => Array.isArray(data?.projects) ? data.projects : [], [data]);

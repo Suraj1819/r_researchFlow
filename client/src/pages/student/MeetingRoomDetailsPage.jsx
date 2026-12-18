@@ -168,7 +168,7 @@ const insetSurface = 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zi
 const muted = 'text-zinc-600 dark:text-zinc-400';
 
 const rosterPageSize = 12;
-const meetingRefreshInterval = 30_000;
+const meetingRefreshInterval = 60_000;
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                            */
@@ -933,8 +933,8 @@ function MeetingDetails({ meetingId, studentId }) {
     queryFn: () => api.getSupervisionMeeting(meetingId),
     retry: false,
     refetchInterval: meetingRefreshInterval,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: 'always',
+    refetchOnMount: true,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: 'always',
   });
   const responseMutation = useMutation({

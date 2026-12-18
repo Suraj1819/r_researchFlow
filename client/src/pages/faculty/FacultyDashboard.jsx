@@ -1114,9 +1114,9 @@ export default function FacultyDashboard() {
   } = useQuery({
     queryKey: ['review-queue', 'all'],
     queryFn: () => api.getReviewQueue('all'),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchOnMount: true,
+    refetchOnWindowFocus: false,
   });
 
   const {

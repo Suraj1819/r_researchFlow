@@ -1841,10 +1841,10 @@ export default function GroupSubmitPage() {
       return response;
     },
     enabled: Boolean(groupId),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
-    refetchInterval: 15_000,
+    staleTime: 60_000,
+    refetchOnMount: true,
+    refetchOnWindowFocus: false,
+    refetchInterval: false,
   });
 
   const responseData = data?.data ?? data;
