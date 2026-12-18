@@ -5,7 +5,20 @@ const API_BASE = (
   import.meta.env.VITE_API_BASE_URL || '/api/v1'
 ).replace(/\/+$/, '');
 
-async function getAccessToken() {
+let pendingSession = null;
+const pendingGets = new Map();
+let mutationEpoch = 0;
+
+function getAccessToken() {
+  if (!pendingSession) {
+    pendingSession = readAccessToken().finally(() => {
+      pendingSession = null;
+    });
+  }
+  return pendingSession;
+}
+
+async function readAccessToken() {
   const {
     data: { session },
     error,
@@ -68,6 +81,31 @@ function createApiError(body, status, fallback) {
 
 async function request(path, options = {}) {
   const token = await getAccessToken();
+  const method = (options.method || 'GET').toUpperCase();
+  if (method !== 'GET') {
+    mutationEpoch++;
+    try { return await executeRequest(path, options, token); }
+    finally { mutationEpoch++; }
+  }
+  // Only share identical, ordinary GET requests while they are pending.
+  const share = method === 'GET' &&
+    Object.keys(options).every((key) => key === 'method') &&
+    !/\/(download|ppt|zip)(?:\?|$)/i.test(path);
+
+  if (!share) return executeRequest(path, options, token);
+
+  const key = JSON.stringify([token, path, mutationEpoch]);
+  if (!pendingGets.has(key)) {
+    const pending = executeRequest(path, options, token).finally(() => {
+      pendingGets.delete(key);
+    });
+    pendingGets.set(key, pending);
+  }
+  // Give each caller an independent JSON result.
+  return structuredClone(await pendingGets.get(key));
+}
+
+async function executeRequest(path, options, token) {
   const headers = new Headers(options.headers || {});
 
   headers.set('Authorization', `Bearer ${token}`);
@@ -859,20 +897,20 @@ export const api = {
 //Personal space endpoints
 listPersonalSpaceItems: (params = {}) => {
   const qs = new URLSearchParams(params).toString();
-  return request(`/api/v1/personal-space${qs ? `?${qs}` : ''}`);
+  return request(`/personal-space${qs ? `?${qs}` : ''}`);
 },
 createPersonalSpaceItem: (payload) =>
-  request('/api/v1/personal-space', {
+  request('/personal-space', {
     method: 'POST',
     body: JSON.stringify(payload),
   }),
 updatePersonalSpaceItem: (id, payload) =>
-  request(`/api/v1/personal-space/${encodeURIComponent(id)}`, {
+  request(`/personal-space/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
   }),
 deletePersonalSpaceItem: (id) =>
-  request(`/api/v1/personal-space/${encodeURIComponent(id)}`, {
+  request(`/personal-space/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   }),
 

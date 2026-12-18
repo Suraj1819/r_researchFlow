@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 
 const AuthContext = createContext(null);
@@ -8,84 +8,98 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const ensureProfile = useCallback(async (user) => {
-    if (!user?.id) {
-      setProfile(null);
-      return null;
-    }
+  const activeUser = useRef(null);
+  const generation = useRef(0);
+  const pending = useRef(null);
+  const cached = useRef(null);
 
-    // maybeSingle → no 406 when 0 rows
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (error) {
-      console.warn('Profile fetch:', error.message);
-    }
-
-    if (data) {
-      setProfile(data);
-      return data;
-    }
-
-    // Profile missing (trigger delayed / failed) — create it
-    const meta = user.user_metadata || {};
-    const row = {
-      id: user.id,
-      full_name: meta.full_name || user.email?.split('@')[0] || 'Student',
-      role: 'student',
-      registration_number: meta.registration_number || null,
-      roll_number: meta.roll_number || null,
-    };
-
-    const { data: created, error: insertError } = await supabase
-      .from('profiles')
-      .upsert(row, { onConflict: 'id' })
-      .select('*')
-      .maybeSingle();
-
-    if (insertError) {
-      console.warn('Profile create:', insertError.message);
-      // Still set a minimal local profile so UI works
-      setProfile(row);
-      return row;
-    }
-
-    setProfile(created || row);
-    return created || row;
+  const ensureProfile = useCallback((user, force = false) => {
+    if (!user?.id || activeUser.current !== user.id) return Promise.resolve(null);
+    const epoch = generation.current;
+    if (pending.current?.epoch === epoch) return pending.current.promise;
+    if (!force && cached.current?.epoch === epoch && Date.now() - cached.current.at < 60_000) return Promise.resolve(cached.current.data);
+    const current = () => generation.current === epoch && activeUser.current === user.id;
+    const promise = (async () => {
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      if (!current()) return null;
+      if (error) {
+        console.warn('Profile fetch:', error.message);
+        return null;
+      }
+      let result = data;
+      if (!result) {
+        const meta = user.user_metadata || {};
+        const row = {
+          id: user.id,
+          full_name: meta.full_name || user.email?.split('@')[0] || 'Student',
+          role: 'student',
+          registration_number: meta.registration_number || null,
+          roll_number: meta.roll_number || null,
+        };
+        // Never overwrite an existing role or profile if creation races a trigger.
+        const { error: insertError } = await supabase.from('profiles').upsert(row, { onConflict: 'id', ignoreDuplicates: true });
+        if (!current()) return null;
+        if (insertError) console.warn('Profile create:', insertError.message);
+        const lookup = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+        if (lookup.error) console.warn('Profile lookup:', lookup.error.message);
+        result = lookup.data;
+      }
+      if (!current()) return null;
+      if (result) cached.current = { epoch, data: result, at: Date.now() };
+      setProfile(result || null);
+      return result || null;
+    })().finally(() => {
+      if (pending.current?.promise === promise) pending.current = null;
+    });
+    pending.current = { epoch, promise };
+    return promise;
   }, []);
+
+  const applySession = useCallback(async (nextSession) => {
+    const id = nextSession?.user?.id ?? null;
+    if (activeUser.current !== id) {
+      generation.current += 1;
+      activeUser.current = id;
+      cached.current = null;
+      pending.current = null;
+      setProfile(null);
+      setLoading(true);
+    }
+    const epoch = generation.current;
+    setSession(nextSession);
+    try {
+      if (id) await ensureProfile(nextSession.user);
+    } catch (error) {
+      console.warn('Profile load:', error.message);
+    } finally {
+      if (generation.current === epoch) setLoading(false);
+    }
+  }, [ensureProfile]);
 
   useEffect(() => {
     let mounted = true;
-
-    supabase.auth.getSession().then(async ({ data: { session: currentSession } }) => {
-      if (!mounted) return;
-      setSession(currentSession);
-      if (currentSession?.user) {
-        await ensureProfile(currentSession.user);
-      }
-      if (mounted) setLoading(false);
+    let sequence = 0;
+    let timer;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      sequence += 1;
+      clearTimeout(timer);
+      // Defer Supabase calls until the auth callback has returned.
+      timer = setTimeout(() => {
+        if (mounted) void applySession(nextSession);
+      }, 0);
     });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
-      setSession(newSession);
-      if (newSession?.user) {
-        await ensureProfile(newSession.user);
-      } else {
-        setProfile(null);
-      }
-      setLoading(false);
+    const initialSequence = sequence;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (mounted && sequence === initialSequence) void applySession(error ? null : data.session);
+    }).catch(() => {
+      if (mounted && sequence === initialSequence) setLoading(false);
     });
-
     return () => {
       mounted = false;
+      clearTimeout(timer);
       subscription.unsubscribe();
     };
-  }, [ensureProfile]);
+  }, [applySession]);
 
   const signUp = async ({ email, password, metadata = {} }) => {
     const { data, error } = await supabase.auth.signUp({
@@ -98,8 +112,8 @@ export function AuthProvider({ children }) {
     });
 
     // If session exists immediately, ensure profile row
-    if (!error && data?.user) {
-      await ensureProfile(data.user);
+    if (!error && data?.session) {
+      await applySession(data.session);
     }
 
     return { data, error };
@@ -110,15 +124,15 @@ export function AuthProvider({ children }) {
       email,
       password,
     });
-    if (!error && data?.user) {
-      await ensureProfile(data.user);
+    if (!error && data?.session) {
+      await applySession(data.session);
     }
     return { data, error };
   };
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
-    setProfile(null);
+    if (!error) await applySession(null);
     return { error };
   };
 
@@ -138,7 +152,7 @@ export function AuthProvider({ children }) {
 
   const refreshProfile = async () => {
     if (session?.user) {
-      return ensureProfile(session.user);
+      return ensureProfile(session.user, true);
     }
   };
 

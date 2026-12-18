@@ -1166,9 +1166,10 @@ export default function Dashboard() {
   });
 
   const queryOptions = {
-    retry: 1,
+    retry: (count, error) => count < 1 && ![400, 401, 403, 404, 429].includes(error?.status),
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
-    refetchInterval: autoRefreshMs > 0 ? autoRefreshMs : false,
+    refetchInterval: autoRefreshMs > 0 ? Math.max(autoRefreshMs, 60_000) : false,
   };
 
   const profileQuery = useQuery({ queryKey: ['student-dashboard-profile'], queryFn: () => api.getMe(), ...queryOptions });
