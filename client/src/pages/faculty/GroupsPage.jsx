@@ -1,3 +1,4 @@
+import { useAuth } from '../../features/auth/AuthContext';
 import { createPortal } from 'react-dom';
 import {
   useEffect,
@@ -8,7 +9,6 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -913,6 +913,7 @@ function GroupCard({ group, onEdit, onDelete, isDeleting }) {
 /* ---------- Main Page ---------- */
 
 export default function GroupsPage() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -939,9 +940,9 @@ export default function GroupsPage() {
   });
 
   const { data, isLoading, isPending, error, refetch, isFetching } = useQuery({
-    queryKey: ['groups'],
+    queryKey: ['groups', user?.id],
     queryFn: api.listGroups,
-    placeholderData: keepPreviousData,
+    enabled: Boolean(user?.id),
     staleTime: 15_000,
     refetchOnWindowFocus: false,
   });
@@ -967,7 +968,7 @@ export default function GroupsPage() {
     mutationFn: (id) => api.deleteGroup(id),
     onSuccess: async (_data, id) => {
       await queryClient.cancelQueries({ queryKey: ['groups'] });
-      queryClient.setQueryData(['groups'], (previous) => {
+      queryClient.setQueryData(['groups', user?.id], (previous) => {
         if (!previous?.groups) return previous;
         return {
           ...previous,

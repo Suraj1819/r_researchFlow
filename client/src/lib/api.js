@@ -5,17 +5,13 @@ const API_BASE = (
   import.meta.env.VITE_API_BASE_URL || '/api/v1'
 ).replace(/\/+$/, '');
 
-let pendingSession = null;
 const pendingGets = new Map();
 let mutationEpoch = 0;
 
 function getAccessToken() {
-  if (!pendingSession) {
-    pendingSession = readAccessToken().finally(() => {
-      pendingSession = null;
-    });
-  }
-  return pendingSession;
+  // Supabase manages the local session/refresh lock. Never share our own
+  // session-read promise across a logout/login identity change.
+  return readAccessToken();
 }
 
 async function readAccessToken() {
@@ -373,9 +369,13 @@ export const api = {
       method: 'POST',
     }),
 
-  submitProject: (id) =>
+  projectFacultyOptions: (q = '') =>
+    request(`/projects/faculty-options?q=${encodeURIComponent(q)}`),
+
+  submitProject: (id, facultyIds = []) =>
     request(`/projects/${encodeURIComponent(id)}/submit`, {
       method: 'POST',
+      body: jsonBody({ faculty_ids: facultyIds }),
     }),
 
   saveRoster: (projectId, members) =>

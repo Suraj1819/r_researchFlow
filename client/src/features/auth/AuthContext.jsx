@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useQueryClient } from '@tanstack/react-query';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -60,6 +62,9 @@ export function AuthProvider({ children }) {
     if (activeUser.current !== id) {
       generation.current += 1;
       activeUser.current = id;
+      // Discard the previous identity's server data and in-flight cached queries.
+      // Token refresh for the same user does not invalidate the cache.
+      queryClient.clear();
       cached.current = null;
       pending.current = null;
       setProfile(null);
@@ -74,7 +79,7 @@ export function AuthProvider({ children }) {
     } finally {
       if (generation.current === epoch) setLoading(false);
     }
-  }, [ensureProfile]);
+  }, [ensureProfile, queryClient]);
 
   useEffect(() => {
     let mounted = true;

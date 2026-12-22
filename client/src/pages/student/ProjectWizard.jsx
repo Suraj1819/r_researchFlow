@@ -360,12 +360,12 @@ const ICON = {
 
 const EMPTY_ICON = 'text-zinc-400 dark:text-zinc-500';
 
-const STEPS = [
+const BASE_STEPS = [
   { id: 1, label: 'Basics', icon: FileText, tone: 'sky', hint: 'Title, problem and objectives' },
   { id: 2, label: 'Technologies', icon: Code2, tone: 'violet', hint: 'Stack and tools you will use' },
-  { id: 3, label: 'Team', icon: Users, tone: 'emerald', hint: 'Invite teammates by reg. no.' },
-  { id: 4, label: 'Planning', icon: ClipboardList, tone: 'amber', hint: 'Modules and work structure' },
-  { id: 5, label: 'Links', icon: Link2, tone: 'pink', hint: 'Repos, demo and design URLs' },
+  { id: 3, label: 'Planning', icon: ClipboardList, tone: 'amber', hint: 'Modules and work structure' },
+  { id: 4, label: 'Links', icon: Link2, tone: 'pink', hint: 'Repos, demo and design URLs' },
+  { id: 5, label: 'Team', icon: Users, tone: 'emerald', hint: 'Manage project participants' },
   { id: 6, label: 'Review', icon: Send, tone: 'indigo', hint: 'Check everything and submit' },
 ];
 
@@ -868,7 +868,7 @@ async function loadActiveDepartments() {
 }
 
 export default function ProjectWizard() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const {
     data: departments = [],
     isFetching: departmentsLoading,
@@ -900,6 +900,56 @@ export default function ProjectWizard() {
   }, [step]);
 
   const [form, setForm] = useState(defaultForm);
+  const isFacultyProject = form.visibility === 'faculty' && form.ownership_mode !== 'solo';
+  const isSoloProject = form.ownership_mode === 'solo' || form.visibility === 'private';
+  const participantStep = isFacultyProject
+    ? { id: 5, label: 'Faculty', icon: GraduationCap, tone: 'violet', hint: 'Choose supervisors' }
+    : isSoloProject
+      ? { id: 5, label: 'Solo', icon: User, tone: 'sky', hint: 'Your profile details' }
+      : BASE_STEPS[4];
+  const STEPS = BASE_STEPS.map(item => item.id === 5 ? participantStep : item);
+  const [facultyMode, setFacultyMode] = useState('auto');
+  const [facultySearch, setFacultySearch] = useState('');
+  const [facultyTerm, setFacultyTerm] = useState('');
+  const [selectedFaculty, setSelectedFaculty] = useState([]);
+  const [copyStatus, setCopyStatus] = useState('');
+  const copyTimer = useRef(null);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+  const copyProjectId = async () => {
+    try {
+      await navigator.clipboard.writeText(String(currentId));
+      setCopyStatus('Copied');
+    } catch {
+      setCopyStatus('Copy failed');
+    }
+    clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopyStatus(''), 2200);
+  };
+  const defaultFacultyQuery = useQuery({
+    queryKey: ['faculty-default', user?.id, profile?.branch, profile?.semester, profile?.session_year, profile?.academic_year],
+    queryFn: () => api.projectFacultyOptions(''),
+    enabled: Boolean(user?.id && isFacultyProject && step >= 5 && facultyMode === 'auto'),
+    staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
+  });
+  const facultySearchQuery = useQuery({
+    queryKey: ['faculty-search', user?.id, facultyTerm],
+    queryFn: () => api.projectFacultyOptions(facultyTerm),
+    enabled: Boolean(user?.id && isFacultyProject && step === 5 && facultyMode === 'manual' && facultyTerm.length >= 2),
+    staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
+  });
+  const defaultFaculty = defaultFacultyQuery.data?.faculty?.[0];
+  const facultyReady = !isFacultyProject || (facultyMode === 'auto'
+    ? Boolean(defaultFaculty) && !defaultFacultyQuery.isError
+    : selectedFaculty.length > 0);
+  const searchFaculty = () => {
+    const term = facultySearch.trim();
+    if (term.length < 2) return;
+    if (term === facultyTerm) facultySearchQuery.refetch();
+    else setFacultyTerm(term);
+  };
+  const toggleFaculty = (person) => setSelectedFaculty(previous => previous.some(p => p.id === person.id)
+    ? previous.filter(p => p.id !== person.id) : [...previous, person]);
+
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -1263,11 +1313,15 @@ export default function ProjectWizard() {
       if (!saved) return;
     }
 
-    if ((step === 2 || step === 3) && currentId) {
+    if ((step === 2 || step === 5) && currentId) {
       const saved = await saveDraft(false);
       if (!saved) return;
     }
 
+    if (step === 5 && !facultyReady) {
+      toast.error('Select a faculty member or find a matching default faculty.');
+      return;
+    }
     setStep((previous) => Math.min(6, previous + 1));
   };
 
@@ -1424,6 +1478,7 @@ export default function ProjectWizard() {
 
     const payload = projectPayload();
     const submitToFaculty = payload.visibility === 'faculty';
+    if (submitToFaculty && !facultyReady) { setStep(5); return; }
     setSaving(true);
 
     try {
@@ -1432,14 +1487,14 @@ export default function ProjectWizard() {
       if (canInvite) {
         const { failed } = await sendMemberInvites();
         if (failed) {
-          setStep(3);
+          setStep(5);
           toast.error('Correct the team invitation errors and retry.');
           return;
         }
       }
 
       if (submitToFaculty) {
-        await api.submitProject(currentId);
+        await api.submitProject(currentId, facultyMode === 'manual' ? selectedFaculty.map(p => p.id) : []);
       } else {
         await api.finalizeProject(currentId);
 
@@ -1498,16 +1553,16 @@ export default function ProjectWizard() {
     { key: 'tech', label: 'Technologies', icon: Code2, tone: 'violet', done: selectedTechs.length > 0, value: `${selectedTechs.length}`, go: 2 },
     {
       key: 'team',
-      label: 'Team',
-      icon: Users,
-      tone: 'emerald',
-      done: form.ownership_mode === 'solo' || filledMembers.length > 0,
-      value: form.ownership_mode === 'solo' ? 'Solo' : `${filledMembers.length}/${MAX_TEAM_MEMBERS}`,
-      go: 3,
+      label: participantStep.label,
+      icon: participantStep.icon,
+      tone: participantStep.tone,
+      done: isFacultyProject ? facultyReady : isSoloProject || filledMembers.length > 0,
+      value: isFacultyProject ? (facultyMode === 'auto' ? 'Automatic' : String(selectedFaculty.length)) : isSoloProject ? 'Solo' : `${filledMembers.length}/${MAX_TEAM_MEMBERS}`,
+      go: 5,
     },
-    { key: 'modules', label: 'Modules', icon: ClipboardList, tone: 'amber', done: filledModules.length > 0, value: `${filledModules.length}`, go: 4 },
-    { key: 'links', label: 'Links', icon: Link2, tone: 'pink', done: filledLinks.length > 0, value: `${filledLinks.length}`, go: 5 },
-  ];
+    { key: 'modules', label: 'Modules', icon: ClipboardList, tone: 'amber', done: filledModules.length > 0, value: `${filledModules.length}`, go: 3 },
+    { key: 'links', label: 'Links', icon: Link2, tone: 'pink', done: filledLinks.length > 0, value: `${filledLinks.length}`, go: 4 },
+  ].sort((a,b) => a.go - b.go);
   const readyCount = checklist.filter((item) => item.done).length;
   const completionPercent = Math.round((readyCount / checklist.length) * 100);
   const progressPercent = Math.round(((step - 1) / (STEPS.length - 1)) * 100);
@@ -1603,22 +1658,19 @@ export default function ProjectWizard() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 self-end sm:max-w-[55%] sm:self-center">
             {currentId && (
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(String(currentId)).then(
-                    () => toast.success('Project ID copied'),
-                    () => toast.error('Could not copy ID'),
-                  );
-                }}
-                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                onClick={copyProjectId}
+                className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                 title="Copy project ID"
               >
                 <Hash aria-hidden="true" size={12} className={ICON.sky} />
-                <span className="font-mono">{String(currentId).slice(0, 8)}</span>
+                <span className="font-semibold">Project ID</span>
+                <span className="min-w-0 break-all text-left font-mono">{String(currentId)}</span>
                 <Copy aria-hidden="true" size={12} className="opacity-60" />
+                <span aria-live="polite">{copyStatus || 'Copy'}</span>
               </button>
             )}
             <button
@@ -2043,7 +2095,7 @@ export default function ProjectWizard() {
                     Visibility<span aria-hidden="true" className="ml-1 text-zinc-600 dark:text-zinc-400">*</span>
                   </span>
                   <p className={cn('mb-2.5 text-xs sm:mb-3', muted)}>
-                    Visibility does not automatically assign a faculty supervisor.
+                    Faculty projects include supervisor selection after Links.
                   </p>
 
                   <div className="project-fields-three grid gap-2.5 sm:gap-3">
@@ -2305,25 +2357,247 @@ export default function ProjectWizard() {
             </div>
           )}
 
-          {/* ───────── STEP 3: Team ───────── */}
+          {/* ───────── STEP 3: Planning ───────── */}
           {step === 3 && (
             <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
               <div className={cn(innerCard, 'p-3 sm:p-5')}>
                 <SectionHeading
-                  icon={Users}
-                  tone="emerald"
-                  title="Team members"
-                  description="Add up to 4 teammates. Student details are fetched directly from the database by registration or roll number."
-                  filled={filledMembers.length > 0}
+                  icon={ClipboardList}
+                  tone="amber"
+                  title="Project planning"
+                  description="Define high-level modules. You can add detailed tasks later."
+                  filled={filledModules.length > 0}
                 />
-
-                {!canInvite && (
-                  <InfoNote icon={Check} tone="emerald" title="Private project">
-                    Only you can see this project. Switch ownership to Team and visibility to Team only or Faculty to invite members.
-                  </InfoNote>
-                )}
               </div>
 
+              <div className="space-y-3 sm:space-y-4">
+                {modules.map((module, index) => {
+                  const hasTitle = Boolean(module.title.trim());
+                  const hasDesc = Boolean(module.description.trim());
+                  const hasModuleData = hasTitle || hasDesc;
+
+                  return (
+                    <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
+                      <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
+                        <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-zinc-950 dark:text-white">
+                          <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', hasModuleData ? ICON.amber : EMPTY_ICON)}>
+                            <ClipboardList aria-hidden="true" size={15} />
+                          </span>
+                          Module {index + 1}
+                        </h3>
+
+                        {modules.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setModules((previous) => previous.filter((_, i) => i !== index))}
+                            className={cn(ghostButton, dangerGhost, 'h-9 w-9 !rounded-full p-0')}
+                            aria-label={`Remove module ${index + 1}`}
+                          >
+                            <Trash2 aria-hidden="true" size={13} /> <span className="hidden sm:inline">Remove</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="space-y-3">
+                        <Field
+                          label="Title"
+                          icon={Layers}
+                          tone="amber"
+                          filled={hasTitle}
+                        >
+                          <input
+                            value={module.title}
+                            onChange={(event) =>
+                              setModules((previous) =>
+                                previous.map((item, i) => (i === index ? { ...item, title: event.target.value } : item)),
+                              )
+                            }
+                            className={inputClass}
+                            placeholder="e.g. Authentication module"
+                          />
+                        </Field>
+
+                        <Field
+                          label="Description"
+                          icon={FileText}
+                          tone="sky"
+                          filled={hasDesc}
+                        >
+                          <textarea
+                            rows={2}
+                            value={module.description}
+                            onChange={(event) =>
+                              setModules((previous) =>
+                                previous.map((item, i) => (i === index ? { ...item, description: event.target.value } : item)),
+                              )
+                            }
+                            className={cn(inputClass, 'resize-y')}
+                            placeholder="What will this module do?"
+                          />
+                        </Field>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setModules((previous) => [...previous, { title: '', description: '' }])}
+                className={cn(secondaryButton, 'w-full sm:w-auto')}
+              >
+                <Plus size={15} /> Add module
+              </button>
+            </div>
+          )}
+
+          {/* ───────── STEP 4: Links ───────── */}
+          {step === 4 && (
+            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
+              <div className={cn(innerCard, 'p-3 sm:p-5')}>
+                <SectionHeading
+                  icon={Link2}
+                  tone="pink"
+                  title="Project links"
+                  description="Add GitHub, demo, documentation or design links."
+                  filled={filledLinks.length > 0}
+                />
+
+                <InfoNote tone="pink" filled={filledLinks.length > 0}>
+                  Add repository, live demo, documentation or design links. Link type is detected automatically from the URL — you can change it anytime.
+                </InfoNote>
+              </div>
+
+              <div className="space-y-3 sm:space-y-4">
+                {links.map((link, index) => {
+                  const meta = LINK_TYPE_META[link.link_type] || LINK_TYPE_META.other;
+                  const TypeIcon = meta.icon;
+                  const hasUrl = Boolean(link.url.trim());
+                  const hasLabel = Boolean(link.label.trim());
+
+                  const patch = (key, value) =>
+                    setLinks((previous) =>
+                      previous.map((item, i) => (i === index ? { ...item, [key]: value } : item)),
+                    );
+
+                  return (
+                    <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
+                      <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
+                        <h3 className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-zinc-950 dark:text-white sm:gap-2.5">
+                          <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', hasUrl ? ICON[meta.tone] : EMPTY_ICON)}>
+                            <TypeIcon aria-hidden="true" size={15} />
+                          </span>
+                          Link {index + 1}
+                          <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', hasUrl ? TONES[meta.tone] : TONES.neutral)}>{meta.label}</span>
+                        </h3>
+
+                        {links.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setLinks((previous) => previous.filter((_, i) => i !== index))}
+                            className={cn(ghostButton, dangerGhost, 'h-9 w-9 !rounded-full p-0')}
+                            aria-label={`Remove link ${index + 1}`}
+                          >
+                            <Trash2 aria-hidden="true" size={13} /> <span className="hidden sm:inline">Remove</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="project-fields-three grid gap-3">
+                        <Field label="Label" icon={Pencil} tone="sky" filled={hasLabel}>
+                          <input
+                            value={link.label}
+                            onChange={(event) => patch('label', event.target.value)}
+                            className={inputClass}
+                            placeholder="GitHub repo"
+                          />
+                        </Field>
+
+                        <Field label="URL" icon={Link2} tone="pink" filled={hasUrl}>
+                          <input
+                            type="url"
+                            inputMode="url"
+                            autoCapitalize="none"
+                            value={link.url}
+                            onChange={(event) => {
+                              const url = event.target.value;
+                              const detected = detectLinkType(url);
+                              setLinks((previous) =>
+                                previous.map((item, i) =>
+                                  i === index ? { ...item, url, link_type: detected || item.link_type } : item,
+                                ),
+                              );
+                            }}
+                            className={inputClass}
+                            placeholder="https://…"
+                          />
+                        </Field>
+
+                        <Field label="Type" icon={Globe} tone="indigo" filled={hasUrl}>
+                          <select
+                            className={inputClass}
+                            value={link.link_type}
+                            onChange={(event) => patch('link_type', event.target.value)}
+                          >
+                            {Object.entries(LINK_TYPE_META).map(([value, item]) => (
+                              <option key={value} value={value}>
+                                {item.label}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setLinks((previous) => [...previous, { label: '', url: '', link_type: 'github' }])}
+                className={cn(secondaryButton, 'w-full sm:w-auto')}
+              >
+                <Plus size={15} /> Add link
+              </button>
+            </div>
+          )}
+
+          {/* ───────── STEP 5: Participants ───────── */}
+          {step === 5 && (
+            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
+
+              {isSoloProject && <div className={cn(innerCard, 'p-4 sm:p-6')}>
+                <SectionHeading icon={User} tone="sky" title="Solo project" description="Your personal and academic details" filled={Boolean(profile)} />
+                <div className="mt-4 flex items-center gap-4">
+                  {profile?.avatar_url ? <img src={profile.avatar_url} alt="" loading="lazy" className="h-16 w-16 rounded-full object-cover" /> : <span className={cn(iconBox, 'h-16 w-16')}><User size={28}/></span>}
+                  <div className="min-w-0"><p className="break-words text-lg font-semibold">{profile?.full_name || user?.email || 'Student'}</p><p className={cn('break-all text-sm', muted)}>{user?.email}</p></div>
+                </div>
+                <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {[['Registration No.',profile?.registration_number],['Roll Number',profile?.roll_number],['Branch',profile?.branch],['Semester',profile?.semester],['Session',profile?.session_year],['Academic Year',profile?.academic_year]].map(([label,value]) => <div key={label} className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-700"><dt className={cn('text-xs',muted)}>{label}</dt><dd className="mt-1 break-words font-medium">{value || 'Not specified'}</dd></div>)}
+                </dl>
+                {profile?.bio && <p className={cn('mt-4 whitespace-pre-wrap break-words text-sm',muted)}>{profile.bio}</p>}
+              </div>}
+              {isFacultyProject && <div className={cn(innerCard,'space-y-4 p-4 sm:p-6')}>
+                <SectionHeading icon={GraduationCap} tone="violet" title="Who do you want to share this project with?" description="Assign one or more faculty members to review your project." filled={facultyReady}/>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {[['auto','Automatic assignment'],['manual','Select faculty manually']].map(([value,label]) => <button key={value} type="button" aria-pressed={facultyMode === value} onClick={() => setFacultyMode(value)} className={cn(secondaryButton,'justify-start py-3',facultyMode === value && 'ring-2 ring-[#3D5875]/50')}>{facultyMode === value ? <CheckCircle2 size={16}/> : <Circle size={16}/>} {label}</button>)}
+                </div>
+                {facultyMode === 'auto' ? <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                  <p className="text-sm font-semibold">Matching faculty</p>
+                  <p className={cn('mt-1 text-xs',muted)}>{[profile?.branch,profile?.semester,profile?.session_year,profile?.academic_year].filter(Boolean).join(' · ') || 'Complete your academic profile first.'}</p>
+                  {defaultFacultyQuery.isFetching ? <p className="mt-3 text-sm">Finding faculty…</p> : defaultFacultyQuery.isError ? <p role="alert" className="mt-3 text-sm text-rose-600">{defaultFacultyQuery.error?.message || 'Unable to load faculty.'} <button type="button" className="underline" onClick={() => defaultFacultyQuery.refetch()}>Retry</button></p> : defaultFaculty ? <p className="mt-3 text-sm font-medium">{defaultFaculty.full_name} · {defaultFaculty.branch} <span className="text-emerald-600">Eligible</span></p> : <p className="mt-3 text-sm text-amber-600">No exact match. Select a faculty member manually.</p>}
+                  <p className={cn('mt-2 text-xs',muted)}>One matching faculty is assigned at submission.</p>
+                </div> : <div className="space-y-3">
+                  <div className="flex flex-wrap gap-2"><input aria-label="Search faculty" className={cn(inputClass,'min-w-0 flex-1')} placeholder="Name, Faculty ID or Staff ID" value={facultySearch} maxLength={100} onChange={e=>setFacultySearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();searchFaculty();}}}/><button type="button" className={primaryButton} disabled={facultySearch.trim().length<2 || facultySearchQuery.isFetching} onClick={searchFaculty}>Search</button></div>
+                  {facultySearchQuery.isFetching && <p className={muted}>Searching…</p>}
+                  {facultySearchQuery.isError && <p role="alert" className="text-sm text-rose-600">{facultySearchQuery.error?.message}</p>}
+                  {facultyTerm && facultySearchQuery.isSuccess && !facultySearchQuery.data?.faculty?.length && <EmptyLine>No faculty found. Try another name or ID.</EmptyLine>}
+                  <div className="space-y-2">{(facultySearchQuery.data?.faculty || []).map(person => <label key={person.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700"><input type="checkbox" className="h-4 w-4 accent-[#3D5875]" checked={selectedFaculty.some(p=>p.id===person.id)} onChange={()=>toggleFaculty(person)}/><span className="min-w-0 flex-1"><span className="block font-medium">{person.full_name}</span><span className={cn('block break-words text-xs',muted)}>{person.branch || 'Branch not specified'} · Faculty ID: {person.registration_number || '—'} · Staff ID: {person.roll_number || '—'}</span></span></label>)}</div>
+                  <div className="flex flex-wrap gap-2">{selectedFaculty.map(person=><button type="button" key={person.id} onClick={()=>toggleFaculty(person)} className={secondaryButton} aria-label={'Remove '+person.full_name}>{person.full_name} ×</button>)}</div>
+                  <p className={cn('text-xs',muted)}>{selectedFaculty.length} selected · only assigned faculty can review.</p>
+                </div>}
+              </div>}
+              {canInvite && <div className={cn(innerCard,'p-3 sm:p-5')}><SectionHeading icon={Users} tone="emerald" title="Team members" description="Add up to 4 teammates by registration or roll number." filled={filledMembers.length > 0}/></div>}
               {canInvite && (
                 <>
                   <div className="space-y-3 sm:space-y-4">
@@ -2634,211 +2908,6 @@ export default function ProjectWizard() {
             </div>
           )}
 
-          {/* ───────── STEP 4: Planning ───────── */}
-          {step === 4 && (
-            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
-              <div className={cn(innerCard, 'p-3 sm:p-5')}>
-                <SectionHeading
-                  icon={ClipboardList}
-                  tone="amber"
-                  title="Project planning"
-                  description="Define high-level modules. You can add detailed tasks later."
-                  filled={filledModules.length > 0}
-                />
-              </div>
-
-              <div className="space-y-3 sm:space-y-4">
-                {modules.map((module, index) => {
-                  const hasTitle = Boolean(module.title.trim());
-                  const hasDesc = Boolean(module.description.trim());
-                  const hasModuleData = hasTitle || hasDesc;
-
-                  return (
-                    <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
-                      <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
-                        <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-zinc-950 dark:text-white">
-                          <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', hasModuleData ? ICON.amber : EMPTY_ICON)}>
-                            <ClipboardList aria-hidden="true" size={15} />
-                          </span>
-                          Module {index + 1}
-                        </h3>
-
-                        {modules.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => setModules((previous) => previous.filter((_, i) => i !== index))}
-                            className={cn(ghostButton, dangerGhost, 'h-9 w-9 !rounded-full p-0')}
-                            aria-label={`Remove module ${index + 1}`}
-                          >
-                            <Trash2 aria-hidden="true" size={13} /> <span className="hidden sm:inline">Remove</span>
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="space-y-3">
-                        <Field
-                          label="Title"
-                          icon={Layers}
-                          tone="amber"
-                          filled={hasTitle}
-                        >
-                          <input
-                            value={module.title}
-                            onChange={(event) =>
-                              setModules((previous) =>
-                                previous.map((item, i) => (i === index ? { ...item, title: event.target.value } : item)),
-                              )
-                            }
-                            className={inputClass}
-                            placeholder="e.g. Authentication module"
-                          />
-                        </Field>
-
-                        <Field
-                          label="Description"
-                          icon={FileText}
-                          tone="sky"
-                          filled={hasDesc}
-                        >
-                          <textarea
-                            rows={2}
-                            value={module.description}
-                            onChange={(event) =>
-                              setModules((previous) =>
-                                previous.map((item, i) => (i === index ? { ...item, description: event.target.value } : item)),
-                              )
-                            }
-                            className={cn(inputClass, 'resize-y')}
-                            placeholder="What will this module do?"
-                          />
-                        </Field>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setModules((previous) => [...previous, { title: '', description: '' }])}
-                className={cn(secondaryButton, 'w-full sm:w-auto')}
-              >
-                <Plus size={15} /> Add module
-              </button>
-            </div>
-          )}
-
-          {/* ───────── STEP 5: Links ───────── */}
-          {step === 5 && (
-            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
-              <div className={cn(innerCard, 'p-3 sm:p-5')}>
-                <SectionHeading
-                  icon={Link2}
-                  tone="pink"
-                  title="Project links"
-                  description="Add GitHub, demo, documentation or design links."
-                  filled={filledLinks.length > 0}
-                />
-
-                <InfoNote tone="pink" filled={filledLinks.length > 0}>
-                  Add repository, live demo, documentation or design links. Link type is detected automatically from the URL — you can change it anytime.
-                </InfoNote>
-              </div>
-
-              <div className="space-y-3 sm:space-y-4">
-                {links.map((link, index) => {
-                  const meta = LINK_TYPE_META[link.link_type] || LINK_TYPE_META.other;
-                  const TypeIcon = meta.icon;
-                  const hasUrl = Boolean(link.url.trim());
-                  const hasLabel = Boolean(link.label.trim());
-
-                  const patch = (key, value) =>
-                    setLinks((previous) =>
-                      previous.map((item, i) => (i === index ? { ...item, [key]: value } : item)),
-                    );
-
-                  return (
-                    <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
-                      <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
-                        <h3 className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-zinc-950 dark:text-white sm:gap-2.5">
-                          <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', hasUrl ? ICON[meta.tone] : EMPTY_ICON)}>
-                            <TypeIcon aria-hidden="true" size={15} />
-                          </span>
-                          Link {index + 1}
-                          <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', hasUrl ? TONES[meta.tone] : TONES.neutral)}>{meta.label}</span>
-                        </h3>
-
-                        {links.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => setLinks((previous) => previous.filter((_, i) => i !== index))}
-                            className={cn(ghostButton, dangerGhost, 'h-9 w-9 !rounded-full p-0')}
-                            aria-label={`Remove link ${index + 1}`}
-                          >
-                            <Trash2 aria-hidden="true" size={13} /> <span className="hidden sm:inline">Remove</span>
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="project-fields-three grid gap-3">
-                        <Field label="Label" icon={Pencil} tone="sky" filled={hasLabel}>
-                          <input
-                            value={link.label}
-                            onChange={(event) => patch('label', event.target.value)}
-                            className={inputClass}
-                            placeholder="GitHub repo"
-                          />
-                        </Field>
-
-                        <Field label="URL" icon={Link2} tone="pink" filled={hasUrl}>
-                          <input
-                            type="url"
-                            inputMode="url"
-                            autoCapitalize="none"
-                            value={link.url}
-                            onChange={(event) => {
-                              const url = event.target.value;
-                              const detected = detectLinkType(url);
-                              setLinks((previous) =>
-                                previous.map((item, i) =>
-                                  i === index ? { ...item, url, link_type: detected || item.link_type } : item,
-                                ),
-                              );
-                            }}
-                            className={inputClass}
-                            placeholder="https://…"
-                          />
-                        </Field>
-
-                        <Field label="Type" icon={Globe} tone="indigo" filled={hasUrl}>
-                          <select
-                            className={inputClass}
-                            value={link.link_type}
-                            onChange={(event) => patch('link_type', event.target.value)}
-                          >
-                            {Object.entries(LINK_TYPE_META).map(([value, item]) => (
-                              <option key={value} value={value}>
-                                {item.label}
-                              </option>
-                            ))}
-                          </select>
-                        </Field>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setLinks((previous) => [...previous, { label: '', url: '', link_type: 'github' }])}
-                className={cn(secondaryButton, 'w-full sm:w-auto')}
-              >
-                <Plus size={15} /> Add link
-              </button>
-            </div>
-          )}
-
           {/* ───────── STEP 6: Review ───────── */}
           {step === 6 && (
             <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
@@ -2973,7 +3042,7 @@ export default function ProjectWizard() {
               </ReviewSection>
 
               {form.ownership_mode === 'team' && (
-                <ReviewSection icon={Users} tone="emerald" title={`Team (${filledMembers.length} of ${MAX_TEAM_MEMBERS})`} onEdit={() => setStep(3)} filled={filledMembers.length > 0}>
+                <ReviewSection icon={Users} tone="emerald" title={`Team (${filledMembers.length} of ${MAX_TEAM_MEMBERS})`} onEdit={() => setStep(5)} filled={filledMembers.length > 0}>
                   {filledMembers.length ? (
                     <ul className="grid gap-3 sm:grid-cols-2">
                       {filledMembers.map((member, index) => {
@@ -3065,7 +3134,7 @@ export default function ProjectWizard() {
                 </ReviewSection>
               )}
 
-              <ReviewSection icon={ClipboardList} tone="amber" title={`Planning modules (${filledModules.length})`} onEdit={() => setStep(4)} filled={filledModules.length > 0}>
+              <ReviewSection icon={ClipboardList} tone="amber" title={`Planning modules (${filledModules.length})`} onEdit={() => setStep(3)} filled={filledModules.length > 0}>
                 {filledModules.length ? (
                   <ul className="space-y-2">
                     {filledModules.map((module, index) => (
@@ -3086,7 +3155,7 @@ export default function ProjectWizard() {
                 )}
               </ReviewSection>
 
-              <ReviewSection icon={Link2} tone="pink" title={`Project links (${filledLinks.length})`} onEdit={() => setStep(5)} filled={filledLinks.length > 0}>
+              <ReviewSection icon={Link2} tone="pink" title={`Project links (${filledLinks.length})`} onEdit={() => setStep(4)} filled={filledLinks.length > 0}>
                 {filledLinks.length ? (
                   <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
                     {filledLinks.map((link, index) => {
@@ -3121,9 +3190,13 @@ export default function ProjectWizard() {
                 )}
               </ReviewSection>
 
+              {isFacultyProject && <ReviewSection icon={GraduationCap} tone="violet" title="Faculty assignment" onEdit={() => setStep(5)} filled={facultyReady}>
+                <p className="text-sm">{facultyMode === 'auto' ? (defaultFaculty?.full_name || 'No matching faculty') + ' (automatic)' : selectedFaculty.map(p=>p.full_name).join(', ') || 'No faculty selected'}</p>
+              </ReviewSection>}
+              {isSoloProject && <ReviewSection icon={User} tone="sky" title="Solo project owner" onEdit={() => setStep(5)} filled={Boolean(profile)}><p className="text-sm">{profile?.full_name || user?.email || 'Student'}</p></ReviewSection>}
               <InfoNote icon={ClipboardCheck} tone="emerald" title="Project visibility">
                 {form.visibility === 'faculty'
-                  ? 'Submit project sends it to faculty for review.'
+                  ? 'Submit sends this project only to assigned faculty for review.'
                   : form.visibility === 'private'
                     ? 'Finalize saves this as a Personal project visible only to you.'
                     : 'Finalize saves this as a Team project. Invited teammates get access after accepting.'}

@@ -1125,14 +1125,15 @@ export default function FacultyDashboard() {
     error: groupsError,
     refetch: refetchGroups,
   } = useQuery({
-    queryKey: ['groups'],
+    queryKey: ['groups', user?.id],
     queryFn: api.listGroups,
+    enabled: Boolean(user?.id),
   });
 
   const publishGroup = useMutation({
     mutationFn: (id) => api.updateGroup(id, { is_published: true }),
     onSuccess: async ({ group }) => {
-      queryClient.setQueryData(['groups'], (previous) =>
+      queryClient.setQueryData(['groups', user?.id], (previous) =>
         previous
           ? {
               ...previous,

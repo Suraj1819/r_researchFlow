@@ -417,8 +417,9 @@ export default function AdminDashboard() {
   });
 
   const groupsQuery = useQuery({
-    queryKey: ['groups'],
+    queryKey: ['groups', user?.id],
     queryFn: api.listGroups,
+    enabled: Boolean(user?.id),
     retry: 1,
   });
 

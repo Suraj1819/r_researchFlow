@@ -9,7 +9,7 @@ async function assertProjectMember(
 ) {
   const { data: project, error: projectError } = await supabaseAdmin
     .from('projects')
-    .select('visibility, created_by')
+    .select('visibility, created_by, status, assigned_faculty_ids')
     .eq('id', projectId)
     .maybeSingle();
 
@@ -53,7 +53,10 @@ async function assertProjectMember(
 
     if (
       profile &&
-      ['faculty', 'reviewer', 'coordinator', 'admin'].includes(profile.role)
+      ['faculty', 'reviewer', 'coordinator', 'admin'].includes(profile.role) &&
+      project.visibility === 'faculty' &&
+      ['submitted','under_review','changes_requested','approved','rejected'].includes(project.status) &&
+      (profile.role === 'admin' || (project.assigned_faculty_ids || []).includes(userId))
     ) {
       return {
         team_role: 'faculty',
@@ -669,7 +672,7 @@ export async function getDownloadUrl(projectId, fileId, userId) {
 
   const { data: file, error } = await supabaseAdmin
     .from('project_files')
-    .select('*')
+    .select('storage_path, original_name')
     .eq('id', fileId)
     .eq('project_id', projectId)
     .maybeSingle();

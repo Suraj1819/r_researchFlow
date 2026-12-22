@@ -20,7 +20,11 @@ export default function ProtectedRoute({ children, allowedRoles }) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles && role && !allowedRoles.includes(role)) {
+  if (!role) {
+    return <div role="alert" className="p-6 text-center">Unable to load your account profile. Please reload or sign in again.</div>;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(role)) {
     // Redirect based on role
     if (role === 'faculty' || role === 'reviewer') {
       return <Navigate to="/faculty/dashboard" replace />;
