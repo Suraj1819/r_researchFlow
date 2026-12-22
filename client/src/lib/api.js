@@ -482,6 +482,13 @@ export const api = {
     return request(`/students/search?${params.toString()}`);
   },
 
+  lookupTeamStudent: (registrationNumber = '', rollNumber = '') =>
+    request('/students/search?' + queryString({
+      view: 'team',
+      registration_number: String(registrationNumber).trim(),
+      roll_number: String(rollNumber).trim(),
+    })),
+
   // Faculty
   searchFaculty: (q = '') => {
     const params = new URLSearchParams();
@@ -850,6 +857,17 @@ export const api = {
         body: jsonBody({ response }),
       }
     ),
+
+
+  // Join Meetings
+  
+  joinSupervisionMeetingByCode: (code) =>
+  request('/supervision/meetings/join-by-code', {
+    method: 'POST',
+    body: jsonBody({
+      code: code.trim().toUpperCase(),
+    }),
+  }),
 
 
   // Supervision messages

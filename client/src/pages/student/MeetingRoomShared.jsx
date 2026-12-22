@@ -77,11 +77,9 @@ const Video = (props) => (
 
 const root = '/app/meetings';
 const card =
-  'min-w-0 rounded-[18px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-800 sm:rounded-[22px]';
-const cardHover =
-  'transition-[border-color,box-shadow,transform] duration-200 ease-out hover:border-zinc-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none dark:hover:border-zinc-600';
-const hoverArrow =
-  'motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-within:translate-x-1';
+  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[30px]';
+const cardHover = ''; // Compatibility export: no hover effects.
+const hoverArrow = '';
 
 const muted = 'text-zinc-600 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
@@ -91,14 +89,14 @@ const insetSurface =
   'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800';
 
 const control =
-  'inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-center text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-center text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:ring-0 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 const primary = cn(
   control,
-  'border-zinc-300 bg-zinc-200 text-zinc-950 hover:bg-zinc-300 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-600',
+  'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582] ',
 );
 const secondary = cn(
   control,
-  'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/70',
+  'border-zinc-200 bg-white text-zinc-700   dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 ',
 );
 
 const neutralTone =
@@ -153,7 +151,7 @@ function displayTime(start, end) {
 }
 
 function Status({ value }) {
-  const [label] = statusLabels[value] || [
+  const [label, tone] = statusLabels[value] || [
     String(value || 'Status unavailable').replaceAll('_', ' '),
     'indigo',
   ];
@@ -161,7 +159,7 @@ function Status({ value }) {
     <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold capitalize text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
       <span
         aria-hidden="true"
-        className="h-1.5 w-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400"
+        className={cn("h-2 w-2 rounded-full", {sky: "bg-sky-500", emerald: "bg-emerald-500", amber: "bg-amber-500", rose: "bg-rose-500", indigo: "bg-zinc-400"}[tone])}
       />
       {label}
     </span>
@@ -170,28 +168,18 @@ function Status({ value }) {
 
 function MeetingFacts({ meeting }) {
   const inPerson = meeting.meeting_mode === 'in_person';
+  const knownMode = inPerson || meeting.meeting_mode === 'online';
   const facts = [
-    [CalendarDays, 'Date', displayDate(meeting.meeting_date)],
-    [Clock3, 'Time', displayTime(meeting.start_time, meeting.end_time)],
-    [inPerson ? MapPin : Video, 'Mode', inPerson ? 'In person' : 'Online'],
+    [CalendarDays, 'Meeting date', displayDate(meeting.meeting_date), Boolean(meeting.meeting_date && /^\d{4}-\d{2}-\d{2}$/.test(meeting.meeting_date)), 'text-sky-600 dark:text-sky-400'],
+    [Clock3, 'Meeting time', displayTime(meeting.start_time, meeting.end_time), Boolean(meeting.start_time || meeting.end_time), 'text-amber-600 dark:text-amber-400'],
+    [inPerson ? MapPin : Video, 'Meeting format', knownMode ? (inPerson ? 'In person' : 'Online') : 'Not specified', knownMode, 'text-indigo-600 dark:text-indigo-400'],
   ];
-
   return (
-    <dl className="divide-y divide-zinc-100 border-y border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
-      {facts.map(([IconComp, label, value]) => (
-        <div
-          key={label}
-          className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-2.5"
-        >
-          <dt className={cn('flex items-center gap-2 text-sm', muted)}>
-            <span className={cn(iconBox, 'h-6 w-6')}>
-              <IconComp size={14} aria-hidden="true" />
-            </span>
-            {label}
-          </dt>
-          <dd className="min-w-0 break-words text-right text-sm font-semibold tabular-nums text-zinc-800 dark:text-zinc-100">
-            {value}
-          </dd>
+    <dl className="min-w-0 divide-y divide-zinc-100 border-y border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+      {facts.map(([IconComp, label, value, filled, tone]) => (
+        <div key={label} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3 py-2">
+          <dt className={cn('flex min-w-0 items-center gap-2 text-xs sm:text-sm', muted)}><IconComp size={16} className={cn('shrink-0', filled ? tone : 'text-zinc-400 dark:text-zinc-500')}/>{label}</dt>
+          <dd className={cn('min-w-0 break-words text-right text-xs font-semibold sm:text-sm', filled ? heading : muted)}>{filled ? value : 'Not specified'}</dd>
         </div>
       ))}
     </dl>
@@ -211,7 +199,7 @@ function BrandMark({ size = 40, className }) {
         width="48"
         height="48"
         rx="24"
-        className="fill-zinc-900 dark:fill-zinc-700"
+        className="fill-[#3D5875] dark:fill-[#4B6582]"
       />
       <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
       <path
@@ -236,7 +224,7 @@ function BrandMark({ size = 40, className }) {
 
 function MeetingRoomHeader({ details = false }) {
   const active =
-    'inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-900 dark:bg-zinc-700 dark:text-white sm:text-sm';
+    'inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-semibold text-zinc-900 dark:border-zinc-700 dark:text-white sm:text-sm';
 
   return (
     <header
@@ -247,9 +235,9 @@ function MeetingRoomHeader({ details = false }) {
     >
       <BrandMark size={34} className="sm:h-9 sm:w-9" />
       <div className="hidden min-w-0 shrink-0 md:block">
-        <p className={cn('text-sm leading-4', heading)}>ProjectHub</p>
+        <p className={cn('text-sm leading-4', heading)}>Research Flow</p>
         <p className={cn('mt-0.5 text-xs leading-4', muted)}>
-          Student project workspace
+          Academic workspace
         </p>
       </div>
       <span
@@ -262,7 +250,7 @@ function MeetingRoomHeader({ details = false }) {
             <Home size={14} aria-hidden="true" className="text-zinc-400" />
             <Link
               to="/app/dashboard"
-              className="hover:text-zinc-950 dark:hover:text-white"
+              className="hover:text-zinc-950 "
             >
               Workspace
             </Link>
@@ -272,10 +260,10 @@ function MeetingRoomHeader({ details = false }) {
           </li>
           {details ? (
             <>
-              <li className="min-w-0 shrink-0">
+              <li className="min-w-0">
                 <Link
                   to={root}
-                  className="rounded-full px-2 py-1 hover:bg-zinc-100 hover:text-zinc-950 dark:hover:bg-zinc-700 dark:hover:text-white"
+                  className="block truncate rounded-full px-2 py-1    "
                 >
                   Meeting Room
                 </Link>
@@ -303,7 +291,7 @@ function MeetingRoomHeader({ details = false }) {
         title="Notifications"
         className={cn(
           iconBox,
-          'h-9 w-9 border border-zinc-200 bg-white hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:hover:bg-zinc-700',
+          'h-9 w-9 border border-zinc-200 bg-white  dark:border-zinc-600 dark:bg-zinc-800 ',
         )}
       >
         <Bell size={15} aria-hidden="true" />

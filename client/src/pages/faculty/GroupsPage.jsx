@@ -71,6 +71,17 @@ const fullWidthStyles = `
     word-break: normal;
   }
 
+  .faculty-group-grid { grid-template-columns: minmax(0, 1fr); }
+  .faculty-group-stats { display: flex; flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .faculty-group-stats::-webkit-scrollbar { display: none; }
+  .faculty-group-stats > button { flex: 1 0 130px; min-width: 0; }
+  @container faculty-page (min-width: 38rem) {
+    .faculty-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container faculty-page (min-width: 60rem) {
+    .faculty-group-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  }
   .faculty-wizard-page :is(button, a, input, select, textarea):focus-visible {
     outline: 2px solid #71717a;
     outline-offset: 2px;
@@ -81,7 +92,7 @@ const muted = 'text-zinc-500 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
 
 const card =
-  'min-w-0 rounded-[22px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[24px]';
+  'min-w-0 rounded-[28px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[34px]';
 
 const insetSurface =
   'border-zinc-200/80 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800';
@@ -93,11 +104,11 @@ const pillSurface =
   'border-zinc-200/90 bg-zinc-50 dark:border-zinc-700/70 dark:bg-zinc-800/60';
 
 const control =
-  'min-h-11 w-full rounded-full border border-zinc-200/90 bg-zinc-50 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-white/10 dark:[color-scheme:dark]';
+  'min-h-11 w-full rounded-full border border-zinc-200/90 bg-zinc-50 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-white/10 dark:[color-scheme:dark]';
 
 const input = cn(control, 'mt-1.5 px-4 py-2.5');
 const textareaInput =
-  'mt-1.5 min-h-24 w-full rounded-3xl border border-zinc-200/90 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-white/10 dark:[color-scheme:dark]';
+  'mt-1.5 min-h-24 w-full rounded-3xl border border-zinc-200/90 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-white/10 dark:[color-scheme:dark]';
 const searchInput = cn(
   control,
   'min-h-9 rounded-full pl-9 pr-4 text-xs sm:min-h-11 sm:pl-10 sm:text-sm',
@@ -246,7 +257,7 @@ function GroupsGhostGrid() {
     <div
       aria-busy="true"
       aria-label="Loading submission groups"
-      className="grid gap-3.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3"
+      className="faculty-group-grid grid gap-4"
     >
       {Array.from({ length: 6 }).map((_, idx) => (
         <div
@@ -424,9 +435,15 @@ function EmptyState({
 }
 
 function Field({ label, htmlFor, children, className }) {
+  const icons = { 'group-title': FolderOpen, 'group-description': FileText, 'academic-year': GraduationCap, 'session-year': CalendarDays, 'group-branch': Layers3, 'group-semester': BookOpen, 'coordinator-name': UserRound, 'starts-at': CalendarClock, 'submission-deadline': Flag };
+  const Icon = icons[htmlFor] || FileText;
+  const field = Array.isArray(children) ? children[0] : children;
+  const filled = hasDetail(field?.props?.value);
+
   return (
     <div className={className}>
-      <label htmlFor={htmlFor} className={labelClass}>
+      <label htmlFor={htmlFor} className={cn(labelClass, 'flex items-center gap-2')}>
+        <Icon size={16} className={filled ? 'text-sky-600 dark:text-sky-400' : 'text-zinc-400 dark:text-zinc-500'} />
         {label}
       </label>
       {children}
@@ -542,7 +559,7 @@ function useAnchoredPanel(anchor, onCancel) {
 }
 
 const popoverClass =
-  'fixed z-[100] max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-[20px] border border-zinc-200 bg-white p-3.5 text-zinc-950 shadow-xl dark:border-zinc-700 dark:bg-zinc-800 dark:text-white';
+  'fixed z-[100] max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-[26px] border border-zinc-200 bg-white p-3.5 text-zinc-950 shadow-xl dark:border-zinc-700 dark:bg-zinc-800 dark:text-white';
 
 function DeleteConfirmation({
   anchor,
@@ -692,7 +709,7 @@ function Modal({
         aria-modal="true"
         aria-labelledby={id}
         className={cn(
-          'max-h-[92dvh] w-full overscroll-contain overflow-y-auto rounded-t-[26px] border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:rounded-[26px]',
+          'max-h-[92dvh] w-full overscroll-contain overflow-y-auto rounded-t-[28px] border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:rounded-[34px]',
           wide ? 'max-w-3xl' : 'max-w-2xl',
         )}
       >
@@ -736,6 +753,24 @@ function Modal({
 
 /* ---------- Group Card (Detailed Row-by-Row Structure Matching MeetingCard) ---------- */
 
+const detailColors = {
+  violet: 'text-violet-600 dark:text-violet-400',
+  blue: 'text-sky-600 dark:text-sky-400',
+  green: 'text-emerald-600 dark:text-emerald-400',
+  orange: 'text-amber-600 dark:text-amber-400',
+  red: 'text-rose-600 dark:text-rose-400',
+};
+function hasDetail(value) {
+  return value != null && String(value).trim() !== '';
+}
+function DetailRow({ icon: Icon, label, value, fallback = 'Not specified', tone = 'blue' }) {
+  const filled = hasDetail(value);
+  return <div className="flex items-start justify-between gap-3 py-3 text-xs sm:text-[13px]">
+    <span className={cn('flex shrink-0 items-center gap-2 font-medium', muted)}><Icon size={16} className={cn('shrink-0', filled ? detailColors[tone] : 'text-zinc-400 dark:text-zinc-500')} />{label}</span>
+    <span className={cn('min-w-0 break-words text-right', filled ? 'font-semibold text-zinc-900 dark:text-zinc-100' : muted)}>{filled ? value : fallback}</span>
+  </div>;
+}
+
 function GroupCard({ group, onEdit, onDelete, isDeleting }) {
   const title = group.title || group.name || 'Untitled group';
   const coordinator =
@@ -764,7 +799,7 @@ function GroupCard({ group, onEdit, onDelete, isDeleting }) {
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
           <IconTile icon={FolderOpen} tone={tone} size="small" />
-          <h3 className={cn('truncate text-sm sm:text-[15.5px]', heading)}>
+          <h3 className={cn('break-words text-base font-bold', heading)}>
             {title}
           </h3>
         </Link>
@@ -781,90 +816,15 @@ function GroupCard({ group, onEdit, onDelete, isDeleting }) {
         </div>
       </div>
 
-      {/* Detailed Metadata Rows */}
-      <Link
-        to={`/faculty/groups/${group.id}`}
-        className="block divide-y divide-zinc-100 px-4 dark:divide-zinc-800 sm:px-5"
-      >
-        <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-          <span
-            className={cn('inline-flex items-center gap-2 font-medium', muted)}
-          >
-            <GraduationCap size={14} className="shrink-0 text-zinc-400" />
-            Academic year
-          </span>
-          <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
-            {group.academic_year || 'Not specified'}
-            {group.session_year ? ` · ${group.session_year}` : ''}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-          <span
-            className={cn('inline-flex items-center gap-2 font-medium', muted)}
-          >
-            <Layers3 size={14} className="shrink-0 text-zinc-400" />
-            Branch
-          </span>
-          <span className="max-w-[62%] truncate font-semibold text-zinc-900 dark:text-zinc-100">
-            {group.branch || 'All branches'}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-          <span
-            className={cn('inline-flex items-center gap-2 font-medium', muted)}
-          >
-            <BookOpen size={14} className="shrink-0 text-zinc-400" />
-            Semester
-          </span>
-          <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
-            {group.semester ? `Semester ${group.semester}` : 'All semesters'}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-          <span
-            className={cn('inline-flex items-center gap-2 font-medium', muted)}
-          >
-            <UserRound size={14} className="shrink-0 text-zinc-400" />
-            Coordinator
-          </span>
-          <span className="max-w-[62%] truncate font-semibold text-zinc-900 dark:text-zinc-100">
-            {coordinator}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-          <span
-            className={cn('inline-flex items-center gap-2 font-medium', muted)}
-          >
-            <CalendarDays size={14} className="shrink-0 text-zinc-400" />
-            Deadline
-          </span>
-          <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
-            {group.submission_deadline
-              ? formatDate(group.submission_deadline)
-              : 'No deadline'}
-          </span>
-        </div>
-
-        {group.description && (
-          <div className="flex items-start justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-            <span
-              className={cn(
-                'inline-flex shrink-0 items-center gap-2 font-medium',
-                muted,
-              )}
-            >
-              <FileText size={14} className="shrink-0 text-zinc-400" />
-              Notes
-            </span>
-            <span className="line-clamp-1 text-right font-medium text-zinc-700 dark:text-zinc-300">
-              {group.description}
-            </span>
-          </div>
-        )}
+      <Link to={`/faculty/groups/${group.id}`} className="block flex-1 divide-y divide-zinc-100 px-4 dark:divide-zinc-800 sm:px-5">
+        <DetailRow icon={GraduationCap} label="Academic year" value={group.academic_year} tone="violet" />
+        <DetailRow icon={CalendarDays} label="Session year" value={group.session_year} tone="blue" />
+        <DetailRow icon={Layers3} label="Branch" value={group.branch} fallback="All branches" tone="blue" />
+        <DetailRow icon={BookOpen} label="Semester" value={group.semester ? `Semester ${group.semester}` : ''} fallback="All semesters" tone="violet" />
+        <DetailRow icon={UserRound} label="Coordinator" value={group.coordinator_name || group.creator?.full_name} fallback="Not assigned" tone="green" />
+        <DetailRow icon={CalendarClock} label="Starts on" value={group.starts_at ? formatDate(group.starts_at) : ''} tone="blue" />
+        <DetailRow icon={Flag} label="Deadline" value={group.submission_deadline ? formatDate(group.submission_deadline) : ''} fallback="No deadline" tone={deadlineState?.id === 'overdue' ? 'red' : 'orange'} />
+        <DetailRow icon={FileText} label="Notes" value={group.description} tone="violet" />
       </Link>
 
       {/* Footer: Deadline Pill + Open details, Edit & anchored Delete */}
@@ -874,7 +834,7 @@ function GroupCard({ group, onEdit, onDelete, isDeleting }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <Link
             to={`/faculty/groups/${group.id}`}
-            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-sky-200/90 bg-sky-50/80 px-3 text-xs font-semibold text-sky-700 transition hover:bg-sky-100/90 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/25"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-sky-200/90 bg-sky-50/80 px-3 text-xs font-semibold text-sky-700 transition hover:bg-sky-100/90 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/25"
           >
             <span>Details</span>
             <ArrowUpRight size={12} />
@@ -884,7 +844,7 @@ function GroupCard({ group, onEdit, onDelete, isDeleting }) {
             type="button"
             onClick={() => onEdit(group)}
             aria-label={`Edit ${title}`}
-            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
           >
             <Pencil
               size={12}
@@ -899,10 +859,10 @@ function GroupCard({ group, onEdit, onDelete, isDeleting }) {
             aria-haspopup="dialog"
             onClick={(event) => onDelete(group, event.currentTarget)}
             aria-label={`Delete ${title}`}
-            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
           >
             <Trash2 size={12} className="text-rose-500" />
-            <span>Delete</span>
+            <span>{isDeleting ? 'Deleting…' : 'Delete'}</span>
           </button>
         </div>
       </div>
@@ -1134,7 +1094,7 @@ export default function GroupsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h1
                     className={cn(
-                      'truncate text-xl leading-snug sm:text-2xl',
+                      'break-words text-xl leading-snug sm:text-2xl',
                       heading,
                     )}
                   >
@@ -1177,7 +1137,7 @@ export default function GroupsPage() {
           {(stats.overdue > 0 || stats.dueToday > 0) && (
             <div
               className={cn(
-                'flex flex-col gap-2.5 rounded-[20px] border p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4',
+                'flex flex-col gap-2.5 rounded-[26px] border p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4',
                 subtleSurface,
               )}
             >
@@ -1212,8 +1172,8 @@ export default function GroupsPage() {
         onDismiss={() => setMutationError('')}
       />
 
-      {/* Desktop-Only Stats Cards (Hidden on Mobile, Identical to MeetingsPage) */}
-      <div className="hidden gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-4">
+      {/* Compact overview: one horizontal surface with divided sections */}
+      <div className={cn(card, "faculty-group-stats divide-x divide-zinc-100 py-3 dark:divide-zinc-800 sm:py-4")}>
         {[
           {
             id: 'all',
@@ -1250,21 +1210,20 @@ export default function GroupsPage() {
               key={stat.id}
               type="button"
               onClick={() => setStatusFilter(stat.id)}
+              aria-pressed={active}
               className={cn(
-                card,
-                'flex items-center justify-between p-4 text-left transition-colors',
-                active
-                  ? 'border-zinc-900 ring-1 ring-zinc-900/10 dark:border-zinc-300 dark:ring-white/10'
-                  : '',
+                'flex items-center justify-between gap-2 px-3 py-2 text-left sm:px-5',
+                active ? 'font-semibold' : '',
               )}
             >
-              <div>
-                <p className={cn('text-xs font-medium', muted)}>{stat.label}</p>
-                <p className={cn('mt-1 text-2xl tabular-nums', heading)}>
-                  {stat.value}
-                </p>
-              </div>
-              <IconTile icon={stat.icon} tone={stat.tone} />
+              <span className={cn('flex min-w-0 items-center gap-2.5 text-sm', active ? heading : muted)}>
+                <stat.icon size={17} className={cn('shrink-0', stat.value > 0 ? ({neutral: detailColors.blue, green: detailColors.green, orange: detailColors.orange, red: detailColors.red}[stat.tone]) : 'text-zinc-400 dark:text-zinc-500')} />
+                {stat.label}
+              </span>
+              <span className="flex items-center gap-3">
+                {active && <span className="hidden text-[10px] font-medium text-zinc-500 dark:text-zinc-400 xl:inline">Selected</span>}
+                <span className={cn('text-sm font-semibold tabular-nums', stat.value ? heading : muted)}>{stat.value}</span>
+              </span>
             </button>
           );
         })}
@@ -1434,7 +1393,7 @@ export default function GroupsPage() {
             />
           </div>
         ) : (
-          <div className="grid gap-3.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="faculty-group-grid grid gap-4">
             {filteredGroups.map((group) => (
               <GroupCard
                 key={group.id}
@@ -1501,7 +1460,7 @@ export default function GroupsPage() {
 
             <fieldset
               className={cn(
-                'space-y-3 rounded-[24px] border p-3.5 sm:p-4',
+                'space-y-3 rounded-[28px] border p-3.5 sm:p-4',
                 subtleSurface,
               )}
             >
@@ -1641,7 +1600,7 @@ export default function GroupsPage() {
 
             <label
               className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-[24px] border p-3.5 transition hover:border-zinc-300 dark:hover:border-zinc-600',
+                'flex cursor-pointer items-start gap-3 rounded-[28px] border p-3.5 transition hover:border-zinc-300 dark:hover:border-zinc-600',
                 subtleSurface,
               )}
             >

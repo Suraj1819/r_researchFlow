@@ -158,29 +158,48 @@ const layoutStyles = `
     max-inline-size: none;
     box-sizing: border-box;
     container: join-project / inline-size;
-    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
+    padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
     overflow-wrap: anywhere;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
-  .join-project-card { border-radius: 18px; }
-  @media (min-width: 640px) {
-    .join-project-card { border-radius: 22px; }
+  .join-project-page .join-project-card { border-radius: 28px; }
+  .join-member-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; }
+  @container join-preview (min-width: 33rem) { .join-member-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .join-preview { animation: join-reveal .25s ease-out; }
+    .join-member { transition: transform .2s, box-shadow .2s; }
+    @keyframes join-reveal { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
   }
-  .join-project-panel { border-radius: 24px; }
-  .join-project-option { border-radius: 20px; }
+  @media (min-width: 640px) {
+    .join-project-page .join-project-card { border-radius: 34px; }
+  }
+  .join-project-panel { border-radius: 26px; }
+  .join-project-option { border-radius: 26px; }
   .join-project-control { border-radius: 9999px; }
-  .join-project-icon:where(:not([class*="rounded-"])) { border-radius: 9999px; }
+  .join-project-page .join-project-icon { border-radius: 9999px; }
+  .join-project-page * { min-inline-size: 0; }
+  .join-project-page :is(button,a,summary):focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
+  .join-project-page .join-project-card { transition: border-color .2s, box-shadow .2s; }
+  .join-project-page .join-project-icon { background: #f4f4f5; }
+  .dark .join-project-page .join-project-icon { background: #27272a; }
+  @media (prefers-reduced-motion: reduce) { .join-project-page * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
   .join-project-layout { grid-template-columns: minmax(0, 1fr); }
-  @container join-project (min-width: 59rem) {
-    .join-project-layout { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  @container join-project (min-width: 48rem) {
+    .join-project-layout { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+    .join-project-lookup { position: sticky; top: var(--join-sticky-offset, 5.5rem); align-self: start; max-height: calc(100dvh - var(--join-sticky-offset, 5.5rem) - 2rem); overflow-y: auto; scrollbar-width: thin; }
   }
+  @media (min-width: 1024px) { .join-project-page { --join-sticky-offset: 5.5rem; } }
+  @media (max-width: 1023px) { .join-project-page .join-project-lookup { position: static; max-height: none; overflow-y: visible; } }
+  .join-project-preview { container: join-preview / inline-size; }
 `;
 
 const card =
-  'join-project-card min-w-0 rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
+  'join-project-card min-w-0 rounded-[28px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
 
-const panelSurface = 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800';
+const panelSurface = 'border-zinc-100 bg-zinc-50/70 dark:border-zinc-700/60 dark:bg-zinc-800/50';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
 
@@ -188,7 +207,7 @@ const iconBox = 'join-project-icon inline-flex shrink-0 items-center justify-cen
 
 const ICON = {
   sky: 'text-sky-600 dark:text-sky-300',
-  violet: 'text-indigo-600 dark:text-indigo-300',
+  violet: 'text-violet-600 dark:text-violet-400',
   emerald: 'text-emerald-600 dark:text-emerald-300',
   amber: 'text-amber-600 dark:text-amber-300',
   orange: 'text-orange-600 dark:text-orange-300',
@@ -198,11 +217,11 @@ const ICON = {
 };
 
 const buttonBase =
-  'inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'join-project-control inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
 const primaryButton = cn(
   buttonBase,
-  'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950',
+  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
 );
 
 const secondaryButton = cn(
@@ -227,7 +246,8 @@ function getMemberTone(role) {
 
 const STATUS_CONFIG = {
   draft: { label: 'Draft', tone: 'neutral' },
-  personal: { label: 'Personal', tone: 'emerald', dot: 'bg-zinc-500 dark:bg-zinc-400' },
+  personal: { label: 'Personal Project', tone: 'violet', dot: 'bg-violet-500' },
+  team_project: { label: 'Team Project', tone: 'amber', dot: 'bg-amber-500' },
   awaiting_members: { label: 'Awaiting members', tone: 'amber' },
   pending: { label: 'Pending', tone: 'amber' },
   submitted: { label: 'Submitted', tone: 'sky' },
@@ -294,7 +314,17 @@ function normalizeMember(member, index = 0) {
       member?.username ||
       'Team member',
     email: member?.email || profile?.email || '',
-    role: member?.role || member?.member_role || 'Member',
+    registration: member?.registration_number || profile?.registration_number,
+    roll: member?.roll_number || profile?.roll_number,
+    branch: member?.branch || member?.department?.name || (typeof member?.department === 'string' ? member.department : null) || profile?.branch || profile?.department?.name,
+    semester: member?.semester ?? profile?.semester,
+    session: member?.session || profile?.session,
+    academicYear: member?.academic_year || profile?.academic_year,
+    responsibility: member?.responsibility || profile?.responsibility,
+    joinedAt: member?.joined_at || member?.accepted_at || member?.created_at,
+    isOwner: member?.is_owner === true,
+    isSelf: member?.is_self === true || member?.is_me === true,
+    role: member?.team_role || member?.role || member?.member_role || 'Member',
     avatar:
       member?.avatar_url ||
       member?.avatar ||
@@ -303,11 +333,24 @@ function normalizeMember(member, index = 0) {
       '',
     isLeader:
       member?.is_leader === true ||
-      member?.role === 'leader' ||
-      member?.role === 'supervisor',
+      member?.team_role === 'leader' || member?.role === 'leader' ||
+      false,
   };
 }
 
+function projectOwnership(project) {
+  const mode = String(project.ownership_mode || '').toLowerCase();
+  if (['solo', 'personal'].includes(mode)) return 'solo';
+  if (mode === 'team') return 'team';
+  if (['team', 'team_only'].includes(project.visibility) || project.status === 'team_project') return 'team';
+  if (project.status === 'personal') return 'solo';
+  return null;
+}
+function OwnershipBadge({ project }) {
+  const mode = projectOwnership(project);
+  if (!mode) return null;
+  return <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold', mode === 'solo' ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300' : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300')}><Users size={13}/>{mode === 'solo' ? 'Personal Project' : 'Team Project'}</span>;
+}
 function normalizeProject(rawProject) {
   if (!rawProject) return null;
 
@@ -334,12 +377,12 @@ function normalizeProject(rawProject) {
   const leader =
     rawProject.leader ||
     rawProject.project_leader ||
-    rawProject.created_by_user ||
     members.find((member) => member.isLeader) ||
     null;
 
   return {
     ...rawProject,
+    ownership_mode: projectOwnership(rawProject),
     id: rawProject.id || rawProject.project_id,
     project_id: rawProject.project_id || rawProject.id,
     title:
@@ -347,14 +390,14 @@ function normalizeProject(rawProject) {
       rawProject.project_title ||
       rawProject.name ||
       'Untitled project',
-    description: rawProject.description || rawProject.summary || '',
+    description: rawProject.description || rawProject.short_description || rawProject.summary || '',
     code:
       rawProject.project_code ||
       rawProject.code ||
       rawProject.join_code ||
       '',
     status: normalizeStatusKey(
-      rawProject.status ||
+      (rawProject.status === 'personal' && projectOwnership(rawProject) === 'team' ? 'team_project' : rawProject.status) ||
         rawProject.project_status ||
         rawProject.workflow_status ||
         rawProject.approval_status ||
@@ -369,9 +412,9 @@ function normalizeProject(rawProject) {
     created_at: rawProject.created_at || rawProject.createdAt || null,
     updated_at: rawProject.updated_at || rawProject.updatedAt || null,
     start_date: rawProject.start_date || rawProject.startDate || null,
-    end_date: rawProject.end_date || rawProject.endDate || null,
+    end_date: rawProject.target_end_date || rawProject.end_date || rawProject.endDate || null,
     members,
-    leader: leader ? normalizeMember(leader) : null,
+    leader: leader ? (members.find(m => m === leader) || normalizeMember(leader)) : null,
     max_members:
       rawProject.max_members ||
       rawProject.max_team_size ||
@@ -421,8 +464,9 @@ function StatusBadge({ status }) {
 }
 
 function Avatar({ name, src, size = 'md' }) {
+  const [failedSrc, setFailedSrc] = useState(null);
   const initials = (name || 'U')
-    .split('')
+    .trim().split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0])
@@ -433,7 +477,7 @@ function Avatar({ name, src, size = 'md' }) {
     size === 'sm'
       ? 'h-8 w-8 text-[11px]'
       : size === 'lg'
-        ? 'h-12 w-12 text-sm'
+        ? 'h-16 w-16 text-lg'
         : 'h-10 w-10 text-xs';
 
   return (
@@ -444,13 +488,13 @@ function Avatar({ name, src, size = 'md' }) {
       )}
       title={name || 'Team member'}
     >
-      {src ? (
+      {src && failedSrc !== src ? (
         <img
           src={src}
           alt={name || 'Team member'}
           className="h-full w-full object-cover"
           onError={(event) => {
-            event.currentTarget.style.display = 'none';
+            setFailedSrc(src);
           }}
         />
       ) : (
@@ -462,7 +506,7 @@ function Avatar({ name, src, size = 'md' }) {
 
 function MetaItem({ icon: Icon, label, value, tone = 'neutral' }) {
   return (
-    <div className={cn('join-project-option min-w-0 border p-3 sm:p-4', panelSurface)}>
+    <div className={cn('join-project-option min-w-0 border p-3 sm:p-4 transition-colors', panelSurface)}>
       <div className={cn('flex items-center gap-2 text-xs font-medium', muted)}>
         <span className={cn(iconBox, 'h-6 w-6', ICON[tone])}>
           <Icon size={13} />
@@ -497,6 +541,55 @@ function SectionHeading({ icon: Icon, title, description, action, tone = 'violet
   );
 }
 
+function MemberProfileCard({ member, showAcademic }) {
+  const fields = [
+    ['Registration no.', member.registration, Hash, 'violet'],
+    ['Roll no.', member.roll, ShieldCheck, 'emerald'],
+    ['Branch', member.branch, Layers, 'emerald'],
+    ['Semester', member.semester, FileCode2, 'orange'],
+    ['Session', member.session, CalendarDays, 'sky'],
+    ['Academic year', member.academicYear, Layers, 'violet'],
+  ];
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <article className={cn(card, 'join-member self-start p-4 sm:p-5')}>
+      <div className="flex items-center gap-3">
+        <Avatar name={member.name} src={member.avatar} size="lg" />
+        <div className="min-w-0 flex-1">
+          <p className={cn('text-[11px] font-semibold uppercase tracking-wide', muted)}>Team member</p>
+          <h4 className="mt-1 break-words text-base font-bold text-zinc-950 dark:text-white">{member.name}</h4>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <span className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold', member.isLeader ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200')}>{member.isLeader ? <Crown size={12}/> : <Users size={12}/>} {member.isLeader ? 'Leader' : 'Member'}</span>
+            {member.isOwner && <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-950 dark:text-sky-300">Owner</span>}
+            {member.isSelf && <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-950 dark:text-sky-300">You</span>}
+          </div>
+        </div>
+      </div>
+      {member.responsibility && <p className={cn('mt-3 break-words text-sm', muted)}>{member.responsibility}</p>}
+      {showAcademic && <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)} className="flex w-full items-center justify-between gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-3 text-left text-sm font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><span className="flex items-center gap-2"><Layers size={15} className={ICON.violet}/>Academic details</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className={cn('shrink-0 transition-transform', expanded && 'rotate-180')}><path d="m6 9 6 6 6-6"/></svg></button>
+        <div inert={!expanded} aria-hidden={!expanded} className="grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none" style={{gridTemplateRows: expanded ? '1fr' : '0fr'}}><div className="min-h-0 overflow-hidden"><dl className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+          {fields.map(([label, value, Glyph, tone]) => {
+            const missing = value == null || String(value).trim() === '' || String(value).trim().toLowerCase() === 'not specified';
+            return (
+              <div key={label} className="flex items-start justify-between gap-3 py-3.5 text-sm leading-6">
+                <dt className={cn('flex min-w-0 items-center gap-2.5', muted)}>
+                  <Glyph size={17} className={cn('shrink-0', missing ? 'text-zinc-400 dark:text-zinc-500' : ICON[tone])} />
+                  <span>{label}</span>
+                </dt>
+                <dd className={cn('min-w-0 break-words text-right', missing ? 'font-normal text-zinc-500 dark:text-zinc-400' : 'font-semibold text-zinc-900 dark:text-zinc-100')}>
+                  {missing ? 'Not specified' : value}
+                </dd>
+              </div>
+            );
+          })}
+        </dl></div></div>
+      </div>}
+      {member.joinedAt && <div className="mt-4 flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs font-medium dark:border-zinc-700 dark:bg-zinc-800"><CalendarDays size={15} className={ICON.sky}/><span>Member since {displayDate(member.joinedAt)}</span></div>}
+    </article>
+  );
+}
+
 function ProjectPreviewCard({
   project,
   onJoin,
@@ -517,17 +610,17 @@ function ProjectPreviewCard({
       : project.member_count ?? 0;
   const stageLabel =
     STAGE_LABELS[project.stage] ||
-    project.stage?.replaceAll('_', '') ||
+    project.stage?.replaceAll('_', ' ') ||
     'Ideation';
 
   return (
-    <div className={cn(card, 'min-w-0 overflow-hidden')}>
+    <div className={cn(card, 'join-preview min-w-0 overflow-hidden')}>
       <div className={cn('border-b p-4 sm:p-6', panelSurface)}>
         <div className="flex items-start justify-between gap-3">
-          <div className={cn(iconBox, 'h-11 w-11', ICON.sky)}>
+          <div className={cn(iconBox, 'h-11 w-11', projectOwnership(project) === 'solo' ? ICON.violet : ICON.sky)}>
             <FolderKanban size={20} />
           </div>
-          <StatusBadge status={project.status} />
+          <div className="flex flex-wrap items-center gap-2"><OwnershipBadge project={project}/>{!['personal', 'team_project'].includes(project.status) && <StatusBadge status={project.status}/>}</div>
         </div>
 
         <div className="mt-5">
@@ -555,7 +648,7 @@ function ProjectPreviewCard({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 border-b border-zinc-100 p-3.5 sm:gap-4 sm:px-6 sm:py-4 dark:border-white/[0.06]">
+      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5 border-b border-zinc-100 p-3.5 sm:gap-4 sm:px-6 sm:py-4 dark:border-white/[0.06]">
         <MetaItem
           icon={Users}
           label="Team members"
@@ -586,75 +679,21 @@ function ProjectPreviewCard({
           </div>
 
           {members.length > 0 ? (
-            <div className="mt-3 space-y-3">
-              {members.slice(0, 4).map((member) => {
-                const memberTone = getMemberTone(member.role);
-                return (
-                  <div key={member.id} className="flex min-w-0 items-center gap-3">
-                    <Avatar name={member.name} src={member.avatar} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                        {member.name}
-                      </p>
-                      <p className={cn('mt-0.5 truncate text-xs', muted)}>
-                        {member.isLeader ? 'Project leader' : member.role}
-                      </p>
-                    </div>
-                    <span
-                      className={cn(iconBox, 'h-7 w-7', ICON[memberTone])}
-                      title={member.isLeader ? 'Project leader' : member.role}
-                    >
-                      {member.isLeader ? (
-                        <Crown size={14} />
-                      ) : (
-                        <UserPlus size={14} />
-                      )}
-                    </span>
-                  </div>
-                );
-              })}
-              {members.length > 4 && (
-                <p className={cn('text-xs', muted)}>
-                  +{members.length - 4} more team members
-                </p>
-              )}
+            <div className="join-member-grid mt-4">
+              {members.map((member) => <MemberProfileCard key={`${project.id}-${member.id}`} member={member} showAcademic={isAlreadyMember} />)}
             </div>
-          ) : (
-            <div className="mt-3 join-project-option border border-dashed border-zinc-200 p-4 dark:border-white/10">
-              <div className="flex items-start gap-3">
-                <Users size={18} className={cn('mt-0.5 shrink-0', ICON.neutral)} />
-                <p className={cn('text-sm leading-5', muted)}>
-                  Team member details are not available for this project yet.
-                </p>
-              </div>
-            </div>
-          )}
+          ) : <p className={cn('mt-3 rounded-[24px] border border-dashed border-zinc-200 p-4 text-sm dark:border-zinc-700', muted)}>Team member details are not available yet.</p>}
         </div>
+        {leader && !members.some(member => member.id === leader.id) && <MemberProfileCard member={{...leader, isLeader:true}} showAcademic={isAlreadyMember} />}
 
-        {leader && (
-          <div className="join-project-option border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-500/20 dark:bg-zinc-500">
-            <div className="flex items-center gap-3">
-              <Avatar name={leader.name} src={leader.avatar} size="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-zinc-700 dark:text-zinc-300">
-                  Project leader
-                </p>
-                <p className="mt-0.5 truncate text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                  {leader.name}
-                </p>
-              </div>
-              <ShieldCheck size={17} className="shrink-0 text-amber-600 dark:text-amber-400" />
-            </div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5 sm:gap-4">
           <MetaItem icon={Layers} label="Current stage" tone="violet" value={stageLabel} />
+          <MetaItem icon={CalendarDays} label="Start date" value={displayDate(project.start_date)} />
           <MetaItem icon={CalendarCheck} label="Deadline" tone="amber" value={displayDate(project.end_date)} />
         </div>
 
         {isAlreadyMember ? (
-          <div className="join-project-option border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-500/20 dark:bg-zinc-500">
+          <div className="join-project-option border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-500/20 dark:bg-zinc-800">
             <div className="flex items-start gap-3">
               <CheckCircle2
                 size={19}
@@ -692,7 +731,7 @@ function ProjectPreviewCard({
             <button
               type="button"
               onClick={onJoin}
-              disabled={joining}
+              disabled={joining || project.ownership_mode === 'solo' || project.visibility === 'private'}
               className={cn(primaryButton, 'min-h-11 w-full')}
             >
               {joining ? (
@@ -765,7 +804,7 @@ function RecentProjectRow({ project }) {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 pl-[52px] sm:pl-0">
-        <StatusBadge status={project.status} />
+        <div className="flex flex-wrap items-center gap-2"><OwnershipBadge project={project}/>{!['personal', 'team_project'].includes(project.status) && <StatusBadge status={project.status}/>}</div>
         <Link
           to={`/app/projects/${project.id}`}
           className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}
@@ -799,6 +838,26 @@ export default function JoinProjectPage() {
     resetScroll();
     const frame = window.requestAnimationFrame(resetScroll);
     return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    const breadcrumb = page?.querySelector('.student-breadcrumb');
+    if (!page || !breadcrumb) return;
+    const update = () => {
+      const top = parseFloat(window.getComputedStyle(breadcrumb).top) || 0;
+      const height = breadcrumb.getBoundingClientRect().height;
+      page.style.setProperty('--join-sticky-offset', `${Math.ceil(top + height + 16)}px`);
+    };
+    update();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    observer?.observe(breadcrumb);
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+      page.style.removeProperty('--join-sticky-offset');
+    };
   }, []);
 
   const navigate = useNavigate();
@@ -835,6 +894,7 @@ export default function JoinProjectPage() {
 
   const isAlreadyMember = useMemo(() => {
     if (!preview) return false;
+    if (preview.already_member === true) return true;
 
     return allProjects.some((project) => {
       const sameId =
@@ -860,7 +920,7 @@ export default function JoinProjectPage() {
   const lookup = async (event) => {
     event?.preventDefault();
 
-    const searchCode = code.trim();
+    const searchCode = code.trim().toUpperCase();
 
     if (!searchCode) {
       setLookupError('Please enter a Project ID to continue.');
@@ -888,6 +948,10 @@ export default function JoinProjectPage() {
         throw new Error('No project was found with this Project ID.');
       }
 
+      if (project.ownership_mode === 'solo' && !project.already_member) {
+        setLookupError('This is a solo project and cannot be joined.');
+        return;
+      }
       setPreview(project);
     } catch (error) {
       setLookupError(
@@ -939,6 +1003,10 @@ export default function JoinProjectPage() {
     return;
   }
 
+  if (preview.ownership_mode === 'solo' || preview.visibility === 'private') {
+    toast.error('This project cannot be joined.');
+    return;
+  }
   setLoading(true);
 
   try {
@@ -999,7 +1067,7 @@ export default function JoinProjectPage() {
               <UserPlus aria-hidden="true" size={23} />
             </span>
             <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">Join a Project</h1>
+              <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">Join a Project</h1>
               <p className={cn('mt-1 max-w-2xl text-sm leading-6', muted)}>
                 Enter your Project ID to review the project and its team before joining.
               </p>
@@ -1031,7 +1099,7 @@ export default function JoinProjectPage() {
 
       <div className="join-project-layout grid min-w-0 items-start gap-4 sm:gap-5">
         {/* Lookup form */}
-        <section className={cn(card, 'min-w-0 overflow-hidden')}>
+        <section className={cn(card, 'join-project-lookup min-w-0 overflow-hidden')}>
           <div className={cn('border-b p-3.5 sm:p-6', panelSurface)}>
             <SectionHeading
               icon={KeyRound}
@@ -1077,7 +1145,7 @@ export default function JoinProjectPage() {
                 </div>
 
                 {lookupError && (
-                  <div className="mt-3 flex items-start gap-2 join-project-option border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-500/20 dark:bg-zinc-500">
+                  <div className="mt-3 flex items-start gap-2 join-project-option border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-500/20 dark:bg-zinc-800">
                     <AlertCircle
                       size={17}
                       className="mt-0.5 shrink-0 text-red-600 dark:text-red-400"
@@ -1185,7 +1253,7 @@ export default function JoinProjectPage() {
         </section>
 
         {/* Preview */}
-        <section className="min-w-0">
+        <section className="join-project-preview min-w-0">
           {looking ? (
             <ProjectSkeleton />
           ) : preview ? (

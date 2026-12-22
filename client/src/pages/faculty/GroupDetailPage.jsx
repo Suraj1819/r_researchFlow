@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   ArrowDown,
@@ -49,6 +49,23 @@ import GroupSubmissionDetailPage, {
 /* ---------- Workspace Styles (Consistent Matte Slate/Zinc Design System) ---------- */
 
 const fullWidthStyles = `
+  .group-overview-swipe {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .group-overview-swipe::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
   :where(main, [role="main"]):has(.faculty-wizard-page),
   :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
   :where(div, section, article):has(> .faculty-wizard-page) {
@@ -70,7 +87,10 @@ const fullWidthStyles = `
     word-break: normal;
   }
 
-  .faculty-wizard-page :is(button, a, input, select, textarea):focus-visible {
+  .group-detail-grid { display:grid; grid-template-columns:minmax(0,1fr); gap: 12px; }
+  @container faculty-page (min-width: 640px) { .group-detail-grid {grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @container faculty-page (min-width: 1000px) { .group-detail-grid {grid-template-columns:repeat(3,minmax(0,1fr));} }
+  .faculty-wizard-page :is(button, a):focus-visible {
     outline: 2px solid #71717a;
     outline-offset: 2px;
   }
@@ -82,13 +102,13 @@ const muted = 'text-zinc-500 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
 
 const card =
-  'min-w-0 rounded-[22px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[24px]';
+  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[32px]';
 
 const subtleSurface =
   'border-zinc-200/80 bg-zinc-50 dark:border-zinc-700/70 dark:bg-zinc-800/50';
 
 const control =
-  'min-h-10 w-full rounded-full border border-zinc-200/90 bg-zinc-50 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-white/10 sm:min-h-11';
+  'min-h-10 w-full rounded-full border border-zinc-200/90 bg-zinc-50 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:ring-0 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-0 sm:min-h-11';
 
 const searchInput = cn(
   control,
@@ -129,9 +149,9 @@ function getSubmissionStatusMeta(rawStatus) {
   const s = normalizeStatus(rawStatus);
   if (s === 'approved' || s === 'accepted') {
     return {
-      label: 'Approved',
+      label: String(rawStatus || '').toLowerCase() === 'accepted' ? 'Accepted' : 'Approved',
       tone: 'green',
-      pill: NEUTRAL_PILL,
+      pill: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25',
       icon: CheckCircle2,
       iconColor: 'text-emerald-600 dark:text-emerald-400',
     };
@@ -335,10 +355,20 @@ function EmptyState({
 
 /* ---------- Submission Card (MeetingsPage & GroupsPage Style) ---------- */
 
+function DetailRow({ icon: Icon, label, value, tone = 'blue', fallback = 'Not specified' }) {
+  const filled = value != null && String(value).trim() !== '' && !['not specified','not recorded','unknown','—','-'].includes(String(value).trim().toLowerCase());
+  const colors = {blue:'text-sky-600 dark:text-sky-400', violet:'text-violet-600 dark:text-violet-400', green:'text-emerald-600 dark:text-emerald-400', orange:'text-amber-600 dark:text-amber-400'};
+  return <div className="flex min-w-0 items-start justify-between gap-3 py-3 text-xs sm:text-sm">
+    <span className="flex shrink-0 items-center gap-2 text-zinc-500 dark:text-zinc-400"><Icon size={16} className={filled ? colors[tone] : 'text-zinc-400 dark:text-zinc-500'} />{label}</span>
+    <span className={cn('min-w-0 max-w-[60%] break-words text-right', filled ? 'font-semibold text-zinc-900 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-500')}>{filled ? value : fallback}</span>
+  </div>;
+}
+
 function SubmissionCard({ submission, groupId, index }) {
   const navigate = useNavigate();
   const d = useMemo(() => extractSubmission(submission), [submission]);
-  const meta = getSubmissionStatusMeta(d.status);
+  const displayStatus = submission.faculty_review?.decision || d.status;
+  const meta = getSubmissionStatusMeta(displayStatus);
 
   const openDetail = () => {
     if (!d.id) {
@@ -352,11 +382,11 @@ function SubmissionCard({ submission, groupId, index }) {
     <article
       className={cn(
         card,
-        'flex min-w-0 flex-col justify-between overflow-hidden transition-colors duration-150 hover:border-zinc-300 dark:hover:border-zinc-700',
+        'flex min-w-0 flex-col justify-between overflow-hidden',
       )}
     >
       {/* Card Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-800 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-800 sm:px-5">
         <button
           type="button"
           onClick={openDetail}
@@ -367,7 +397,7 @@ function SubmissionCard({ submission, groupId, index }) {
           </span>
           <h3
             className={cn(
-              'truncate text-sm transition hover:text-sky-600 dark:hover:text-sky-400 sm:text-[15.5px]',
+              'break-words text-sm sm:text-[15.5px]',
               heading,
             )}
           >
@@ -376,7 +406,7 @@ function SubmissionCard({ submission, groupId, index }) {
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <SubmissionStatusBadge status={d.status} />
+          <SubmissionStatusBadge status={displayStatus} />
           <button
             type="button"
             onClick={openDetail}
@@ -388,81 +418,13 @@ function SubmissionCard({ submission, groupId, index }) {
         </div>
       </div>
 
-      {/* Detailed Metadata Rows */}
-      <div
-        onClick={openDetail}
-        className="cursor-pointer divide-y divide-zinc-100 px-4 dark:divide-zinc-800 sm:px-5"
-      >
-        <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-          <span
-            className={cn('inline-flex items-center gap-2 font-medium', muted)}
-          >
-            <UserRound size={14} className="shrink-0 text-zinc-400" />
-            Student
-          </span>
-          <span className="max-w-[65%] truncate font-semibold text-zinc-900 dark:text-zinc-100">
-            {d.studentName}
-            {d.registration ? ` · ${d.registration}` : d.roll ? ` · ${d.roll}` : ''}
-          </span>
-        </div>
-
-        {d.teamName && (
-          <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-            <span
-              className={cn('inline-flex items-center gap-2 font-medium', muted)}
-            >
-              <Users size={14} className="shrink-0 text-zinc-400" />
-              Team
-            </span>
-            <span className="max-w-[65%] truncate font-semibold text-zinc-900 dark:text-zinc-100">
-              {d.teamName}
-              {d.members.length > 0 ? ` (${d.members.length})` : ''}
-            </span>
-          </div>
-        )}
-
-        {d.projectType && (
-          <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-            <span
-              className={cn('inline-flex items-center gap-2 font-medium', muted)}
-            >
-              <Layers3 size={14} className="shrink-0 text-zinc-400" />
-              Category
-            </span>
-            <span className="max-w-[65%] truncate font-semibold text-zinc-900 dark:text-zinc-100">
-              {d.projectType}
-            </span>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-          <span
-            className={cn('inline-flex items-center gap-2 font-medium', muted)}
-          >
-            <Clock3 size={14} className="shrink-0 text-zinc-400" />
-            Submitted
-          </span>
-          <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
-            {d.submittedAt ? safeFormatDate(d.submittedAt) : 'Not recorded'}
-          </span>
-        </div>
-
-        {d.summary && (
-          <div className="flex items-start justify-between gap-3 py-2.5 text-xs sm:text-[13px]">
-            <span
-              className={cn(
-                'inline-flex shrink-0 items-center gap-2 font-medium',
-                muted,
-              )}
-            >
-              <FileText size={14} className="shrink-0 text-zinc-400" />
-              Summary
-            </span>
-            <span className="line-clamp-1 text-right font-medium text-zinc-700 dark:text-zinc-300">
-              {d.summary}
-            </span>
-          </div>
-        )}
+      <div className="divide-y divide-zinc-100 px-4 dark:divide-zinc-800 sm:px-5">
+        <DetailRow icon={UserRound} label="Student" value={d.studentName} tone="green" />
+        <DetailRow icon={Hash} label="Registration / roll" value={d.registration || d.roll} tone="blue" />
+        <DetailRow icon={Users} label="Team" value={d.teamName ? `${d.teamName}${d.members.length ? ` · ${d.members.length} members` : ""}` : ""} tone="violet" />
+        <DetailRow icon={Layers3} label="Category" value={d.projectType} tone="blue" />
+        <DetailRow icon={Clock3} label="Submitted" value={d.submittedAt ? safeFormatDate(d.submittedAt) : ''} tone="orange" />
+        <DetailRow icon={FileText} label="Summary" value={d.summary} tone="violet" />
       </div>
 
       {/* Card Footer: Tags + View Pill Button */}
@@ -491,7 +453,7 @@ function SubmissionCard({ submission, groupId, index }) {
               PPT
             </span>
           )}
-          {!d.resubState && !d.presentation.name && !d.presentation.url && (
+          {(!d.resubState || d.resubState === 'none') && !d.presentation.name && !d.presentation.url && (
             <span
               className={cn(
                 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold',
@@ -540,9 +502,10 @@ export default function GroupDetailPage() {
     queryKey: ['faculty-group', groupId],
     queryFn: () => api.getGroup(groupId),
     enabled: Boolean(groupId),
-    placeholderData: keepPreviousData,
+
     refetchOnWindowFocus: false,
-    staleTime: 10_000,
+    staleTime: 60_000,
+    refetchOnReconnect: false,
   });
 
   const handleManualRefresh = useCallback(async () => {
@@ -597,7 +560,7 @@ export default function GroupDetailPage() {
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(query));
 
-      const normalized = normalizeStatus(d.status);
+      const normalized = normalizeStatus(submission.faculty_review?.decision || d.status);
       const matchesStatus =
         statusFilter === 'all' ||
         (statusFilter === 'approved' &&
@@ -807,65 +770,6 @@ export default function GroupDetailPage() {
                     'Review student submissions, approve resubmission requests and export reports.'}
                 </p>
 
-                {/* Metadata Chips */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  {groupCode && (
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold',
-                        NEUTRAL_PILL,
-                      )}
-                    >
-                      <Hash
-                        size={11}
-                        className="text-indigo-600 dark:text-indigo-400"
-                      />
-                      {groupCode}
-                    </span>
-                  )}
-                  {group.branch && (
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                        NEUTRAL_PILL,
-                      )}
-                    >
-                      <GraduationCap
-                        size={11}
-                        className="text-sky-600 dark:text-sky-400"
-                      />
-                      {group.branch}
-                    </span>
-                  )}
-                  {group.academic_year && (
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                        NEUTRAL_PILL,
-                      )}
-                    >
-                      <CalendarDays
-                        size={11}
-                        className="text-emerald-600 dark:text-emerald-400"
-                      />
-                      {group.academic_year}
-                    </span>
-                  )}
-                  {group.submission_deadline && (
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                        NEUTRAL_PILL,
-                      )}
-                    >
-                      <Clock3
-                        size={11}
-                        className="text-amber-600 dark:text-amber-400"
-                      />
-                      Due {formatDate(group.submission_deadline)}
-                    </span>
-                  )}
-                </div>
               </div>
             </div>
 
@@ -931,7 +835,7 @@ export default function GroupDetailPage() {
       </header>
 
       {/* Desktop-Only Clickable Quick Filter Stats Cards */}
-      <section className="hidden gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-4">
+      <section className={cn(card, "group-overview-swipe flex items-center py-3 sm:py-4")}>
         {[
           {
             id: 'all',
@@ -970,6 +874,8 @@ export default function GroupDetailPage() {
           return (
             <button
               key={stat.id}
+              title={`${stat.label}: ${stat.value}`}
+              aria-pressed={isActive}
               type="button"
               onClick={() =>
                 stat.id === 'matching'
@@ -977,19 +883,14 @@ export default function GroupDetailPage() {
                   : handleStatCardFilter(stat.id)
               }
               className={cn(
-                card,
-                'flex items-center justify-between p-4 text-left transition-all duration-150 hover:border-zinc-300 dark:hover:border-zinc-700',
+                'flex min-w-[180px] flex-1 items-center gap-2.5 border-r border-zinc-100 px-4 py-2 text-left last:border-r-0 dark:border-zinc-800 sm:px-6',
                 isActive &&
-                  'border-zinc-900 ring-1 ring-zinc-900/10 dark:border-zinc-300 dark:ring-white/10',
+                  'text-zinc-950 dark:text-white',
               )}
             >
-              <div>
-                <p className={cn('text-xs font-medium', muted)}>{stat.label}</p>
-                <p className={cn('mt-1 text-2xl tabular-nums', heading)}>
-                  {stat.value}
-                </p>
-              </div>
-              <IconTile icon={stat.icon} tone={stat.tone} />
+              <stat.icon size={18} className={cn('shrink-0', !stat.value ? 'text-zinc-400' : {blue:'text-sky-600 dark:text-sky-400',green:'text-emerald-600 dark:text-emerald-400',orange:'text-amber-600 dark:text-amber-400',violet:'text-violet-600 dark:text-violet-400'}[stat.tone])} />
+              <span className={cn('whitespace-nowrap text-xs sm:text-sm', isActive ? 'font-semibold' : muted)}>{stat.label}</span>
+              <span className="ml-auto flex items-center gap-2 whitespace-nowrap">{isActive && <span className="hidden text-[10px] text-zinc-500 2xl:inline">Selected</span>}<span className={cn('text-sm font-semibold tabular-nums', !stat.value && muted)}>{stat.value}</span></span>
             </button>
           );
         })}
@@ -1235,7 +1136,7 @@ export default function GroupDetailPage() {
         </div>
       ) : (
         <section className="space-y-3 sm:space-y-4">
-          <div className="grid min-w-0 gap-3.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="group-detail-grid min-w-0">
             {paginatedSubmissions.map((submission, index) => (
               <SubmissionCard
                 key={submission.id ?? `idx-${index}`}

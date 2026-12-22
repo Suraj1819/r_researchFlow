@@ -6,6 +6,7 @@ import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
 import { cn, formatDate } from '../../lib/utils';
+import { useWorkspaceItems, useWorkspaceAcademics, transferLeadership, WorkspaceTopNav, WorkspaceExtraView, LeaderTransfer, TaskDetailDialog, workspaceThemes } from './WorkspaceExtensions';
 
 /* -------------------------------------------------------
    Solid icons (same system as the Group Submit page)
@@ -23,24 +24,24 @@ function solid(path, rule = 'evenodd') {
 
 const ArrowLeft = solid('M21 10.5H9l5-5-2-2L3 12l9 8.5 2-2-5-5h12Z');
 const Loader2 = solid('M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z');
-const RefreshCw = solid('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z', 'nonzero');
+const RefreshCw = solid('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
 const FolderKanban = solid('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
 const LayoutDashboard = solid('M3 3h8v10H3zm10 0h8v6h-8zM3 15h8v6H3zm10-4h8v10h-8z');
 const CheckSquare = solid('M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm12 5-6.5 6.5L7 10l-1.5 1.5 5 5L18.5 8.5Z');
-const Users = solid('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z', 'nonzero');
+const Users = solid('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
 const Code2 = solid('M7.4 5 1 12l6.4 7 2-2L5 12l4.4-5zm9.2 0-2 2 4.4 5-4.4 5 2 2 6.4-7zM12 4h2.5L12 20H9.5z');
 const FileText = solid('M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z');
 const Link2 = solid('M8.5 6h3v2.5h-3a3.5 3.5 0 0 0 0 7h3V18h-3a6 6 0 0 1 0-12Zm7 0a6 6 0 0 1 0 12h-3v-2.5h3a3.5 3.5 0 0 0 0-7h-3V6zM7 11h10v2H7z');
 const Activity = solid('M1 11h5l3-7 4.5 12 2.5-5H23v2.5h-5.5L13 22 8.8 10l-1.4 3.5H1z');
 const Plus = solid('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z');
-const Copy = solid('M3 2h12v3H6v12H3zm6 5h12v15H9z');
+const Copy = solid('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
 const Upload = solid('M12 2l6 6-2 2-2.5-2.5V16h-3V7.5L8 10 6 8zM2 15h3v4h14v-4h3v7H2z');
 const Download = solid('M10.5 2h3v9l2.5-2.5 2 2-6 6-6-6 2-2 2.5 2.5zM2 15h3v4h14v-4h3v7H2z');
 const Trash2 = solid('M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z');
 const Search = solid('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z');
 const CalendarDays = solid('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
 const Flag = solid('M3 2h2v2h16l-3 5 3 5H5v8H3Z');
-const AlertTriangle = solid('M10.3 3.5a2 2 0 0 1 3.4 0l8.2 14A2.3 2.3 0 0 1 20 21H4a2.3 2.3 0 0 1-1.9-3.5ZM11 8v6h2V8Zm1 8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z');
+const AlertTriangle = solid('M10.27 3.75a2 2 0 0 1 3.46 0l8 14a2 2 0 0 1-1.73 3H4a2 2 0 0 1-1.73-3l8-14ZM12 8.25a1.1 1.1 0 0 0-1.1 1.1v3.9a1.1 1.1 0 0 0 2.2 0v-3.9a1.1 1.1 0 0 0-1.1-1.1Zm0 7.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z');
 const CheckCircle2 = solid('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
 const Clock = solid('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
 const TrendingUp = solid('M13 4h9v9h-3V9l-6.5 6.5-4-4L3 17l-2-2 7.5-7.5 4 4L17 7h-4z');
@@ -54,19 +55,19 @@ const PencilLine = solid('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.
 const Rocket = solid('M21.5 2c.2 5-1.1 8.4-5.9 12.4l-.5 4.2-4.5 3.4-.5-5.2-2.9-2.9-5.2-.5 3.4-4.5 4.2-.5C13.7 3.6 17 2.3 21.5 2Zm-5 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM7 16c0 3-2 5-5 5 0-3 2-5 5-5Z');
 const Layers = solid('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z');
 const UserPlus = solid('M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM2 19c0-3.3 3-6 7-6 2 0 4 .7 5 2v5H2Zm15-9h2v3h3v2h-3v3h-2v-3h-3v-2h3Z');
-const X = solid('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z', 'nonzero');
+const X = solid('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
 const FileIcon = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5Z');
 const ImageIcon = solid('M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM4.5 18h15l-4.3-6-3.7 4.2-2.5-3Z');
 const FileArchive = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM8 4v2h2V4Zm2 2v2h2V6ZM8 8v2h2V8Zm2 2v2h2v-2Zm-2 2-1 4a2 2 0 0 0 4 0l-1-4Z');
 const FileVideo = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM8 11v8l7-4Z');
 const FileSpreadsheet = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM6 11v8h11v-8Zm2 2h2.5v1.3H8Zm4.5 0H15v1.3h-2.5ZM8 15.7h2.5V17H8Zm4.5 0H15V17h-2.5Z');
 const ListChecks = solid('M3 5l2 2 3-4 1.5 1.5L5 10 1.5 6.5Zm8 1h11v2H11ZM3 15l2 2 3-4 1.5 1.5L5 20l-3.5-3.5Zm8 1h11v2H11Z');
-const GraduationCap = solid('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z', 'nonzero');
+const GraduationCap = solid('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
 const ShieldCheck = solid('M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z');
 const BadgeCheck = solid('M12 1.9l2.45 1.8 3.03-.02.93 2.89 2.46 1.78L19.92 11.25l.95 2.9-2.46 1.78-.93 2.89-3.03-.02L12 20.6l-2.45-1.8-3.03.02-.93-2.89-2.46-1.78.95-2.9-.95-2.9 2.46-1.78.93-2.89 3.03.02L12 1.9Zm4.03 7.38a1 1 0 0 0-1.42-1.4l-3.86 3.9-1.46-1.46a1 1 0 0 0-1.42 1.42l2.17 2.17a1 1 0 0 0 1.42 0l4.57-4.63Z');
 const Hourglass = solid('M6 2.5h12a1.1 1.1 0 0 1 0 2.2h-.5v1.55a4 4 0 0 1-1.6 3.2L12.9 12l3 2.55a4 4 0 0 1 1.6 3.2v1.55h.5a1.1 1.1 0 0 1 0 2.2H6a1.1 1.1 0 0 1 0-2.2h.5v-1.55a4 4 0 0 1 1.6-3.2l3-2.55-3-2.55a4 4 0 0 1-1.6-3.2V4.7H6a1.1 1.1 0 0 1 0-2.2Z');
 const Crown = solid('M3.2 6.6a1.1 1.1 0 0 1 1.54-.23l3.64 2.73L11.1 4.1a1.1 1.1 0 0 1 1.9 0l2.72 5 3.64-2.73a1.1 1.1 0 0 1 1.72 1.1l-1.9 9.5a1.5 1.5 0 0 1-1.47 1.2H6.3a1.5 1.5 0 0 1-1.47-1.2l-1.9-9.5a1.1 1.1 0 0 1 .27-.87ZM6 19.75a1 1 0 1 0 0 2h12a1 1 0 1 0 0-2H6Z', 'nonzero');
-const Hash = solid('M10.3 3.3a1.2 1.2 0 0 1 .9 1.45L10.65 7h3.9l.7-2.8a1.2 1.2 0 1 1 2.33.58L17.03 7H19a1.2 1.2 0 0 1 0 2.4h-2.57l-1.3 5.2H18a1.2 1.2 0 0 1 0 2.4h-3.47l-.7 2.8a1.2 1.2 0 1 1-2.33-.58L12.05 17h-3.9l-.7 2.8a1.2 1.2 0 1 1-2.33-.58L5.67 17H4a1.2 1.2 0 0 1 0-2.4h2.27l1.3-5.2H5a1.2 1.2 0 0 1 0-2.4h3.17l.7-2.8a1.2 1.2 0 0 1 1.43-.9Zm-.25 6.1-1.3 5.2h3.9l1.3-5.2h-3.9Z');
+const Hash = solid('M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
 const Check = solid('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
 const ChevronDown = solid('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
 const SendHorizonal = solid('M3.3 3.6a1 1 0 0 1 1.09-.12l16.5 7.6a1 1 0 0 1 0 1.82l-16.5 7.6a1 1 0 0 1-1.37-1.22L5.2 13l8.3-1-8.3-1L3.02 4.72a1 1 0 0 1 .28-1.12Z');
@@ -98,9 +99,21 @@ const workspaceStyles = `
     max-inline-size: none;
     box-sizing: border-box;
     container: workspace / inline-size;
-    padding-inline: clamp(0.45rem, 1.2%, 1.25rem);
+    padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
     overflow-x: clip;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .project-workspace * { min-inline-size: 0; }
+  .project-workspace { overflow-anchor: none; }
+  .workspace-quick-nav { display: flex; }
+  @container workspace (min-width: 60rem) { .workspace-quick-nav { display: none; } }
+  @media (max-width: 639px) {
+    .project-workspace { overflow-x: clip; padding-inline: 6px; }
+    .workspace-quick-nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .workspace-quick-nav::-webkit-scrollbar { display: none; }
+    .project-workspace .workspace-content > * { max-width: 100%; min-width: 0; }
+    .project-workspace .workspace-overview { display: none; }
   }
 
   .project-workspace button:not([data-square-btn]),
@@ -113,6 +126,44 @@ const workspaceStyles = `
 
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  .project-workspace .workspace-card { border-radius: 28px; }
+  @media (min-width: 640px) {
+    .project-workspace .workspace-card { border-radius: 34px; }
+  }
+  .workspace-hero-meta > * { min-width: 0; }
+  .workspace-hero-meta > * > span { overflow-wrap: anywhere; }
+  .workspace-desktop-stats { display: none; }
+  @container workspace (min-width: 60rem) {
+    .workspace-desktop-stats { display: grid; }
+    .workspace-desktop-legend { display: block; }
+  }
+  @container workspace (max-width: 59.99rem) {
+    .workspace-desktop-legend { display: none; }
+  }
+  @media (max-width: 639px) {
+    .project-workspace .workspace-hero-meta > * { border-radius: 9999px; }
+    .project-workspace .workspace-content > * { min-width: 0; max-width: 100%; }
+    .project-workspace .workspace-hero-meta > * { white-space: normal; }
+  }
+  @media (max-width: 639px) {
+    .project-workspace { padding-inline: 0.5rem; }
+    .project-workspace .workspace-hero-meta > * { width: fit-content; max-width: 100%; padding: 3px 9px; font-size: 11px; line-height: 17px; }
+    .project-workspace .workspace-card { border-radius: 24px; }
+    .project-workspace .workspace-section-header { padding: 12px; }
+    .project-workspace .workspace-section-body { padding: 12px; min-width: 0; }
+    .project-workspace .rf-ws-surface { padding: 12px; border-radius: 24px; }
+    .project-workspace .workspace-content { width: 100%; min-width: 0; }
+    .project-workspace .workspace-sidebar { display: none !important; }
+    .project-workspace .workspace-layout { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+    .project-workspace .workspace-mobile-nav { display: none !important; }
+    .project-workspace .workspace-content { overflow: visible; }
+    .project-workspace .workspace-overview { grid-template-columns: minmax(0, 1fr); }
+  }
+  .project-workspace .rf-ws-search-input:focus-visible { outline: none; box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .project-workspace * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
 
   .workspace-layout { grid-template-columns: minmax(0, 1fr); }
   .workspace-sidebar { display: none; }
@@ -185,12 +236,12 @@ const workspaceStyles = `
 ------------------------------------------------------- */
 
 const cardRadius = 'rounded-[28px] sm:rounded-[34px]';
-const panelRadius = 'rounded-[24px] sm:rounded-[28px]';
+const panelRadius = 'rounded-[26px] sm:rounded-[30px]';
 const insetCardRadius = panelRadius;
 
 const card = cn(
   cardRadius,
-  'min-w-0 border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none',
+  'workspace-card min-w-0 border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none',
 );
 
 const insetSurface = 'border-zinc-200/90 bg-zinc-50/70 dark:border-zinc-700/60 dark:bg-zinc-800/40';
@@ -212,7 +263,7 @@ const ICON = {
   sky: 'text-sky-600 dark:text-sky-400',
   emerald: 'text-emerald-600 dark:text-emerald-400',
   amber: 'text-amber-600 dark:text-amber-400',
-  violet: 'text-indigo-600 dark:text-indigo-400',
+  violet: 'text-violet-600 dark:text-violet-400',
   orange: 'text-orange-600 dark:text-orange-400',
   red: 'text-rose-600 dark:text-rose-400',
   neutral: 'text-zinc-500 dark:text-zinc-400',
@@ -258,7 +309,7 @@ const PILL_TONES = {
   amber: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
   orange: 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30',
   sky: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
-  violet: 'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30',
+  violet: 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30',
   gray: 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700',
 };
 
@@ -297,8 +348,10 @@ const PROJECT_STATUS = {
   rejected: { label: 'Rejected', tone: 'red', icon: AlertCircle },
 };
 
-function getProjectStatus(status) {
+function getProjectStatus(status, visibility) {
   const key = normalizeKey(status);
+  // Legacy API stores finalized projects as 'personal' regardless of ownership.
+  if (key === 'personal') return { key, label: visibility === 'private' ? 'Private' : 'Finalized', tone: 'gray', icon: visibility === 'private' ? LockClosed : CheckCircle2 };
   if (PROJECT_STATUS[key]) return { key, ...PROJECT_STATUS[key] };
   const label = key ? key.replaceAll('_', ' ').replace(/^\w/, (c) => c.toUpperCase()) : 'Unknown';
   return { key, label, tone: 'gray', icon: Clock };
@@ -486,13 +539,13 @@ function WorkspaceSearch({ label, placeholder, value, onChange, className }) {
   );
 }
 
-function SectionCard({ title, description, action, children, className = '', bodyClassName = 'p-4 sm:p-6', icon: SectionIcon, tone = 'violet' }) {
+function SectionCard({ title, description, action, children, className = '', bodyClassName = 'p-3 sm:p-5', icon: SectionIcon, tone = 'violet' }) {
   return (
     <section className={cn(card, 'flex min-w-0 flex-col', className)}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 px-4 pb-3.5 pt-4 dark:border-zinc-700/60 sm:px-6 sm:pb-4 sm:pt-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {SectionIcon && (
-            <span className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
+            <span className={cn(iconBox, 'h-10 w-10')}>
               <SectionIcon size={18} className={ICON[tone]} />
             </span>
           )}
@@ -503,7 +556,7 @@ function SectionCard({ title, description, action, children, className = '', bod
         </div>
         {action ? <div className="flex max-w-full flex-wrap items-center gap-2 sm:shrink-0">{action}</div> : null}
       </div>
-      <div className={cn('flex-1', bodyClassName)}>{children}</div>
+      <div className={cn('workspace-section-body flex-1 min-w-0', bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -760,7 +813,7 @@ function deadlineChartRows(tasks, now = new Date()) {
     { id: 'overdue', label: 'Overdue', value: 0, fill: 'bg-rose-500' },
     { id: 'today', label: 'Due today', value: 0, fill: 'bg-amber-500' },
     { id: 'week', label: 'Next 7 days', value: 0, fill: 'bg-sky-500' },
-    { id: 'later', label: 'Later', value: 0, fill: 'bg-indigo-500' },
+    { id: 'later', label: 'Later', value: 0, fill: 'bg-violet-500' },
     { id: 'undated', label: 'No due date', value: 0, fill: 'bg-zinc-400' },
   ];
 
@@ -838,7 +891,7 @@ function SidebarNavItem({ item, active, onClick, count, mobile }) {
   );
 }
 
-function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, projectCode, status, isLeader, memberCount, onCopyCode, codeCopied }) {
+function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, projectCode, status, visibility, ownershipMode, isOwner, isLeader, memberCount, onCopyCode, codeCopied }) {
   if (mobile) {
     return (
       <nav aria-label="Workspace navigation" className="no-scrollbar flex snap-x gap-2 overflow-x-auto">
@@ -849,7 +902,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
     );
   }
 
-  const statusInfo = getProjectStatus(status);
+  const statusInfo = getProjectStatus(status, visibility);
 
   return (
     <nav aria-label="Workspace navigation" className="flex flex-col gap-1">
@@ -882,7 +935,9 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
           </div>
         )}
         <div className="flex flex-wrap gap-1.5">
+          <Pill tone="gray" icon={ownershipMode === 'team' ? Users : UserCircle}>{ownershipMode === 'team' ? 'Team Project' : ['solo','personal'].includes(ownershipMode) ? 'Personal Project' : 'Unspecified type'}</Pill>
           <Pill tone={statusInfo.tone} icon={statusInfo.icon}>{statusInfo.label}</Pill>
+          {isOwner && <Pill tone="sky">Owner</Pill>}
           <Pill tone={isLeader ? 'amber' : 'gray'} icon={isLeader ? Crown : UserCircle}>{isLeader ? 'Leader' : 'Member'}</Pill>
         </div>
         <p className={cn('text-xs', soft)}>{memberCount} {memberCount === 1 ? 'member' : 'members'} in this project</p>
@@ -978,17 +1033,20 @@ export default function ProjectWorkspace() {
   const workspaceRef = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const tab = ALL_NAV_ITEMS.some(({ id }) => id === requestedTab) ? requestedTab : 'overview';
+  const resolvedTab = ALL_NAV_ITEMS.some(({ id }) => id === requestedTab) || ['list','forms','timeline','docs'].includes(requestedTab) || requestedTab?.startsWith('view-') ? requestedTab : 'overview';
+  const tab = resolvedTab;
   const setTab = (nextTab) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
       if (nextTab === 'overview') next.delete('tab');
       else next.set('tab', nextTab);
       return next;
-    }, { replace: true });
+    }, { replace: true, preventScrollReset: true });
   };
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const [selectedTaskId, setSelectedTaskId] = useState(null);
+  useEffect(() => { setSelectedTaskId(null); }, [projectId]);
 
   // Task state
   const [taskSearch, setTaskSearch] = useState('');
@@ -1056,7 +1114,7 @@ export default function ProjectWorkspace() {
   const { data: filesRes, isError: filesFailed, refetch: refetchFiles } = useQuery({
     queryKey: ['files', projectId],
     queryFn: () => api.listFiles(projectId),
-    enabled: !!projectId && tab === 'files',
+    enabled: !!projectId && (tab === 'files' || !!selectedTaskId),
   });
 
   const { data: linksRes, isError: linksFailed, refetch: refetchLinks } = useQuery({
@@ -1068,7 +1126,7 @@ export default function ProjectWorkspace() {
   const { data: activityRes, isError: activityFailed } = useQuery({
     queryKey: ['activity', projectId],
     queryFn: () => api.listActivity(projectId),
-    enabled: !!projectId && tab === 'activity',
+    enabled: !!projectId && (tab === 'activity' || !!selectedTaskId),
   });
 
   /* Mutations */
@@ -1105,7 +1163,7 @@ export default function ProjectWorkspace() {
 
       if (vars.data?.status) {
         const label = KANBAN.find(({ id }) => id === vars.data.status)?.label || vars.data.status;
-        toast.success(vars.data.assigned_to ? `Moved to ${label} and assigned to you` : `Moved to ${label}`);
+        toast.success(`Task updated · ${label}`);
       } else if (vars.data?.assigned_to !== undefined) {
         const assignee = members.find((member) => member.student_id === vars.data.assigned_to);
         toast.success(vars.data.assigned_to ? `Assigned to ${assignee?.student?.full_name || 'member'}` : 'Task unassigned');
@@ -1114,9 +1172,9 @@ export default function ProjectWorkspace() {
     onError: (e) => toast.error(e.message || 'Could not update task'),
   });
 
-  /* NOTE: adjust `api.addTechnology` to the real method name / payload of your API client. */
+  /* Use the existing project technology API and its validated payload. */
   const addTechMutation = useMutation({
-    mutationFn: (data) => api.addTechnology(projectId, data),
+    mutationFn: (data) => api.addProjectTechnology(projectId, { custom_name: data.name, usage_status: data.usage_status }),
     onSuccess: (_d, vars) => {
       toast.success(`Added “${vars.name}”`);
       setNewTech({ name: '', usage_status: 'planned' });
@@ -1155,6 +1213,8 @@ export default function ProjectWorkspace() {
         queryClient.refetchQueries({ queryKey: ['files', projectId], type: 'all' }),
         queryClient.refetchQueries({ queryKey: ['links', projectId], type: 'all' }),
         queryClient.refetchQueries({ queryKey: ['activity', projectId], type: 'all' }),
+        queryClient.refetchQueries({ queryKey: ['workspace-items', projectId], type: 'active' }),
+        queryClient.refetchQueries({ queryKey: ['workspace-academics', projectId], type: 'active' }),
       ]);
     } finally {
       setRefreshing(false);
@@ -1249,7 +1309,7 @@ export default function ProjectWorkspace() {
     const name = newTech.name.trim();
     if (!name || addTechMutation.isPending) return;
     const exists = (projectRes?.project?.technologies || []).some(
-      (item) => (item.technology?.name || '').trim().toLowerCase() === name.toLowerCase(),
+      (item) => (item.technology?.name || item.custom_name || '').trim().toLowerCase() === name.toLowerCase(),
     );
     if (exists) {
       toast.error(`“${name}” is already in the stack`);
@@ -1260,11 +1320,27 @@ export default function ProjectWorkspace() {
 
   /* Derived */
   const p = projectRes?.project;
+  const workspaceItems = useWorkspaceItems(projectId, user?.id, Boolean(p));
+  const academics = useWorkspaceAcademics(projectId, user?.id, Boolean(p) && tab === 'team');
+  const customView = workspaceItems.items.find(r => r.kind === 'view' && 'view-' + r.id === tab);
+  const legacyViewNames = {'reports':'reports','attachments':'attachments','calendar':'calendar','releases':'releases','archived work items':'archived','backlog':'backlog','noticeboard':'noticeboard','timeline':'timeline','docs':'docs'};
+  const extensionType = ['list','forms','timeline','docs','reports','attachments','calendar','releases','archived','backlog','noticeboard'].includes(tab) ? tab : (customView?.data?.catalog_key || legacyViewNames[customView?.title?.trim().toLowerCase()] || customView?.data?.view_type);
+  const isOwner = p?.created_by === user?.id;
   const progress = progressRes?.progress;
-  const allTasks = tasksRes?.tasks || [];
+  const rawTasks = tasksRes?.tasks || [];
+  const archivedIds = new Set(workspaceItems.items.filter(r => r.kind === 'task_meta' && r.data?.archived === true).map(r => String(r.task_id)));
+  const allTasks = rawTasks.filter(t => !archivedIds.has(String(t.id)));
   const members = useMemo(
-    () => (p?.members || []).filter((m) => m.membership_status === 'active'),
-    [p],
+    () => (p?.members || []).filter((m) => m.membership_status === 'active').map(m => {
+      const academic = academics.data?.find(a => a.student_id === m.student_id);
+      if (!academic) return m;
+      const student = {...m.student};
+      for (const field of ['branch','semester','session_year','academic_year']) {
+        if (academic[field] != null && String(academic[field]).trim()) student[field] = academic[field];
+      }
+      return {...m, student};
+    }),
+    [p, academics.data],
   );
   const avatarByStudent = useMemo(() => {
     const map = new Map();
@@ -1329,7 +1405,7 @@ export default function ProjectWorkspace() {
   const technologyStatuses = [...new Set(technologies.map((item) => item.usage_status).filter(Boolean))];
   const visibleTechnologies = technologies.filter((item) =>
     (!techStatus || item.usage_status === techStatus)
-    && (item.technology?.name || '').toLowerCase().includes(techSearch.trim().toLowerCase()),
+    && (item.technology?.name || item.custom_name || '').toLowerCase().includes(techSearch.trim().toLowerCase()),
   );
   const files = filesRes?.files || [];
   const visibleFiles = files.filter((file) =>
@@ -1410,13 +1486,13 @@ export default function ProjectWorkspace() {
 
   /* ───────────── derived render values ───────────── */
 
-  const projectStatus = getProjectStatus(p.status);
+  const projectStatus = getProjectStatus(p.status, p.visibility);
   const isRejected = projectStatus.key === 'rejected';
   const isApproved = ['approved', 'accepted'].includes(projectStatus.key);
   const isChangesRequested = projectStatus.key === 'changes_requested';
   const isInReview = ['submitted', 'under_review'].includes(projectStatus.key);
   const approvalPending = Boolean(p.approval_requested_at) && !isApproved && !isRejected && !isChangesRequested;
-  const canRequestApproval = isLeader && ['draft', 'changes_requested'].includes(projectStatus.key) && !approvalPending;
+  const canRequestApproval = isOwner && ['draft', 'changes_requested'].includes(projectStatus.key) && !approvalPending;
   const facultyFeedback = getProjectFeedback(p);
   const reviewedAt = p.faculty_review?.reviewed_at || p.reviewed_at || null;
   const codeCopied = Boolean(p.project_code && copiedKey === 'project-code');
@@ -1443,7 +1519,7 @@ export default function ProjectWorkspace() {
 
   const metricItems = [
     { icon: Users, label: 'Members', value: members.length, hint: `${members.filter((m) => m.team_role === 'leader').length} leader`, tone: 'emerald', filled: members.length > 0 },
-    { icon: CheckSquare, label: 'Tasks', value: allTasks.length || progress?.total_tasks || 0, hint: `${progress?.completed_tasks || doneTasks} done`, tone: 'sky', filled: (allTasks.length || progress?.total_tasks || 0) > 0 },
+    { icon: CheckSquare, label: 'Tasks', value: allTasks.length, hint: `${doneTasks} done`, tone: 'sky', filled: (allTasks.length) > 0 },
     { icon: Target, label: 'Progress', value: `${progress?.task_progress ?? 0}%`, hint: `${progress?.completed_milestones || 0}/${progress?.total_milestones || 0} milestones`, tone: 'violet', filled: (progress?.task_progress ?? 0) > 0 },
     {
       icon: CalendarDays,
@@ -1460,7 +1536,7 @@ export default function ProjectWorkspace() {
     { icon: ListChecks, label: 'Open', value: openTasks.length, hint: 'Not completed yet', tone: 'sky', filled: openTasks.length > 0 },
     { icon: Clock, label: 'Due', value: overdueTasks.length, hint: overdueTasks.length ? 'Overdue tasks' : 'Nothing overdue', tone: 'red', filled: overdueTasks.length > 0, valueClass: overdueTasks.length ? 'text-rose-600 dark:text-rose-400' : '' },
     { icon: UserPlus, label: 'Assign', value: unassignedTasks.length, hint: unassignedTasks.length ? 'Need an assignee' : 'All assigned', tone: 'amber', filled: unassignedTasks.length > 0 },
-    { icon: CheckCircle2, label: 'Done', value: progress?.completed_tasks ?? doneTasks, hint: 'Completed tasks', tone: 'emerald', filled: (progress?.completed_tasks ?? doneTasks) > 0 },
+    { icon: CheckCircle2, label: 'Done', value: doneTasks, hint: 'Completed tasks', tone: 'emerald', filled: (doneTasks) > 0 },
   ];
 
   const activityIcon = (action = '') => {
@@ -1477,7 +1553,7 @@ export default function ProjectWorkspace() {
   /* ───────────────────────── RENDER ───────────────────────── */
 
   return (
-    <div ref={workspaceRef} className="project-workspace w-full min-w-0 space-y-3.5 pb-6 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-8">
+    <div ref={workspaceRef} className="project-workspace w-full min-w-0 space-y-3 pb-6 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-8">
       <style>{workspaceStyles}</style>
 
       <div className="hidden lg:contents">
@@ -1490,37 +1566,38 @@ export default function ProjectWorkspace() {
       </div>
 
       {/* ═════════ Project hero ═════════ */}
-      <section className={cn(card, 'overflow-hidden')}>
-        <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
+      <section className={cn(card, 'workspace-hero overflow-hidden', workspaceThemes[workspaceItems.items.find(r => r.kind === 'theme')?.data?.preset] || '')}>
+        <div className="flex flex-col gap-3 p-3 sm:gap-4 sm:p-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-start gap-2.5 sm:flex sm:gap-4">
             <Link to="/app/projects" aria-label="Back to projects" className={cn(iconButton, 'mt-1 h-10 w-10')}>
               <ArrowLeft size={16} />
             </Link>
-            <span className={cn(iconBox, 'hidden h-14 w-14 sm:inline-flex')}>
+            <span className={cn(iconBox, 'h-11 w-11 inline-flex')}>
               <FolderKanban size={24} className={ICON.violet} />
             </span>
-            <div className="min-w-0 flex-1">
-              <h1 className="break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">{p.title}</h1>
+            <div className="contents sm:block sm:min-w-0 sm:flex-1">
+              <h1 className="min-w-0 self-center break-words text-base font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">{p.title}</h1>
 
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div className="workspace-hero-meta col-span-3 mt-1 grid grid-cols-2 justify-items-start items-center gap-x-2 gap-y-1.5 sm:mt-2.5 sm:flex sm:flex-wrap sm:items-center">
                 {/* Delayed / On Track / At Risk / Blocked */}
-                <Pill tone={health.tone}>
+                <Pill tone={health.tone} className="min-h-0 justify-start rounded-full text-left">
                   <span className="inline-flex items-center gap-1.5">
                     <span className={cn('h-1.5 w-1.5 rounded-full', health.dot)} />
                     {health.label}
                   </span>
                 </Pill>
                 {/* Status — Rejected is shown in red */}
-                <Pill tone={projectStatus.tone} icon={projectStatus.icon}>{projectStatus.label}</Pill>
+                <Pill className="min-h-0 justify-start rounded-full text-left" tone={p.ownership_mode === 'team' ? 'amber' : ['solo', 'personal'].includes(p.ownership_mode) ? 'violet' : 'gray'} icon={p.ownership_mode === 'team' ? Users : UserCircle}>{p.ownership_mode === 'team' ? 'Team Project' : ['solo','personal'].includes(p.ownership_mode) ? 'Personal Project' : 'Unspecified type'}</Pill>
+                <Pill className="min-h-0 justify-start rounded-full text-left" tone="sky" icon={GraduationCap}><span className="capitalize">{String(p.project_type || p.category?.name || 'Project').replace(/_/g, ' ')}</span></Pill>
                 {p.stage && (
-                  <span className={chip}>
+                  <span className={cn(chip, 'min-h-0 justify-start rounded-full text-left')}>
                     <Layers size={12} className={ICON.violet} />
-                    <span className="capitalize">{p.stage.replace('_', ' ')}</span>
+                    <span className="capitalize">{String(p.stage).replace(/_/g, ' ')}</span>
                   </span>
                 )}
                 {/* Project code / ID */}
                 {p.project_code && (
-                  <span className={cn(chip, 'gap-2 pr-1.5 font-mono font-semibold text-zinc-800 dark:text-zinc-100')}>
+                  <span className={cn(chip, 'col-span-2 justify-start gap-2 pr-1.5 font-mono font-semibold text-zinc-800 dark:text-zinc-100')}>
                     <Hash size={12} className={ICON.violet} />
                     {p.project_code}
                     <button
@@ -1534,7 +1611,7 @@ export default function ProjectWorkspace() {
                   </span>
                 )}
                 {p.start_date && (
-                  <span className={chip}>
+                  <span className={cn(chip, 'col-span-2 justify-start')}>
                     <CalendarDays size={12} className={ICON.sky} />
                     {formatDate(p.start_date)}
                     {p.end_date ? ` → ${formatDate(p.end_date)}` : ''}
@@ -1543,7 +1620,7 @@ export default function ProjectWorkspace() {
               </div>
 
               {p.short_description && (
-                <p className={cn('mt-3 max-w-3xl text-sm leading-6', muted)}>{p.short_description}</p>
+                <p className={cn('col-span-3 mt-1 max-w-3xl text-sm leading-6 sm:mt-3', muted)}>{p.short_description}</p>
               )}
             </div>
           </div>
@@ -1562,13 +1639,13 @@ export default function ProjectWorkspace() {
               className={cn(primaryButton, 'w-full lg:min-w-[136px]')}
             >
               <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-              {refreshing ? 'Refreshing' : 'Refresh'}
+              {refreshing ? 'Refreshing...' : 'Refresh'}
             </button>
           </div>
         </div>
 
-        {/* Top stats: Members / Tasks / Progress / Deadline — visible on mobile too */}
-        <div className="grid grid-cols-2 gap-2.5 border-t border-zinc-100 px-4 py-4 dark:border-zinc-700/60 sm:gap-3 sm:px-6 lg:grid-cols-4">
+        {/* Top stats: desktop only */}
+        <div className="workspace-desktop-stats grid-cols-4 gap-3 border-t border-zinc-100 px-4 py-4 dark:border-zinc-700/60 sm:px-5">
           {metricItems.map((item) => (
             <StatTile key={item.label} {...item} />
           ))}
@@ -1584,7 +1661,7 @@ export default function ProjectWorkspace() {
               <div className="min-w-0">
                 <p className="text-sm font-bold text-zinc-950 dark:text-white">Overall progress</p>
                 <p className={cn('text-xs', muted)}>
-                  {progress?.completed_tasks ?? doneTasks} of {progress?.total_tasks || allTasks.length || 0} tasks complete
+                  {doneTasks} of {allTasks.length} tasks complete
                   {(progress?.total_milestones || 0) > 0 && (
                     <> · {progress?.completed_milestones || 0}/{progress?.total_milestones || 0} milestones</>
                   )}
@@ -1596,13 +1673,13 @@ export default function ProjectWorkspace() {
           <div className="mt-3.5">
             <ProgressBar value={progress?.task_progress ?? 0} />
           </div>
-          <div className="mt-3.5">
+          <div className="mt-3.5 workspace-desktop-legend">
             <TaskStatusBar tasks={allTasks} showLegend />
           </div>
         </div>
 
         {/* Open / Due / Assign / Done */}
-        <div className="grid grid-cols-2 gap-2.5 border-t border-zinc-100 px-4 py-4 dark:border-zinc-700/60 sm:gap-3 sm:px-6 lg:grid-cols-4">
+        <div className="workspace-desktop-stats grid-cols-4 gap-3 border-t border-zinc-100 px-4 py-4 dark:border-zinc-700/60 sm:px-5">
           {taskStatCards.map((item) => (
             <StatTile key={item.label} {...item} />
           ))}
@@ -1610,7 +1687,7 @@ export default function ProjectWorkspace() {
       </section>
 
       {/* ═════════ Faculty review & approval ═════════ */}
-      <section aria-label="Faculty review and approval status" className={cn(card, 'p-4 sm:p-6')}>
+      <section aria-label="Faculty review and approval status" className={cn(card, 'p-4 sm:p-5')}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <span className={cn(iconBox, 'h-11 w-11')}>
@@ -1679,8 +1756,8 @@ export default function ProjectWorkspace() {
       </section>
 
       {/* ═════════ Sidebar + content ═════════ */}
-      <div className="workspace-layout grid gap-3.5 sm:gap-5">
-        <aside className="workspace-sidebar min-w-0">
+      <div className="workspace-layout grid gap-3 sm:gap-5">
+        <aside className="workspace-sidebar min-w-0 max-sm:!hidden">
           <div className="no-scrollbar sticky top-24 max-h-[calc(100vh-7rem)] space-y-5 overflow-y-auto pb-2">
             <div className={cn(card, 'p-3')}>
               <WorkspaceSidebar
@@ -1689,6 +1766,9 @@ export default function ProjectWorkspace() {
                 counts={counts}
                 projectCode={p.project_code}
                 status={p.status}
+                visibility={p.visibility}
+                ownershipMode={p.ownership_mode}
+                isOwner={isOwner}
                 isLeader={isLeader}
                 memberCount={members.length}
                 onCopyCode={() => copyText('project-code', p.project_code)}
@@ -1698,18 +1778,18 @@ export default function ProjectWorkspace() {
           </div>
         </aside>
 
-        <div className="workspace-content min-w-0 space-y-3.5 sm:space-y-5">
-          {/* Mobile tab bar */}
-          <div className="workspace-mobile-nav">
-            <div className="sticky top-2 z-20 rounded-full border border-zinc-200 bg-white/95 p-1.5 shadow-sm backdrop-blur-md dark:border-zinc-700/60 dark:bg-zinc-900/95">
-              <WorkspaceSidebar mobile activeTab={tab} onSelect={setTab} counts={counts} />
-            </div>
-          </div>
+        <div className="workspace-content min-w-0 space-y-3 sm:space-y-5">
+          <nav aria-label="Project sections" className="workspace-quick-nav no-scrollbar min-w-0 items-center gap-1 overflow-x-auto rounded-[22px] border border-zinc-200 bg-white p-1.5 dark:border-zinc-700 dark:bg-zinc-900">
+            {ALL_NAV_ITEMS.map(({id,label,icon: Icon}) => <button key={id} type="button" aria-current={tab===id?'page':undefined} aria-label={label} onClick={()=>setTab(id)} className={cn('flex min-h-11 shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-semibold whitespace-nowrap',tab===id?'bg-zinc-100 text-zinc-950 dark:bg-zinc-700 dark:text-white':'text-zinc-500 dark:text-zinc-400')}><Icon size={17}/><span>{label==='Technologies'?'Tech':label}</span></button>)}
+          </nav>
+          <WorkspaceTopNav tab={tab} onSelect={setTab} store={workspaceItems} isLeader={isLeader} />
+          {extensionType && <WorkspaceExtraView key={tab} type={extensionType} title={customView?.title} store={workspaceItems} tasks={extensionType === 'archived' ? rawTasks : allTasks} members={members} isLeader={isLeader} onOpen={setSelectedTaskId} onCreate={(data) => createTaskMutation.mutateAsync(data)} filter={customView?.data?.status_filter || 'all'} failed={tasksFailed} />}
+          {tab.startsWith('view-') && !extensionType && <p className="p-4 text-sm text-zinc-500">{workspaceItems.isLoading ? 'Loading view…' : 'View unavailable. Select another view.'}</p>}
 
           {/* ═══════════════ OVERVIEW ═══════════════ */}
           {tab === 'overview' && (
-            <div className="space-y-3.5 sm:space-y-5">
-              <div className="workspace-overview grid items-stretch gap-3.5 sm:gap-5">
+            <div className="space-y-3 sm:space-y-5">
+              <div className="workspace-overview grid items-stretch gap-3 sm:gap-5">
                 <WorkspaceClock startDate={p.start_date} endDate={p.end_date} openTasks={openTasks} tasksReady={Boolean(tasksRes)} />
                 <WorkspaceBarChart
                   title="Upcoming deadlines"
@@ -1735,7 +1815,7 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ TASKS ═══════════════ */}
           {tab === 'tasks' && (
-            <div className="space-y-3.5 sm:space-y-5">
+            <div className="space-y-3 sm:space-y-5">
               <SectionCard title="New task" description="Add work to the board." icon={Plus} tone="emerald">
                 <div className={cn('workspace-task-composer grid items-end gap-3', isLeader && 'has-assignment')}>
                   <div className="workspace-task-title min-w-0">
@@ -1936,7 +2016,7 @@ export default function ProjectWorkspace() {
                           const assigning = pendingUpdate && !pendingUpdate.status && 'assigned_to' in pendingUpdate;
                           const menuOpen = assignMenuTaskId === t.id;
                           /* Completed tasks can only be re-opened by the group leader */
-                          const canMove = col.id !== 'completed' || isLeader;
+                          const canMove = isLeader || (col.id !== 'completed' && (t.assigned_to === user?.id || t.created_by === user?.id));
                           return (
                             <div
                               key={t.id}
@@ -1949,7 +2029,7 @@ export default function ProjectWorkspace() {
                               )}
                             >
                               <div className="flex items-start justify-between gap-2 border-b border-zinc-200/80 pb-2.5 dark:border-zinc-700/60">
-                                <p className="break-words text-sm font-bold leading-snug text-zinc-950 dark:text-white">{t.title}</p>
+                                <button type="button" onClick={() => setSelectedTaskId(t.id)} className="break-words text-left text-sm font-bold leading-snug text-zinc-950 hover:underline dark:text-white">{t.title}</button>
                                 <Pill tone={pr.tone} className="shrink-0 px-2 py-0.5 text-[10px] uppercase">{pr.label}</Pill>
                               </div>
                               {t.description && <p className={cn('mt-2 line-clamp-2 text-xs leading-5', muted)}>{t.description}</p>}
@@ -2075,10 +2155,10 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ TEAM ═══════════════ */}
           {tab === 'team' && (
-            <div className="space-y-3.5 sm:space-y-5">
+            <div className="space-y-3 sm:space-y-5">
               {/* Join code — copy & paste section */}
               {p.project_code && (
-                <section className={cn(card, 'p-4 sm:p-6')}>
+                <section className={cn(card, 'p-4 sm:p-5')}>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3.5">
                       <span className={cn(iconBox, 'h-12 w-12')}>
@@ -2104,6 +2184,18 @@ export default function ProjectWorkspace() {
                 </section>
               )}
 
+              {isLeader && p.ownership_mode === 'team' && p.visibility !== 'private' && (
+                <LeaderTransfer members={members} userId={user?.id} onTransfer={async (id) => {
+                  await transferLeadership(projectId, id);
+                  await Promise.all([
+                    queryClient.invalidateQueries({queryKey:['project',projectId]}),
+                    queryClient.invalidateQueries({queryKey:['activity',projectId]}),
+                    queryClient.invalidateQueries({queryKey:['projects']}),
+                    academics.refetch(),
+                  ]);
+                }} />
+              )}
+              {academics.isError && <p role="alert" className="text-xs text-zinc-500">Academic profile lookup unavailable. Existing values are preserved; refresh after running the migration.</p>}
               {/* Team workload chart */}
               <WorkspaceBarChart
                 title="Team workload"
@@ -2114,14 +2206,14 @@ export default function ProjectWorkspace() {
                   id: member.student_id,
                   label: member.student?.full_name || 'Member',
                   value: total,
-                  fill: 'bg-indigo-500',
+                  fill: 'bg-violet-500',
                   detail: `${total} assigned · ${done} completed · ${inProgress} in progress · ${blocked} blocked`,
                 })) : []}
                 emptyText={tasksFailed ? 'Could not load team workload.' : tasksRes ? 'No tasks assigned to team members yet.' : 'Loading team workload…'}
               />
 
               {/* Member cards — same layout as the "Current project group" card */}
-              <div className="workspace-member-grid grid gap-3.5 sm:gap-5">
+              <div className="workspace-member-grid grid gap-3 sm:gap-5">
                 {memberWorkload.map(({ member: m }) => {
                   const student = m.student;
                   const name = student?.full_name || 'Member';
@@ -2132,7 +2224,7 @@ export default function ProjectWorkspace() {
                     : '';
 
                   return (
-                    <article key={m.id || m.student_id} className={cn(card, 'flex h-full flex-col p-4 sm:p-6')}>
+                    <article key={m.id || m.student_id} className={cn(card, 'flex h-full flex-col p-4 sm:p-5')}>
                       <div className="flex min-w-0 items-center gap-3.5">
                         <Avatar name={name} src={avatarFor(m.student_id, student)} size={52} />
                         <div className="min-w-0 flex-1">
@@ -2144,6 +2236,7 @@ export default function ProjectWorkspace() {
                             <Pill tone={memberIsLeader ? 'amber' : 'gray'} icon={memberIsLeader ? Crown : UserCircle}>
                               {memberIsLeader ? 'Leader' : 'Member'}
                             </Pill>
+                            {m.student_id === p.created_by && <Pill tone="sky">Owner</Pill>}
                             {m.student_id === user?.id && <Pill tone="sky">You</Pill>}
                           </div>
                         </div>
@@ -2193,7 +2286,7 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ TECH ═══════════════ */}
           {tab === 'tech' && (
-            <div className="space-y-3.5 sm:space-y-5">
+            <div className="space-y-3 sm:space-y-5">
               <SectionCard title="Add a technology" description="Languages, frameworks, tools and services used in this project." icon={Plus} tone="emerald">
                 <div className="workspace-tech-form grid items-end gap-3">
                   <div className="min-w-0">
@@ -2256,7 +2349,7 @@ export default function ProjectWorkspace() {
                           <Code2 size={18} className={tone === 'amber' ? ICON.amber : tone === 'green' ? ICON.emerald : ICON.violet} />
                         </span>
                         <div className="min-w-0">
-                          <h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">{item.technology?.name || 'Unknown technology'}</h3>
+                          <h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">{item.technology?.name || item.custom_name || 'Unknown technology'}</h3>
                           {item.technology?.category && typeof item.technology.category === 'string' && (
                             <p className={cn('mt-0.5 break-words text-xs', muted)}>{item.technology.category}</p>
                           )}
@@ -2281,7 +2374,7 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ FILES ═══════════════ */}
           {tab === 'files' && (
-            <div className="space-y-3.5 sm:space-y-5">
+            <div className="space-y-3 sm:space-y-5">
               <SectionCard
                 title="Project files"
                 description={`${formatBytes(totalFileSize)} · ${visibleFiles.length} of ${files.length} files`}
@@ -2350,7 +2443,7 @@ export default function ProjectWorkspace() {
 
           {/* ═══════════════ LINKS ═══════════════ */}
           {tab === 'links' && (
-            <div className="space-y-3.5 sm:space-y-5">
+            <div className="space-y-3 sm:space-y-5">
               <SectionCard title="Add a project link" description="Repos, demos, docs and design files." icon={Link2} tone="violet">
                 <div className="workspace-link-form grid gap-3">
                   <div className="min-w-0">
@@ -2510,6 +2603,10 @@ export default function ProjectWorkspace() {
         </div>
       </div>
 
+      {selectedTaskId && rawTasks.find(t => t.id === selectedTaskId) && (() => {
+        const task = rawTasks.find(t => t.id === selectedTaskId);
+        return <TaskDetailDialog key={task.id} task={task} tasks={allTasks} members={members} files={files} activity={activity} store={workspaceItems} canEdit={isLeader || task.assigned_to === user?.id || task.created_by === user?.id} isLeader={isLeader} onSave={(data) => updateTaskMutation.mutateAsync({taskId:task.id,data})} onClose={() => setSelectedTaskId(null)} onDownload={handleDownload}/>;
+      })()}
       <FileActionDialog action={fileAction} onClose={() => setFileAction(null)} onDelete={handleDeleteFile} />
     </div>
   );

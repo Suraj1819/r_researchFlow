@@ -154,11 +154,13 @@ const fullWidthStyles = `
 
   @container faculty-group (min-width: 58rem) {
     .faculty-group-form {
-      grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
+      grid-template-columns: minmax(0, 1.8fr) minmax(22rem, 1fr);
     }
     .faculty-group-summary {
       position: sticky;
       top: 5.25rem;
+      max-height: calc(100dvh - 6rem);
+      overflow-y: auto;
     }
   }
 `;
@@ -223,7 +225,7 @@ function canonicalSessionKey(raw) {
 }
 
 const card =
-  'min-w-0 rounded-[20px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[24px]';
+  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[34px]';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
 
@@ -248,13 +250,13 @@ const ICON = {
 };
 
 const primaryButton =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 text-xs font-semibold text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-zinc-950 sm:min-h-11 sm:px-6 sm:text-sm';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#3D5875] px-5 text-xs font-semibold text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#4B6582] dark:text-white sm:min-h-11 sm:px-6 sm:text-sm';
 
 const secondaryButton =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-200 sm:text-sm';
 
 const input =
-  'w-full min-w-0 rounded-2xl border border-zinc-200 bg-zinc-50/80 px-3.5 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700/80 dark:bg-zinc-800/70 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-white/40 dark:focus:bg-zinc-800 dark:focus:ring-white/10';
+  'w-full min-w-0 rounded-[22px] border border-zinc-200 bg-zinc-50/80 px-3.5 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-400 focus:bg-white focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700/80 dark:bg-zinc-800/70 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-white/40 dark:focus:bg-zinc-800 dark:focus:ring-0';
 
 const labelCls =
   'mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300';
@@ -309,7 +311,7 @@ function Field({
     <div className="min-w-0">
       <label className={labelCls} htmlFor={name}>
         <span className="inline-flex items-center gap-1.5">
-          {IconComp ? <IconComp size={14} aria-hidden="true" className={ICON[tone]} /> : null}
+          {IconComp ? <IconComp size={14} aria-hidden="true" className={ICON[String(value ?? "").trim() ? tone : "neutral"]} /> : null}
           {fieldLabel}
         </span>
         {required && <span className="ml-1 text-red-500">*</span>}
@@ -349,7 +351,7 @@ function TextAreaField({
     <div>
       <label className={labelCls} htmlFor={name}>
         <span className="inline-flex items-center gap-1.5">
-          {IconComp ? <IconComp size={14} aria-hidden="true" className={ICON[tone]} /> : null}
+          {IconComp ? <IconComp size={14} aria-hidden="true" className={ICON[String(value ?? "").trim() ? tone : "neutral"]} /> : null}
           {fieldLabel}
         </span>
       </label>
@@ -367,18 +369,16 @@ function TextAreaField({
   );
 }
 
-function SummaryItem({ icon: IconComp, label: itemLabel, value, tone = 'neutral' }) {
+function SummaryItem({ icon: IconComp, label: itemLabel, value, tone = 'neutral', filled = Boolean(value), fallback = 'Not specified' }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-white/[0.03]">
-      <div className={cn(iconBox, 'h-9 w-9', TONES[tone])}>
-        <IconComp size={15} />
+    <div className="flex min-w-0 items-center justify-between gap-3 py-3">
+      <div className="flex min-w-0 shrink-0 items-center gap-2.5">
+        <IconComp size={17} className={filled ? ICON[tone] : 'text-zinc-400 dark:text-zinc-500'} />
+        <span className="text-xs text-zinc-500 dark:text-zinc-400 sm:text-sm">{itemLabel}</span>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className={cn('text-xs', muted)}>{itemLabel}</p>
-        <p className="mt-0.5 break-words text-sm font-medium text-zinc-900 dark:text-white">
-          {value || <span className="font-normal text-zinc-400 dark:text-zinc-500">Not specified</span>}
-        </p>
-      </div>
+      <p className={cn('min-w-0 break-words text-right text-xs sm:text-sm', filled ? 'font-semibold text-zinc-900 dark:text-white' : 'font-normal text-zinc-400 dark:text-zinc-500')}>
+        {value || fallback}
+      </p>
     </div>
   );
 }
@@ -476,6 +476,7 @@ export default function CreateGroupPage() {
     queryKey: ['researchflow-academic-departments'],
     queryFn: loadActiveDepartments,
     staleTime: 60_000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 
@@ -486,6 +487,7 @@ export default function CreateGroupPage() {
     queryKey: ['researchflow-student-academic-profiles'],
     queryFn: loadStudentAcademicProfiles,
     staleTime: 60_000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 
@@ -811,15 +813,15 @@ export default function CreateGroupPage() {
       </section>
 
       {/* Quick Section Jump Pills — Laptop/Desktop Only */}
-      <nav aria-label="Jump to a form section" className={cn(card, 'hidden p-3 lg:block lg:p-3.5')}>
-        <ul className="grid grid-cols-5 gap-2">
+      <nav aria-label="Jump to a form section" className={cn(card, 'hidden overflow-hidden lg:block')}>
+        <ul className="grid grid-cols-5 divide-x divide-zinc-100 dark:divide-zinc-800">
           {GROUP_SECTIONS.map(({ id, label, icon: IconComp, tone, fields }, index) => (
             <li key={id} className="min-w-0">
               <a
                 href={`#${id}`}
-                className="flex h-full min-w-0 items-center gap-2.5 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:border-zinc-800 dark:bg-white/[0.03]"
+                className="flex h-full min-w-0 items-center gap-2.5 px-4 py-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-500"
               >
-                <span className={cn(iconBox, 'h-8 w-8', TONES[tone])}>
+                <span className={cn('flex shrink-0 items-center justify-center', ICON[(fields ? sectionCounts[index] > 0 : isFormReady) ? tone : 'neutral'])}>
                   <IconComp size={15} aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
@@ -843,7 +845,7 @@ export default function CreateGroupPage() {
       </nav>
 
       {/* Batch & Branch Eligibility Notice — Laptop/Desktop Only */}
-      <div className="hidden items-start gap-3.5 rounded-[22px] border border-sky-200/90 bg-sky-50/80 p-4 dark:border-sky-500/20 dark:bg-sky-500/[0.06] lg:flex">
+      <div className="hidden items-start gap-3.5 rounded-[28px] border border-sky-200/90 bg-sky-50/80 p-4 dark:border-sky-500/20 dark:bg-sky-500/[0.06] lg:flex">
         <span className={cn(iconBox, 'mt-0.5 h-8 w-8', TONES.sky)}>
           <Info size={15} />
         </span>
@@ -913,7 +915,7 @@ export default function CreateGroupPage() {
               <div>
                 <label className={labelCls} htmlFor="academic_year">
                   <span className="inline-flex items-center gap-1.5">
-                    <GraduationCap size={14} className={ICON.emerald} aria-hidden="true" />
+                    <GraduationCap size={14} className={ICON[form.academic_year ? "emerald" : "neutral"]} aria-hidden="true" />
                     Academic year
                   </span>
                   <span className="ml-1 text-red-500">*</span>
@@ -960,7 +962,7 @@ export default function CreateGroupPage() {
               <div>
                 <label className={labelCls} htmlFor="semester">
                   <span className="inline-flex items-center gap-1.5">
-                    <Layers size={14} className={ICON.sky} />
+                    <Layers size={14} className={ICON[form.semester ? "sky" : "neutral"]} />
                     Semester
                   </span>
                   <span className="ml-1 text-red-500">*</span>
@@ -986,7 +988,7 @@ export default function CreateGroupPage() {
               <div>
                 <label className={labelCls} htmlFor="branch">
                   <span className="inline-flex items-center gap-1.5">
-                    <Building2 size={14} className={ICON.violet} />
+                    <Building2 size={14} className={ICON[form.branch ? "violet" : "neutral"]} />
                     Branch / Department
                   </span>
                   <span className="ml-1 text-red-500">*</span>
@@ -1186,7 +1188,7 @@ export default function CreateGroupPage() {
         <aside
           id="group-summary"
           aria-label="Review summary"
-          className={cn(card, 'faculty-group-summary hidden scroll-mt-24 space-y-4 p-5 lg:block')}
+          className={cn(card, 'faculty-group-summary scroll-mt-24 space-y-4 p-4 sm:p-5')}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -1202,48 +1204,31 @@ export default function CreateGroupPage() {
               {filledCount}/9
             </span>
           </div>
+          <div role="progressbar" aria-label="Form completion" aria-valuemin={0} aria-valuemax={9} aria-valuenow={filledCount} className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+            <div className="h-full rounded-full bg-[#3D5875] transition-all duration-300" style={{ width: `${filledCount / 9 * 100}%` }} />
+          </div>
 
           <div className="border-t border-zinc-100 dark:border-zinc-800" />
 
-          <div className="space-y-2.5">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
             <SummaryItem
               icon={Hash}
               label="Group title"
               value={form.title.trim()}
               tone="violet"
             />
-            <SummaryItem
-              icon={GraduationCap}
-              label="Batch & session"
-              value={
-                [selectedYearLabel, formatSessionShort(form.session_year)]
-                  .filter(Boolean)
-                  .join(' · ')
-              }
-              tone="emerald"
-            />
-            <SummaryItem
-              icon={Building2}
-              label="Branch & semester"
-              value={
-                [
-                  selectedDepartment
-                    ? `${selectedDepartment.name} (${selectedDepartment.code})`
-                    : form.branch,
-                  form.semester ? `Semester ${form.semester}` : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-              }
-              tone="sky"
-            />
+            <SummaryItem icon={FileText} label="Instructions" value={form.description.trim()} tone="sky" />
+            <SummaryItem icon={GraduationCap} label="Academic year" value={selectedYearLabel} tone="violet" />
+            <SummaryItem icon={CalendarDays} label="Session year" value={formatSessionShort(form.session_year)} tone="sky" />
+            <SummaryItem icon={Building2} label="Branch" value={selectedDepartment ? `${selectedDepartment.name} (${selectedDepartment.code})` : form.branch} tone="sky" />
+            <SummaryItem icon={Layers} label="Semester" value={form.semester ? `Semester ${form.semester}` : ''} tone="violet" />
             <SummaryItem
               icon={Users}
-              label="Eligible matched students"
+              label="Eligible students" filled={hasAllAcademicCriteria && !loadingProfiles}
               value={
                 hasAllAcademicCriteria
-                  ? `${matchingStudents.length} student(s) matched`
-                  : 'Select year, session, semester & branch'
+                  ? (loadingProfiles ? 'Checking…' : `${matchingStudents.length} student(s) matched`)
+                  : 'Not specified'
               }
               tone="emerald"
             />
@@ -1256,13 +1241,13 @@ export default function CreateGroupPage() {
             <SummaryItem
               icon={Clock3}
               label="Opens at"
-              value={formatReadableDate(form.starts_at) || 'Immediately upon creation'}
+              value={formatReadableDate(form.starts_at)} fallback="Immediately upon creation"
               tone="emerald"
             />
             <SummaryItem
               icon={CalendarDays}
-              label="Submission deadline"
-              value={formatReadableDate(form.submission_deadline)}
+              label="Deadline"
+              value={formatReadableDate(form.submission_deadline)} fallback="No deadline"
               tone="amber"
             />
           </div>

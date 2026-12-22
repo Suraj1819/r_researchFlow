@@ -384,11 +384,15 @@ const LINK_TYPE_META = {
   other: { label: 'Other', icon: Globe, tone: 'neutral' },
 };
 
-const MEMBER_ROLES = ['Team Lead', 'Developer', 'Designer', 'Researcher', 'Tester', 'Documentation', 'Other'];
+const MEMBER_ROLES = ['Team Lead', 'Developer', 'Designer', 'Researcher', 'Tester', 'Documentation'];
 const MAX_TEAM_MEMBERS = 4;
 
 const emptyMember = () => ({
   full_name: '',
+  avatar_url: '',
+  student_id: null,
+  registrationAuto: false,
+  rollAuto: false,
   registration_number: '',
   roll_number: '',
   branch: '',
@@ -421,81 +425,124 @@ const defaultForm = {
 
 const normalizeReg = (value) => String(value || '').trim().toLowerCase();
 
-const isSelfRecord = (record, currentUserId) => {
-  if (!record || !currentUserId) return false;
-  const recordUserId = record.user_id || record.profile_id || record.auth_id || record.id;
-  return recordUserId && String(recordUserId) === String(currentUserId);
-};
-
-// Fetch any student's profile from database (my_profile / profiles / etc.), not limited to the logged-in user
-const extractStudentProfileFromDb = async ({ registrationNumber, rollNumber, currentUserId }) => {
-  const cleanReg = String(registrationNumber || '').trim();
-  const cleanRoll = String(rollNumber || '').trim();
-
-  if (!cleanReg && !cleanRoll) return null;
-
-  // 1. Try app API student lookup methods if exposed
-  for (const methodName of ['lookupStudentProfile', 'lookupStudent', 'getStudentProfile', 'findStudent', 'getStudentByIdentifier']) {
-    if (typeof api?.[methodName] === 'function') {
-      try {
-        const res = await api[methodName]({
-          registration_number: cleanReg || undefined,
-          roll_number: cleanRoll || undefined,
-          identifier: cleanReg || cleanRoll,
-          scope: 'all_students',
-        });
-        const candidates = Array.isArray(res?.students)
-          ? res.students
-          : Array.isArray(res?.profiles)
-            ? res.profiles
-            : res?.student || res?.profile || res?.data || (res?.id || res?.registration_number || res?.roll_number ? [res] : []);
-        const list = Array.isArray(candidates) ? candidates : [candidates].filter(Boolean);
-        const otherMatch = list.find((item) => !isSelfRecord(item, currentUserId));
-        if (otherMatch && typeof otherMatch === 'object') return otherMatch;
-      } catch {
-        // Continue to next source
-      }
-    }
-  }
-
-  // 2. Try Supabase RPC if available
+// ProfilePage.jsx obtains the signed-in student's exact row through useAuth().
+const extractStudentProfileFromDb = async ({registrationNumber, rollNumber, currentUserId, ownProfile}) => {
+  const reg = String(registrationNumber || '').trim();
+  const roll = String(rollNumber || '').trim();
+  if (!reg && !roll) return null;
+  const matches = student => student?.id &&
+    (!reg || normalizeReg(student.registration_number) === normalizeReg(reg)) &&
+    (!roll || normalizeReg(student.roll_number) === normalizeReg(roll));
+  const mine = ownProfile?.id === currentUserId && matches(ownProfile) ? ownProfile : null;
+  // A registration number matching my authenticated profile is enough to show
+  // my own details. It will never be treated as an invitee.
+  if (mine && reg) return mine;
+  let response;
   try {
-    const { data: rpcData, error: rpcError } = await supabase.rpc('researchflow_student_profile_lookup', {
-      p_registration_number: cleanReg || null,
-      p_roll_number: cleanRoll || null,
-    });
-    if (!rpcError && rpcData) {
-      const list = Array.isArray(rpcData) ? rpcData : [rpcData];
-      const otherMatch = list.find((item) => item && typeof item === 'object' && !isSelfRecord(item, currentUserId));
-      if (otherMatch) return otherMatch;
-    }
-  } catch {
-    // Ignore if RPC does not exist
-  }
-
-  // 3. Query public/student profile tables (including my_profile / profiles / student_profiles / students)
-  for (const tableName of ['my_profile', 'my_profiles', 'profiles', 'public_profiles', 'student_profiles', 'students']) {
-    try {
-      let query = supabase.from(tableName).select('*');
-      if (cleanReg && cleanRoll) {
-        query = query.or(`registration_number.ilike.${cleanReg},roll_number.ilike.${cleanRoll}`);
-      } else if (cleanReg) {
-        query = query.ilike('registration_number', cleanReg);
-      } else if (cleanRoll) {
-        query = query.ilike('roll_number', cleanRoll);
-      }
-      const { data, error } = await query.limit(5);
-      if (!error && Array.isArray(data) && data.length > 0) {
-        const otherStudent = data.find((row) => !isSelfRecord(row, currentUserId));
-        if (otherStudent) return otherStudent;
-      }
-    } catch {
-      // Try next table
+    // Work with both the existing getStudentByIdentifiers and revised API.
+    response = typeof api.lookupTeamStudent === 'function'
+      ? await api.lookupTeamStudent(reg,roll)
+      : await api.getStudentByIdentifiers(reg,roll);
+  } catch (error) {
+    if (error?.status === 404 && typeof api.getStudentByIdentifiers === 'function') {
+      try { response = await api.getStudentByIdentifiers(reg,roll); }
+      catch (fallbackError) { if (mine && fallbackError?.code !== 'AMBIGUOUS_STUDENT' && fallbackError?.status !== 409) return mine; throw fallbackError; }
+    } else {
+      // If the server is unavailable, show only my own authenticated profile;
+      // never allow it to be sent as an invitation. Do not override ambiguity.
+      if (mine && error?.code !== 'AMBIGUOUS_STUDENT' && error?.status !== 409) return mine;
+      throw error;
     }
   }
-
-  return null;
+  const candidates = Array.isArray(response?.students) ? response.students :
+    response?.student ? [response.student] : null;
+  if (!candidates) throw new Error('Unexpected student response.');
+  const verified = candidates.filter(matches);
+  if (verified.length > 1) throw Object.assign(new Error('Multiple students match.'),{code:'AMBIGUOUS_STUDENT'});
+  const student = verified[0] || null;
+  if (student?.id === currentUserId && mine) return {...mine,...Object.fromEntries(Object.entries(student).filter(([,value])=>value !== null && value !== undefined && value !== ''))};
+  return student || mine;
 };
+
+const academicText = value => String(value ?? '').trim();
+const semesterLabel = value => {
+  const text = academicText(value);
+  return text ? (/^semester\b/i.test(text) ? text : 'Semester ' + text) : '';
+};
+
+function AcademicInformation({ person, departments = [], compact = false, collapsible = true, review = false }) {
+  const branch = academicText(person?.branch || person?.department);
+  const department = departments.find(item => normalizeReg(item.code) === normalizeReg(branch));
+  const branchLabel = department ? department.name + ' (' + department.code + ')' : branch;
+  const rows = [
+    ['Registration No.', person?.registration_number, Hash, 'violet'],
+    ['Roll Number', person?.roll_number, CheckCircle2, 'emerald'],
+    ['Academic Year', person?.academic_year, Layers, 'violet'],
+    ['Semester', semesterLabel(person?.semester), GraduationCap, 'emerald'],
+    ['Session', person?.session_year || person?.session, CalendarDays, 'sky'],
+    ['Branch', branchLabel, BookOpen, 'orange'],
+  ];
+  const content = (
+    <div className={cn('grid min-w-0 border-t border-zinc-100 dark:border-zinc-700/70', review ? 'grid-cols-1' : 'lg:grid-cols-2 lg:gap-x-7')}>
+      {(review ? [rows] : [rows.slice(0,3),rows.slice(3)]).map((column,index) => (
+        <dl key={index} className="min-w-0 divide-y divide-zinc-100 dark:divide-zinc-800">
+          {column.map(([label,value,RowIcon,tone]) => (
+            <div key={label} className={cn('flex min-w-0 items-start justify-between gap-3',compact ? 'py-2.5' : 'py-3')}>
+              <dt className="flex min-w-0 shrink-0 items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 sm:text-sm"><RowIcon size={15} className={academicText(value) ? (ICON[tone] || ICON.amber) : EMPTY_ICON}/>{label}</dt>
+              <dd className={cn('min-w-0 break-words text-right text-sm font-semibold leading-5 [overflow-wrap:anywhere]', academicText(value) ? 'text-zinc-900 dark:text-zinc-100' : muted)}>{academicText(value) || 'Not specified'}</dd>
+            </div>
+          ))}
+        </dl>
+      ))}
+    </div>
+  );
+  const heading = (
+    <><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-emerald-600 dark:bg-zinc-800 dark:text-emerald-300"><GraduationCap size={18}/></span><span className="min-w-0 flex-1 text-sm font-semibold text-zinc-950 dark:text-white sm:text-base">Academic Information</span></>
+  );
+  if (collapsible) return (
+    <details className={cn(card,'group w-full min-w-0 overflow-hidden')}>
+      <summary className="pw-summary-toggle flex cursor-pointer list-none items-center gap-3 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-400 sm:p-4">
+        {heading}
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 dark:border-zinc-700 dark:text-zinc-300"><ChevronDown size={16} className="transition-transform group-open:rotate-180"/></span>
+      </summary>
+      <div className="px-3 pb-2 sm:px-4 sm:pb-3">{content}</div>
+    </details>
+  );
+  return <section className="w-full min-w-0"><div className="mb-2 flex items-center gap-2">{heading}</div>{content}</section>;
+}
+
+function MemberLookupIndicator({member}) {
+  const id = useId();
+  const [open,setOpen] = useState(false);
+  const hasId = Boolean(academicText(member.registration_number) || academicText(member.roll_number));
+  if (!hasId) return null;
+  const loading = member.lookupStatus === 'loading';
+  const matched = member.lookupStatus === 'found' && Boolean(member.student_id);
+  const tip = loading ? 'Finding student profile…' : matched ? 'Student information matched' :
+    member.lookupMessage || 'Not matched. You can continue with manual details.';
+  const Icon = loading ? Loader2 : matched ? CheckCircle2 : AlertTriangle;
+  return (
+    <span className="group relative inline-flex shrink-0">
+      <button type="button" aria-label={tip} aria-describedby={id} aria-expanded={open} onClick={()=>setOpen(v=>!v)} onBlur={()=>setOpen(false)}
+        className={cn('flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400',loading ? 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800' : matched ? 'border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300')}>
+        <Icon size={17} className={loading ? 'animate-spin' : ''}/>
+      </button>
+      <span id={id} role="tooltip" className={cn('pointer-events-none absolute right-0 top-full z-30 mt-2 w-52 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium leading-5 text-zinc-700 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200',open ? 'block' : 'hidden group-hover:block group-focus-within:block')}>{tip}</span>
+    </span>
+  );
+}
+
+const hasMemberIdentifiers = member => Boolean(academicText(member.registration_number) || academicText(member.roll_number));
+const canInviteMember = (member, ownerId) => member.lookupStatus === 'found' && Boolean(member.student_id) && member.student_id !== ownerId && member.status !== 'sent';
+const projectRosterPayload = (members, ownerId, ownerProfile) => members.filter(member => member.student_id !== ownerId && hasMemberIdentifiers(member) && !(academicText(member.registration_number) && normalizeReg(member.registration_number) === normalizeReg(ownerProfile?.registration_number))).map(member => ({
+  full_name: academicText(member.full_name),
+  registration_number: academicText(member.registration_number),
+  roll_number: academicText(member.roll_number),
+  department: academicText(member.branch),
+  semester: academicText(member.semester),
+  academic_year: academicText(member.academic_year),
+  responsibility: academicText(member.role),
+}));
 
 const detectLinkType = (url) => {
   const value = String(url || '').toLowerCase();
@@ -892,6 +939,10 @@ export default function ProjectWizard() {
   const pageRef = useRef(null);
   const basicsEdited = useRef(false);
   const lookupTimers = useRef({});
+  const lookupVersions = useRef({});
+  const memberLookupCache = useRef(new Map());
+  const membersHydratedFor = useRef(null);
+  const rosterDirty = useRef(false);
 
   useEffect(() => {
     if (previousStep.current === step) return;
@@ -917,7 +968,8 @@ export default function ProjectWizard() {
   useEffect(() => () => clearTimeout(copyTimer.current), []);
   const copyProjectId = async () => {
     try {
-      await navigator.clipboard.writeText(String(currentId));
+      if (!projectCode) return;
+      await navigator.clipboard.writeText(projectCode);
       setCopyStatus('Copied');
     } catch {
       setCopyStatus('Copy failed');
@@ -925,36 +977,12 @@ export default function ProjectWizard() {
     clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopyStatus(''), 2200);
   };
-  const defaultFacultyQuery = useQuery({
-    queryKey: ['faculty-default', user?.id, profile?.branch, profile?.semester, profile?.session_year, profile?.academic_year],
-    queryFn: () => api.projectFacultyOptions(''),
-    enabled: Boolean(user?.id && isFacultyProject && step >= 5 && facultyMode === 'auto'),
-    staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
-  });
-  const facultySearchQuery = useQuery({
-    queryKey: ['faculty-search', user?.id, facultyTerm],
-    queryFn: () => api.projectFacultyOptions(facultyTerm),
-    enabled: Boolean(user?.id && isFacultyProject && step === 5 && facultyMode === 'manual' && facultyTerm.length >= 2),
-    staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
-  });
-  const defaultFaculty = defaultFacultyQuery.data?.faculty?.[0];
-  const facultyReady = !isFacultyProject || (facultyMode === 'auto'
-    ? Boolean(defaultFaculty) && !defaultFacultyQuery.isError
-    : selectedFaculty.length > 0);
-  const searchFaculty = () => {
-    const term = facultySearch.trim();
-    if (term.length < 2) return;
-    if (term === facultyTerm) facultySearchQuery.refetch();
-    else setFacultyTerm(term);
-  };
-  const toggleFaculty = (person) => setSelectedFaculty(previous => previous.some(p => p.id === person.id)
-    ? previous.filter(p => p.id !== person.id) : [...previous, person]);
-
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [currentId, setCurrentId] = useState(projectId || null);
+  const [createdCode, setCreatedCode] = useState('');
 
   const [techSearch, setTechSearch] = useState('');
   const [selectedTechs, setSelectedTechs] = useState([]);
@@ -968,11 +996,45 @@ export default function ProjectWizard() {
   const [links, setLinks] = useState([{ label: '', url: '', link_type: 'github' }]);
   const [modules, setModules] = useState([{ title: '', description: '' }]);
 
-  const { data: projectData, isLoading: loadingProject, refetch: reloadProject } = useQuery({
+  const { data: projectData, isLoading: loadingProject, isError: projectFailed, error: projectError, refetch: reloadProject } = useQuery({
     queryKey: ['project', currentId],
     queryFn: () => api.getProject(currentId),
     enabled: !!currentId,
   });
+
+  const savedProject = projectData?.project;
+  const projectCode = String(savedProject?.project_code || createdCode || '').trim();
+  const canEditExisting = !currentId || Boolean(user?.id &&
+    (savedProject?.created_by === user.id || savedProject?.members?.some(member =>
+      member.student_id === user.id && member.team_role === 'leader' && member.membership_status === 'active')));
+  const editingFinalized = Boolean(savedProject?.status && !['draft','awaiting_members'].includes(savedProject.status));
+  const alreadySubmitted = editingFinalized && savedProject?.visibility === 'faculty';
+  const savedFacultyIds = savedProject?.assigned_faculty_ids || [];
+
+  const defaultFacultyQuery = useQuery({
+    queryKey: ['faculty-default', user?.id, profile?.branch, profile?.semester, profile?.session_year, profile?.academic_year],
+    queryFn: () => api.projectFacultyOptions(''),
+    enabled: Boolean(user?.id && isFacultyProject && !alreadySubmitted && step >= 5 && facultyMode === 'auto'),
+    staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
+  });
+  const facultySearchQuery = useQuery({
+    queryKey: ['faculty-search', user?.id, facultyTerm],
+    queryFn: () => api.projectFacultyOptions(facultyTerm),
+    enabled: Boolean(user?.id && isFacultyProject && !alreadySubmitted && step === 5 && facultyMode === 'manual' && facultyTerm.length >= 2),
+    staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
+  });
+  const defaultFaculty = defaultFacultyQuery.data?.faculty?.[0];
+  const facultyReady = !isFacultyProject || alreadySubmitted || (facultyMode === 'auto'
+    ? Boolean(defaultFaculty) && !defaultFacultyQuery.isError
+    : selectedFaculty.length > 0);
+  const searchFaculty = () => {
+    const term = facultySearch.trim();
+    if (term.length < 2) return;
+    if (term === facultyTerm) facultySearchQuery.refetch();
+    else setFacultyTerm(term);
+  };
+  const toggleFaculty = (person) => setSelectedFaculty(previous => previous.some(p => p.id === person.id)
+    ? previous.filter(p => p.id !== person.id) : [...previous, person]);
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -1015,6 +1077,26 @@ export default function ProjectWizard() {
       });
     }
 
+    if (membersHydratedFor.current !== p.id) {
+      membersHydratedFor.current = p.id;
+      const roster = (p.roster || []).filter(person => !person.is_leader);
+      const active = (p.members || []).filter(member => member.team_role !== 'leader' && member.membership_status === 'active');
+      const seen = new Set();
+      const existing = [...active.map(member => ({...member.student, responsibility: member.responsibility || roster.find(entry=>entry.linked_student_id===member.student_id || (entry.registration_number && normalizeReg(entry.registration_number)===normalizeReg(member.student?.registration_number)))?.responsibility, linked_student_id: member.student_id, alreadyJoined: true})), ...roster]
+        .filter(member => {
+          const key = normalizeReg(member.registration_number) || ('roll:'+normalizeReg(member.roll_number));
+          if (!hasMemberIdentifiers(member) || !key || seen.has(key)) return false;
+          seen.add(key); return true;
+        }).slice(0, MAX_TEAM_MEMBERS)
+        .map(member => ({...emptyMember(), full_name: member.full_name === 'Unmatched student' ? '' : academicText(member.full_name), avatar_url: academicText(member.avatar_url), registration_number: academicText(member.registration_number),
+          roll_number: academicText(member.roll_number), branch: academicText(member.branch || member.department), semester: academicText(member.semester),
+          session: academicText(member.session_year || member.session), academic_year: academicText(member.academic_year),
+          role: academicText(member.responsibility), student_id: member.linked_student_id || null,
+          status: member.alreadyJoined ? 'sent' : 'idle', lookupStatus: 'loading'}));
+      setMembers([...existing, ...Array.from({length: MAX_TEAM_MEMBERS - existing.length}, emptyMember)]);
+      existing.forEach((member,index) => scheduleMemberLookup(index,member.registration_number,member.roll_number));
+    }
+
     if (p.technologies?.length) {
       setSelectedTechs(
         p.technologies.map((t) => ({
@@ -1033,7 +1115,7 @@ export default function ProjectWizard() {
   const canInvite = form.ownership_mode === 'team' && form.visibility !== 'private';
 
   const loadInvitations = async (reportError = false) => {
-    if (!currentId || !canInvite) {
+    if (!currentId || !canInvite || !canEditExisting) {
       setInvitations([]);
       return [];
     }
@@ -1056,7 +1138,7 @@ export default function ProjectWizard() {
   useEffect(() => {
     loadInvitations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentId, canInvite]);
+  }, [currentId, canInvite, canEditExisting]);
 
   useEffect(() => {
     if (!invitations.length) return;
@@ -1095,133 +1177,100 @@ export default function ProjectWizard() {
     return changed;
   }, user?.id);
 
-  // Fetch any student's profile from database by registration / roll number
-  const lookupMemberAcademicDetails = async (index, regNo, rollNo) => {
-    const cleanReg = String(regNo || '').trim();
-    const cleanRoll = String(rollNo || '').trim();
-
-    if (!cleanReg && !cleanRoll) {
-      setMembers((previous) =>
-        previous.map((m, i) =>
-          i === index
-            ? {
-                ...m,
-                full_name: '',
-                branch: '',
-                semester: '',
-                session: '',
-                academic_year: '',
-                lookupStatus: 'idle',
-                lookupMessage: '',
-              }
-            : m,
-        ),
-      );
-      return;
-    }
-
-    setMembers((previous) =>
-      previous.map((m, i) =>
-        i === index ? { ...m, lookupStatus: 'loading', lookupMessage: 'Fetching student profile from database…' } : m,
-      ),
-    );
-
-    const student = await extractStudentProfileFromDb({
-      registrationNumber: cleanReg,
-      rollNumber: cleanRoll,
-      currentUserId: user?.id,
-    });
-
-    if (!student) {
-      setMembers((previous) =>
-        previous.map((m, i) =>
-          i === index
-            ? {
-                ...m,
-                full_name: '',
-                branch: '',
-                semester: '',
-                session: '',
-                academic_year: '',
-                lookupStatus: 'not_found',
-                lookupMessage: 'No student profile found for this registration/roll number; marked as Not specified.',
-              }
-            : m,
-        ),
-      );
-      return;
-    }
-
-    const dbReg = student.registration_number ? String(student.registration_number).trim() : cleanReg;
-    const dbRoll = student.roll_number ? String(student.roll_number).trim() : cleanRoll;
-    const dbBranch = student.branch || student.department_code || student.department || '';
-    const dbSemester = student.semester ? String(student.semester) : '';
-    const dbSession = student.session || student.batch_session || '';
-    const dbAcademicYear = student.academic_year || student.academicYear || '';
-    const dbName = student.full_name || student.name || '';
-
-    setMembers((previous) =>
-      previous.map((m, i) => {
-        if (i !== index) return m;
-        return {
-          ...m,
-          full_name: dbName,
-          registration_number: m.registration_number || dbReg,
-          roll_number: m.roll_number || dbRoll,
-          branch: dbBranch,
-          semester: dbSemester,
-          session: dbSession,
-          academic_year: dbAcademicYear,
-          lookupStatus: 'found',
-          lookupMessage: dbName
-            ? `Fetched profile for ${dbName} from database.`
-            : 'Student profile details fetched from database.',
-        };
-      }),
-    );
-  };
-
-  const scheduleMemberLookup = (index, nextReg, nextRoll) => {
-    if (lookupTimers.current[index]) {
-      clearTimeout(lookupTimers.current[index]);
-    }
-    lookupTimers.current[index] = setTimeout(() => {
-      lookupMemberAcademicDetails(index, nextReg, nextRoll);
-    }, 350);
-  };
-
-  useEffect(() => {
-    const timers = lookupTimers.current;
-    return () => {
-      Object.values(timers).forEach((id) => clearTimeout(id));
+  // One debounced request per identifier pair, with stale-response protection and a bounded local cache.
+  const lookupMemberAcademicDetails = async (index, regNo, rollNo, version, force = false) => {
+    const reg = academicText(regNo);
+    const roll = academicText(rollNo);
+    const current = () => lookupVersions.current[index] === version;
+    const patch = values => {
+      if (!current()) return;
+      setMembers(previous => previous.map((m,i) => i === index && current() ? {...m,...values,branch:values.branch || m.branch} : m));
     };
-  }, []);
+    if (!reg && !roll) return;
+    patch({lookupStatus:'loading',lookupMessage:''});
+    const cacheKey = JSON.stringify([user?.id,normalizeReg(reg),normalizeReg(roll)]);
+    try {
+      const cached = memberLookupCache.current.get(cacheKey);
+      const student = !force && cached && Date.now() - cached.at < 60_000
+        ? cached.student : await extractStudentProfileFromDb({registrationNumber:reg,rollNumber:roll,currentUserId:user?.id,ownProfile:profile});
+      if (!current()) return;
+      if (!student) {
+        patch({lookupStatus:'not_found',lookupMessage:'Not matched. You can continue with manual details.'});
+        return;
+      }
+      if (memberLookupCache.current.size >= 40) memberLookupCache.current.delete(memberLookupCache.current.keys().next().value);
+      memberLookupCache.current.set(cacheKey,{student,at:Date.now()});
+      rosterDirty.current = true;
+      patch({
+        student_id: student.id,
+        avatar_url: academicText(student.avatar_url),
+        full_name: academicText(student.full_name || student.name),
+        registration_number: academicText(student.registration_number),
+        roll_number: academicText(student.roll_number),
+        registrationAuto: !reg,
+        rollAuto: !roll,
+        branch: academicText(student.branch || student.department_code || student.department),
+        semester: academicText(student.semester),
+        session: academicText(student.session_year || student.session || student.batch_session),
+        academic_year: academicText(student.academic_year || student.academicYear),
+        lookupStatus:'found',
+        lookupMessage:'',
+      });
+    } catch (error) {
+      const message = error?.code === 'AMBIGUOUS_STUDENT'
+        ? 'Not matched. More than one student matches; enter both numbers or continue manually.'
+        : error?.status === 401 || error?.status === 403
+          ? 'Profile lookup unavailable. You can continue with manual details.'
+          : 'Profile lookup unavailable. You can continue with manual details.';
+      patch({lookupStatus:'error',lookupMessage:message});
+    }
+  };
+  const scheduleMemberLookup = (index, reg, roll, immediate = false) => {
+    clearTimeout(lookupTimers.current[index]);
+    const version = (lookupVersions.current[index] || 0) + 1;
+    lookupVersions.current[index] = version;
+    if (!academicText(reg) && !academicText(roll)) return;
+    if (immediate) { lookupMemberAcademicDetails(index,reg,roll,version,true); return; }
+    // Wait until typing pauses; one identifier is sufficient.
+    lookupTimers.current[index] = setTimeout(() => lookupMemberAcademicDetails(index,reg,roll,version), 700);
+  };
+  useEffect(() => () => {
+    Object.values(lookupTimers.current).forEach(clearTimeout);
+    lookupVersions.current = {};
+    memberLookupCache.current.clear();
+  }, [user?.id]);
 
   const updateMember = (index, key, value) => {
-    setMembers((previous) => {
-      const updated = previous.map((member, i) =>
-        i === index
-          ? {
-              ...member,
-              [key]: value,
-              status: key === 'registration_number' ? 'idle' : member.status,
-              inviteError: key === 'registration_number' ? '' : member.inviteError,
-            }
-          : member,
-      );
-      if (key === 'registration_number' || key === 'roll_number') {
-        const target = updated[index];
-        scheduleMemberLookup(index, target.registration_number, target.roll_number);
-      }
-      return updated;
-    });
-  };
-
-  const clearMember = (index) => {
-    if (lookupTimers.current[index]) {
-      clearTimeout(lookupTimers.current[index]);
+    rosterDirty.current = true;
+    if (key !== 'registration_number' && key !== 'roll_number') {
+      setMembers(previous => previous.map((member,i)=>i===index ? {...member,[key]:value}:member));
+      return;
     }
-    setMembers((previous) => previous.map((member, i) => (i === index ? emptyMember() : member)));
+    const old = members[index];
+    const next = {...old,[key]:value};
+    if (key === 'registration_number') {
+      next.registrationAuto = false;
+      if (old.rollAuto && normalizeReg(old[key]) !== normalizeReg(value)) {
+        next.roll_number = '';
+        next.rollAuto = false;
+      }
+    } else {
+      next.rollAuto = false;
+      if (old.registrationAuto && normalizeReg(old[key]) !== normalizeReg(value)) {
+        next.registration_number = '';
+        next.registrationAuto = false;
+      }
+    }
+    Object.assign(next,{student_id:null,full_name:'',avatar_url:'',branch:old.lookupStatus === 'found' ? '' : old.branch,semester:'',session:'',academic_year:'',status:'idle',
+      inviteError:'',lookupStatus:academicText(next.registration_number) || academicText(next.roll_number) ? 'loading' : 'idle',lookupMessage:''});
+    setMembers(previous => previous.map((member,i)=>i===index ? next : member));
+    scheduleMemberLookup(index,next.registration_number,next.roll_number);
+  };
+  const clearMember = index => {
+    rosterDirty.current = true;
+    clearTimeout(lookupTimers.current[index]);
+    lookupVersions.current[index] = (lookupVersions.current[index] || 0) + 1;
+    setMembers(previous=>previous.map((member,i)=>i===index ? emptyMember() : member));
   };
 
   const handleDurationPreset = (preset) => {
@@ -1250,16 +1299,24 @@ export default function ProjectWizard() {
     visibility: form.ownership_mode === 'solo' ? 'private' : form.visibility,
   });
 
+  const persistEditedRoster = async (projectId) => {
+    if (!rosterDirty.current || !projectId || form.ownership_mode !== 'team' || form.visibility === 'private') return;
+    await api.saveRoster(projectId, projectRosterPayload(members,user?.id,profile));
+    rosterDirty.current = false;
+  };
+
   const saveDraft = async (showToast = true, redirectToProjects = false) => {
     if (redirectToProjects) setSavingDraft(true);
     else setSaving(true);
 
     try {
       const payload = projectPayload();
+      if (currentId && !canEditExisting) throw new Error('Only the project leader can edit this project.');
 
       if (currentId) {
         await api.updateProject(currentId, payload);
-        if (showToast) toast.success('Draft saved');
+        await persistEditedRoster(currentId);
+        if (showToast) toast.success(editingFinalized ? 'Project changes saved' : 'Draft saved');
       } else {
         const response = await api.createDraft(payload);
         const newId = response?.project?.id;
@@ -1268,6 +1325,8 @@ export default function ProjectWizard() {
           throw new Error('The draft was created, but no project ID was returned.');
         }
 
+        await persistEditedRoster(newId);
+        setCreatedCode(String(response?.project?.project_code || ''));
         setCurrentId(newId);
         navigate(`/app/projects/${newId}/setup`, { replace: true });
 
@@ -1393,9 +1452,9 @@ export default function ProjectWizard() {
     for (let index = 0; index < next.length; index += 1) {
       const member = next[index];
       const registrationNumber = member.registration_number.trim();
-      if (!registrationNumber) continue;
+      if (!canInviteMember(member,user?.id)) continue;
 
-      const key = normalizeReg(registrationNumber);
+      const key = member.student_id;
       if (results.has(key)) {
         next[index] = { ...member, ...results.get(key) };
         continue;
@@ -1403,7 +1462,7 @@ export default function ProjectWizard() {
 
       let result = { status: 'sent', inviteError: '' };
       try {
-        await api.inviteMember(currentId, { registration_number: registrationNumber });
+        await api.inviteMember(currentId, { invitee_id: member.student_id });
         sent += 1;
       } catch (err) {
         const alreadyAdded = ['ALREADY_MEMBER', 'INVITATION_EXISTS'].includes(err?.code);
@@ -1420,7 +1479,7 @@ export default function ProjectWizard() {
       next[index] = { ...member, ...result };
     }
 
-    setMembers(next);
+    setMembers(previous => previous.map((member,index) => next[index]?.student_id && next[index].student_id === member.student_id && results.has(member.student_id) ? {...member,...results.get(member.student_id)} : member));
     await loadInvitations();
 
     await Promise.all([
@@ -1439,10 +1498,10 @@ export default function ProjectWizard() {
       return;
     }
 
-    const filled = members.filter((member) => member.registration_number.trim());
+    const filled = members.filter(member => canInviteMember(member,user?.id));
 
     if (!filled.length) {
-      toast.error('Enter at least one registration number.');
+      toast.message('No matched students to invite. Manual details can still be saved.');
       return;
     }
 
@@ -1478,13 +1537,15 @@ export default function ProjectWizard() {
 
     const payload = projectPayload();
     const submitToFaculty = payload.visibility === 'faculty';
+    if (!canEditExisting) { toast.error('Only the project leader can edit this project.'); return; }
     if (submitToFaculty && !facultyReady) { setStep(5); return; }
     setSaving(true);
 
     try {
       await api.updateProject(currentId, payload);
+      await persistEditedRoster(currentId);
 
-      if (canInvite) {
+      if (canInvite && members.some(member => canInviteMember(member,user?.id))) {
         const { failed } = await sendMemberInvites();
         if (failed) {
           setStep(5);
@@ -1493,7 +1554,9 @@ export default function ProjectWizard() {
         }
       }
 
-      if (submitToFaculty) {
+      if (editingFinalized) {
+        // Keep the existing visibility, assignments and review status; no duplicate finalization or submission.
+      } else if (submitToFaculty) {
         await api.submitProject(currentId, facultyMode === 'manual' ? selectedFaculty.map(p => p.id) : []);
       } else {
         await api.finalizeProject(currentId);
@@ -1514,7 +1577,7 @@ export default function ProjectWizard() {
         queryClient.invalidateQueries({ queryKey: ['notifications'] }),
       ]);
 
-      toast.success(submitToFaculty
+      toast.success(editingFinalized ? 'Project changes saved.' : submitToFaculty
         ? 'Project submitted to faculty.'
         : payload.visibility === 'private'
           ? 'Project finalized as Personal.'
@@ -1532,11 +1595,20 @@ export default function ProjectWizard() {
     return <ProjectWizardSkeleton pageRef={pageRef} projectId={currentId} />;
   }
 
+  if (currentId && (projectFailed || !savedProject || !canEditExisting)) {
+    return <div className={cn(card,'mx-auto w-full p-6 text-center sm:p-10')}>
+      <Lock size={28} className="mx-auto mb-3 text-zinc-500"/>
+      <h2 className="text-lg font-semibold">{projectFailed ? 'Unable to load project' : 'Project editing unavailable'}</h2>
+      <p className={cn('mt-2 text-sm',muted)}>{projectFailed ? projectError?.message : 'Only the project owner or team leader can edit this project.'}</p>
+      <button type="button" className={cn(secondaryButton,'mt-5')} onClick={()=>navigate('/app/projects')}>Back to projects</button>
+    </div>;
+  }
+
   const CurrentStepIcon = STEPS[step - 1].icon;
   const pendingInvites = invitations.filter((item) => item.status === 'pending');
   const acceptedInvites = invitations.filter((item) => item.status === 'accepted');
   const filledMembers = members.filter(
-    (member) => member.registration_number.trim() || member.roll_number.trim() || member.branch.trim() || member.role.trim(),
+    (member) => member.student_id !== user?.id && hasMemberIdentifiers(member),
   );
   const filledLinks = links.filter((link) => link.url.trim());
   const filledModules = modules.filter((m) => m.title.trim() || m.description.trim());
@@ -1557,7 +1629,7 @@ export default function ProjectWizard() {
       icon: participantStep.icon,
       tone: participantStep.tone,
       done: isFacultyProject ? facultyReady : isSoloProject || filledMembers.length > 0,
-      value: isFacultyProject ? (facultyMode === 'auto' ? 'Automatic' : String(selectedFaculty.length)) : isSoloProject ? 'Solo' : `${filledMembers.length}/${MAX_TEAM_MEMBERS}`,
+      value: isFacultyProject ? (alreadySubmitted ? String(savedFacultyIds.length) : facultyMode === 'auto' ? 'Automatic' : String(selectedFaculty.length)) : isSoloProject ? 'Solo' : `${filledMembers.length}/${MAX_TEAM_MEMBERS}`,
       go: 5,
     },
     { key: 'modules', label: 'Modules', icon: ClipboardList, tone: 'amber', done: filledModules.length > 0, value: `${filledModules.length}`, go: 3 },
@@ -1649,7 +1721,7 @@ export default function ProjectWizard() {
                   {currentId ? 'Continue project setup' : 'Create a new project'}
                 </h1>
                 <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', TONES.neutral)}>
-                  <Pencil aria-hidden="true" size={11} /> Project draft
+                  <Pencil aria-hidden="true" size={11} /> {editingFinalized ? 'Editing project' : 'Project draft'}
                 </span>
               </div>
               <p className={cn('truncate text-xs leading-5 sm:text-sm', muted)}>
@@ -1659,16 +1731,16 @@ export default function ProjectWizard() {
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-2 self-end sm:max-w-[55%] sm:self-center">
-            {currentId && (
+            {projectCode && (
               <button
                 type="button"
                 onClick={copyProjectId}
                 className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-                title="Copy project ID"
+                title="Copy project code"
               >
                 <Hash aria-hidden="true" size={12} className={ICON.sky} />
                 <span className="font-semibold">Project ID</span>
-                <span className="min-w-0 break-all text-left font-mono">{String(currentId)}</span>
+                <span className="min-w-0 break-all text-left font-mono">{projectCode}</span>
                 <Copy aria-hidden="true" size={12} className="opacity-60" />
                 <span aria-live="polite">{copyStatus || 'Copy'}</span>
               </button>
@@ -2048,6 +2120,7 @@ export default function ProjectWizard() {
                             name={ownershipGroupId}
                             value={value}
                             checked={selected}
+                            disabled={editingFinalized}
                             className="peer sr-only"
                             onChange={() => {
                               basicsEdited.current = true;
@@ -2102,7 +2175,7 @@ export default function ProjectWizard() {
                     {VISIBILITY_OPTIONS.map((option) => {
                       const Icon = option.icon;
                       const selected = form.visibility === option.value;
-                      const disabled = form.ownership_mode === 'solo' && option.value !== 'private';
+                      const disabled = editingFinalized || (form.ownership_mode === 'solo' && option.value !== 'private');
 
                       return (
                         <button
@@ -2566,18 +2639,27 @@ export default function ProjectWizard() {
           {step === 5 && (
             <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
 
-              {isSoloProject && <div className={cn(innerCard, 'p-4 sm:p-6')}>
-                <SectionHeading icon={User} tone="sky" title="Solo project" description="Your personal and academic details" filled={Boolean(profile)} />
-                <div className="mt-4 flex items-center gap-4">
-                  {profile?.avatar_url ? <img src={profile.avatar_url} alt="" loading="lazy" className="h-16 w-16 rounded-full object-cover" /> : <span className={cn(iconBox, 'h-16 w-16')}><User size={28}/></span>}
-                  <div className="min-w-0"><p className="break-words text-lg font-semibold">{profile?.full_name || user?.email || 'Student'}</p><p className={cn('break-all text-sm', muted)}>{user?.email}</p></div>
+              {isSoloProject && (
+                <div className="space-y-4 sm:space-y-5">
+                  <section className={cn(card,'w-full min-w-0 p-4 sm:p-6')}>
+                    <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+                      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 text-zinc-500 ring-4 ring-zinc-50 dark:bg-zinc-800 dark:ring-zinc-800 sm:h-24 sm:w-24">
+                        {profile?.avatar_url ? <img src={profile.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" onError={event=>{event.currentTarget.style.display='none';}}/> : <User size={34}/>}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="break-words text-xl font-bold text-zinc-950 dark:text-white sm:text-2xl">{profile?.full_name || 'Student'}</h3>
+                          <span className={cn('rounded-full px-3 py-1 text-xs font-semibold',TONES.emerald)}>Project owner</span>
+                        </div>
+                        {profile?.bio && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-700 dark:text-zinc-300">{profile.bio}</p>}
+                      </div>
+                    </div>
+                  </section>
+                  <AcademicInformation person={profile} departments={departments}/>
                 </div>
-                <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {[['Registration No.',profile?.registration_number],['Roll Number',profile?.roll_number],['Branch',profile?.branch],['Semester',profile?.semester],['Session',profile?.session_year],['Academic Year',profile?.academic_year]].map(([label,value]) => <div key={label} className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-700"><dt className={cn('text-xs',muted)}>{label}</dt><dd className="mt-1 break-words font-medium">{value || 'Not specified'}</dd></div>)}
-                </dl>
-                {profile?.bio && <p className={cn('mt-4 whitespace-pre-wrap break-words text-sm',muted)}>{profile.bio}</p>}
-              </div>}
-              {isFacultyProject && <div className={cn(innerCard,'space-y-4 p-4 sm:p-6')}>
+              )}
+              {isFacultyProject && alreadySubmitted && <div className={cn(innerCard,'p-4 sm:p-6')}><SectionHeading icon={GraduationCap} tone="violet" title="Faculty assignment" description="Existing faculty assignment will be preserved when saving changes." filled={savedFacultyIds.length > 0}/><p className="mt-3 text-sm font-medium">{savedFacultyIds.length} assigned faculty member{savedFacultyIds.length === 1 ? '' : 's'}</p></div>}
+              {isFacultyProject && !alreadySubmitted && <div className={cn(innerCard,'space-y-4 p-4 sm:p-6')}>
                 <SectionHeading icon={GraduationCap} tone="violet" title="Who do you want to share this project with?" description="Assign one or more faculty members to review your project." filled={facultyReady}/>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {[['auto','Automatic assignment'],['manual','Select faculty manually']].map(([value,label]) => <button key={value} type="button" aria-pressed={facultyMode === value} onClick={() => setFacultyMode(value)} className={cn(secondaryButton,'justify-start py-3',facultyMode === value && 'ring-2 ring-[#3D5875]/50')}>{facultyMode === value ? <CheckCircle2 size={16}/> : <Circle size={16}/>} {label}</button>)}
@@ -2602,10 +2684,7 @@ export default function ProjectWizard() {
                 <>
                   <div className="space-y-3 sm:space-y-4">
                     {members.map((member, index) => {
-                      const initials = (member.full_name || member.registration_number || member.roll_number || '')
-                        .trim()
-                        .slice(0, 2)
-                        .toUpperCase();
+                      const initials = member.full_name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase();
                       const hasAnyInput = Boolean(
                         member.registration_number.trim() ||
                           member.roll_number.trim() ||
@@ -2613,13 +2692,6 @@ export default function ProjectWizard() {
                           member.role.trim(),
                       );
 
-                      const regValue = member.registration_number.trim() || 'Not defined';
-                      const rollValue = member.roll_number.trim() || 'Not defined';
-                      const branchValue = member.branch.trim() || 'Not specified';
-                      const semesterValue = member.semester.trim() || 'Not specified';
-                      const sessionValue = member.session.trim() || 'Not specified';
-                      const academicYearValue = member.academic_year.trim() || 'Not specified';
-                      const roleValue = member.role.trim() || 'Not defined';
 
                       return (
                         <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
@@ -2628,24 +2700,25 @@ export default function ProjectWizard() {
                               <span
                                 aria-hidden="true"
                                 className={cn(
-                                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold sm:h-10 sm:w-10',
+                                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold sm:h-14 sm:w-14',
                                   initials ? 'bg-[#3D5875] text-white dark:bg-[#4B6582]' : TONES.neutral,
                                 )}
                               >
-                                {initials || <UserPlus size={16} className={EMPTY_ICON} />}
+                                <span className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full">
+                                  {initials || <UserPlus size={16} className={EMPTY_ICON} />}
+                                  {member.avatar_url && (
+                                    <img key={member.avatar_url} src={member.avatar_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full rounded-full object-cover" onError={event => { event.currentTarget.style.display = 'none'; }}/>
+                                  )}
+                                </span>
                               </span>
-                              <span className="min-w-0 truncate">
-                                {member.full_name ? member.full_name : `Member ${index + 1}`}
-                                <span className={cn('ml-2 text-xs font-normal', muted)}>{roleValue}</span>
+                              <span className="min-w-0">
+                                <span className="block break-words text-sm font-bold sm:text-base">{member.full_name || `Member ${index + 1}`}</span>
+                                {member.role && <span className={cn('mt-0.5 block text-xs font-normal', muted)}>{member.role}</span>}
                               </span>
                             </h3>
 
                             <div className="flex items-center gap-2">
-                              {member.lookupStatus === 'loading' && (
-                                <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium', TONES.sky)}>
-                                  <Loader2 size={12} className="animate-spin" /> Fetching…
-                                </span>
-                              )}
+                              <MemberLookupIndicator member={member}/>
                               {member.status === 'sent' && <StatusBadge status="sent" />}
 
                               {hasAnyInput && (
@@ -2662,7 +2735,7 @@ export default function ProjectWizard() {
                           </div>
 
                           {member.status === 'failed' && (
-                            <p role="alert" className="mb-3 text-sm text-rose-600 dark:text-rose-400">
+                            <p role="alert" className="mb-3 text-sm text-amber-700 dark:text-amber-300">
                               {member.inviteError}
                             </p>
                           )}
@@ -2678,6 +2751,7 @@ export default function ProjectWizard() {
                                 value={member.registration_number}
                                 onChange={(event) => updateMember(index, 'registration_number', event.target.value)}
                                 className={inputClass}
+                                maxLength={50}
                                 placeholder="Enter registration number"
                                 inputMode="numeric"
                                 autoCapitalize="characters"
@@ -2695,6 +2769,7 @@ export default function ProjectWizard() {
                                 value={member.roll_number}
                                 onChange={(event) => updateMember(index, 'roll_number', event.target.value)}
                                 className={inputClass}
+                                maxLength={50}
                                 placeholder="Enter roll number"
                                 disabled={inviting}
                               />
@@ -2704,14 +2779,14 @@ export default function ProjectWizard() {
                               label="Branch"
                               icon={GraduationCap}
                               tone="violet"
-                              filled={Boolean(branchValue && branchValue !== 'Not specified')}
+                              filled={Boolean(member.branch.trim())}
                             >
                               <select
                                 aria-label={`Branch for member ${index + 1}`}
                                 value={member.branch}
                                 onChange={(event) => updateMember(index, 'branch', event.target.value)}
                                 className={cn(inputClass, 'rounded-full')}
-                                disabled={inviting}
+                                disabled={inviting || (member.lookupStatus === 'found' && Boolean(member.branch))}
                               >
                                 <option value="">{departmentsLoading && !departments.length ? 'Loading branches…' : 'Not specified'}</option>
                                 {member.branch && !departments.some(({ code }) => code === member.branch) && (
@@ -2745,84 +2820,27 @@ export default function ProjectWizard() {
                             </Field>
                           </div>
 
-                          <dl className="mt-4 grid grid-cols-1 gap-2.5 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/40 sm:grid-cols-2 lg:grid-cols-3">
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                <Hash size={13} className={member.registration_number.trim() ? ICON.sky : EMPTY_ICON} />
-                                Registration no.
-                              </span>
-                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{regValue}</span>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                <CheckCircle2 size={13} className={member.roll_number.trim() ? ICON.emerald : EMPTY_ICON} />
-                                Roll no.
-                              </span>
-                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{rollValue}</span>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                <GraduationCap size={13} className={branchValue !== 'Not specified' ? ICON.violet : EMPTY_ICON} />
-                                Branch
-                              </span>
-                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{branchValue}</span>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                <BookOpen size={13} className={semesterValue !== 'Not specified' ? ICON.indigo : EMPTY_ICON} />
-                                Semester
-                              </span>
-                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{semesterValue}</span>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                <CalendarDays size={13} className={sessionValue !== 'Not specified' ? ICON.amber : EMPTY_ICON} />
-                                Session
-                              </span>
-                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{sessionValue}</span>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                <Layers size={13} className={academicYearValue !== 'Not specified' ? ICON.pink : EMPTY_ICON} />
-                                Academic year
-                              </span>
-                              <span className="truncate whitespace-nowrap font-semibold text-zinc-900 dark:text-white">{academicYearValue}</span>
-                            </div>
-                          </dl>
-
-                          {member.lookupMessage && (
-                            <p className={cn('mt-2 text-xs', muted)}>{member.lookupMessage}</p>
-                          )}
+                          <div className="mt-4">
+                            <AcademicInformation compact person={member} departments={departments}/>
+                          </div>
                         </div>
                       );
                     })}
 
-                    {!departmentsLoading && !departments.length && members.length > 0 && (
-                      <p role="status" className={cn('text-sm', muted)}>
-                        {departmentsFailed ? 'Could not load branches.' : 'No active branches are available.'}{' '}
-                        <button type="button" onClick={() => reloadDepartments()} className="rounded-full px-2 py-1 font-semibold text-zinc-700 underline dark:text-zinc-300">
-                          Retry
-                        </button>
-                      </p>
-                    )}
+
                   </div>
 
                   <div className={cn(mutedPanel, 'flex flex-wrap items-center justify-between gap-3 p-3 sm:p-5')}>
                     <p className={cn('min-w-0 text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
                       {filledMembers.length
-                        ? `${filledMembers.length} member${filledMembers.length === 1 ? '' : 's'} added. Invitations also go out when you complete the project.`
-                        : 'Fill in at least one registration number to send invitations.'}
+                        ? `${filledMembers.length} member${filledMembers.length === 1 ? '' : 's'} added. Matched students can be invited. Manual details will be saved when you continue.`
+                        : 'Enter a registration or roll number to add a teammate.'}
                     </p>
 
                     <button
                       type="button"
                       onClick={handleSendInvites}
-                      disabled={busy || !filledMembers.length}
+                      disabled={busy || !members.some(member => canInviteMember(member,user?.id))}
                       className={cn(primaryButton, 'w-full max-w-full whitespace-nowrap sm:w-auto')}
                     >
                       {inviting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
@@ -3044,83 +3062,24 @@ export default function ProjectWizard() {
               {form.ownership_mode === 'team' && (
                 <ReviewSection icon={Users} tone="emerald" title={`Team (${filledMembers.length} of ${MAX_TEAM_MEMBERS})`} onEdit={() => setStep(5)} filled={filledMembers.length > 0}>
                   {filledMembers.length ? (
-                    <ul className="grid gap-3 sm:grid-cols-2">
+                    <ul className="grid w-full auto-rows-fr items-stretch gap-4 md:grid-cols-2">
                       {filledMembers.map((member, index) => {
-                        const initials = (member.full_name.trim() || member.registration_number.trim() || member.roll_number.trim() || 'TM')
-                          .slice(0, 2)
-                          .toUpperCase();
-                        const regVal = member.registration_number.trim() || 'Not defined';
-                        const rollVal = member.roll_number.trim() || 'Not defined';
-                        const branchVal = member.branch.trim() || 'Not specified';
-                        const semVal = member.semester.trim() || 'Not specified';
-                        const sessVal = member.session.trim() || 'Not specified';
-                        const acadVal = member.academic_year.trim() || 'Not specified';
-
+                        const initials = member.full_name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase();
                         return (
-                          <li key={index} className={cn(mutedPanel, 'p-3.5 sm:p-4')}>
-                            <div className="flex items-center gap-3">
-                              <span
-                                aria-hidden="true"
-                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#3D5875] text-sm font-bold text-white"
-                              >
-                                {initials}
+                          <li key={index} className="flex min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 sm:p-5">
+                            <div className="mb-4 flex min-w-0 items-start gap-3">
+                              <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 text-lg font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" aria-hidden="true">
+                                {initials || <User size={23}/>}
+                                {member.avatar_url && <img key={member.avatar_url} src={member.avatar_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={event=>{event.currentTarget.style.display='none'}}/>}
                               </span>
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">
-                                  {member.full_name.trim() || regVal}
-                                </p>
-                                <div className="mt-1 flex flex-wrap gap-1.5">
-                                  <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold', member.role ? TONES.amber : TONES.neutral)}>
-                                    {member.role || 'Not defined'}
-                                  </span>
-                                  {member.status === 'sent' && <StatusBadge status="sent" />}
-                                </div>
+                                <p className="break-words text-base font-bold leading-6 text-zinc-950 dark:text-white sm:text-lg">{member.full_name || `Member ${index+1}`}</p>
+                                <p className="mt-1 break-words text-sm font-medium text-zinc-500 dark:text-zinc-400">{member.role || 'Role not specified'}</p>
+                                {member.status === 'sent' && <div className="mt-2"><StatusBadge status="sent"/></div>}
                               </div>
+                              <MemberLookupIndicator member={member}/>
                             </div>
-                            <dl className="mt-3 space-y-1.5 border-t border-zinc-200/80 pt-3 dark:border-zinc-700/60">
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                  <Hash size={12} className={member.registration_number.trim() ? ICON.sky : EMPTY_ICON} />
-                                  Registration no.
-                                </span>
-                                <span className="truncate whitespace-nowrap font-medium tabular-nums text-zinc-900 dark:text-white">{regVal}</span>
-                              </div>
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                  <CheckCircle2 size={12} className={member.roll_number.trim() ? ICON.emerald : EMPTY_ICON} />
-                                  Roll no.
-                                </span>
-                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{rollVal}</span>
-                              </div>
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                  <GraduationCap size={12} className={branchVal !== 'Not specified' ? ICON.violet : EMPTY_ICON} />
-                                  Branch
-                                </span>
-                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{branchVal}</span>
-                              </div>
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                  <BookOpen size={12} className={semVal !== 'Not specified' ? ICON.indigo : EMPTY_ICON} />
-                                  Semester
-                                </span>
-                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{semVal}</span>
-                              </div>
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                  <CalendarDays size={12} className={sessVal !== 'Not specified' ? ICON.amber : EMPTY_ICON} />
-                                  Session
-                                </span>
-                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{sessVal}</span>
-                              </div>
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
-                                  <Layers size={12} className={acadVal !== 'Not specified' ? ICON.pink : EMPTY_ICON} />
-                                  Academic year
-                                </span>
-                                <span className="truncate whitespace-nowrap font-medium text-zinc-900 dark:text-white">{acadVal}</span>
-                              </div>
-                            </dl>
+                            <AcademicInformation person={member} departments={departments} compact review collapsible={false}/>
                           </li>
                         );
                       })}
@@ -3191,11 +3150,11 @@ export default function ProjectWizard() {
               </ReviewSection>
 
               {isFacultyProject && <ReviewSection icon={GraduationCap} tone="violet" title="Faculty assignment" onEdit={() => setStep(5)} filled={facultyReady}>
-                <p className="text-sm">{facultyMode === 'auto' ? (defaultFaculty?.full_name || 'No matching faculty') + ' (automatic)' : selectedFaculty.map(p=>p.full_name).join(', ') || 'No faculty selected'}</p>
+                <p className="text-sm">{alreadySubmitted ? savedFacultyIds.length + ' assigned faculty (unchanged)' : facultyMode === 'auto' ? (defaultFaculty?.full_name || 'No matching faculty') + ' (automatic)' : selectedFaculty.map(p=>p.full_name).join(', ') || 'No faculty selected'}</p>
               </ReviewSection>}
-              {isSoloProject && <ReviewSection icon={User} tone="sky" title="Solo project owner" onEdit={() => setStep(5)} filled={Boolean(profile)}><p className="text-sm">{profile?.full_name || user?.email || 'Student'}</p></ReviewSection>}
+              {isSoloProject && <ReviewSection icon={User} tone="sky" title="Solo project owner" onEdit={() => setStep(5)} filled={Boolean(profile)}><p className="text-sm">{profile?.full_name || 'Student'}</p></ReviewSection>}
               <InfoNote icon={ClipboardCheck} tone="emerald" title="Project visibility">
-                {form.visibility === 'faculty'
+                {editingFinalized ? 'Saving updates the existing project without changing its visibility, faculty assignment or review status.' : form.visibility === 'faculty'
                   ? 'Submit sends this project only to assigned faculty for review.'
                   : form.visibility === 'private'
                     ? 'Finalize saves this as a Personal project visible only to you.'
@@ -3221,7 +3180,7 @@ export default function ProjectWizard() {
                   aria-label="Save draft and exit"
                 >
                   {savingDraft ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4 shrink-0" aria-hidden="true" />}
-                  <span>Save draft</span>
+                  <span>{editingFinalized ? 'Save changes' : 'Save draft'}</span>
                 </button>
                 <button type="button" onClick={goNext} disabled={busy} className={cn(primaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')}>
                   {saving && <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />}
@@ -3239,7 +3198,7 @@ export default function ProjectWizard() {
                   aria-label="Save draft and exit"
                 >
                   {savingDraft ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4 shrink-0" aria-hidden="true" />}
-                  <span>Save draft</span>
+                  <span>{editingFinalized ? 'Save changes' : 'Save draft'}</span>
                 </button>
                 <button
                   type="button"
@@ -3254,7 +3213,7 @@ export default function ProjectWizard() {
                   ) : (
                     <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   )}
-                  <span>{form.visibility === 'faculty' ? 'Submit project' : 'Finalize'}</span>
+                  <span>{editingFinalized ? 'Save changes' : form.visibility === 'faculty' ? 'Submit project' : 'Finalize'}</span>
                 </button>
               </div>
             )}

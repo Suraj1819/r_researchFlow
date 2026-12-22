@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import {
   GraduationCap,
+  Hash, BookOpen, Building2, AlignLeft,
   BriefcaseBusiness,
   Palette,
   Accessibility,
@@ -144,6 +145,8 @@ const layoutStyles = `
     overflow-wrap: anywhere;
   }
 
+  .settings-page input, .settings-page select, .settings-page textarea { box-sizing: border-box; }
+  .settings-page select { padding-right: 2rem; }
   .settings-grid { grid-template-columns: minmax(0, 1fr); }
   .settings-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .settings-detail-panel {
@@ -170,12 +173,12 @@ const layoutStyles = `
 `;
 
 const BRAND = {
-  name: 'ProjectHub',
+  name: 'Research Flow Workspace',
   tagline: 'Student project workspace',
 };
 
 /* Card and icon styles */
-const card = 'min-w-0 rounded-[18px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 sm:rounded-[22px]';
+const card = 'min-w-0 rounded-[28px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 sm:rounded-[32px]';
 
 const muted = 'text-zinc-600 dark:text-zinc-400';
 
@@ -212,7 +215,7 @@ const ICON = {
 
 /* Cohesive Rounded Pill Buttons */
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 text-sm font-semibold text-white shadow-sm shadow-zinc-600/20 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 ';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#3D5875] hover:bg-[#304862] px-5 text-sm font-semibold text-white shadow-sm shadow-zinc-600/20 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#3D5875] dark:text-white ';
 
 const secondaryButton =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-zinc-300/90 bg-white/90 px-4 text-sm font-medium text-zinc-700 shadow-sm transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-200 ';
@@ -221,7 +224,7 @@ const inputClass =
   'min-h-12 w-full min-w-0 rounded-full border border-zinc-300/90 bg-white/95 px-4 py-2.5 text-base text-zinc-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-zinc-500 aria-[invalid=true]:focus:ring-zinc-500/15 dark:border-white/15 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-400/20 sm:text-sm';
 
 const textareaClass =
-  'w-full min-w-0 rounded-[24px] border border-zinc-300/90 bg-white/95 px-4 py-3 text-base text-zinc-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 dark:border-white/15 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-400/20 sm:text-sm';
+  'w-full min-w-0 rounded-[28px] border border-zinc-300/90 bg-white/95 px-4 py-3 text-base text-zinc-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 dark:border-white/15 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-400/20 sm:text-sm';
 
 const labelClass =
   'mb-1.5 block text-xs font-semibold tracking-wide text-zinc-700 dark:text-zinc-300';
@@ -308,7 +311,7 @@ function SectionHeading({ icon: Icon, title, description, tone = 'neutral', badg
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="flex items-start gap-3.5">
-        <div className={cn(iconBox, 'h-11 w-11 shadow-sm', ICON[tone])}>
+        <div className={cn(iconBox, 'h-11 w-11', TONES[tone], ICON[tone])}>
           <Icon size={19} />
         </div>
         <div className="min-w-0">
@@ -346,7 +349,7 @@ function PreferenceToggle({
     <div className="flex items-center justify-between gap-4 py-4">
       <div className="flex min-w-0 items-start gap-3">
         {Icon && (
-          <span className={cn(iconBox, 'mt-0.5 h-9 w-9', ICON[tone])}>
+          <span className={cn(iconBox, 'mt-0.5 h-9 w-9', TONES[checked ? tone : 'neutral'], ICON[checked ? tone : 'neutral'])}>
             <Icon size={16} />
           </span>
         )}
@@ -475,7 +478,7 @@ async function loadAcademicDepartments() {
     .eq('is_active', true)
     .order('name');
 
-  if (!error && data?.length) return data;
+  if (!error) return data || [];
 
   const fallback = await supabase.rpc('researchflow_active_department_options');
   if (fallback.error) throw error || fallback.error;
@@ -543,9 +546,9 @@ function ProfessionalLinks({ profile, preferences, onEdit }) {
       />
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {links.map(({ key, label, icon: Icon, tone, url, include }) => (
-          <article key={key} className="min-w-0 rounded-[22px] border border-zinc-100 bg-white/90 p-3.5 transition-[border-color,box-shadow,transform] motion-reduce:transition-none dark:border-white/10 dark:bg-zinc-900/80 ">
+          <article key={key} className="min-w-0 rounded-[28px] border border-zinc-100 bg-white/90 p-3.5 transition-[border-color,box-shadow,transform] motion-reduce:transition-none dark:border-white/10 dark:bg-zinc-900/80 ">
             <div className="flex items-center gap-2.5">
-              <span className={cn(iconBox, 'h-8 w-8', ICON[tone])}><Icon size={16} aria-hidden="true" /></span>
+              <span className={cn(iconBox, 'h-8 w-8', TONES[url ? tone : 'neutral'], ICON[url ? tone : 'neutral'])}><Icon size={16} aria-hidden="true" /></span>
               <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">{label}</h3>
             </div>
             {url ? (
@@ -580,7 +583,8 @@ function ProfessionalLinks({ profile, preferences, onEdit }) {
 
 export default function SettingsPage() {
   const pageRef = useRef(null);
-  const { profile, user, refreshProfile } = useAuth();
+  const { profile, user, refreshProfile, applyUpdatedProfile } = useAuth();
+  const saveLock = useRef(false);
   const { themePreference: theme, setTheme } = useTheme();
   const fileInputRef = useRef(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -612,7 +616,11 @@ export default function SettingsPage() {
     queryKey: ['researchflow-registration-departments'],
     queryFn: loadAcademicDepartments,
     enabled: activeTab === 'profile',
-    staleTime: 60_000,
+    staleTime: 30 * 60_000,
+    gcTime: 60 * 60_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
     retry: false,
   });
 
@@ -763,6 +771,8 @@ export default function SettingsPage() {
   }
 
   const saveProfile = async (values) => {
+    if (saveLock.current || refreshing || uploadingAvatar) return;
+    saveLock.current = true;
     setSaving(true);
     try {
       const payload = {
@@ -778,9 +788,15 @@ export default function SettingsPage() {
         linkedin_url: values.linkedin_url.trim(),
         portfolio_url: values.portfolio_url.trim(),
       };
-      await api.updateProfile(payload);
-      if (refreshProfile) await refreshProfile();
-      reset(values);
+      const changed = Object.fromEntries(Object.entries(payload).filter(([key, value]) =>
+        dirtyFields[key] && String(value ?? '') !== String(profile?.[key] ?? '').trim()
+      ));
+      if (!Object.keys(changed).length) { reset(values); toast.info('No profile changes to save.'); return; }
+      const result = await api.updateProfile(changed);
+      if (result?.profile && applyUpdatedProfile) applyUpdatedProfile(result.profile);
+      else if (refreshProfile) await refreshProfile();
+      const saved = result?.profile;
+      reset(saved ? Object.fromEntries(Object.keys(values).map(key => [key, saved[key] ?? ''])) : values);
       toast.success('Profile updated successfully.');
     } catch (error) {
       console.error('Profile update failed:', error);
@@ -788,6 +804,7 @@ export default function SettingsPage() {
         error?.message || 'Unable to update your profile. Please try again.',
       );
     } finally {
+      saveLock.current = false;
       setSaving(false);
     }
   };
@@ -813,7 +830,7 @@ export default function SettingsPage() {
     reader.onload = () => {
       setAvatarPreview(String(reader.result || ''));
       setUploadingAvatar(false);
-      toast.success('Photo updated in this session. Save profile to keep it.');
+      toast.success('Photo preview updated for this session. Permanent upload is not configured.');
     };
     reader.onerror = () => {
       setUploadingAvatar(false);
@@ -882,7 +899,7 @@ export default function SettingsPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `projecthub-settings-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `researchflow-settings-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
       URL.revokeObjectURL(url);
       toast.success('Settings backup downloaded.');
@@ -914,6 +931,9 @@ export default function SettingsPage() {
     watchedValues.full_name?.trim() || profile?.full_name || 'Your profile';
   const email = user?.email || profile?.email || profile?.user?.email || '';
   const bioLength = watchedValues.bio?.length || 0;
+  const filledFields = Object.values(watchedValues).filter(value => String(value ?? '').trim()).length;
+  const fieldCount = Object.keys(watchedValues).length || 1;
+  const completion = Math.round(filledFields / fieldCount * 100);
 
   return (
     <div ref={pageRef} className="settings-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
@@ -927,7 +947,7 @@ export default function SettingsPage() {
       <section className={cn(card, 'p-3.5 sm:p-6')}>
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <div className="flex min-w-0 items-start gap-3">
-            <span className={cn(iconBox, 'h-11 w-11 sm:h-14 sm:w-14', ICON.indigo)}>
+            <span className={cn(iconBox, 'h-11 w-11 sm:h-14 sm:w-14', TONES.indigo, ICON.indigo)}>
               <SettingsIcon size={23} aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -981,7 +1001,7 @@ export default function SettingsPage() {
             </button>
             <button
               type="button"
-              disabled={saving}
+              disabled={!isDirty || saving || uploadingAvatar || refreshing}
               onClick={handleSubmit(saveProfile)}
               className="inline-flex items-center gap-1.5 rounded-full bg-zinc-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition disabled:opacity-50"
             >
@@ -990,7 +1010,7 @@ export default function SettingsPage() {
               ) : (
                 <Save size={13} />
               )}
-              Save now
+              {saving ? "Saving…" : "Save now"}
             </button>
           </div>
         </div>
@@ -1016,13 +1036,17 @@ export default function SettingsPage() {
               {email && <p className={cn('mt-0.5 break-all text-xs leading-4', muted)}>{email}</p>}
             </div>
           </section>
-
+          <section className={cn(card, 'hidden p-4 md:block')}>
+            <div className="flex items-center justify-between gap-2 text-sm font-semibold text-zinc-900 dark:text-white"><span>Profile details</span><span>{completion}%</span></div>
+            <div role="progressbar" aria-label="Profile fields filled" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100} className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/10"><div className="h-full rounded-full bg-[#3D5875] transition-all" style={{width: `${completion}%`}} /></div>
+            <p className={cn('mt-2 text-xs', muted)}>{filledFields} of {fieldCount} fields filled</p>
+          </section>
           <div className={cn(card, 'min-w-0 p-2.5 sm:p-3')}>
             <h2 className="mb-2 flex items-center gap-2 px-2 text-sm font-semibold text-zinc-950 dark:text-white">
               <SlidersHorizontal size={16} aria-hidden="true" className={ICON.indigo} />
               Preferences
             </h2>
-            <nav aria-label="Settings preferences" className="settings-options grid min-w-0 gap-1.5">
+            <nav aria-label="Settings preferences" className="settings-options grid min-w-0 gap-2">
               {tabs.map(({ id, label, icon: Icon, tone }) => {
                 const active = activeTab === id;
                 return (
@@ -1032,10 +1056,10 @@ export default function SettingsPage() {
                     onClick={() => setActiveTab(id)}
                     aria-pressed={active}
                     className={cn(
-                      'flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-transparent px-2 py-1.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 sm:gap-2 sm:text-sm',
+                      'flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-transparent px-3 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 sm:gap-2 sm:text-sm',
                       active
                         ? TONES[tone]
-                        : 'text-zinc-700 dark:text-zinc-300 ',
+                        : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5 ',
                     )}
                   >
                     <span className={cn(iconBox, 'h-7 w-7', ICON[tone])}>
@@ -1061,11 +1085,11 @@ export default function SettingsPage() {
                     tone="sky"
                     badge="Public Identity"
                     title="Profile information"
-                    description="Update your photo, display name and short bio shown across ProjectHub."
+                    description="Update your photo, display name and short bio shown across Research Flow Workspace."
                   />
 
                   {/* Avatar Upload Strip */}
-                  <div className="flex flex-col gap-4 rounded-[24px] border border-zinc-200/70 bg-white/75 p-4 dark:border-white/10 dark:bg-black/20 sm:flex-row sm:items-center">
+                  <div className="flex flex-col gap-4 rounded-[28px] border border-zinc-200/70 bg-white/75 p-4 dark:border-white/10 dark:bg-black/20 sm:flex-row sm:items-center">
                     <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800 text-2xl font-bold text-white shadow-md ring-4 ring-white dark:ring-white/10">
                       {avatarPreview ? (
                         <img
@@ -1131,15 +1155,15 @@ export default function SettingsPage() {
                       <label className={labelClass} htmlFor="full_name">
                         Full name
                       </label>
-                      <input
+                      <div className="relative min-w-0"><span className={cn(iconBox, "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-7 w-7", TONES[String(watchedValues.full_name ?? "").trim() ? "sky" : "neutral"], ICON[String(watchedValues.full_name ?? "").trim() ? "sky" : "neutral"])}><UserRound size={15} /></span><input
                         id="full_name"
                         {...register('full_name', {
                           required: 'Full name is required.',
                         })}
                         aria-invalid={Boolean(errors.full_name)}
-                        className={inputClass}
+                        className={cn(inputClass, 'pl-12')}
                         placeholder="Enter your full name"
-                      />
+                      /></div>
                       {errors.full_name && (
                         <p className="mt-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
                           {errors.full_name.message}
@@ -1159,14 +1183,14 @@ export default function SettingsPage() {
                           {bioLength} / 500
                         </span>
                       </div>
-                      <textarea
+                      <div className="relative min-w-0"><span className={cn(iconBox, "pointer-events-none absolute left-3 top-4 h-7 w-7", TONES[String(watchedValues.bio ?? "").trim() ? "violet" : "neutral"], ICON[String(watchedValues.bio ?? "").trim() ? "violet" : "neutral"])}><AlignLeft size={15} /></span><textarea
                         id="bio"
                         {...register('bio')}
                         rows={3}
                         maxLength={500}
-                        className={cn(textareaClass, 'resize-y')}
+                        className={cn(textareaClass, 'resize-y pl-12')}
                         placeholder="Tell teammates and mentors about your skills and project interests..."
-                      />
+                      /></div>
                     </div>
 
                     <div>
@@ -1178,13 +1202,13 @@ export default function SettingsPage() {
                           size={17}
                           className={cn(
                             'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2',
-                            ICON.sky,
+                            ICON[String(email ?? "").trim() ? "sky" : "neutral"],
                           )}
                         />
                         <input
                           id="account_email"
-                          type={showEmail ? 'text' : 'email'}
-                          value={email}
+                          type="text"
+                          value={showEmail ? email : (email ? "••••••••••••" : "")}
                           readOnly
                           className={cn(inputClass, 'pl-11 pr-24')}
                           placeholder="Email linked to your account"
@@ -1224,7 +1248,7 @@ export default function SettingsPage() {
                     </div>
 
                     {/* Skills editor is available on tablet and desktop. */}
-                    <div className="hidden rounded-[24px] md:block border border-zinc-200/70 bg-white/75 p-4 dark:border-white/10 dark:bg-black/20">
+                    <div className="hidden rounded-[28px] md:block border border-zinc-200/70 bg-white/75 p-4 dark:border-white/10 dark:bg-black/20">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                           Skills &amp; Domain Tags
@@ -1299,7 +1323,7 @@ export default function SettingsPage() {
                     <div className="flex justify-end border-t border-zinc-200/60 pt-5 dark:border-white/[0.06]">
                       <button
                         type="submit"
-                        disabled={saving || uploadingAvatar}
+                        disabled={!isDirty || saving || uploadingAvatar || refreshing}
                         className={primaryButton}
                       >
                         {saving ? (
@@ -1307,7 +1331,7 @@ export default function SettingsPage() {
                         ) : (
                           <Save size={16} />
                         )}
-                        {saving ? 'Saving profile...' : 'Save profile'}
+                        {saving ? 'Saving profile…' : 'Save profile'}
                       </button>
                     </div>
                   </form>
@@ -1336,32 +1360,32 @@ export default function SettingsPage() {
                         >
                           Registration number
                         </label>
-                        <input
+                        <div className="relative min-w-0"><span className={cn(iconBox, "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-7 w-7", TONES[String(watchedValues.registration_number ?? "").trim() ? "sky" : "neutral"], ICON[String(watchedValues.registration_number ?? "").trim() ? "sky" : "neutral"])}><Hash size={15} /></span><input
                           id="registration_number"
                           {...register('registration_number')}
-                          className={inputClass}
+                          className={cn(inputClass, 'pl-12')}
                           placeholder="e.g. 23105135001"
-                        />
+                        /></div>
                       </div>
                       <div>
                         <label className={labelClass} htmlFor="roll_number">
                           Roll number
                         </label>
-                        <input
+                        <div className="relative min-w-0"><span className={cn(iconBox, "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-7 w-7", TONES[String(watchedValues.roll_number ?? "").trim() ? "indigo" : "neutral"], ICON[String(watchedValues.roll_number ?? "").trim() ? "indigo" : "neutral"])}><Hash size={15} /></span><input
                           id="roll_number"
                           {...register('roll_number')}
-                          className={inputClass}
+                          className={cn(inputClass, 'pl-12')}
                           placeholder="e.g. 23-CSE-01"
-                        />
+                        /></div>
                       </div>
                       <div>
                         <label className={labelClass} htmlFor="academic_year">
                           Academic year
                         </label>
-                        <select
+                        <div className="relative min-w-0"><span className={cn(iconBox, "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-7 w-7", TONES[String(watchedValues.academic_year ?? "").trim() ? "violet" : "neutral"], ICON[String(watchedValues.academic_year ?? "").trim() ? "violet" : "neutral"])}><GraduationCap size={15} /></span><select
                           id="academic_year"
                           {...register('academic_year')}
-                          className={inputClass}
+                          className={cn(inputClass, 'pl-12')}
                         >
                           <option value="">Select academic year</option>
                           <option value="1st Year">1st Year</option>
@@ -1370,16 +1394,16 @@ export default function SettingsPage() {
                           <option value="4th Year">4th Year</option>
                           <option value="Final Year">Final Year</option>
                           <option value="Other">Other</option>
-                        </select>
+                        </select></div>
                       </div>
                       <div>
                         <label className={labelClass} htmlFor="semester">
                           Semester
                         </label>
-                        <select
+                        <div className="relative min-w-0"><span className={cn(iconBox, "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-7 w-7", TONES[String(watchedValues.semester ?? "").trim() ? "amber" : "neutral"], ICON[String(watchedValues.semester ?? "").trim() ? "amber" : "neutral"])}><BookOpen size={15} /></span><select
                           id="semester"
                           {...register('semester')}
-                          className={inputClass}
+                          className={cn(inputClass, 'pl-12')}
                         >
                           <option value="">Select semester</option>
                           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
@@ -1387,27 +1411,27 @@ export default function SettingsPage() {
                               Semester {n}
                             </option>
                           ))}
-                        </select>
+                        </select></div>
                       </div>
                       <div>
                         <label className={labelClass} htmlFor="session_year">
                           Academic session
                         </label>
-                        <input
+                        <div className="relative min-w-0"><span className={cn(iconBox, "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-7 w-7", TONES[String(watchedValues.session_year ?? "").trim() ? "emerald" : "neutral"], ICON[String(watchedValues.session_year ?? "").trim() ? "emerald" : "neutral"])}><CalendarDays size={15} /></span><input
                           id="session_year"
                           {...register('session_year')}
-                          className={inputClass}
+                          className={cn(inputClass, 'pl-12')}
                           placeholder="e.g. 2026-27"
-                        />
+                        /></div>
                       </div>
                       <div>
                         <label className={labelClass} htmlFor="branch">
                           Branch / Department
                         </label>
-                        <select
+                        <div className="relative min-w-0"><span className={cn(iconBox, "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-7 w-7", TONES[String(watchedValues.branch ?? "").trim() ? "sky" : "neutral"], ICON[String(watchedValues.branch ?? "").trim() ? "sky" : "neutral"])}><Building2 size={15} /></span><select
                           id="branch"
                           {...register('branch')}
-                          className={inputClass}
+                          className={cn(inputClass, 'pl-12')}
                         >
                           <option value="">
                             {departmentsLoading && !departments.length
@@ -1427,7 +1451,7 @@ export default function SettingsPage() {
                               {name} ({code})
                             </option>
                           ))}
-                        </select>
+                        </select></div>
                         {!departmentsLoading && !departments.length && (
                           <p
                             role="status"
@@ -1451,7 +1475,7 @@ export default function SettingsPage() {
                     <div className="flex justify-end border-t border-zinc-200/60 pt-5 dark:border-white/[0.06]">
                       <button
                         type="submit"
-                        disabled={saving}
+                        disabled={!isDirty || saving || uploadingAvatar || refreshing}
                         className={primaryButton}
                       >
                         {saving ? (
@@ -1489,7 +1513,7 @@ export default function SettingsPage() {
                           size={17}
                           className={cn(
                             'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2',
-                            ICON.neutral,
+                            ICON[String(watchedValues.github_url ?? "").trim() ? "indigo" : "neutral"],
                           )}
                         />
                         <input
@@ -1510,7 +1534,7 @@ export default function SettingsPage() {
                           size={17}
                           className={cn(
                             'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2',
-                            ICON.sky,
+                            ICON[String(watchedValues.linkedin_url ?? "").trim() ? "sky" : "neutral"],
                           )}
                         />
                         <input
@@ -1531,7 +1555,7 @@ export default function SettingsPage() {
                           size={17}
                           className={cn(
                             'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2',
-                            ICON.emerald,
+                            ICON[String(watchedValues.portfolio_url ?? "").trim() ? "emerald" : "neutral"],
                           )}
                         />
                         <input
@@ -1547,7 +1571,7 @@ export default function SettingsPage() {
                     <div className="flex justify-end border-t border-zinc-200/60 pt-5 dark:border-white/[0.06]">
                       <button
                         type="submit"
-                        disabled={saving}
+                        disabled={!isDirty || saving || uploadingAvatar || refreshing}
                         className={primaryButton}
                       >
                         {saving ? (
@@ -1574,7 +1598,7 @@ export default function SettingsPage() {
                     tone="violet"
                     badge="Theme Studio"
                     title="Appearance & display"
-                    description="Choose how ProjectHub looks and feels on this device."
+                    description="Choose how Research Flow Workspace looks and feels on this device."
                   />
 
                   <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
@@ -1611,7 +1635,7 @@ export default function SettingsPage() {
                     />
                   </div>
 
-                  <div className="mt-6 rounded-[24px] border border-zinc-200/70 bg-white/75 p-4 dark:border-white/10 dark:bg-black/20">
+                  <div className="mt-6 rounded-[28px] border border-zinc-200/70 bg-white/75 p-4 dark:border-white/10 dark:bg-black/20">
                     <div className="flex items-start gap-3">
                       <span className={cn(iconBox, 'h-9 w-9', ICON.violet)}>
                         <CheckCircle2 size={16} />
@@ -1765,7 +1789,7 @@ export default function SettingsPage() {
                   />
                 </div>
 
-                <div className="mt-5 rounded-[24px] border border-zinc-200/80 bg-zinc-50/90 p-4 dark:border-zinc-500/25 dark:bg-zinc-500/10">
+                <div className="mt-5 rounded-[28px] border border-zinc-200/80 bg-zinc-50/90 p-4 dark:border-zinc-500/25 dark:bg-zinc-500/10">
                   <div className="flex items-start gap-3">
                     <span className={cn(iconBox, 'h-9 w-9', ICON.amber)}>
                       <LockKeyhole size={16} />
@@ -1833,7 +1857,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Rounded Pill Font Scale Selector */}
-                <div className="mt-5 rounded-[24px] border border-zinc-200/70 bg-white/75 p-4 dark:border-white/10 dark:bg-black/20">
+                <div className="mt-5 rounded-[28px] border border-zinc-200/70 bg-white/75 p-4 dark:border-white/10 dark:bg-black/20">
                   <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                     Reading comfort scale
                   </p>
@@ -1902,7 +1926,7 @@ export default function SettingsPage() {
                 />
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col justify-between rounded-[24px] border border-zinc-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-black/20">
+                  <div className="flex flex-col justify-between rounded-[28px] border border-zinc-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-black/20">
                     <div>
                       <span className={cn(iconBox, 'h-9 w-9', ICON.indigo)}>
                         <Download size={16} />
@@ -1927,7 +1951,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col justify-between rounded-[24px] border border-zinc-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-black/20">
+                  <div className="flex flex-col justify-between rounded-[28px] border border-zinc-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-black/20">
                     <div>
                       <span className={cn(iconBox, 'h-9 w-9', ICON.rose)}>
                         <RotateCcw size={16} />
@@ -1968,7 +1992,7 @@ export default function SettingsPage() {
                 </p>
                 <p className={cn('mt-0.5 text-xs leading-5', muted)}>
                   Profile, academic records and links are persisted directly to
-                  your ProjectHub account. Theme and interface preferences are
+                  your Research Flow Workspace account. Theme and interface preferences are
                   saved locally on this device.
                 </p>
               </div>
