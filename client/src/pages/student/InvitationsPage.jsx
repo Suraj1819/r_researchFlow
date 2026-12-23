@@ -47,6 +47,27 @@ const layoutStyles = `
     outline-offset: 2px;
   }
 
+  .invitations-page .inbox-metrics { display: none; }
+  @media (min-width: 1024px) {
+    .invitations-page .inbox-metrics { display: block; }
+  }
+  .invitations-page .inbox-metric-scroll {
+    overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+    overscroll-behavior-inline: contain;
+  }
+  .invitations-page .inbox-metric-scroll::-webkit-scrollbar { display: none; }
+  .invitations-page .inbox-metric-track {
+    display: grid; grid-template-columns: repeat(var(--metric-count), minmax(max-content, 1fr));
+    min-inline-size: 100%; inline-size: max-content;
+  }
+  .invitations-page .inbox-metric-cell + .inbox-metric-cell { border-inline-start: 1px solid #e4e4e7; }
+  .dark .invitations-page .inbox-metric-cell + .inbox-metric-cell { border-color: #3f3f46; }
+  .invitations-page .inbox-item-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  }
+  @media (max-width: 639px) {
+    .invitations-page .inbox-item-actions > * { flex: 1 1 8rem; }
+  }
   .invitations-page .profile-field-with-icon {
     padding-inline-start: 2.75rem;
   }
@@ -109,7 +130,7 @@ const iconBox =
 
 const ICON_TONE = {
   sky: 'text-sky-600 dark:text-sky-400',
-  violet: 'text-indigo-600 dark:text-indigo-400',
+  violet: 'text-violet-600 dark:text-violet-400',
   emerald: 'text-emerald-600 dark:text-emerald-400',
   amber: 'text-amber-600 dark:text-amber-400',
   orange: 'text-orange-600 dark:text-orange-400',
@@ -149,7 +170,7 @@ const secondaryButton = cn(
 
 const dangerButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 sm:px-4',
+  'border border-rose-200 bg-white text-rose-700 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 sm:px-4',
 );
 
 /* -------------------------------------------------------
@@ -175,7 +196,7 @@ function getInvitationStatus(status) {
     case 'declined':
       return {
         label: 'Declined',
-        tone: 'slate',
+        tone: 'red',
         icon: XCircle,
       };
 
@@ -192,31 +213,37 @@ function getInvitationStatus(status) {
    Components
 ------------------------------------------------------- */
 
-function StatCard({ label, value, hint, icon: IconComponent, tone = 'slate' }) {
+function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
   return (
-    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-4 sm:p-5')}>
-      <div className="min-w-0">
-        <p className={cn('break-words text-xs font-semibold sm:text-sm', muted)}>{label}</p>
-        <p className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:text-3xl">
-          {value}
-        </p>
-        {hint && <p className={cn('mt-1 text-xs', muted)}>{hint}</p>}
+    <section className="inbox-metrics min-w-0" aria-label={label}>
+      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
+        <div className="inbox-metric-scroll rounded-[inherit] py-2" role="region" aria-label={label} tabIndex={0}>
+          <div className="inbox-metric-track" role="group" style={{ '--metric-count': items.length }}>
+            {items.map(({ id, label: metricLabel, value, icon: MetricIcon, tone }) => {
+              const filled = ready && value > 0;
+              return <div key={id} className="inbox-metric-cell px-1.5">
+                <button type="button" disabled={!ready} aria-pressed={selected === id} onClick={() => onSelect(id)}
+                  className="flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-full bg-transparent px-3 py-2 text-left hover:bg-transparent active:bg-transparent dark:bg-transparent dark:hover:bg-transparent dark:active:bg-transparent xl:px-4">
+                  <MetricIcon size={18} className={filled ? ICON_TONE[tone] : READ_ICON_TONE}/>
+                  <span className={cn('text-sm font-medium', filled ? 'text-zinc-900 dark:text-zinc-100' : muted)}>{metricLabel}</span>
+                  <span className={cn('ml-auto text-right text-sm font-semibold tabular-nums xl:text-base', filled ? 'text-zinc-950 dark:text-white' : muted)}>{ready ? value : '—'}</span>
+                </button>
+              </div>;
+            })}
+          </div>
+        </div>
       </div>
-
-      <div className={cn(iconBox, 'h-11 w-11')}>
-        <IconComponent aria-hidden="true" size={20} className={ICON_TONE[tone]} />
-      </div>
-    </div>
+    </section>
   );
 }
 
 function InvitationSkeleton() {
   return (
-    <div className={cn(card, 'animate-pulse p-4 sm:p-6')}>
+    <div className={cn(card, 'animate-pulse motion-reduce:animate-none p-4 sm:p-5')}>
       <div className="flex gap-3.5 sm:gap-4">
         <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800" />
         <div className="min-w-0 flex-1 space-y-3">
-          <div className="h-3 w-28 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-3 w-28 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
           <div className="h-4 w-3/4 rounded-full bg-zinc-100 dark:bg-zinc-800" />
           <div className="h-3 w-full max-w-lg rounded-full bg-zinc-100 dark:bg-zinc-800" />
           <div className="h-3 w-2/3 rounded-full bg-zinc-100 dark:bg-zinc-800" />
@@ -326,9 +353,20 @@ export default function InvitationsPage() {
     },
   });
 
+  function updateNotificationResponse(invitationId, status) {
+    queryClient.setQueryData(['notifications'], (data) => {
+      if (!Array.isArray(data?.notifications)) return data;
+      return { ...data, notifications: data.notifications.map((item) =>
+        item.type === 'invitation' && String(item.metadata?.invitation_id) === String(invitationId)
+          ? { ...item, metadata: { ...item.metadata, invitation_status: status } } : item
+      ) };
+    });
+  }
+
   const acceptMutation = useMutation({
     mutationFn: (invitationId) => api.acceptInvitation(invitationId),
-    onSuccess: async () => {
+    onSuccess: async (_, invitationId) => {
+      updateNotificationResponse(invitationId, 'accepted');
       toast.success('Invitation accepted successfully');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['invitations'] }),
@@ -344,7 +382,8 @@ export default function InvitationsPage() {
 
   const declineMutation = useMutation({
     mutationFn: (invitationId) => api.declineInvitation(invitationId),
-    onSuccess: async () => {
+    onSuccess: async (_, invitationId) => {
+      updateNotificationResponse(invitationId, 'declined');
       toast.success('Invitation declined');
       await queryClient.invalidateQueries({
         queryKey: ['invitations'],
@@ -414,7 +453,6 @@ export default function InvitationsPage() {
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={cn('text-xs font-semibold', muted)}>Inbox</span>
 
                 {!isLoading && !hasError && counts.pending > 0 && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
@@ -424,7 +462,7 @@ export default function InvitationsPage() {
                 )}
               </div>
 
-              <h1 className="mt-1 break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
+              <h1 className="break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
                 Invitations
               </h1>
 
@@ -460,7 +498,7 @@ export default function InvitationsPage() {
               {deletingAllActive ? (
                 <Loader2 size={15} className={cn('animate-spin', ICON_TONE.slate)} />
               ) : (
-                <Trash2 size={15} className={ICON_TONE.slate} />
+                <Trash2 size={15} className={ICON_TONE.red} />
               )}
               <span>{deletingAllActive ? 'Deleting...' : 'Delete all'}</span>
             </button>
@@ -468,44 +506,22 @@ export default function InvitationsPage() {
         </div>
       </section>
 
-      {/* Desktop Summary Cards */}
-      <section
-        className="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-4"
-        aria-label="Invitation summary"
-      >
-        <StatCard
-          label="Total invitations"
-          value={isLoading || hasError ? '—' : counts.all}
-          hint="All received invitations"
-          icon={Inbox}
-          tone="sky"
-        />
-        <StatCard
-          label="Pending"
-          value={isLoading || hasError ? '—' : counts.pending}
-          hint="Awaiting your response"
-          icon={Clock}
-          tone="amber"
-        />
-        <StatCard
-          label="Accepted"
-          value={isLoading || hasError ? '—' : counts.accepted}
-          hint="Projects you joined"
-          icon={CheckCircle2}
-          tone="emerald"
-        />
-        <StatCard
-          label="Declined"
-          value={isLoading || hasError ? '—' : counts.declined}
-          hint="Invitations declined"
-          icon={XCircle}
-          tone="slate"
-        />
-      </section>
+      <InboxMetricStrip label="Invitation summary" selected={activeFilter} onSelect={(id) => {
+        setActiveFilter(id);
+        requestAnimationFrame(() => {
+          const target = pageRef.current?.querySelector('#invitations-results');
+          target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+        });
+      }} ready={!isLoading && !hasError} items={[
+        { id: 'all', label: 'All invitations', value: counts.all, icon: Inbox, tone: 'sky' },
+        { id: 'pending', label: 'Pending', value: counts.pending, icon: Clock, tone: 'amber' },
+        { id: 'accepted', label: 'Accepted', value: counts.accepted, icon: CheckCircle2, tone: 'emerald' },
+        { id: 'declined', label: 'Declined', value: counts.declined, icon: XCircle, tone: 'red' },
+      ]}/>
 
       {/* Loading */}
       {isLoading && (
-        <section className="space-y-3" aria-label="Loading invitations">
+        <section className="space-y-3" role="status" aria-busy="true" aria-label="Loading invitations">
           <div className={cn('flex items-center gap-2 pb-1 text-sm', muted)}>
             <Loader2 size={16} className={cn('animate-spin', ICON_TONE.violet)} />
             <span>Loading invitations...</span>
@@ -552,7 +568,7 @@ export default function InvitationsPage() {
 
       {/* Empty state */}
       {!isLoading && !hasError && invitations.length === 0 && (
-        <section
+        <section id="invitations-results" style={{ scrollMarginTop: "6rem" }}
           className={cn(
             card,
             'flex min-h-72 flex-col items-center justify-center border-dashed px-5 py-12 text-center',
@@ -588,7 +604,7 @@ export default function InvitationsPage() {
             <div className="flex items-center gap-2.5">
               <div className="relative min-w-0 flex-1">
                 <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-500 dark:text-zinc-400">
-                  <Search size={16} className={ICON_TONE.slate} />
+                  <Search size={16} className={search.trim() ? ICON_TONE.sky : READ_ICON_TONE} />
                 </span>
                 <input
                   type="search"
@@ -596,8 +612,9 @@ export default function InvitationsPage() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search invitations..."
                   aria-label="Search invitations"
-                  className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-4 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
+                  className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-9 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
                 />
+                {search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="absolute inset-y-0 right-2 my-auto flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400"><X size={14}/></button>}
               </div>
 
               <button
@@ -607,7 +624,7 @@ export default function InvitationsPage() {
                 aria-controls="invitations-filter-panel"
                 className={cn(
                   secondaryButton,
-                  'hidden shrink-0 px-4 md:inline-flex',
+                  'shrink-0 gap-1.5 px-2.5 sm:px-4',
                   (filterDrawerOpen || activeFilter !== 'all') &&
                     'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white',
                 )}
@@ -625,7 +642,7 @@ export default function InvitationsPage() {
             </div>
 
             {activeFilter !== 'all' && (
-              <div className="mt-2.5 hidden items-center justify-between gap-2 px-1 text-xs md:flex">
+              <div className="mt-2.5 flex items-center justify-between gap-2 px-1 text-xs">
                 <span className={muted}>
                   Active filter:{' '}
                   <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
@@ -645,7 +662,7 @@ export default function InvitationsPage() {
             {filterDrawerOpen && (
               <div
                 id="invitations-filter-panel"
-                className="mt-3.5 hidden rounded-[24px] border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/40 md:block"
+                className="mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/80 p-3.5 dark:border-zinc-700/60 dark:bg-zinc-800/40"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
@@ -699,7 +716,7 @@ export default function InvitationsPage() {
           </div>
 
           {/* Section Heading */}
-          <div className="flex items-center justify-between gap-3 px-0.5">
+          <div id="invitations-results" style={{ scrollMarginTop: "6rem" }} className="flex items-center justify-between gap-3 px-0.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className={cn(iconBox, 'h-9 w-9')}>
                 <Mail
@@ -759,7 +776,7 @@ export default function InvitationsPage() {
                 const isPending = invitation.status === 'pending';
                 const status = getInvitationStatus(invitation.status);
                 const StatusIcon = status.icon;
-                const inviterName = invitation.inviter?.full_name || 'Someone';
+                const inviterName = invitation.inviter?.full_name || 'Name unavailable';
 
                 const isAccepting =
                   acceptMutation.isPending &&
@@ -773,14 +790,14 @@ export default function InvitationsPage() {
                   clearInboxMutation.isPending && deletingItemId === invitation.id;
 
                 const mainIconClass = getStatusIconClass(isPending, 'violet');
-                const statusIconClass = getStatusIconClass(isPending, status.tone);
+                const statusIconClass = ICON_TONE[status.tone] || READ_ICON_TONE;
 
                 return (
                   <li
                     key={invitation.id}
                     className={cn(
                       card,
-                      'relative overflow-hidden p-4 focus-within:ring-2 focus-within:ring-zinc-500/25 sm:p-6',
+                      'relative min-w-0 p-3.5 sm:p-5',
                     )}
                   >
                     <div className="flex items-start gap-3 sm:gap-4">
@@ -791,27 +808,6 @@ export default function InvitationsPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                           <div className="min-w-0">
-                            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={cn(
-                                  'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
-                                  BADGE_TONE.violet,
-                                )}
-                              >
-                                Project invitation
-                              </span>
-
-                              {isPending && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
-                                  <Circle
-                                    size={6}
-                                    className={cn('fill-current', ICON_TONE.amber)}
-                                  />
-                                  <span>Pending</span>
-                                </span>
-                              )}
-                            </div>
-
                             <h3
                               className={cn(
                                 'break-words text-sm leading-6 text-zinc-950 dark:text-white sm:text-base',
@@ -828,47 +824,16 @@ export default function InvitationsPage() {
                           </span>
                         </div>
 
-                        {/* Inviter and date */}
-                        <div
-                          className={cn(
-                            'mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs sm:text-sm',
-                            muted,
-                          )}
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <span className={cn(iconBox, 'h-7 w-7')}>
-                              <UserRound
-                                size={13}
-                                className={getStatusIconClass(isPending, 'sky')}
-                              />
-                            </span>
-                            <span>
-                              <span className="block text-[10px] uppercase tracking-wide">
-                                Invited by
-                              </span>
-                              <span className="font-medium text-zinc-700 dark:text-zinc-200">
-                                {inviterName}
-                              </span>
-                            </span>
-                          </span>
-
-                          <span className="inline-flex items-center gap-2">
-                            <span className={cn(iconBox, 'h-7 w-7')}>
-                              <CalendarDays
-                                size={13}
-                                className={getStatusIconClass(isPending, 'amber')}
-                              />
-                            </span>
-                            <span>
-                              <span className="block text-[10px] uppercase tracking-wide">
-                                Invitation date
-                              </span>
-                              <span className="font-medium text-zinc-700 dark:text-zinc-200">
-                                {formatDate(invitation.created_at)}
-                              </span>
-                            </span>
-                          </span>
-                        </div>
+                        <dl className="mt-2 min-w-0 divide-y divide-zinc-100 border-y border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+                          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2 py-2 text-xs sm:text-sm">
+                            <dt className={cn('flex min-w-0 items-center gap-2', muted)}><UserRound size={15} className={invitation.inviter?.full_name ? ICON_TONE.sky : READ_ICON_TONE}/>Invited by</dt>
+                            <dd className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-200">{inviterName}</dd>
+                          </div>
+                          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2 py-2 text-xs sm:text-sm">
+                            <dt className={cn('flex min-w-0 items-center gap-2', muted)}><CalendarDays size={15} className={invitation.created_at ? ICON_TONE.amber : READ_ICON_TONE}/>Invitation date</dt>
+                            <dd className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-200">{invitation.created_at ? formatDate(invitation.created_at) : 'Not specified'}</dd>
+                          </div>
+                        </dl>
 
                         {/* Message */}
                         {invitation.message && (
@@ -904,27 +869,27 @@ export default function InvitationsPage() {
 
                         {invitation.status === 'accepted' && (
                           <p className={cn('mt-3 flex items-center gap-2 text-xs font-medium', muted)}>
-                            <CheckCircle2 size={14} className={READ_ICON_TONE} />
+                            <CheckCircle2 size={14} className={ICON_TONE.emerald} />
                             <span>You accepted this invitation.</span>
                           </p>
                         )}
 
                         {invitation.status === 'declined' && (
                           <p className={cn('mt-3 flex items-center gap-2 text-xs', muted)}>
-                            <XCircle size={14} className={READ_ICON_TONE} />
+                            <XCircle size={14} className={ICON_TONE.red} />
                             <span>You declined this invitation.</span>
                           </p>
                         )}
 
                         {/* Actions */}
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <div className="inbox-item-actions mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                           {isPending && (
                             <>
                               <button
                                 type="button"
                                 disabled={isResponding}
                                 onClick={() => acceptMutation.mutate(invitation.id)}
-                                className={cn(primaryButton, 'min-h-9 px-4 py-1.5 text-xs')}
+                                className={cn(buttonBase, 'min-h-10 border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300')}
                               >
                                 {isAccepting ? (
                                   <Loader2 size={14} className="animate-spin" />
@@ -940,7 +905,7 @@ export default function InvitationsPage() {
                                 type="button"
                                 disabled={isResponding}
                                 onClick={() => declineMutation.mutate(invitation.id)}
-                                className={cn(secondaryButton, 'min-h-9 px-4 py-1.5 text-xs')}
+                                className={cn(dangerButton, 'min-h-10 px-4 py-1.5 text-xs')}
                               >
                                 {isDeclining ? (
                                   <Loader2 size={14} className="animate-spin" />
@@ -969,12 +934,12 @@ export default function InvitationsPage() {
                             onClick={() =>
                               clearInboxMutation.mutate({ id: invitation.id })
                             }
-                            className={cn(dangerButton, 'min-h-9 px-3.5 py-1.5 text-xs')}
+                            className={cn(dangerButton, 'min-h-10 px-3.5 py-1.5 text-xs')}
                           >
                             {isDeletingItem ? (
                               <Loader2 size={14} className="animate-spin" />
                             ) : (
-                              <Trash2 size={14} className={READ_ICON_TONE} />
+                              <Trash2 size={14} className={ICON_TONE.red} />
                             )}
                             <span>{isDeletingItem ? 'Deleting...' : 'Delete'}</span>
                           </button>

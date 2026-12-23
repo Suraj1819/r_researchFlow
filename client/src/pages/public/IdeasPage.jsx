@@ -101,29 +101,49 @@ const layoutStyles = `
   .ideas-page {
     box-sizing: border-box;
     container: ideas-page / inline-size;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     overflow-wrap: anywhere;
+    padding-inline: clamp(0.2rem, 1%, 1rem);
+    overflow-x: clip;
   }
-
-  .dashboard-panel { border-radius: 24px; }
-
-  .ideas-grid, .ideas-stats, .ideas-filters { grid-template-columns: minmax(0, 1fr); }
-  @container ideas-page (min-width: 25rem) {
-    .ideas-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @container ideas-page (min-width: 44rem) {
+  .ideas-page svg { flex-shrink: 0; }
+  .ideas-grid { grid-template-columns: minmax(0, 1fr); }
+  @container ideas-page (min-width: 40rem) {
     .ideas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ideas-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr) minmax(0, 0.6fr); }
   }
-  @container ideas-page (min-width: 64rem) {
-    .ideas-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @container ideas-page (min-width: 57rem) {
     .ideas-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
+  .ideas-summary { display: none; }
+  @media (min-width: 1024px) { .ideas-summary { display: block; } }
+  .ideas-summary-scroll {
+    overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain;
+  }
+  .ideas-summary-scroll::-webkit-scrollbar { display: none; }
+  .ideas-summary-track {
+    display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr));
+    inline-size: max-content; min-inline-size: 100%;
+  }
+  .ideas-summary-track > * + * { border-inline-start: 1px solid #e4e4e7; }
+  .dark .ideas-summary-track > * + * { border-inline-start-color: #3f3f46; }
+  .ideas-page .ideas-metric, .ideas-page .ideas-metric:is(:hover, :active, [aria-pressed="true"]) {
+    background: transparent; box-shadow: none;
+  }
+  .ideas-filter-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ideas-filter-fields { grid-template-columns: minmax(0, 1fr); }
+  @container ideas-page (min-width: 36rem) {
+    .ideas-filter-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .ideas-page :is(button,a) { -webkit-tap-highlight-color: transparent; }
+  .ideas-page :is(button,a,input,select):focus:not(:focus-visible) { outline: none; box-shadow: none; }
+  .ideas-page :is(button,a,select):focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
+  .ideas-page .ideas-search, .ideas-page .ideas-search:focus { outline:none; border:0; box-shadow:none; }
 `;
 
 const card =
-  'min-w-0 rounded-[18px] border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-800 sm:rounded-[22px]';
+  'min-w-0 rounded-[28px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 sm:rounded-[30px]';
 
-const insetSurface = 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800';
 
 const muted = 'text-zinc-600 dark:text-zinc-400';
 
@@ -133,7 +153,7 @@ const TONES = {
   sky: 'bg-zinc-100 text-sky-700 dark:bg-zinc-700 dark:text-sky-300',
   emerald: 'bg-zinc-100 text-emerald-700 dark:bg-zinc-700 dark:text-emerald-300',
   amber: 'bg-zinc-100 text-amber-700 dark:bg-zinc-700 dark:text-amber-300',
-  violet: 'bg-zinc-50 text-zinc-700 dark:bg-zinc-500/15 dark:text-zinc-200',
+  violet: 'bg-zinc-100 text-violet-700 dark:bg-zinc-700 dark:text-violet-300',
   red: 'bg-zinc-100 text-red-700 dark:bg-zinc-700 dark:text-red-300',
   neutral: 'bg-zinc-100 text-zinc-600 dark:bg-white/[0.07] dark:text-zinc-300',
 };
@@ -148,13 +168,13 @@ const ICON = {
 const IDEAS_PER_PAGE = 12;
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#3D5875] bg-[#3D5875] px-4 text-sm font-semibold text-white shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] sm:px-5';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#3D5875] bg-[#3D5875] px-4 text-sm font-semibold text-white shadow-sm transition focus-visible:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] sm:px-5';
 
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-zinc-200 sm:px-4';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 shadow-sm transition focus-visible:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-zinc-200 sm:px-4';
 
 const fieldClass =
-  'rounded-full min-h-11 w-full min-w-0 border border-zinc-200 bg-white py-2.5 text-base text-zinc-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-zinc-400/20 sm:text-sm';
+  'rounded-full min-h-11 w-full min-w-0 border border-zinc-200 bg-white py-2.5 text-base text-zinc-950 shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-0 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-white/15 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:ring-0 sm:text-sm';
 
 /* -------------------------------------------------------
    Helpers
@@ -211,38 +231,40 @@ function getIdeas(response) {
    Components
 ------------------------------------------------------- */
 
-function SummaryCard({ label, value, hint, icon: Icon, tone }) {
+function SummaryStrip({ stats, loading, selected, onSelect }) {
+  const items = [
+    ['all', 'All ideas', stats.total, Lightbulb, 'violet'],
+    ['easy', 'Easy', stats.easy, Sparkles, 'emerald'],
+    ['medium', 'Intermediate', stats.medium, Code2, 'sky'],
+    ['hard', 'Hard', stats.hard, Target, 'amber'],
+    ['advanced', 'Advanced', stats.advanced, Layers, 'violet'],
+  ];
   return (
-    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-4 sm:p-5')}>
-      <div className="min-w-0">
-        <p className={cn('text-sm', muted)}>{label}</p>
-        <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-          {value}
-        </p>
-        <p className={cn('mt-1 text-xs', muted)}>{hint}</p>
+    <section aria-label="Idea summary" className="ideas-summary rounded-full border border-zinc-200 bg-white py-1 shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900">
+      <div className="ideas-summary-scroll rounded-[inherit]" role="region" tabIndex={0} aria-label="Filter ideas by difficulty">
+        <div className="ideas-summary-track">
+          {items.map(([id, label, value, MetricIcon, tone]) => (
+            <div key={id} className="px-1.5">
+              <button type="button" onClick={() => onSelect(id)} aria-pressed={selected === id}
+                className="ideas-metric flex min-h-11 w-full items-center gap-3 rounded-full px-3 py-2 text-left xl:px-4">
+                <MetricIcon size={17} className={loading || !value ? 'text-zinc-400' : ICON[tone]} />
+                <span className={cn('whitespace-nowrap text-sm font-medium', loading || !value ? muted : 'text-zinc-900 dark:text-white')}>{label}</span>
+                <span className={cn('ml-auto text-sm font-semibold tabular-nums', loading || !value ? muted : 'text-zinc-950 dark:text-white')}>{loading ? '—' : value}</span>
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
-
-      <span className={cn(iconBox, 'h-11 w-11', TONES[tone])}>
-        <Icon size={19} />
-      </span>
-    </div>
+    </section>
   );
 }
 
 function IdeaSkeleton() {
   return (
-    <div className="space-y-6">
-      <div className="ideas-stats hidden gap-4 md:grid">
-        {[1, 2, 3, 4].map((item) => (
-          <div key={item} className={cn(card, 'h-32 animate-pulse bg-zinc-50 dark:bg-white/[0.02]')} />
-        ))}
-      </div>
-
-      <div className={cn(card, 'h-36 animate-pulse bg-zinc-50 dark:bg-white/[0.02]')} />
-
-      <div className="ideas-grid grid gap-4">
+    <div role="status" aria-label="Loading project ideas" className="space-y-3">
+      <div className="ideas-grid grid gap-3">
         {[1, 2, 3, 4, 5, 6].map((item) => (
-          <div key={item} className={cn(card, 'h-64 animate-pulse bg-zinc-50 dark:bg-white/[0.02]')} />
+          <div key={item} className={cn(card, 'h-52 animate-pulse bg-zinc-50 dark:bg-white/[0.04]')} />
         ))}
       </div>
     </div>
@@ -276,85 +298,77 @@ function EmptyState({ filtered, onClear }) {
   );
 }
 
-function IdeaCard({ idea, onUse, isPending }) {
+function IdeaCard({ idea, onUse, isPending, busy }) {
+  const [expanded, setExpanded] = useState(false);
   const difficulty = getDifficulty(idea);
   const meta = DIFFICULTY[difficulty];
   const technologies = getTechnologies(idea);
   const category = getCategory(idea);
-
   const title = idea.title || idea.name || 'Untitled idea';
-  const description =
-    idea.problem_statement ||
-    idea.description ||
-    idea.short_description ||
-    'Explore this idea and develop it into a project.';
+  const description = idea.problem_statement || idea.description || idea.short_description || '';
+  const tones = {
+    easy: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300',
+    medium: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300',
+    hard: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
+    advanced: 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300',
+  };
 
   return (
-    <article className={cn(card, 'group flex h-full min-w-0 flex-col p-4 focus-within:ring-2 focus-within:ring-zinc-500/25 sm:p-5')}>
-      <div className={cn('flex flex-wrap items-center justify-between gap-2 rounded-[20px] border p-3', insetSurface)}>
-        <span className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
-          <Lightbulb size={21} />
-        </span>
-
-        <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', TONES[meta.tone])}>
-          <Target size={12} className={ICON[meta.tone]} />
-          {meta.label}
-        </span>
+    <article className={cn(card, 'flex h-full min-w-0 flex-col overflow-hidden')}>
+      <div className="flex min-w-0 flex-wrap items-start gap-2.5 px-4 pt-4">
+        <span className={cn(iconBox, 'h-10 w-10', TONES[meta.tone])}><Lightbulb size={19} /></span>
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words text-base font-semibold leading-5 text-zinc-900 dark:text-white">{title}</h3>
+          <span className={cn('mt-1 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium', tones[difficulty])}>
+            <Target size={12} /> {meta.label}
+          </span>
+        </div>
       </div>
 
-      <div className="mt-4 min-w-0 flex-1">
-        <h3 className="break-words text-base font-semibold text-zinc-900 dark:text-white">
-          {title}
-        </h3>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 pb-3 pt-3">
+        <div>
+          <p className={cn('break-words text-sm leading-6', muted, !expanded && description.length > 140 && 'line-clamp-3')}>
+            {description || 'No description provided.'}
+          </p>
+          {(description.length > 140 || technologies.length > 5) && (
+            <button type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded}
+              className="mt-1 text-xs font-medium text-[#3D5875] dark:text-sky-300">
+              {expanded ? 'Show less' : 'Show more'}
+            </button>
+          )}
+        </div>
 
-        <p className={cn('mt-2 line-clamp-3 break-words text-sm leading-6', muted)}>
-          {description}
-        </p>
-
-        {category && (
-          <div className="mt-3 flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-            <Layers size={15} className={cn('shrink-0', ICON.amber)} />
-            <span className="break-words">{category}</span>
+        <div className="min-w-0 divide-y divide-zinc-100 border-y border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+          <div className="flex min-w-0 items-center justify-between gap-2 py-2">
+            <span className={cn('flex shrink-0 items-center gap-2 text-xs sm:text-sm', muted)}>
+              <Layers size={15} className={category ? ICON.amber : 'text-zinc-400'} /> Category
+            </span>
+            <span className={cn('min-w-0 break-words text-right text-xs sm:text-sm', category ? 'font-medium text-zinc-900 dark:text-white' : muted)}>{category || 'Not specified'}</span>
           </div>
-        )}
-
+          <div className="flex items-center justify-between gap-2 py-2">
+            <span className={cn('flex items-center gap-2 text-xs sm:text-sm', muted)}>
+              <Code2 size={15} className={technologies.length ? ICON.violet : 'text-zinc-400'} /> Technologies
+            </span>
+            <span className={cn('text-xs font-medium tabular-nums sm:text-sm', technologies.length ? 'text-zinc-900 dark:text-white' : muted)}>{technologies.length || '—'}</span>
+          </div>
+        </div>
         {technologies.length > 0 && (
-          <div className="mt-4">
-            <div className={cn('mb-2 flex items-center gap-1.5 text-xs font-medium', muted)}>
-              <Code2 size={13} className={ICON.violet} />
-              Suggested technologies
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {technologies.slice(0, 5).map((technology, index) => (
-                <span
-                  key={`${techName(technology)}-${index}`}
-                  className="max-w-full truncate rounded-full border border-zinc-100 bg-zinc-50/60 px-2.5 py-1 text-xs text-zinc-800 dark:border-zinc-400/20 dark:bg-zinc-500/10 dark:text-zinc-200"
-                >
-                  {techName(technology)}
-                </span>
-              ))}
-
-              {technologies.length > 5 && (
-                <span className={cn('rounded-lg border border-zinc-200 px-2.5 py-1 text-xs dark:border-white/10', muted)}>
-                  +{technologies.length - 5}
-                </span>
-              )}
-            </div>
+          <div className="flex flex-wrap gap-1.5" aria-label="Suggested technologies">
+            {(expanded ? technologies : technologies.slice(0, 5)).map((technology, index) => (
+              <span key={`${techName(technology)}-${index}`} className="max-w-full break-words rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                {techName(technology)}
+              </span>
+            ))}
+            {!expanded && technologies.length > 5 && <button type="button" onClick={() => setExpanded(true)} className={cn('rounded-full border border-zinc-200 px-2.5 py-1 text-xs dark:border-zinc-700', muted)}>+{technologies.length - 5} more</button>}
           </div>
         )}
       </div>
 
-      <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-white/[0.06]">
-        <button
-          type="button"
-          onClick={() => onUse(idea)}
-          disabled={isPending}
-          className={cn(primaryButton, 'w-full')}
-        >
+      <div className="mt-auto border-t border-zinc-100 px-4 py-3 dark:border-zinc-800">
+        <button type="button" onClick={() => onUse(idea)} disabled={busy || isPending} className={cn(primaryButton, 'w-full')}>
           {isPending ? <Loader2 size={15} className="animate-spin" /> : <Plus size={16} />}
-          Use this idea
-          {!isPending && <ArrowRight size={15} aria-hidden="true" className="motion-safe:transition-transform " />}
+          {isPending ? 'Creating project…' : 'Use this idea'}
+          {!isPending && <ArrowRight size={15} aria-hidden="true" />}
         </button>
       </div>
     </article>
@@ -399,11 +413,14 @@ export default function IdeasPage() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sort, setSort] = useState('default');
   const [page, setPage] = useState(1);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ['ideas'],
     queryFn: () => api.listIdeas(),
     enabled: isAuthenticated,
+    staleTime: 120_000,
+    refetchOnWindowFocus: false,
   });
 
   const ideas = useMemo(() => getIdeas(data), [data]);
@@ -418,7 +435,8 @@ export default function IdeasPage() {
       total: ideas.length,
       easy: ideas.filter((idea) => getDifficulty(idea) === 'easy').length,
       medium: ideas.filter((idea) => getDifficulty(idea) === 'medium').length,
-      advanced: ideas.filter((idea) => ['hard', 'advanced'].includes(getDifficulty(idea))).length,
+      hard: ideas.filter((idea) => getDifficulty(idea) === 'hard').length,
+      advanced: ideas.filter((idea) => getDifficulty(idea) === 'advanced').length,
       categories: categories.length,
     }),
     [ideas, categories],
@@ -493,13 +511,14 @@ export default function IdeasPage() {
   });
 
   const hasFilters =
-    Boolean(search.trim()) || difficultyFilter !== 'all' || categoryFilter !== 'all';
+    Boolean(search.trim()) || difficultyFilter !== 'all' || categoryFilter !== 'all' || sort !== 'default';
 
   function clearFilters() {
     setPage(1);
     setSearch('');
     setDifficultyFilter('all');
     setCategoryFilter('all');
+    setSort('default');
   }
 
   async function handleRefresh() {
@@ -507,26 +526,26 @@ export default function IdeasPage() {
     if (result.isError) toast.error('Could not refresh project ideas');
   }
 
-  const dash = isLoading || isError;
+  const dash = isLoading || (isError && !data);
 
   return (
-    <div ref={pageRef} className="ideas-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className="ideas-page w-full min-w-0 space-y-3 pb-6 sm:space-y-3.5 sm:pb-8">
       <style>{layoutStyles}</style>
       <div className="hidden lg:contents">
         <StudentGroupBreadcrumb items={[{ label: 'Project ideas', icon: Lightbulb }]} />
       </div>
-      <section className={cn(card, 'p-4 sm:p-6')}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <section className={cn(card, 'p-3.5 sm:px-5 sm:py-4')}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
-            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-500/20 dark:text-zinc-200 dark:ring-zinc-400/25 sm:h-14 sm:w-14">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-violet-700 dark:bg-zinc-700 dark:text-violet-300 sm:h-12 sm:w-12">
               <FolderKanban size={23} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
+              <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-2xl">
                 Project ideas
               </h1>
               <p className={cn('mt-1 max-w-2xl text-sm leading-5 sm:leading-6', muted)}>
-                Discover project topics, explore technologies and turn a promising idea into your next project.
+                Discover project topics and suggested technologies.
               </p>
             </div>
           </div>
@@ -534,7 +553,7 @@ export default function IdeasPage() {
           <div className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap">
             <button type="button" onClick={handleRefresh} disabled={isFetching} className={secondaryButton}>
               <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
-              Refresh
+              {isFetching ? 'Refreshing…' : 'Refresh'}
             </button>
 
             <Link to="/app/projects/new" className={primaryButton}>
@@ -545,19 +564,9 @@ export default function IdeasPage() {
         </div>
       </section>
 
-      {/* Summary */}
-      <section className="ideas-stats hidden gap-4 md:grid" aria-label="Idea summary">
-        <SummaryCard label="Total ideas" value={dash ? '—' : stats.total} hint="Available project topics" icon={Lightbulb} tone="violet" />
-        <SummaryCard label="Easy ideas" value={dash ? '—' : stats.easy} hint="A good starting point" icon={Sparkles} tone="emerald" />
-        <SummaryCard label="Intermediate" value={dash ? '—' : stats.medium} hint="Build practical skills" icon={Code2} tone="sky" />
-        <SummaryCard
-          label="Categories"
-          value={dash ? '—' : stats.categories}
-          hint={`${dash ? '—' : stats.advanced} hard or advanced`}
-          icon={FolderKanban}
-          tone="amber"
-        />
-      </section>
+      <SummaryStrip stats={stats} loading={dash} selected={difficultyFilter} onSelect={(value) => {
+        setDifficultyFilter(value); setPage(1);
+      }} />
 
       {/* Error */}
       {isError && (
@@ -579,104 +588,59 @@ export default function IdeasPage() {
         </div>
       )}
 
-      {/* Filters */}
-      <section className={cn(card, 'space-y-4 p-4 sm:p-5')}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className={cn(iconBox, 'h-9 w-9', TONES.sky)}>
-              <Filter size={16} />
-            </span>
-            <div>
-              <h2 className="text-base font-semibold text-zinc-900 dark:text-white">Find an idea</h2>
-              <p className={cn('text-sm', muted)}>Search topics or filter by category and difficulty.</p>
+      {/* Search and filters */}
+      <section aria-label="Find an idea" className={cn(card, 'space-y-3 p-3 sm:px-4 sm:py-3')}>
+        <div className="ideas-filter-row grid min-w-0 items-center gap-2">
+          <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 focus-within:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-800">
+            <Search size={16} className={search.trim() ? ICON.sky : 'text-zinc-400'} />
+            <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+              placeholder="Search project ideas…" aria-label="Search project ideas" className="ideas-search min-h-10 w-full min-w-0 flex-1 appearance-none bg-transparent p-0 text-base text-zinc-900 placeholder:text-zinc-500 dark:text-white sm:text-sm" />
+            {search && <button type="button" onClick={() => {setSearch(''); setPage(1);}} aria-label="Clear search" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500"><X size={15}/></button>}
+          </div>
+          <div className="flex items-center gap-2">
+            {hasFilters && <button type="button" onClick={clearFilters} className={cn(secondaryButton, 'hidden whitespace-nowrap sm:inline-flex')}><X size={14}/> Clear filters</button>}
+            <button type="button" aria-expanded={filterOpen} aria-controls="ideas-filter-fields" onClick={() => setFilterOpen(value => !value)}
+              className={cn(secondaryButton, 'shrink-0 whitespace-nowrap px-3')}><Filter size={15} className={hasFilters ? ICON.sky : muted}/> Filter <ArrowRight size={12} className={filterOpen ? '-rotate-90' : 'rotate-90'}/></button>
+          </div>
+        </div>
+
+        {filterOpen && (
+          <div id="ideas-filter-fields" className="space-y-3 rounded-[22px] border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/40">
+            <div className="ideas-filter-fields grid gap-2.5">
+              <label className="min-w-0 space-y-1"><span className={cn('text-xs font-medium', muted)}>Category</span>
+                <select value={categoryFilter} onChange={(event) => {setCategoryFilter(event.target.value); setPage(1);}} className={cn(fieldClass, 'px-3.5')} aria-label="Filter by category">
+                  <option value="all">All categories</option>
+                  {categories.map(category => <option key={category} value={category}>{category}</option>)}
+                </select>
+              </label>
+              <label className="min-w-0 space-y-1"><span className={cn('text-xs font-medium', muted)}>Difficulty</span>
+                <select value={difficultyFilter} onChange={(event) => {setDifficultyFilter(event.target.value); setPage(1);}} className={cn(fieldClass, 'px-3.5')} aria-label="Filter by difficulty">
+                  {DIFFICULTY_FILTERS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+              </label>
+              <label className="min-w-0 space-y-1"><span className={cn('text-xs font-medium', muted)}>Sort by</span>
+                <select value={sort} onChange={(event) => {setSort(event.target.value); setPage(1);}} className={cn(fieldClass, 'px-3.5')} aria-label="Sort ideas">
+                  <option value="default">Default order</option>
+                  <option value="az">Title A to Z</option>
+                  <option value="easiest">Easiest first</option>
+                  <option value="hardest">Hardest first</option>
+                </select>
+              </label>
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-zinc-200 pt-2 dark:border-zinc-700">
+              <button type="button" onClick={clearFilters} className={secondaryButton}>Reset filters</button>
+              <button type="button" onClick={() => setFilterOpen(false)} className={primaryButton}>Done</button>
             </div>
           </div>
-
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className={cn(secondaryButton, 'min-h-11')}
-            >
-              <X size={14} />
-              Clear all
-            </button>
-          )}
-        </div>
-
-        <div className="ideas-filters grid gap-3">
-          <label className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-700 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
-            <Search size={16} className="pointer-events-none shrink-0" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Search project ideas…"
-              aria-label="Search project ideas"
-              className="min-h-10 min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-base outline-none placeholder:text-zinc-500 focus:ring-0 dark:placeholder:text-zinc-400 sm:text-sm"
-            />
-          </label>
-
-          <select
-            value={categoryFilter}
-            onChange={(event) => {
-              setCategoryFilter(event.target.value);
-              setPage(1);
-            }}
-            className={cn(fieldClass, 'px-3.5')}
-            aria-label="Filter by category"
-          >
-            <option value="all">All categories</option>
-            {categories.map((category) => (
-              <option key={category} value={category}>{category}</option>
-            ))}
-          </select>
-
-          <select
-            value={sort}
-            onChange={(event) => {
-              setSort(event.target.value);
-              setPage(1);
-            }}
-            className={cn(fieldClass, 'px-3.5')}
-            aria-label="Sort ideas"
-          >
-            <option value="default">Default order</option>
-            <option value="az">Title A to Z</option>
-            <option value="easiest">Easiest first</option>
-            <option value="hardest">Hardest first</option>
-          </select>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={cn('mr-1 inline-flex items-center gap-1.5 text-xs font-medium', muted)}>
-            <Target size={14} className={ICON.amber} />
-            Difficulty
-          </span>
-
-          {DIFFICULTY_FILTERS.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => {
-                setDifficultyFilter(item.value);
-                setPage(1);
-              }}
-              aria-pressed={difficultyFilter === item.value}
-              className={cn(
-                'min-h-11 rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400',
-                difficultyFilter === item.value
-                  ? 'bg-zinc-50 font-semibold text-zinc-800 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-500/15 dark:text-zinc-200 dark:ring-zinc-400/30'
-                  : 'border border-zinc-200 text-zinc-600 dark:border-white/10 dark:text-zinc-300 ',
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        )}
+        {hasFilters && (
+          <div className="flex flex-wrap items-center gap-2 text-xs" aria-label="Active filters">
+            {difficultyFilter !== 'all' && <span className="rounded-full border border-zinc-200 px-2.5 py-1 dark:border-zinc-700">{DIFFICULTY[difficultyFilter].label}</span>}
+            {categoryFilter !== 'all' && <span className="rounded-full border border-zinc-200 px-2.5 py-1 dark:border-zinc-700">{categoryFilter}</span>}
+            {sort !== 'default' && <span className={muted}>Sorted: {sort === 'az' ? 'A to Z' : sort === 'easiest' ? 'Easiest first' : 'Hardest first'}</span>}
+            <button type="button" onClick={clearFilters} className={cn(secondaryButton, 'ml-auto min-h-8 px-2.5 text-xs sm:hidden')}><X size={13}/> Clear filters</button>
+          </div>
+        )}
       </section>
 
       {/* Ideas */}
@@ -690,14 +654,14 @@ export default function IdeasPage() {
               Explore ideas
             </h2>
             <p className={cn('text-sm', muted)}>
-              {isLoading ? 'Loading project ideas...' : `${filteredIdeas.length} of ${ideas.length} ideas`}
+              {isLoading ? 'Loading project ideas…' : `${filteredIdeas.length} of ${ideas.length} ideas · ${categories.length} ${categories.length === 1 ? 'category' : 'categories'}`}
             </p>
           </div>
         </div>
 
         {isLoading ? (
           <IdeaSkeleton />
-        ) : isError ? null : filteredIdeas.length === 0 ? (
+        ) : isError && !ideas.length ? null : filteredIdeas.length === 0 ? (
           <EmptyState filtered={hasFilters} onClear={clearFilters} />
         ) : (
           <>
@@ -712,8 +676,9 @@ export default function IdeasPage() {
                       return;
                     }
 
-                    useIdeaMutation.mutate(item.id);
+                    if (!useIdeaMutation.isPending) useIdeaMutation.mutate(item.id);
                   }}
+                  busy={useIdeaMutation.isPending}
                   isPending={useIdeaMutation.isPending && useIdeaMutation.variables === idea.id}
                 />
               ))}

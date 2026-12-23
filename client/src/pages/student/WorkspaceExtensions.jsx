@@ -451,6 +451,90 @@ function ThemePicker({ store }) {
    WorkspaceTopNav (Default: Summary, List, Board, Forms + Add to navigation popover)
 ------------------------------------------------------- */
 
+const VIEW_PICKER_MOBILE_WIDTH = 768;
+
+function getViewPickerPlacement(rect, viewport) {
+    const gap = 12;
+    const leftEdge = viewport.left + gap;
+    const rightEdge = viewport.left + viewport.width - gap;
+    const topEdge = viewport.top + gap;
+    const bottomEdge = viewport.top + viewport.height - gap;
+    const width = Math.max(0, Math.min(620, rightEdge - leftEdge));
+    const below = bottomEdge - rect.bottom - 8;
+    const above = rect.top - topEdge - 8;
+    const preferredHeight = Math.min(380, bottomEdge - topEdge);
+    const openAbove = below < preferredHeight && above > below;
+    const height = Math.max(0, Math.min(preferredHeight, Math.max(below, above)));
+    const top = openAbove ? rect.top - 8 - height : rect.bottom + 8;
+    return {
+        position: 'fixed',
+        left: Math.max(leftEdge, Math.min(rect.right - width, rightEdge - width)),
+        top: Math.max(topEdge, Math.min(top, bottomEdge - height)),
+        width,
+        height,
+        maxHeight: height,
+    };
+}
+
+// Illustrative catalog preview, not a loading skeleton or a data request.
+function ViewCatalogPreview({ item, compact = false }) {
+    const PreviewIcon = item.icon;
+    const accent = {
+        sky:'bg-sky-200 dark:bg-sky-500/35',
+        emerald:'bg-emerald-200 dark:bg-emerald-500/35',
+        amber:'bg-amber-200 dark:bg-amber-500/35',
+        violet:'bg-violet-200 dark:bg-violet-500/35',
+        neutral:'bg-zinc-300 dark:bg-zinc-600',
+    }[item.tone] || 'bg-sky-200 dark:bg-sky-500/35';
+    return (
+        <div className={'rounded-[22px] border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950/60 '+(compact?'p-3':'p-4')}>
+            <div className="flex min-w-0 items-center justify-between gap-2">
+                <span className={iconBox+' '+(compact?'h-9 w-9':'h-11 w-11')+' '+(TONES[item.tone]||TONES.neutral)}>
+                    <PreviewIcon size={compact?17:19}/>
+                </span>
+                <span className="max-w-full rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">{extraTypes[item.viewType] || 'View'}</span>
+            </div>
+            <div aria-hidden="true" className={(compact?'mt-2 space-y-1.5':'mt-4 space-y-2')}>
+                <div className="h-2 w-4/5 rounded-full bg-zinc-200 dark:bg-zinc-700"/>
+                <div className="h-2 w-3/5 rounded-full bg-zinc-200 dark:bg-zinc-700"/>
+                <div className={'h-2 w-2/3 rounded-full '+accent}/>
+            </div>
+        </div>
+    );
+}
+
+function ReactViewPicker({ mobile, pickerRef, position, onClose, children }) {
+    const panelClass = 'min-w-0 box-border overflow-hidden rounded-[26px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-white';
+    const inner = <div className={'flex min-h-0 min-w-0 flex-col overflow-hidden '+(mobile?'h-full':'')} style={mobile?undefined:{maxHeight:position?.maxHeight}}>{children}</div>;
+    if (mobile) {
+        return (
+            <dialog
+                ref={pickerRef}
+                data-rf-view-picker
+                aria-label="Views catalog"
+                onCancel={e=>{e.preventDefault();onClose();}}
+                onClick={e=>{if(e.target===e.currentTarget)onClose();}}
+                className={panelClass+' m-auto backdrop:bg-zinc-950/45'}
+                style={{
+                    position:'fixed', inset:0, margin:'auto',
+                    width:'min(460px, calc(100% - 24px))',
+                    maxWidth:'calc(100% - 24px)',
+                    height:'min(640px, calc(100dvh - 32px))',
+                    maxHeight:'calc(100dvh - 32px)',
+                }}
+            >
+                {inner}
+            </dialog>
+        );
+    }
+    return (
+        <div ref={pickerRef} data-rf-view-picker role="dialog" aria-label="Views catalog"
+            className={panelClass} style={{...position,height:'auto',zIndex:10000,visibility:position?'visible':'hidden'}}>
+            {inner}
+        </div>
+    );
+}
+
 export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
     const [pickerOpen, setPickerOpen] = useState(false);
     const [selectedKey, setSelectedKey] = useState('archived');
@@ -462,33 +546,76 @@ export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
     const [armedDelete, setArmedDelete] = useState(null);
     const pickerRef = useRef(null);
     const plusRef = useRef(null);
-    const [pickerPosition,setPickerPosition] = useState({left:8,top:0,width:320});
+    const scrollRef = useRef(null);
+    const pan = useRef(null);
+    const [mobilePicker, setMobilePicker] = useState(() => typeof window !== 'undefined' && window.innerWidth < VIEW_PICKER_MOBILE_WIDTH);
+    const [pickerPosition, setPickerPosition] = useState(null);
+
+    function togglePicker() {
+        if (pickerOpen) {
+            setPickerOpen(false);
+            return;
+        }
+        setMobilePicker(window.innerWidth < VIEW_PICKER_MOBILE_WIDTH);
+        const rect = plusRef.current?.getBoundingClientRect();
+        if (rect) setPickerPosition(getViewPickerPlacement(rect, {left:0, top:0, width:window.innerWidth, height:window.innerHeight}));
+        setPickerOpen(true);
+    }
+
     useEffect(() => {
         if (!pickerOpen) return;
         const update = () => {
-            const r = plusRef.current?.getBoundingClientRect();
-            if (!r) return;
-            const mobile = window.innerWidth < 640;
-            const width = Math.min(620, window.innerWidth - 24);
-            setPickerPosition(mobile ? {position:'fixed', left:'50%', top:'50%', transform:'translate(-50%, -50%)', width, maxHeight:'calc(100dvh - 32px)'} : {position:'absolute', left:Math.max(12,Math.min(r.right-width,window.innerWidth-width-12))+window.scrollX, top:r.bottom+window.scrollY+8,width});
+            const mobile = window.innerWidth < VIEW_PICKER_MOBILE_WIDTH;
+            setMobilePicker(mobile);
+            if (mobile) return;
+            const rect = plusRef.current?.getBoundingClientRect();
+            if (!rect) return;
+            const vv = window.visualViewport;
+            setPickerPosition(getViewPickerPlacement(rect, {
+                left: vv?.offsetLeft ?? 0,
+                top: vv?.offsetTop ?? 0,
+                width: vv?.width ?? window.innerWidth,
+                height: vv?.height ?? window.innerHeight,
+            }));
         };
         update();
         window.addEventListener('resize', update);
-        const el = scrollRef.current;
-        el?.addEventListener('scroll', update);
-        return () => {window.removeEventListener('resize', update);el?.removeEventListener('scroll', update);};
+        window.addEventListener('scroll', update, true);
+        window.visualViewport?.addEventListener('resize', update);
+        window.visualViewport?.addEventListener('scroll', update);
+        return () => {
+            window.removeEventListener('resize', update);
+            window.removeEventListener('scroll', update, true);
+            window.visualViewport?.removeEventListener('resize', update);
+            window.visualViewport?.removeEventListener('scroll', update);
+        };
     }, [pickerOpen]);
-    const scrollRef = useRef(null);
-    const pan = useRef(null);
 
+    // Native mobile dialog lives in the browser's top layer, not inside
+    // the horizontally scrolling project navigation or transformed ancestors.
+    useEffect(() => {
+        if (!pickerOpen || !mobilePicker) return;
+        const dialog = pickerRef.current;
+        if (!dialog || typeof dialog.showModal !== 'function') return;
+        const previous = document.body.style.overflow;
+        if (!dialog.open) dialog.showModal();
+        document.body.style.overflow = 'hidden';
+        return () => {
+            if (dialog.open) dialog.close();
+            document.body.style.overflow = previous;
+        };
+    }, [pickerOpen, mobilePicker]);
 
     useEffect(() => {
-        if (!pickerOpen) return;
+        if (!pickerOpen || mobilePicker) return;
         const onDown = (e) => {
-            if (!pickerRef.current?.contains(e.target) && !e.target.closest?.('[data-rf-view-picker]')) setPickerOpen(false);
+            if (!pickerRef.current?.contains(e.target) && !plusRef.current?.contains(e.target)) setPickerOpen(false);
         };
         const onKey = (e) => {
-            if (e.key === 'Escape') setPickerOpen(false);
+            if (e.key === 'Escape') {
+                setPickerOpen(false);
+                plusRef.current?.focus({preventScroll:true});
+            }
         };
         document.addEventListener('pointerdown', onDown);
         document.addEventListener('keydown', onKey);
@@ -496,7 +623,7 @@ export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
             document.removeEventListener('pointerdown', onDown);
             document.removeEventListener('keydown', onKey);
         };
-    }, [pickerOpen]);
+    }, [pickerOpen, mobilePicker]);
 
     const views = store.items.filter(r => r.kind === 'view');
     const allTabs = [
@@ -516,17 +643,26 @@ export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
     const [over,setOver] = useState(null);
     const [confirmRemove,setConfirmRemove] = useState(false);
     const tabs = [...allTabs].filter(t=>!(nav.hidden||[]).includes(t[0])).sort((a,b)=>{const rank=id=>{const i=(nav.order||[]).indexOf(id);return i<0?10000:i;};return rank(a[0])-rank(b[0]);}).map(t=>[t[0],nav.labels?.[t[0]]||t[1],t[2]]);
-    async function saveNav(next) { if(busy)return false; setBusy('navigation'); try {await store.save({...(themeRow?{}:{kind:'theme'}),title:'Workspace appearance',data:{...themeRow?.data,navigation:{...nav,...next}}},themeRow?.id);return true;} catch(e){report(e);return false;} finally{setBusy(false);} }
+    async function saveNav(next, busyKey='navigation') { if(busy)return false; setBusy(busyKey); try {await store.save({...(themeRow?{}:{kind:'theme'}),title:'Workspace appearance',data:{...themeRow?.data,navigation:{...nav,...next}}},themeRow?.id);return true;} catch(e){report(e);return false;} finally{setBusy(false);} }
     async function move(id,target) {const order=tabs.map(t=>t[0]);const from=order.indexOf(id);if(from<0||target<0||target>=order.length||from===target)return;order.splice(target,0,order.splice(from,1)[0]);await saveNav({order});setMenu(null);}
     useEffect(()=>{if(!menu)return;const close=e=>{if(!e.target.closest('[data-rf-tab-menu]')){setMenu(null);setConfirmRemove(false);}};const key=e=>{if(e.key==='Escape'){setMenu(null);setConfirmRemove(false);}};document.addEventListener('pointerdown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);};},[menu]);
     const activeCatalog = NAV_CATALOG.find(c => c.key === selectedKey) || NAV_CATALOG[0];
-    const ActivePreviewIcon = activeCatalog.icon;
     const catalogTabIds = item => [
         ...(item.key === 'list' ? ['list'] : []),
         ...views.filter(r => r.data?.catalog_key ? r.data.catalog_key === item.key : r.title.toLowerCase() === item.label.toLowerCase()).map(r => 'view-' + r.id)
     ];
     const visibleCatalogTab = item => catalogTabIds(item).find(id => tabs.some(t => t[0] === id));
     const alreadyInNav = !!visibleCatalogTab(activeCatalog);
+
+    async function removeCatalogFromNav() {
+        const id = visibleCatalogTab(activeCatalog);
+        if (!isLeader || busy || !id || tabs.length <= 1) return;
+        const fallback = tabs.find(t => t[0] !== id)?.[0];
+        // Hide the navigation entry only. The saved view and its contents remain intact.
+        if (await saveNav({hidden:[...new Set([...(nav.hidden || []), id])]}, 'catalog-remove')) {
+            if (tab === id && fallback) onSelect(fallback);
+        }
+    }
 
     async function addCatalogToNav() {
         if (busy) return;
@@ -589,108 +725,95 @@ export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
     const current = views.find(r => 'view-' + r.id === tab);
 
     return (
-        <section ref={pickerRef} className={surface + ' relative !p-2'}>
-            <div ref={scrollRef} onWheel={e=>{if(e.shiftKey && Math.abs(e.deltaY)>Math.abs(e.deltaX)) e.currentTarget.scrollLeft+=e.deltaY;}} onPointerDown={e=>{if(e.pointerType==='mouse' && !e.target.closest('button,[draggable="true"]')){pan.current={x:e.clientX,left:e.currentTarget.scrollLeft};e.currentTarget.setPointerCapture(e.pointerId);}}} onPointerMove={e=>{if(pan.current)e.currentTarget.scrollLeft=pan.current.left+pan.current.x-e.clientX;}} onPointerUp={()=>{pan.current=null;}} onPointerCancel={()=>{pan.current=null;}} className="min-w-0 w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <nav aria-label="Project views" className="flex w-max min-w-full items-center gap-1 sm:gap-1.5">
+        <section className={surface + ' relative !p-2'}>
+            <div className="flex min-w-0 items-center gap-2">
+            <div ref={scrollRef} onWheel={e=>{if(e.shiftKey && Math.abs(e.deltaY)>Math.abs(e.deltaX)) e.currentTarget.scrollLeft+=e.deltaY;}} onPointerDown={e=>{if(e.pointerType==='mouse' && !e.target.closest('button,[draggable="true"]')){pan.current={x:e.clientX,left:e.currentTarget.scrollLeft};e.currentTarget.setPointerCapture(e.pointerId);}}} onPointerMove={e=>{if(pan.current)e.currentTarget.scrollLeft=pan.current.left+pan.current.x-e.clientX;}} onPointerUp={()=>{pan.current=null;}} onPointerCancel={()=>{pan.current=null;}} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <nav aria-label="Project views" className="flex w-max items-center gap-1 sm:gap-1.5">
                     {tabs.map(([id,label,Icon],index)=><div key={id} draggable={!!isLeader&&!busy && typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches} onDragStart={e=>{setDrag(id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',id);}} onDragEnd={()=>{setDrag(null);setOver(null);}} onDragOver={e=>{if(drag&&isLeader){e.preventDefault();setOver(id);const el=scrollRef.current;if(el){const r=el.getBoundingClientRect();if(e.clientX<r.left+36)el.scrollLeft-=14;else if(e.clientX>r.right-36)el.scrollLeft+=14;}}}} onDrop={e=>{e.preventDefault();if(drag&&isLeader)move(drag,index);setDrag(null);setOver(null);}} className={'group flex shrink-0 items-center rounded-full transition-all duration-200 '+(tab===id?'bg-[#DADBDD] dark:bg-[#505359] ':'')+(drag===id?'scale-95 opacity-50 ':'')+(over===id&&drag!==id?'ring-2 ring-sky-400 ':'')}>
                     <div className="relative hidden sm:grid ml-2 h-7 w-7 shrink-0 place-items-center"><Icon size={15} className={isLeader?'group-hover:opacity-0 group-focus-within:opacity-0':''}/>{isLeader&&<button type="button" data-rf-tab-menu aria-label={'Options for '+label} className="absolute inset-0 grid place-items-center rounded-full text-zinc-500 opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-zinc-200 dark:hover:bg-zinc-700" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setConfirmRemove(false);setMenu(menu?.id===id?null:{id,label,index,left:Math.max(8,Math.min(innerWidth-205,r.left)),top:Math.min(r.bottom+6,innerHeight-220)});}}>•••</button>}</div>
                     <button type="button" onClick={()=>onSelect(id)} aria-label={label} title={label} aria-current={tab===id?'page':undefined} className="inline-flex h-11 w-11 shrink-0 justify-center items-center whitespace-nowrap rounded-full p-0 sm:h-10 sm:w-auto sm:min-w-0 sm:pl-1 sm:pr-3 text-sm font-semibold text-zinc-700 dark:text-zinc-200"><Icon size={19} className="sm:hidden"/><span className="hidden sm:inline">{label}</span></button></div>)}
                 {isLeader && <ThemePicker store={store} />}
+                </nav>
+                </div>
                 <button
                     type="button"
                     ref={plusRef}
                     aria-label="Add view to navigation"
                     aria-expanded={pickerOpen}
+                    aria-haspopup="dialog"
                     title="Add view to navigation"
                     className={action + ' shrink-0 !h-11 !w-11 !p-0'}
                     disabled={store.isError || store.isLoading}
-                    onClick={() => setPickerOpen(v => !v)}
+                    onClick={togglePicker}
                 >
                     <Plus size={16} />
                 </button>
-                </nav>
             </div>
 
             {menu && createPortal(<div data-rf-tab-menu role="dialog" aria-label="Tab options" style={{position:'fixed',left:menu.left,top:Math.max(8,menu.top),zIndex:9999,width:195}} className="space-y-1 rounded-2xl border border-zinc-200 bg-white p-2 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">{[['Rename',()=>{setRename({id:menu.id,value:menu.label});setMenu(null);},false],['Move tab left',()=>move(menu.id,menu.index-1),menu.index===0],['Move tab right',()=>move(menu.id,menu.index+1),menu.index===tabs.length-1]].map(([label,fn,disabled])=><button key={label} type="button" disabled={disabled||!!busy} onClick={fn} className="block w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800">{label}</button>)}<div className="border-t border-zinc-200 pt-1 dark:border-zinc-700"><button type="button" disabled={tabs.length<=1||!!busy} onClick={async()=>{const id=menu.id;if(await saveNav({hidden:[...new Set([...(nav.hidden||[]),id])]})){if(tab===id)onSelect(tabs.find(t=>t[0]!==id)?.[0]||'overview');setMenu(null);}}} className="w-full rounded-xl px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-40"><PendingLabel pending={busy==='navigation'} label="Removing…">Remove</PendingLabel></button></div></div>,document.body)}
             {rename&&<Modal title="Rename tab" busy={!!busy} onClose={()=>setRename(null)}><form onSubmit={async e=>{e.preventDefault();if(rename.value.trim()&&await saveNav({labels:{...nav.labels,[rename.id]:rename.value.trim()}}))setRename(null);}}><input className={field} maxLength={80} required value={rename.value} onChange={e=>setRename({...rename,value:e.target.value})}/><button className={primary+' mt-3'} disabled={!!busy||!rename.value.trim()}><PendingLabel pending={busy==='navigation'} label="Saving…">Save</PendingLabel></button></form></Modal>}
             {pickerOpen && createPortal(
-                <>
-                <div className="fixed inset-0 z-[9999] bg-black/25 sm:hidden" onClick={()=>setPickerOpen(false)} aria-hidden="true" />
-                <div data-rf-view-picker ref={pickerRef}
-                    role="dialog"
-                    aria-label="Views catalog"
-                    style={pickerPosition} className="z-[10000] grid min-w-0 max-h-[65dvh] overflow-y-auto overscroll-contain rounded-[24px] border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:grid-cols-[225px_1fr] rf-ws-view"
-                >
-                    <div className="min-h-0 max-h-[42dvh] sm:max-h-72 overflow-y-auto border-b border-zinc-100 p-2 dark:border-zinc-800 sm:border-b-0 sm:border-r">
-                        <p className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">Views</p>
-                        {allTabs.filter(t=>(nav.hidden||[]).includes(t[0]) && !NAV_CATALOG.some(item => catalogTabIds(item).includes(t[0]))).map(([id,label,Icon])=><button key={id} disabled={!isLeader||!!busy} type="button" className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800" onClick={async()=>{if(await saveNav({hidden:nav.hidden.filter(x=>x!==id)})){onSelect(id);setPickerOpen(false);}}}><Icon size={15}/>Restore {nav.labels?.[id]||label}</button>)}
-                        {NAV_CATALOG.map(item => {
-                            const Icon = item.icon;
-                            const selected = item.key === activeCatalog.key;
-                            const added = !!visibleCatalogTab(item);
-                            return (
-                                <button
-                                    key={item.key}
-                                    type="button"
-                                    onClick={() => setSelectedKey(item.key)}
-                                    className={
-                                        'flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors ' +
-                                        (selected
-                                            ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
-                                            : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800')
-                                    }
-                                >
-                                    <span className="flex min-w-0 items-center gap-2.5">
-                                        <Icon size={15} />
-                                        <span className="truncate">{item.label}</span>
-                                    </span>
-                                    {added && <span className="shrink-0 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Added</span>}
+                <ReactViewPicker mobile={mobilePicker} pickerRef={pickerRef} position={pickerPosition} onClose={()=>setPickerOpen(false)}>
+                        <>
+                            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-100 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
+                                <h2 className="flex min-w-0 items-center gap-2 text-base font-bold text-zinc-950 dark:text-white">
+                                    <Layers size={18} className="text-zinc-500 dark:text-zinc-400" />
+                                    Add a view
+                                </h2>
+                                <button type="button" onClick={()=>setPickerOpen(false)} aria-label="Close views" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+                                    <X size={15}/>
                                 </button>
-                            );
-                        })}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setPickerOpen(false);
-                                setCustomOpen(true);
-                            }}
-                            className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                        >
-                            <Plus size={14} /> Custom view…
-                        </button>
-                    </div>
-
-                    <div className="min-w-0 flex flex-col justify-between p-3 sm:p-5">
-                        <div>
-                            <div className="hidden sm:block rounded-2xl border border-zinc-200/80 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/70">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className={`${iconBox} h-10 w-10 ${TONES[activeCatalog.tone]}`}>
-                                        <ActivePreviewIcon size={18} />
-                                    </span>
-                                    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
-                                        {extraTypes[activeCatalog.viewType] || 'View'}
-                                    </span>
+                            </div>
+                            <div className={'grid min-h-0 flex-1 overflow-hidden '+(mobilePicker?'grid-rows-[minmax(0,1fr)_minmax(0,auto)]':'grid-cols-[minmax(0,225px)_minmax(0,1fr)]')}>
+                                <div className={'min-h-0 min-w-0 overflow-y-auto overscroll-contain p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden '+(mobilePicker?'':'[contain:size] border-r border-zinc-100 dark:border-zinc-800')}>
+                                    <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Views</p>
+                                    {allTabs.filter(t=>(nav.hidden||[]).includes(t[0]) && !NAV_CATALOG.some(item => catalogTabIds(item).includes(t[0]))).map(([id,label,Icon])=>(
+                                        <button key={id} disabled={!isLeader||!!busy} type="button" className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-200 dark:hover:bg-zinc-800" onClick={async()=>{if(await saveNav({hidden:nav.hidden.filter(x=>x!==id)})){onSelect(id);setPickerOpen(false);}}}>
+                                            <Icon size={16}/><span className="min-w-0 break-words">Restore {nav.labels?.[id]||label}</span>
+                                        </button>
+                                    ))}
+                                    {NAV_CATALOG.map(item => {
+                                        const Icon = item.icon;
+                                        const selected = item.key === activeCatalog.key;
+                                        const added = !!visibleCatalogTab(item);
+                                        return (
+                                            <button key={item.key} type="button" aria-pressed={selected} onClick={()=>setSelectedKey(item.key)}
+                                                className={'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-sm font-medium transition-colors '+(selected?'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300':'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
+                                                <Icon size={16} />
+                                                <span className="min-w-0 flex-1 break-words">{item.label}</span>
+                                                {added && <span className="shrink-0 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Added</span>}
+                                                {selected && !added && <CheckCircle2 size={15} className="shrink-0 text-sky-600 dark:text-sky-400" />}
+                                            </button>
+                                        );
+                                    })}
+                                    <button type="button" onClick={()=>{setPickerOpen(false);setCustomOpen(true);}} className="mt-1 flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-sm font-semibold text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800">
+                                        <Plus size={15} /> Custom view
+                                    </button>
                                 </div>
-                                <div className="mt-3 space-y-1.5">
-                                    <div className="h-2 w-4/5 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-                                    <div className="h-2 w-3/5 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-                                    <div className="h-2 w-2/3 rounded-full bg-sky-200 dark:bg-sky-500/30" />
+
+                                <div className={'flex min-h-0 min-w-0 flex-col bg-white dark:bg-zinc-900 '+(mobilePicker?'max-h-[58dvh] border-t border-zinc-100 dark:border-zinc-800':'self-start max-h-full')}>
+                                    <div className={'min-h-0 shrink overflow-y-auto overscroll-contain '+(mobilePicker?'px-3 pt-3 pb-1':'px-5 pt-5 pb-1')}>
+                                        <ViewCatalogPreview item={activeCatalog} compact={mobilePicker}/>
+                                        <div className={mobilePicker?'mt-2.5':'mt-4'}>
+                                            <h3 className="break-words text-base font-bold leading-snug text-zinc-950 dark:text-white">{activeCatalog.label}</h3>
+                                            <p className="mt-1 break-words text-xs leading-relaxed text-zinc-500 dark:text-zinc-400 sm:text-sm">{activeCatalog.description}</p>
+                                        </div>
+                                    </div>
+                                    <div className={'grid shrink-0 items-stretch gap-2 px-3 py-3 sm:px-4 '+(alreadyInNav&&isLeader?'grid-cols-3':'grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]')}>
+                                        <button type="button" className={action+' !min-w-0 !px-2'} onClick={()=>setPickerOpen(false)}>Close</button>
+                                        {alreadyInNav && isLeader && (
+                                            <button type="button" disabled={!!busy||tabs.length<=1} title={tabs.length<=1?'Keep at least one view in navigation':'Remove from navigation without deleting the view'} onClick={removeCatalogFromNav} className={action+' !min-w-0 !px-2 !text-rose-600 dark:!text-rose-400'}>
+                                                {busy==='catalog-remove'?<Loader2 size={15} className="animate-spin" aria-label="Removing"/>:'Remove'}
+                                            </button>
+                                        )}
+                                        <button type="button" disabled={!!busy} onClick={addCatalogToNav} className={primary+' !min-w-0 !px-2 whitespace-normal text-center leading-tight'}>
+                                            <PendingLabel pending={busy==='catalog'||busy==='navigation'} label="Adding…">{alreadyInNav?'Open':'Add to navigation'}</PendingLabel>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                            <h3 className="mt-4 text-base font-bold text-zinc-950 dark:text-white">{activeCatalog.label}</h3>
-                            <p className={muted + ' mt-1 hidden sm:block'}>{activeCatalog.description}</p>
-                        </div>
-
-                        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 sm:mt-5">
-                            <button type="button" className={action} onClick={() => setPickerOpen(false)}>Close</button>
-                            <button type="button" disabled={!!busy} onClick={addCatalogToNav} className={primary}>
-                                <PendingLabel pending={busy === 'catalog' || busy === 'navigation'} label="Adding…">
-                                    {alreadyInNav ? 'Open in navigation' : 'Add to navigation'}
-                                </PendingLabel>
-                            </button>
-                        </div>
-                    </div>
-                </div></>, document.body
+                        </>
+                </ReactViewPicker>, document.body
             )}
 
             {store.isError && (

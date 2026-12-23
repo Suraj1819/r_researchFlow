@@ -1,5 +1,5 @@
 import ResearchFlowChat from '../ai/ResearchFlowChat.jsx';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -299,7 +299,7 @@ const NAV = [
   },
   {
     to: '/admin/dashboard',
-    label: 'Coordinator Overview',
+    label: 'Faculty Overview',
     icon: SolidCoordinatorIcon,
     section: 'administration',
     roles: ['coordinator', 'admin'],
@@ -570,8 +570,20 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme, 
    Main Faculty Application Shell
 ------------------------------------------------------- */
 
-export default function FacultyLayout() {
-  const { profile, user, signOut } = useAuth();
+// A single shared shell for both faculty and coordinator routes.
+const FacultyLayoutContext = createContext(false);
+export function FacultyWorkspaceBoundary({ children }) {
+  const alreadyInsideLayout = useContext(FacultyLayoutContext);
+  return alreadyInsideLayout ? children : <FacultyLayout>{children}</FacultyLayout>;
+}
+
+export default function FacultyLayout({ children } = {}) {
+  const { profile, user, role, signOut } = useAuth();
+  const workspaceRole = String(profile?.role || role || '').trim().toLowerCase();
+  const canOpenAdmin = ['coordinator', 'admin'].includes(workspaceRole);
+  const homePath = canOpenAdmin ? '/admin/dashboard' : '/faculty/dashboard';
+  const workspaceLabel = canOpenAdmin ? 'Coordinator Workspace' : BRAND.tagline;
+  const mobileTabs = canOpenAdmin ? [{ to: '/admin/dashboard', label: 'Overview', icon: SolidCoordinatorIcon, end: true }, ...MOBILE_BOTTOM_TABS.slice(1)] : MOBILE_BOTTOM_TABS;
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -831,8 +843,8 @@ export default function FacultyLayout() {
   }
 
   const visibleNav = useMemo(
-    () => NAV.filter((item) => !item.roles || item.roles.includes(profile?.role)),
-    [profile?.role],
+    () => NAV.filter((item) => !item.roles || item.roles.includes(workspaceRole)),
+    [workspaceRole],
   );
 
   const workspaceItems = visibleNav.filter((item) => item.section === 'workspace');
@@ -861,7 +873,7 @@ export default function FacultyLayout() {
 
   function SidebarBody({ isMobile = false }) {
     const showIconsOnly = isMobile ? false : iconOnly;
-    const displayName = profile?.full_name || 'Faculty';
+    const displayName = profile?.full_name || (canOpenAdmin ? 'Coordinator' : 'Faculty');
     const initial = (displayName || user?.email || '?').charAt(0).toUpperCase();
 
     return (
@@ -876,7 +888,7 @@ export default function FacultyLayout() {
         >
           {!showIconsOnly ? (
             <Link
-              to="/faculty/dashboard"
+              to={homePath}
               onClick={closeMobile}
               className="flex min-w-0 flex-1 touch-manipulation items-center gap-3 rounded-full py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500"
             >
@@ -886,12 +898,12 @@ export default function FacultyLayout() {
                   {BRAND.name}
                 </p>
                 <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  {BRAND.tagline}
+                  {workspaceLabel}
                 </p>
               </div>
             </Link>
           ) : (
-            <Link to="/faculty/dashboard" title={BRAND.name}>
+            <Link to={homePath} title={BRAND.name}>
               <BrandLogo size={38} />
             </Link>
           )}
@@ -1104,6 +1116,7 @@ export default function FacultyLayout() {
   }
 
   return (
+    <FacultyLayoutContext.Provider value={true}>
     <div className="min-h-dvh overflow-x-clip bg-[#FAFAFA] text-zinc-950 antialiased selection:bg-zinc-500/20 dark:bg-[#09090B] dark:text-zinc-50">
       <style>{`
         html {
@@ -1338,7 +1351,7 @@ export default function FacultyLayout() {
               </button>
 
               <Link
-                to="/faculty/dashboard"
+                to={homePath}
                 aria-label={BRAND.name}
                 title={BRAND.name}
                 className="touch-manipulation rounded-full transition-transform"
@@ -1409,7 +1422,7 @@ export default function FacultyLayout() {
               key={location.pathname}
               className="rf-page-enter mx-auto w-full min-w-0 max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
             >
-              <Outlet />
+              {children ?? <Outlet />}
             </div>
 
             {/* Desktop-Only Floating AI Chat (Unmounted on Mobile/Tablet) */}
@@ -1426,7 +1439,7 @@ export default function FacultyLayout() {
         className="pointer-events-none fixed inset-x-0 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 px-2.5 lg:hidden"
       >
         <ul className="pointer-events-auto mx-auto grid max-w-[26rem] grid-cols-5 items-center gap-1 rounded-[1.6rem] border border-zinc-200/90 bg-white/95 p-1.5 shadow-[0_10px_30px_-12px_rgba(24,24,27,0.32)] backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95 dark:shadow-black/50">
-          {MOBILE_BOTTOM_TABS.map(({ to, label, icon: Icon, end }) => (
+          {mobileTabs.map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
               <NavLink
                 to={to}
@@ -1467,5 +1480,6 @@ export default function FacultyLayout() {
         </ul>
       </nav>
     </div>
+    </FacultyLayoutContext.Provider>
   );
 }

@@ -207,22 +207,36 @@ const layoutStyles = `
     padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
     overflow-wrap: normal;
     word-break: normal;
-    --wizard-card-radius: 28px;
-    --wizard-panel-radius: 24px;
-    --wizard-option-radius: 24px;
+    --wizard-card-radius: 32px;
+    --wizard-panel-radius: 28px;
+    --wizard-option-radius: 28px;
   }
 
   @media (min-width: 640px) {
     .project-wizard {
-      --wizard-card-radius: 34px;
-      --wizard-panel-radius: 28px;
+      --wizard-card-radius: 36px;
+      --wizard-panel-radius: 32px;
+      --wizard-option-radius: 32px;
     }
   }
 
   .project-wizard .wizard-card { border-radius: var(--wizard-card-radius); }
   .project-wizard .wizard-panel { border-radius: var(--wizard-panel-radius); }
+  .project-wizard .pw-review-card { border-radius:var(--wizard-card-radius); }
+  .project-wizard .pw-review-roster {display:grid;grid-template-columns:minmax(0,1fr);gap:0.875rem;align-items:stretch;}
+  @container project-form (min-width:39rem) {
+    .project-wizard .pw-review-roster {grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+  .project-wizard .pw-review-roster > * {min-width:0;}
+  .project-wizard .pw-review-person {border-radius:var(--wizard-panel-radius);overflow:hidden;}
+  .project-wizard .pw-review-person :is(dt,dd) {overflow-wrap:anywhere;}
+
   .project-wizard .wizard-option { border-radius: var(--wizard-option-radius); }
   .project-wizard .wizard-control { border-radius: 9999px; }
+  .project-wizard .wizard-ownership-choice { border-radius: 9999px; }
+  .project-wizard .wizard-visibility-choice {
+    border-radius: var(--wizard-card-radius);
+  }
   .project-wizard .wizard-icon:where(:not([class*="rounded-"])) { border-radius: 9999px; }
   .project-wizard .wizard-footer {
     border-bottom-left-radius: var(--wizard-card-radius);
@@ -238,8 +252,30 @@ const layoutStyles = `
 
   .project-overview {
     display: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    padding: 0.5rem 0;
+    border-radius: 9999px;
+  }
+
+  .project-overview > div + div {
+    border-inline-start: 1px solid rgb(228 228 231 / .75);
+  }
+  .dark .project-overview > div + div {
+    border-inline-start-color: rgb(63 63 70 / .8);
+  }
+
+  .project-wizard-form textarea { border-radius: 26px; }
+  .project-wizard-form input:not([type="radio"]):not([type="checkbox"]),
+  .project-wizard-form select { border-radius: 9999px; }
+  .project-wizard-form p, .project-wizard-summary p,
+  .project-wizard-form dd { overflow-wrap: anywhere; }
+
+  .pw-stepper-compact ol {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .pw-stepper-compact button { text-wrap: wrap; }
 
   .project-basics-grid,
   .project-fields-two,
@@ -269,17 +305,24 @@ const layoutStyles = `
   summary.pw-summary-toggle::-webkit-details-marker { display: none; }
 
   @container project-wizard (min-width: 40rem) {
-    .project-overview { display: grid; }
     .pw-stepper-full { display: block; }
     .pw-stepper-compact { display: none; }
   }
 
   @container project-wizard (min-width: 64rem) {
-    .project-overview { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .project-overview { display: grid; }
     .project-wizard-body { grid-template-columns: minmax(0, 1fr) clamp(17rem, 23%, 22rem); }
     .pw-summary-desktop { display: block; }
     .pw-summary-mobile { display: none; }
     .project-wizard-summary { position: sticky; top: calc(3.75rem + 3.5rem + 0.75rem); }
+  }
+
+  @container project-wizard (min-width: 28rem) {
+    .pw-stepper-compact ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  @container project-wizard (max-width: 40rem) {
+    .project-wizard .wizard-footer { position: static; }
   }
 
   @container project-wizard (min-width: 75rem) {
@@ -320,7 +363,7 @@ const labelClass =
   'mb-1.5 block text-[13px] font-medium text-zinc-800 dark:text-zinc-200 sm:text-sm';
 
 const inputClass =
-  'wizard-option min-h-11 w-full min-w-0 border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-rose-400 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-800 dark:focus:ring-zinc-400/15 sm:text-sm';
+  'wizard-option min-h-11 w-full min-w-0 border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-400/15 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-rose-400 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-800 dark:focus:ring-zinc-400/15 sm:text-sm';
 
 const primaryButton =
   'inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-[#3D5875] bg-[#3D5875] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#324a63] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#3D5875]/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494] sm:px-5';
@@ -340,7 +383,7 @@ const TONES = {
   sky: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
   emerald: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
   amber: 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
-  violet: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30',
+  violet: 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30',
   pink: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30',
   indigo: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30',
   red: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30',
@@ -351,7 +394,7 @@ const ICON = {
   sky: 'text-sky-600 dark:text-sky-400',
   emerald: 'text-emerald-600 dark:text-emerald-400',
   amber: 'text-amber-600 dark:text-amber-400',
-  violet: 'text-indigo-600 dark:text-indigo-400',
+  violet: 'text-violet-600 dark:text-violet-400',
   pink: 'text-rose-600 dark:text-rose-400',
   indigo: 'text-indigo-600 dark:text-indigo-400',
   red: 'text-rose-600 dark:text-rose-400',
@@ -365,13 +408,13 @@ const BASE_STEPS = [
   { id: 2, label: 'Technologies', icon: Code2, tone: 'violet', hint: 'Stack and tools you will use' },
   { id: 3, label: 'Planning', icon: ClipboardList, tone: 'amber', hint: 'Modules and work structure' },
   { id: 4, label: 'Links', icon: Link2, tone: 'pink', hint: 'Repos, demo and design URLs' },
-  { id: 5, label: 'Team', icon: Users, tone: 'emerald', hint: 'Manage project participants' },
+  { id: 5, label: 'Team', icon: Users, tone: 'amber', hint: 'Manage project participants' },
   { id: 6, label: 'Review', icon: Send, tone: 'indigo', hint: 'Check everything and submit' },
 ];
 
 const VISIBILITY_OPTIONS = [
-  { value: 'private', label: 'Private (Personal)', desc: 'Only you can see this project. No teammate notifications.', icon: Lock, tone: 'neutral' },
-  { value: 'team', label: 'Team only', desc: 'Access is limited to the creator and accepted team members.', icon: Users, tone: 'emerald' },
+  { value: 'private', label: 'Private (Personal)', desc: 'Only you can see this project. No teammate notifications.', icon: Lock, tone: 'violet' },
+  { value: 'team', label: 'Team only', desc: 'Access is limited to the creator and accepted team members.', icon: Users, tone: 'amber' },
   { value: 'faculty', label: 'Faculty', desc: 'For projects that require a faculty supervisor.', icon: GraduationCap, tone: 'violet' },
 ];
 
@@ -385,9 +428,10 @@ const LINK_TYPE_META = {
 };
 
 const MEMBER_ROLES = ['Team Lead', 'Developer', 'Designer', 'Researcher', 'Tester', 'Documentation'];
-const MAX_TEAM_MEMBERS = 4;
+let memberSlotSequence = 0;
 
 const emptyMember = () => ({
+  slotId: `member-${++memberSlotSequence}`,
   full_name: '',
   avatar_url: '',
   student_id: null,
@@ -425,95 +469,104 @@ const defaultForm = {
 
 const normalizeReg = (value) => String(value || '').trim().toLowerCase();
 
-// ProfilePage.jsx obtains the signed-in student's exact row through useAuth().
-const extractStudentProfileFromDb = async ({registrationNumber, rollNumber, currentUserId, ownProfile}) => {
+const extractStudentProfileFromDb = async ({ registrationNumber, rollNumber }) => {
   const reg = String(registrationNumber || '').trim();
   const roll = String(rollNumber || '').trim();
   if (!reg && !roll) return null;
-  const matches = student => student?.id &&
+
+  const matches = (student) =>
+    student?.id &&
     (!reg || normalizeReg(student.registration_number) === normalizeReg(reg)) &&
     (!roll || normalizeReg(student.roll_number) === normalizeReg(roll));
-  const mine = ownProfile?.id === currentUserId && matches(ownProfile) ? ownProfile : null;
-  // A registration number matching my authenticated profile is enough to show
-  // my own details. It will never be treated as an invitee.
-  if (mine && reg) return mine;
-  let response;
-  try {
-    // Work with both the existing getStudentByIdentifiers and revised API.
-    response = typeof api.lookupTeamStudent === 'function'
-      ? await api.lookupTeamStudent(reg,roll)
-      : await api.getStudentByIdentifiers(reg,roll);
-  } catch (error) {
-    if (error?.status === 404 && typeof api.getStudentByIdentifiers === 'function') {
-      try { response = await api.getStudentByIdentifiers(reg,roll); }
-      catch (fallbackError) { if (mine && fallbackError?.code !== 'AMBIGUOUS_STUDENT' && fallbackError?.status !== 409) return mine; throw fallbackError; }
-    } else {
-      // If the server is unavailable, show only my own authenticated profile;
-      // never allow it to be sent as an invitation. Do not override ambiguity.
-      if (mine && error?.code !== 'AMBIGUOUS_STUDENT' && error?.status !== 409) return mine;
-      throw error;
-    }
-  }
-  const candidates = Array.isArray(response?.students) ? response.students :
-    response?.student ? [response.student] : null;
+
+  const response =
+    typeof api.lookupTeamStudent === 'function'
+      ? await api.lookupTeamStudent(reg, roll)
+      : await api.getStudentByIdentifiers(reg, roll);
+
+  const data = response?.data ?? response;
+  const candidates = Array.isArray(data?.students) ? data.students
+    : data?.student ? [data.student]
+    : Array.isArray(data) ? data : null;
+
   if (!candidates) throw new Error('Unexpected student response.');
+
   const verified = candidates.filter(matches);
-  if (verified.length > 1) throw Object.assign(new Error('Multiple students match.'),{code:'AMBIGUOUS_STUDENT'});
-  const student = verified[0] || null;
-  if (student?.id === currentUserId && mine) return {...mine,...Object.fromEntries(Object.entries(student).filter(([,value])=>value !== null && value !== undefined && value !== ''))};
-  return student || mine;
+  if (verified.length > 1) {
+    throw Object.assign(new Error('Multiple students match.'), { code: 'AMBIGUOUS_STUDENT' });
+  }
+  return verified[0] || null;
 };
 
-const academicText = value => String(value ?? '').trim();
-const semesterLabel = value => {
-  const text = academicText(value);
-  return text ? (/^semester\b/i.test(text) ? text : 'Semester ' + text) : '';
-};
+const academicText = (value) => String(value ?? '').trim();
 
-function AcademicInformation({ person, departments = [], compact = false, collapsible = true, review = false }) {
-  const branch = academicText(person?.branch || person?.department);
-  const department = departments.find(item => normalizeReg(item.code) === normalizeReg(branch));
-  const branchLabel = department ? department.name + ' (' + department.code + ')' : branch;
+function AcademicInformation({ person, compact = false, collapsible = true, review = false }) {
+  const branchValue = academicText(person?.branch || person?.department);
+  const semesterValue = academicText(person?.semester);
   const rows = [
     ['Registration No.', person?.registration_number, Hash, 'violet'],
     ['Roll Number', person?.roll_number, CheckCircle2, 'emerald'],
     ['Academic Year', person?.academic_year, Layers, 'violet'],
-    ['Semester', semesterLabel(person?.semester), GraduationCap, 'emerald'],
+    ['Semester', semesterValue, GraduationCap, 'emerald'],
     ['Session', person?.session_year || person?.session, CalendarDays, 'sky'],
-    ['Branch', branchLabel, BookOpen, 'orange'],
+    ['Branch', branchValue, BookOpen, 'orange'],
   ];
   const content = (
     <div className={cn('grid min-w-0 border-t border-zinc-100 dark:border-zinc-700/70', review ? 'grid-cols-1' : 'lg:grid-cols-2 lg:gap-x-7')}>
-      {(review ? [rows] : [rows.slice(0,3),rows.slice(3)]).map((column,index) => (
+      {(review ? [rows] : [rows.slice(0, 3), rows.slice(3)]).map((column, index) => (
         <dl key={index} className="min-w-0 divide-y divide-zinc-100 dark:divide-zinc-800">
-          {column.map(([label,value,RowIcon,tone]) => (
-            <div key={label} className={cn('flex min-w-0 items-start justify-between gap-3',compact ? 'py-2.5' : 'py-3')}>
-              <dt className="flex min-w-0 shrink-0 items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 sm:text-sm"><RowIcon size={15} className={academicText(value) ? (ICON[tone] || ICON.amber) : EMPTY_ICON}/>{label}</dt>
-              <dd className={cn('min-w-0 break-words text-right text-sm font-semibold leading-5 [overflow-wrap:anywhere]', academicText(value) ? 'text-zinc-900 dark:text-zinc-100' : muted)}>{academicText(value) || 'Not specified'}</dd>
-            </div>
-          ))}
+          {column.map(([label, value, RowIcon, tone]) => {
+            const text = academicText(value);
+            return (
+              <div key={label} className={cn('flex min-w-0 items-start justify-between gap-3', compact ? 'py-2.5' : 'py-3')}>
+                <dt className="flex min-w-0 shrink-0 items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 sm:text-sm">
+                  <RowIcon size={15} className={text ? (ICON[tone] || ICON.amber) : EMPTY_ICON} />
+                  {label}
+                </dt>
+                <dd className={cn('min-w-0 break-words text-right text-sm font-semibold leading-5 [overflow-wrap:anywhere]', text ? 'text-zinc-900 dark:text-zinc-100' : muted)}>
+                  {text || 'Not specified'}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
       ))}
     </div>
   );
   const heading = (
-    <><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-emerald-600 dark:bg-zinc-800 dark:text-emerald-300"><GraduationCap size={18}/></span><span className="min-w-0 flex-1 text-sm font-semibold text-zinc-950 dark:text-white sm:text-base">Academic Information</span></>
+    <>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-emerald-600 dark:bg-zinc-800 dark:text-emerald-300">
+        <GraduationCap size={18} />
+      </span>
+      <span className="min-w-0 flex-1 text-sm font-semibold text-zinc-950 dark:text-white sm:text-base">
+        Academic Information
+      </span>
+    </>
   );
-  if (collapsible) return (
-    <details className={cn(card,'group w-full min-w-0 overflow-hidden')}>
-      <summary className="pw-summary-toggle flex cursor-pointer list-none items-center gap-3 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-400 sm:p-4">
-        {heading}
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 dark:border-zinc-700 dark:text-zinc-300"><ChevronDown size={16} className="transition-transform group-open:rotate-180"/></span>
-      </summary>
-      <div className="px-3 pb-2 sm:px-4 sm:pb-3">{content}</div>
-    </details>
+  if (collapsible) {
+    return (
+      <details className={cn(card, 'group w-full min-w-0 overflow-hidden')}>
+        <summary className="pw-summary-toggle flex cursor-pointer list-none items-center gap-3 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-400 sm:p-4">
+          {heading}
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 dark:border-zinc-700 dark:text-zinc-300">
+            <ChevronDown size={16} className="transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+        <div className="px-3 pb-2 sm:px-4 sm:pb-3">{content}</div>
+      </details>
+    );
+  }
+  return (
+    <section className="w-full min-w-0">
+      <div className="mb-2 flex items-center gap-2">{heading}</div>
+      {content}
+    </section>
   );
-  return <section className="w-full min-w-0"><div className="mb-2 flex items-center gap-2">{heading}</div>{content}</section>;
 }
 
-function MemberLookupIndicator({member}) {
+function MemberLookupIndicator({ member }) {
   const id = useId();
-  const [open,setOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const hasId = Boolean(academicText(member.registration_number) || academicText(member.roll_number));
   if (!hasId) return null;
   const loading = member.lookupStatus === 'loading';
@@ -523,26 +576,144 @@ function MemberLookupIndicator({member}) {
   const Icon = loading ? Loader2 : matched ? CheckCircle2 : AlertTriangle;
   return (
     <span className="group relative inline-flex shrink-0">
-      <button type="button" aria-label={tip} aria-describedby={id} aria-expanded={open} onClick={()=>setOpen(v=>!v)} onBlur={()=>setOpen(false)}
-        className={cn('flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400',loading ? 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800' : matched ? 'border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300')}>
-        <Icon size={17} className={loading ? 'animate-spin' : ''}/>
+      <button type="button" aria-label={tip} aria-describedby={id} aria-expanded={open} onClick={() => setOpen((v) => !v)} onBlur={() => setOpen(false)}
+        className={cn('flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400', loading ? 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800' : matched ? 'border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300')}>
+        <Icon size={17} className={loading ? 'animate-spin' : ''} />
       </button>
-      <span id={id} role="tooltip" className={cn('pointer-events-none absolute right-0 top-full z-30 mt-2 w-52 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium leading-5 text-zinc-700 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200',open ? 'block' : 'hidden group-hover:block group-focus-within:block')}>{tip}</span>
+      <span id={id} role="tooltip" className={cn('pointer-events-none absolute right-0 top-full z-30 mt-2 w-52 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium leading-5 text-zinc-700 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200', open ? 'block' : 'hidden group-hover:block group-focus-within:block')}>{tip}</span>
     </span>
   );
 }
 
-const hasMemberIdentifiers = member => Boolean(academicText(member.registration_number) || academicText(member.roll_number));
-const canInviteMember = (member, ownerId) => member.lookupStatus === 'found' && Boolean(member.student_id) && member.student_id !== ownerId && member.status !== 'sent';
-const projectRosterPayload = (members, ownerId, ownerProfile) => members.filter(member => member.student_id !== ownerId && hasMemberIdentifiers(member) && !(academicText(member.registration_number) && normalizeReg(member.registration_number) === normalizeReg(ownerProfile?.registration_number))).map(member => ({
-  full_name: academicText(member.full_name),
-  registration_number: academicText(member.registration_number),
-  roll_number: academicText(member.roll_number),
-  department: academicText(member.branch),
-  semester: academicText(member.semester),
-  academic_year: academicText(member.academic_year),
-  responsibility: academicText(member.role),
-}));
+const hasMemberIdentifiers = (member) => Boolean(academicText(member.registration_number) || academicText(member.roll_number));
+const hasMemberInput = (member) => Boolean(member && (
+  member.student_id || ['full_name','registration_number','roll_number','branch','semester','session','academic_year','role']
+    .some(key => academicText(member[key]))
+));
+const isSelfMember = (member, ownerId, ownerProfile) => {
+  if (!member) return false;
+  if (member.student_id && ownerId) return String(member.student_id) === String(ownerId);
+  const reg=normalizeReg(member.registration_number);
+  const ownerReg=normalizeReg(ownerProfile?.registration_number);
+  if (reg && ownerReg) return reg === ownerReg;
+  const roll=normalizeReg(member.roll_number);
+  const ownerRoll=normalizeReg(ownerProfile?.roll_number);
+  const branch=normalizeReg(member.branch);
+  const ownerBranch=normalizeReg(ownerProfile?.branch || ownerProfile?.department);
+  return Boolean(!reg && roll && ownerRoll && roll === ownerRoll && (!branch || !ownerBranch || branch === ownerBranch));
+};
+const canInviteMember = (member, ownerId, ownerProfile) => member.lookupStatus === 'found' && Boolean(member.student_id) && !isSelfMember(member,ownerId,ownerProfile) && member.status !== 'sent';
+// Project ownership is persisted by the server; do not send the owner as a duplicate teammate.
+const projectRosterPayload = (members, ownerId, ownerProfile) => members
+  .filter(member => !isSelfMember(member,ownerId,ownerProfile) && hasMemberIdentifiers(member))
+  .map(member => ({
+    full_name: academicText(member.full_name),
+    registration_number: academicText(member.registration_number),
+    roll_number: academicText(member.roll_number),
+    department: academicText(member.branch),
+    semester: academicText(member.semester),
+    academic_year: academicText(member.academic_year),
+    responsibility: academicText(member.role),
+  }));
+
+function getCreatorContext(project, user, profile) {
+  const creatorId = project?.created_by || user?.id;
+  const isCurrentUser = Boolean(creatorId && user?.id && String(creatorId) === String(user.id));
+  const matchesCreator = person => {
+    const id = person?.student_id || person?.linked_student_id || person?.student?.id || person?.id;
+    return Boolean(id && creatorId && String(id) === String(creatorId));
+  };
+  const roster = Array.isArray(project?.roster) ? project.roster : [];
+  const membership = Array.isArray(project?.members) ? project.members : [];
+  const savedRoster = roster.find(matchesCreator);
+  const savedMember = membership.find(matchesCreator);
+  const savedOwner = project?.owner || project?.creator || {};
+  const creatorProfile = {
+    ...(matchesCreator(savedOwner) ? savedOwner : {}),
+    ...savedRoster, ...savedRoster?.student,
+    ...savedMember, ...savedMember?.student,
+    ...(isCurrentUser ? profile : {}),
+  };
+  const leader = membership.find(m => m.team_role === 'leader' && m.membership_status === 'active');
+  return {
+    creatorId,
+    creatorUser: isCurrentUser ? user : {id:creatorId},
+    creatorProfile,
+    leaderId: leader?.student_id || leader?.student?.id || creatorId,
+  };
+}
+
+function mergeReviewOwner(user,profile,selfEntries) {
+  const typed = selfEntries.reduce((merged,member)=>Object.fromEntries(
+    [...new Set([...Object.keys(merged),...Object.keys(member)])].map(key=>[key,academicText(member[key]) ? member[key] : merged[key]])
+  ),{});
+  const value=(...items)=>items.find(item=>academicText(item)) ?? '';
+  return {
+    ...profile,
+    student_id:user?.id || profile?.id || typed.student_id,
+    full_name:value(typed.full_name,profile?.full_name,profile?.name,user?.user_metadata?.full_name,user?.user_metadata?.name,'Student'),
+    avatar_url:value(typed.avatar_url,profile?.avatar_url,user?.user_metadata?.avatar_url),
+    registration_number:value(typed.registration_number,profile?.registration_number),
+    roll_number:value(typed.roll_number,profile?.roll_number),
+    branch:value(typed.branch,profile?.branch,profile?.department),
+    semester:value(typed.semester,profile?.semester),
+    session:value(typed.session,profile?.session_year,profile?.session),
+    academic_year:value(typed.academic_year,profile?.academic_year),
+    role:value(typed.role,'Project owner'),
+  };
+}
+
+function mergeSavedTeam(project,ownerId,ownerProfile) {
+  const roster=Array.isArray(project.roster) ? project.roster : [];
+  const membership=Array.isArray(project.members) ? project.members : [];
+  const people=[
+    ...roster.map(person=>({...person,...(person.student || {}),linked_student_id:person.linked_student_id || person.student_id || person.student?.id})),
+    ...membership.filter(member=>member.membership_status==='active').map(member=>({
+      ...member,...(member.student || {}),
+      linked_student_id:member.student_id || member.student?.id,
+      responsibility:member.responsibility,
+      alreadyJoined:true,
+    })),
+  ];
+  const output=[];
+  people.forEach(person=>{
+    const candidate={...person,student_id:person.linked_student_id,branch:person.branch || person.department};
+    if (isSelfMember(candidate,ownerId,ownerProfile) || (person.is_leader && String(project.created_by || '') === String(ownerId || '') && !candidate.student_id) || (!hasMemberIdentifiers(candidate) && !candidate.student_id)) return;
+    const reg=normalizeReg(candidate.registration_number),roll=normalizeReg(candidate.roll_number);
+    const same=output.findIndex(item=>{
+      if (candidate.student_id && item.student_id) return String(candidate.student_id)===String(item.student_id);
+      const itemReg=normalizeReg(item.registration_number);
+      if (reg && itemReg) return reg===itemReg;
+      const itemBranch=normalizeReg(item.branch),branch=normalizeReg(candidate.branch);
+      return Boolean(roll && normalizeReg(item.roll_number)===roll && (!branch || !itemBranch || itemBranch===branch));
+    });
+    if (same<0) {output.push(candidate);return;}
+    const old=output[same];
+    const merged={...old};
+    Object.entries(candidate).forEach(([key,value])=>{if(value != null && academicText(value)) merged[key]=value;});
+    merged.alreadyJoined=Boolean(old.alreadyJoined || candidate.alreadyJoined);
+    output[same]=merged;
+  });
+  return output.map(member=>{
+    const fullName=member.full_name==='Unmatched student'?'':academicText(member.full_name || member.name);
+    const studentId=member.student_id || null;
+    return {
+      ...emptyMember(),
+      full_name:fullName,
+      avatar_url:academicText(member.avatar_url),
+      registration_number:academicText(member.registration_number),
+      roll_number:academicText(member.roll_number),
+      branch:academicText(member.branch || member.department),
+      semester:academicText(member.semester),
+      session:academicText(member.session_year || member.session),
+      academic_year:academicText(member.academic_year),
+      role:academicText(member.responsibility || member.role),
+      student_id:studentId,
+      status:member.alreadyJoined?'sent':'idle',
+      lookupStatus:studentId && fullName?'found':hasMemberIdentifiers(member)?'loading':'idle',
+    };
+  });
+}
 
 const detectLinkType = (url) => {
   const value = String(url || '').toLowerCase();
@@ -578,13 +749,13 @@ const formatDate = (value) => {
 
 function SectionHeading({ icon: Icon, title, description, tone = 'neutral', filled = false }) {
   return (
-    <div className="mb-4 flex items-start gap-2.5 sm:mb-5 sm:gap-3">
-      <div className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', filled ? ICON[tone] : EMPTY_ICON)}>
+    <div className="mb-4 flex items-center gap-2.5 border-b border-zinc-100 pb-3 dark:border-zinc-800 sm:mb-4 sm:gap-3">
+      <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11', filled ? ICON[tone] : EMPTY_ICON)}>
         <Icon aria-hidden="true" size={18} />
       </div>
       <div className="min-w-0 flex-1">
         <h3 className="text-sm font-bold tracking-tight text-zinc-950 dark:text-white sm:text-base">{title}</h3>
-        <p className={cn('mt-0.5 hidden max-w-prose text-sm leading-6 sm:block', muted)}>{description}</p>
+        <p className={cn('mt-0.5 max-w-prose text-xs leading-5 sm:text-sm', muted)}>{description}</p>
       </div>
     </div>
   );
@@ -783,8 +954,8 @@ function ProgressRing({ percent, size = 64, stroke = 6 }) {
 
 function ReviewSection({ icon: Icon, tone, title, onEdit, children, filled = false }) {
   return (
-    <section className={cn(innerCard, 'p-3 sm:p-5')}>
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <section className={cn(innerCard, 'pw-review-card p-4 sm:p-5')}>
+      <div className="mb-3 flex items-center justify-between gap-3 border-b border-zinc-100 pb-3 dark:border-zinc-800">
         <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-zinc-950 dark:text-white">
           <span className={cn(iconBox, 'h-8 w-8', filled ? ICON[tone] : EMPTY_ICON)}>
             <Icon aria-hidden="true" size={15} />
@@ -793,13 +964,39 @@ function ReviewSection({ icon: Icon, tone, title, onEdit, children, filled = fal
         </h3>
         {onEdit && (
           <button type="button" onClick={onEdit} className={ghostButton} aria-label={`Edit ${title}`}>
-            <Pencil aria-hidden="true" size={13} /> <span className="hidden sm:inline">Edit</span>
+            <Pencil aria-hidden="true" size={13} /> <span>Edit</span>
           </button>
         )}
       </div>
       {children}
     </section>
   );
+}
+
+function ReviewPersonCard({ person, owner=false, leader=false, you=false, index=0 }) {
+  const initials=academicText(person.full_name).split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase();
+  const needsId=!owner && !hasMemberIdentifiers(person) && !person.student_id;
+  return <li className={cn(innerCard,'pw-review-person flex min-w-0 flex-col')}>
+    <div className="flex min-w-0 items-start gap-3 border-b border-zinc-100 p-4 dark:border-zinc-700/60">
+      <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 text-base font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" aria-hidden="true">
+        {initials || <User size={21}/>}
+        {person.avatar_url && <img src={person.avatar_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={event=>{event.currentTarget.style.display='none';}}/>}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h4 className="break-words text-base font-semibold text-zinc-950 dark:text-white">{person.full_name || `Member ${index+1}`}</h4>
+        <p className={cn('mt-0.5 break-words text-xs',muted)}>{person.role || (owner?'Project owner':leader?'Team leader':'Team member')}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {owner && <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold',TONES.emerald)}><User size={12}/>Owner</span>}
+          {leader && <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold',TONES.violet)}><Users size={12}/>Leader</span>}
+          {you && <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold',TONES.sky)}>You</span>}
+          {!owner && (person.status==='sent' ? <StatusBadge status="sent"/> :
+            <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',person.lookupStatus==='found'?TONES.emerald:TONES.amber)}>{person.lookupStatus==='found'?<CheckCircle2 size={12}/>:<User size={12}/>} {person.lookupStatus==='found'?'Matched':needsId?'ID required':'Manual details'}</span>)}
+        </div>
+      </div>
+      {!owner && <MemberLookupIndicator member={person}/>}
+    </div>
+    <div className="flex-1 p-4"><AcademicInformation person={person} compact review collapsible={false}/></div>
+  </li>;
 }
 
 function EmptyLine({ children }) {
@@ -817,9 +1014,9 @@ function SummaryContent({ form, typeLabel, visibilityMeta, checklist, step, onGo
           <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium capitalize', hasTitle ? TONES.indigo : TONES.neutral)}>
             <Flag aria-hidden="true" size={11} className={hasTitle ? undefined : EMPTY_ICON} /> {typeLabel}
           </span>
-          <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium capitalize', form.ownership_mode ? TONES.emerald : TONES.neutral)}>
+          <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium capitalize', form.ownership_mode === 'solo' ? TONES.violet : form.ownership_mode === 'team' ? TONES.amber : TONES.neutral)}>
             {form.ownership_mode === 'solo' ? <User aria-hidden="true" size={11} /> : <Users aria-hidden="true" size={11} />}
-            {form.ownership_mode}
+            {form.ownership_mode === 'solo' ? 'Personal' : 'Team project'}
           </span>
           <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', form.visibility ? TONES[visibilityMeta.tone] : TONES.neutral)}>
             <visibilityMeta.icon aria-hidden="true" size={11} /> {visibilityMeta.label}
@@ -853,7 +1050,6 @@ function SummaryContent({ form, typeLabel, visibilityMeta, checklist, step, onGo
   );
 }
 
-// Ghost / Skeleton matching MyTasksPage with StudentGroupBreadcrumb preserved
 function ProjectWizardSkeleton({ pageRef, projectId }) {
   return (
     <div ref={pageRef} className="project-wizard w-full min-w-0 space-y-3.5 pb-6 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-10">
@@ -877,7 +1073,7 @@ function ProjectWizardSkeleton({ pageRef, projectId }) {
             <div className="h-12 w-12 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800" />
             <div className="space-y-2">
               <div className="h-5 w-40 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-              <div className="h-3.5 w-64 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+              <div className="h-3.5 w-32 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800 sm:w-64" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:flex">
@@ -899,7 +1095,7 @@ function ProjectWizardSkeleton({ pageRef, projectId }) {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="project-wizard-body gap-4">
         {[1, 2, 3, 4].map((item) => (
           <div key={item} className={cn(card, 'h-44 animate-pulse p-5')} />
         ))}
@@ -919,13 +1115,14 @@ export default function ProjectWizard() {
   const {
     data: departments = [],
     isFetching: departmentsLoading,
-    isError: departmentsFailed,
     refetch: reloadDepartments,
   } = useQuery({
     queryKey: ['researchflow-academic-departments'],
     queryFn: loadActiveDepartments,
-    staleTime: 60_000,
+    staleTime: 30 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
     retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const ownershipGroupId = useId();
@@ -943,6 +1140,8 @@ export default function ProjectWizard() {
   const memberLookupCache = useRef(new Map());
   const membersHydratedFor = useRef(null);
   const rosterDirty = useRef(false);
+  const rosterRevision = useRef(0);
+  const markRosterEdited = () => { rosterDirty.current = true; rosterRevision.current += 1; };
 
   useEffect(() => {
     if (previousStep.current === step) return;
@@ -956,9 +1155,9 @@ export default function ProjectWizard() {
   const participantStep = isFacultyProject
     ? { id: 5, label: 'Faculty', icon: GraduationCap, tone: 'violet', hint: 'Choose supervisors' }
     : isSoloProject
-      ? { id: 5, label: 'Solo', icon: User, tone: 'sky', hint: 'Your profile details' }
+      ? { id: 5, label: 'Solo', icon: User, tone: 'violet', hint: 'Your profile details' }
       : BASE_STEPS[4];
-  const STEPS = BASE_STEPS.map(item => item.id === 5 ? participantStep : item);
+  const STEPS = BASE_STEPS.map((item) => (item.id === 5 ? participantStep : item));
   const [facultyMode, setFacultyMode] = useState('auto');
   const [facultySearch, setFacultySearch] = useState('');
   const [facultyTerm, setFacultyTerm] = useState('');
@@ -985,12 +1184,20 @@ export default function ProjectWizard() {
   const [createdCode, setCreatedCode] = useState('');
 
   const [techSearch, setTechSearch] = useState('');
+  const [debouncedTechSearch, setDebouncedTechSearch] = useState('');
   const [selectedTechs, setSelectedTechs] = useState([]);
   const [addingTechId, setAddingTechId] = useState(null);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedTechSearch(techSearch.trim()), 400);
+    return () => clearTimeout(timer);
+  }, [techSearch]);
+
   const [invitations, setInvitations] = useState([]);
   const [loadingInvitations, setLoadingInvitations] = useState(false);
-  const [members, setMembers] = useState(() => Array.from({ length: MAX_TEAM_MEMBERS }, emptyMember));
+  const [members, setMembers] = useState([]);
+  const membersRef = useRef(members);
+  membersRef.current = members;
   const [inviting, setInviting] = useState(false);
 
   const [links, setLinks] = useState([{ label: '', url: '', link_type: 'github' }]);
@@ -1000,41 +1207,98 @@ export default function ProjectWizard() {
     queryKey: ['project', currentId],
     queryFn: () => api.getProject(currentId),
     enabled: !!currentId,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 
   const savedProject = projectData?.project;
+  const {creatorId, creatorUser, creatorProfile, leaderId} = getCreatorContext(savedProject,user,profile);
+  const isCreatorMember = member => isSelfMember(member,creatorId,creatorProfile);
+  const canInviteTeammate = member => canInviteMember(member,creatorId,creatorProfile) && !isSelfMember(member,user?.id,profile);
   const projectCode = String(savedProject?.project_code || createdCode || '').trim();
   const canEditExisting = !currentId || Boolean(user?.id &&
-    (savedProject?.created_by === user.id || savedProject?.members?.some(member =>
+    (savedProject?.created_by === user.id || savedProject?.members?.some((member) =>
       member.student_id === user.id && member.team_role === 'leader' && member.membership_status === 'active')));
-  const editingFinalized = Boolean(savedProject?.status && !['draft','awaiting_members'].includes(savedProject.status));
-  const alreadySubmitted = editingFinalized && savedProject?.visibility === 'faculty';
-  const savedFacultyIds = savedProject?.assigned_faculty_ids || [];
+  const editingFinalized = Boolean(savedProject?.status && !['draft', 'awaiting_members'].includes(savedProject.status));
+  const priorProjectStatus = String(savedProject?.status || '').toLowerCase().replace(/[\s-]+/g, '_');
+  const isResubmitEdit = editingFinalized && ['rejected', 'changes_requested'].includes(priorProjectStatus);
+  // Lock faculty only for normal finalized edits — resubmit must allow re-select / reuse IDs.
+  const alreadySubmitted = editingFinalized && savedProject?.visibility === 'faculty' && !isResubmitEdit;
+  const savedFacultyIds = (
+    savedProject?.assigned_faculty_ids
+    || savedProject?.faculty_ids
+    || (Array.isArray(savedProject?.assigned_faculty) ? savedProject.assigned_faculty.map((f) => f.id).filter(Boolean) : null)
+    || (Array.isArray(savedProject?.faculty) ? savedProject.faculty.map((f) => f.id).filter(Boolean) : null)
+    || []
+  );
+  const savedFacultyPeople = (
+    Array.isArray(savedProject?.assigned_faculty) ? savedProject.assigned_faculty
+    : Array.isArray(savedProject?.faculty) ? savedProject.faculty
+    : []
+  );
 
   const defaultFacultyQuery = useQuery({
     queryKey: ['faculty-default', user?.id, profile?.branch, profile?.semester, profile?.session_year, profile?.academic_year],
     queryFn: () => api.projectFacultyOptions(''),
     enabled: Boolean(user?.id && isFacultyProject && !alreadySubmitted && step >= 5 && facultyMode === 'auto'),
-    staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
   const facultySearchQuery = useQuery({
     queryKey: ['faculty-search', user?.id, facultyTerm],
     queryFn: () => api.projectFacultyOptions(facultyTerm),
     enabled: Boolean(user?.id && isFacultyProject && !alreadySubmitted && step === 5 && facultyMode === 'manual' && facultyTerm.length >= 2),
-    staleTime: 60_000, retry: false, refetchOnWindowFocus: false,
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
   const defaultFaculty = defaultFacultyQuery.data?.faculty?.[0];
-  const facultyReady = !isFacultyProject || alreadySubmitted || (facultyMode === 'auto'
-    ? Boolean(defaultFaculty) && !defaultFacultyQuery.isError
-    : selectedFaculty.length > 0);
+  const facultyReady = !isFacultyProject
+    || alreadySubmitted
+    || selectedFaculty.length > 0
+    || (isResubmitEdit && savedFacultyIds.length > 0)
+    || (facultyMode === 'auto' && Boolean(defaultFaculty) && !defaultFacultyQuery.isError);
   const searchFaculty = () => {
     const term = facultySearch.trim();
     if (term.length < 2) return;
     if (term === facultyTerm) facultySearchQuery.refetch();
     else setFacultyTerm(term);
   };
-  const toggleFaculty = (person) => setSelectedFaculty(previous => previous.some(p => p.id === person.id)
-    ? previous.filter(p => p.id !== person.id) : [...previous, person]);
+  const toggleFaculty = (person) => setSelectedFaculty((previous) => (previous.some((p) => p.id === person.id)
+    ? previous.filter((p) => p.id !== person.id) : [...previous, person]));
+
+  useEffect(() => {
+    if (!isResubmitEdit || !isFacultyProject) return;
+    if (selectedFaculty.length > 0) return;
+    if (savedFacultyPeople.length > 0) {
+      setSelectedFaculty(
+        savedFacultyPeople
+          .filter((f) => f && (f.id || f.faculty_id))
+          .map((f) => ({
+            id: f.id || f.faculty_id,
+            full_name: f.full_name || f.name || 'Faculty',
+            branch: f.branch || f.department || '',
+            registration_number: f.registration_number || f.faculty_code || '',
+            roll_number: f.roll_number || f.staff_id || '',
+          })),
+      );
+      setFacultyMode('manual');
+      return;
+    }
+    if (savedFacultyIds.length > 0) {
+      setSelectedFaculty(
+        savedFacultyIds.map((id) => ({
+          id,
+          full_name: 'Assigned faculty',
+          branch: '',
+          registration_number: '',
+          roll_number: '',
+        })),
+      );
+      setFacultyMode('manual');
+    }
+  }, [isResubmitEdit, isFacultyProject, savedProject?.id]);
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -1050,8 +1314,12 @@ export default function ProjectWizard() {
   }, [loadingProject, step]);
 
   const { data: techCatalog, isLoading: loadingTechnologies, refetch: reloadTechnologies } = useQuery({
-    queryKey: ['technologies', techSearch],
-    queryFn: () => api.listTechnologies(techSearch ? { search: techSearch } : {}),
+    queryKey: ['technologies', debouncedTechSearch],
+    queryFn: () => api.listTechnologies(debouncedTechSearch ? { search: debouncedTechSearch } : {}),
+    enabled: step === 2,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
@@ -1079,22 +1347,14 @@ export default function ProjectWizard() {
 
     if (membersHydratedFor.current !== p.id) {
       membersHydratedFor.current = p.id;
-      const roster = (p.roster || []).filter(person => !person.is_leader);
-      const active = (p.members || []).filter(member => member.team_role !== 'leader' && member.membership_status === 'active');
-      const seen = new Set();
-      const existing = [...active.map(member => ({...member.student, responsibility: member.responsibility || roster.find(entry=>entry.linked_student_id===member.student_id || (entry.registration_number && normalizeReg(entry.registration_number)===normalizeReg(member.student?.registration_number)))?.responsibility, linked_student_id: member.student_id, alreadyJoined: true})), ...roster]
-        .filter(member => {
-          const key = normalizeReg(member.registration_number) || ('roll:'+normalizeReg(member.roll_number));
-          if (!hasMemberIdentifiers(member) || !key || seen.has(key)) return false;
-          seen.add(key); return true;
-        }).slice(0, MAX_TEAM_MEMBERS)
-        .map(member => ({...emptyMember(), full_name: member.full_name === 'Unmatched student' ? '' : academicText(member.full_name), avatar_url: academicText(member.avatar_url), registration_number: academicText(member.registration_number),
-          roll_number: academicText(member.roll_number), branch: academicText(member.branch || member.department), semester: academicText(member.semester),
-          session: academicText(member.session_year || member.session), academic_year: academicText(member.academic_year),
-          role: academicText(member.responsibility), student_id: member.linked_student_id || null,
-          status: member.alreadyJoined ? 'sent' : 'idle', lookupStatus: 'loading'}));
-      setMembers([...existing, ...Array.from({length: MAX_TEAM_MEMBERS - existing.length}, emptyMember)]);
-      existing.forEach((member,index) => scheduleMemberLookup(index,member.registration_number,member.roll_number));
+      const existing = mergeSavedTeam(p,creatorId,creatorProfile);
+      // A draft may return while the user is entering teammates; do not reset the local roster.
+      if (!rosterDirty.current && !membersRef.current.some(hasMemberInput)) {
+        setMembers(existing);
+        existing.forEach((member) => {
+          if (member.lookupStatus === 'loading') scheduleMemberLookup(member.slotId,member.registration_number,member.roll_number);
+        });
+      }
     }
 
     if (p.technologies?.length) {
@@ -1136,9 +1396,10 @@ export default function ProjectWizard() {
   };
 
   useEffect(() => {
+    if (step !== 5 && step !== 6) return;
     loadInvitations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentId, canInvite, canEditExisting]);
+  }, [currentId, canInvite, canEditExisting, step]);
 
   useEffect(() => {
     if (!invitations.length) return;
@@ -1177,44 +1438,55 @@ export default function ProjectWizard() {
     return changed;
   }, user?.id);
 
-  // One debounced request per identifier pair, with stale-response protection and a bounded local cache.
-  const lookupMemberAcademicDetails = async (index, regNo, rollNo, version, force = false) => {
+  const lookupMemberAcademicDetails = async (slotId, regNo, rollNo, version, force = false) => {
     const reg = academicText(regNo);
     const roll = academicText(rollNo);
-    const current = () => lookupVersions.current[index] === version;
-    const patch = values => {
+    const current = () => lookupVersions.current[slotId] === version;
+    const patch = (values) => {
       if (!current()) return;
-      setMembers(previous => previous.map((m,i) => i === index && current() ? {...m,...values,branch:values.branch || m.branch} : m));
+      setMembers((previous) =>
+        previous.map((m) => {
+          if (m.slotId !== slotId || !current()) return m;
+          const next={...m,...values};
+          for (const key of ['full_name','registration_number','roll_number','branch','semester','session','academic_year']) {
+            if (Object.hasOwn(values,key) && !academicText(values[key])) next[key]=m[key];
+          }
+          return next;
+        }),
+      );
     };
     if (!reg && !roll) return;
-    patch({lookupStatus:'loading',lookupMessage:''});
-    const cacheKey = JSON.stringify([user?.id,normalizeReg(reg),normalizeReg(roll)]);
+    patch({ lookupStatus: 'loading', lookupMessage: '' });
+    const cacheKey = JSON.stringify([user?.id, normalizeReg(reg), normalizeReg(roll)]);
     try {
       const cached = memberLookupCache.current.get(cacheKey);
-      const student = !force && cached && Date.now() - cached.at < 60_000
-        ? cached.student : await extractStudentProfileFromDb({registrationNumber:reg,rollNumber:roll,currentUserId:user?.id,ownProfile:profile});
+      const student = !force && cached && Date.now() - cached.at < 5 * 60 * 1000
+        ? cached.student
+        : await extractStudentProfileFromDb({ registrationNumber: reg, rollNumber: roll });
       if (!current()) return;
       if (!student) {
-        patch({lookupStatus:'not_found',lookupMessage:'Not matched. You can continue with manual details.'});
+        patch({ lookupStatus: 'not_found', lookupMessage: 'Not matched. You can continue with manual details.' });
         return;
       }
-      if (memberLookupCache.current.size >= 40) memberLookupCache.current.delete(memberLookupCache.current.keys().next().value);
-      memberLookupCache.current.set(cacheKey,{student,at:Date.now()});
-      rosterDirty.current = true;
+      if (memberLookupCache.current.size >= 40) {
+        memberLookupCache.current.delete(memberLookupCache.current.keys().next().value);
+      }
+      memberLookupCache.current.set(cacheKey, { student, at: Date.now() });
+      markRosterEdited();
       patch({
         student_id: student.id,
         avatar_url: academicText(student.avatar_url),
         full_name: academicText(student.full_name || student.name),
-        registration_number: academicText(student.registration_number),
-        roll_number: academicText(student.roll_number),
+        registration_number: academicText(student.registration_number) || reg,
+        roll_number: academicText(student.roll_number) || roll,
         registrationAuto: !reg,
         rollAuto: !roll,
         branch: academicText(student.branch || student.department_code || student.department),
         semester: academicText(student.semester),
         session: academicText(student.session_year || student.session || student.batch_session),
         academic_year: academicText(student.academic_year || student.academicYear),
-        lookupStatus:'found',
-        lookupMessage:'',
+        lookupStatus: 'found',
+        lookupMessage: '',
       });
     } catch (error) {
       const message = error?.code === 'AMBIGUOUS_STUDENT'
@@ -1222,32 +1494,39 @@ export default function ProjectWizard() {
         : error?.status === 401 || error?.status === 403
           ? 'Profile lookup unavailable. You can continue with manual details.'
           : 'Profile lookup unavailable. You can continue with manual details.';
-      patch({lookupStatus:'error',lookupMessage:message});
+      patch({ lookupStatus: 'error', lookupMessage: message });
     }
   };
-  const scheduleMemberLookup = (index, reg, roll, immediate = false) => {
-    clearTimeout(lookupTimers.current[index]);
-    const version = (lookupVersions.current[index] || 0) + 1;
-    lookupVersions.current[index] = version;
-    if (!academicText(reg) && !academicText(roll)) return;
-    if (immediate) { lookupMemberAcademicDetails(index,reg,roll,version,true); return; }
-    // Wait until typing pauses; one identifier is sufficient.
-    lookupTimers.current[index] = setTimeout(() => lookupMemberAcademicDetails(index,reg,roll,version), 700);
+
+  const scheduleMemberLookup = (slotId, reg, roll, immediate = false) => {
+    clearTimeout(lookupTimers.current[slotId]);
+    const version = (lookupVersions.current[slotId] || 0) + 1;
+    lookupVersions.current[slotId] = version;
+    const r = academicText(reg);
+    const rl = academicText(roll);
+    if (!r && !rl) return;
+    if (immediate) {
+      lookupMemberAcademicDetails(slotId, r, rl, version, true);
+      return;
+    }
+    lookupTimers.current[slotId] = setTimeout(() => lookupMemberAcademicDetails(slotId, r, rl, version), 1000);
   };
+
   useEffect(() => () => {
     Object.values(lookupTimers.current).forEach(clearTimeout);
     lookupVersions.current = {};
     memberLookupCache.current.clear();
   }, [user?.id]);
 
-  const updateMember = (index, key, value) => {
-    rosterDirty.current = true;
+  const updateMember = (slotId, key, value) => {
+    markRosterEdited();
     if (key !== 'registration_number' && key !== 'roll_number') {
-      setMembers(previous => previous.map((member,i)=>i===index ? {...member,[key]:value}:member));
+      setMembers((previous) => previous.map((member) => (member.slotId === slotId ? { ...member, [key]: value } : member)));
       return;
     }
-    const old = members[index];
-    const next = {...old,[key]:value};
+    const old = membersRef.current.find(member => member.slotId === slotId);
+    if (!old) return;
+    const next = { ...old, [key]: value };
     if (key === 'registration_number') {
       next.registrationAuto = false;
       if (old.rollAuto && normalizeReg(old[key]) !== normalizeReg(value)) {
@@ -1261,16 +1540,35 @@ export default function ProjectWizard() {
         next.registrationAuto = false;
       }
     }
-    Object.assign(next,{student_id:null,full_name:'',avatar_url:'',branch:old.lookupStatus === 'found' ? '' : old.branch,semester:'',session:'',academic_year:'',status:'idle',
-      inviteError:'',lookupStatus:academicText(next.registration_number) || academicText(next.roll_number) ? 'loading' : 'idle',lookupMessage:''});
-    setMembers(previous => previous.map((member,i)=>i===index ? next : member));
-    scheduleMemberLookup(index,next.registration_number,next.roll_number);
+    const hasId = Boolean(academicText(next.registration_number) || academicText(next.roll_number));
+    Object.assign(next, {
+      student_id: null,
+      full_name: old.lookupStatus === 'found' ? '' : old.full_name,
+      avatar_url: '',
+      branch: old.lookupStatus === 'found' ? '' : old.branch,
+      semester: old.lookupStatus === 'found' ? '' : old.semester,
+      session: old.lookupStatus === 'found' ? '' : old.session,
+      academic_year: old.lookupStatus === 'found' ? '' : old.academic_year,
+      status: 'idle',
+      inviteError: '',
+      lookupStatus: hasId ? 'loading' : 'idle',
+      lookupMessage: '',
+    });
+    setMembers((previous) => previous.map((member) => (member.slotId === slotId ? next : member)));
+    scheduleMemberLookup(slotId, next.registration_number, next.roll_number);
   };
-  const clearMember = index => {
-    rosterDirty.current = true;
-    clearTimeout(lookupTimers.current[index]);
-    lookupVersions.current[index] = (lookupVersions.current[index] || 0) + 1;
-    setMembers(previous=>previous.map((member,i)=>i===index ? emptyMember() : member));
+
+  const addMember = () => {
+    const member = emptyMember();
+    setMembers(previous => [member, ...previous]);
+  };
+
+  const clearMember = (slotId) => {
+    markRosterEdited();
+    clearTimeout(lookupTimers.current[slotId]);
+    lookupVersions.current[slotId] = (lookupVersions.current[slotId] || 0) + 1;
+    delete lookupTimers.current[slotId];
+    setMembers(previous => previous.filter(member => member.slotId !== slotId));
   };
 
   const handleDurationPreset = (preset) => {
@@ -1299,10 +1597,12 @@ export default function ProjectWizard() {
     visibility: form.ownership_mode === 'solo' ? 'private' : form.visibility,
   });
 
-  const persistEditedRoster = async (projectId) => {
-    if (!rosterDirty.current || !projectId || form.ownership_mode !== 'team' || form.visibility === 'private') return;
-    await api.saveRoster(projectId, projectRosterPayload(members,user?.id,profile));
-    rosterDirty.current = false;
+  const persistEditedRoster = async (id) => {
+    if (!rosterDirty.current || !id || form.ownership_mode !== 'team' || form.visibility === 'private') return;
+    const revision = rosterRevision.current;
+    const rows = projectRosterPayload(membersRef.current, creatorId, creatorProfile);
+    await api.saveRoster(id, rows);
+    if (rosterRevision.current === revision) rosterDirty.current = false;
   };
 
   const saveDraft = async (showToast = true, redirectToProjects = false) => {
@@ -1372,6 +1672,11 @@ export default function ProjectWizard() {
       if (!saved) return;
     }
 
+    if (step === 5 && canInvite && membersRef.current.some(member=>hasMemberInput(member) && !isCreatorMember(member) && !hasMemberIdentifiers(member) && !member.student_id)) {
+      toast.error('Enter a registration or roll number for each added teammate.');
+      return;
+    }
+
     if ((step === 2 || step === 5) && currentId) {
       const saved = await saveDraft(false);
       if (!saved) return;
@@ -1420,8 +1725,6 @@ export default function ProjectWizard() {
           },
         ];
       });
-
-      await queryClient.invalidateQueries({ queryKey: ['project', currentId] });
     } catch (err) {
       toast.error(err.message || 'Failed to add technology');
     } finally {
@@ -1435,7 +1738,6 @@ export default function ProjectWizard() {
     try {
       await api.removeProjectTechnology(currentId, technologyId);
       setSelectedTechs((previous) => previous.filter((item) => item.id !== technologyId));
-      await queryClient.invalidateQueries({ queryKey: ['project', currentId] });
     } catch (err) {
       toast.error(err.message || 'Failed to remove technology');
     }
@@ -1445,14 +1747,13 @@ export default function ProjectWizard() {
     if (!currentId || !canInvite) return { sent: 0, failed: 0 };
 
     const results = new Map();
-    const next = [...members];
+    const next = [...membersRef.current];
     let sent = 0;
     let failed = 0;
 
     for (let index = 0; index < next.length; index += 1) {
       const member = next[index];
-      const registrationNumber = member.registration_number.trim();
-      if (!canInviteMember(member,user?.id)) continue;
+      if (!canInviteTeammate(member)) continue;
 
       const key = member.student_id;
       if (results.has(key)) {
@@ -1479,14 +1780,14 @@ export default function ProjectWizard() {
       next[index] = { ...member, ...result };
     }
 
-    setMembers(previous => previous.map((member,index) => next[index]?.student_id && next[index].student_id === member.student_id && results.has(member.student_id) ? {...member,...results.get(member.student_id)} : member));
+    setMembers((previous) =>
+      previous.map((member) =>
+        member.student_id && results.has(member.student_id)
+          ? { ...member, ...results.get(member.student_id) }
+          : member,
+      ),
+    );
     await loadInvitations();
-
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['project', currentId] }),
-      queryClient.invalidateQueries({ queryKey: ['projects'] }),
-      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-    ]);
 
     return { sent, failed };
   };
@@ -1498,7 +1799,7 @@ export default function ProjectWizard() {
       return;
     }
 
-    const filled = members.filter(member => canInviteMember(member,user?.id));
+    const filled = members.filter((member) => canInviteTeammate(member));
 
     if (!filled.length) {
       toast.message('No matched students to invite. Manual details can still be saved.');
@@ -1539,13 +1840,17 @@ export default function ProjectWizard() {
     const submitToFaculty = payload.visibility === 'faculty';
     if (!canEditExisting) { toast.error('Only the project leader can edit this project.'); return; }
     if (submitToFaculty && !facultyReady) { setStep(5); return; }
+    if (canInvite && membersRef.current.some(member=>hasMemberInput(member) && !isCreatorMember(member) && !hasMemberIdentifiers(member) && !member.student_id)) {
+      toast.error('Enter a registration or roll number for each added teammate.');
+      setStep(5); return;
+    }
     setSaving(true);
 
     try {
       await api.updateProject(currentId, payload);
       await persistEditedRoster(currentId);
 
-      if (canInvite && members.some(member => canInviteMember(member,user?.id))) {
+      if (canInvite && membersRef.current.some((member) => canInviteTeammate(member))) {
         const { failed } = await sendMemberInvites();
         if (failed) {
           setStep(5);
@@ -1554,37 +1859,100 @@ export default function ProjectWizard() {
         }
       }
 
+      const priorStatus = String(savedProject?.status || '').toLowerCase().replace(/[\s-]+/g, '_');
+      const needsResubmit = editingFinalized && ['rejected', 'changes_requested'].includes(priorStatus);
+
+      const resolveFacultyIds = () => {
+        const fromSelected = selectedFaculty.map((p) => p.id).filter(Boolean);
+        if (fromSelected.length) return fromSelected;
+        if (savedFacultyIds.length) return [...savedFacultyIds];
+        return [];
+      };
+
       if (editingFinalized) {
-        // Keep the existing visibility, assignments and review status; no duplicate finalization or submission.
+        if (needsResubmit) {
+          const facultyIds = resolveFacultyIds();
+          if (isFacultyProject && facultyIds.length === 0) {
+            toast.error('No faculty assigned. Open the Team step and select faculty manually, then resubmit.');
+            setStep(5);
+            setFacultyMode('manual');
+            setSaving(false);
+            return;
+          }
+
+          // Backend rules:
+          // - changes_requested → POST /reviews/:id/resubmit
+          // - rejected → cannot use /submit (INVALID_STATE); use resubmit if backend allows,
+          //   otherwise keep assignment and call the dedicated helper which picks the right path.
+          if (typeof api.resubmitProjectForReview === 'function') {
+            await api.resubmitProjectForReview(currentId, {
+              status: priorStatus,
+              facultyIds,
+            });
+          } else if (priorStatus === 'changes_requested') {
+            await api.resubmitProject(currentId);
+          } else if (priorStatus === 'rejected') {
+            // Rejected is not "submittable" and may not be "changes_requested".
+            // Prefer reviews/resubmit; if backend rejects, surface a clear message.
+            try {
+              await api.resubmitProject(currentId);
+            } catch (resubErr) {
+              if (resubErr?.code === 'INVALID_STATE') {
+                const err = new Error(
+                  'This project was rejected. Faculty must allow resubmission (or set status to changes_requested) before you can resubmit. Your edits were saved.',
+                );
+                err.code = 'INVALID_STATE';
+                throw err;
+              }
+              throw resubErr;
+            }
+          } else {
+            await api.submitProject(currentId, facultyIds);
+          }
+        }
       } else if (submitToFaculty) {
-        await api.submitProject(currentId, facultyMode === 'manual' ? selectedFaculty.map(p => p.id) : []);
+        const facultyIds = resolveFacultyIds();
+        if (isFacultyProject && facultyMode === 'manual' && facultyIds.length === 0) {
+          toast.error('Select at least one faculty member before submitting.');
+          setStep(5);
+          setSaving(false);
+          return;
+        }
+        await api.submitProject(currentId, facultyMode === 'manual' || facultyIds.length ? facultyIds : []);
       } else {
         await api.finalizeProject(currentId);
-
-        const { project } = await api.getProject(currentId);
-        const savedStatus = String(project?.status || '').toLowerCase().replace(/[\s-]+/g, '_');
-        const finalizedStatuses = payload.visibility === 'private'
-          ? ['personal', 'private', 'finalized', 'private_final']
-          : ['personal', 'finalized', 'team', 'team_only', 'team_project', 'team_finalized'];
-        if (project?.visibility !== payload.visibility || !finalizedStatuses.includes(savedStatus)) {
-          throw new Error('The server did not save this project as finalized. Your project is still available in Projects.');
-        }
       }
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['projects'] }),
         queryClient.invalidateQueries({ queryKey: ['project', currentId] }),
+        queryClient.invalidateQueries({ queryKey: ['reviews', currentId] }),
+        queryClient.invalidateQueries({ queryKey: ['review-queue'] }),
         queryClient.invalidateQueries({ queryKey: ['notifications'] }),
       ]);
 
-      toast.success(editingFinalized ? 'Project changes saved.' : submitToFaculty
-        ? 'Project submitted to faculty.'
-        : payload.visibility === 'private'
-          ? 'Project finalized as Personal.'
-          : 'Team project finalized.');
+      toast.success(
+        needsResubmit
+          ? 'Changes saved and project resubmitted for faculty review.'
+          : editingFinalized
+            ? 'Project changes saved.'
+            : submitToFaculty
+              ? 'Project submitted to faculty.'
+              : payload.visibility === 'private'
+                ? 'Project finalized as Personal.'
+                : 'Team project finalized.',
+      );
       navigate(`/app/projects/${currentId}`);
     } catch (err) {
-      toast.error(err.message || 'Could not complete the project.');
+      const code = err?.code || err?.response?.data?.code;
+      const msg = err?.message || 'Could not complete the project.';
+      if (code === 'NO_MATCHING_FACULTY' || /no matching faculty/i.test(msg)) {
+        toast.error('No matching faculty found. Select faculty manually on the Team step, then resubmit.');
+        setStep(5);
+        setFacultyMode('manual');
+      } else {
+        toast.error(msg);
+      }
       if (err.fieldErrors) setErrors(err.fieldErrors);
     } finally {
       setSaving(false);
@@ -1596,20 +1964,26 @@ export default function ProjectWizard() {
   }
 
   if (currentId && (projectFailed || !savedProject || !canEditExisting)) {
-    return <div className={cn(card,'mx-auto w-full p-6 text-center sm:p-10')}>
-      <Lock size={28} className="mx-auto mb-3 text-zinc-500"/>
-      <h2 className="text-lg font-semibold">{projectFailed ? 'Unable to load project' : 'Project editing unavailable'}</h2>
-      <p className={cn('mt-2 text-sm',muted)}>{projectFailed ? projectError?.message : 'Only the project owner or team leader can edit this project.'}</p>
-      <button type="button" className={cn(secondaryButton,'mt-5')} onClick={()=>navigate('/app/projects')}>Back to projects</button>
-    </div>;
+    return (
+      <div className={cn(card, 'mx-auto w-full p-6 text-center sm:p-10')}>
+        <Lock size={28} className="mx-auto mb-3 text-zinc-500" />
+        <h2 className="text-lg font-semibold">{projectFailed ? 'Unable to load project' : 'Project editing unavailable'}</h2>
+        <p className={cn('mt-2 text-sm', muted)}>{projectFailed ? projectError?.message : 'Only the project owner or team leader can edit this project.'}</p>
+        <button type="button" className={cn(secondaryButton, 'mt-5')} onClick={() => navigate('/app/projects')}>Back to projects</button>
+      </div>
+    );
   }
 
   const CurrentStepIcon = STEPS[step - 1].icon;
   const pendingInvites = invitations.filter((item) => item.status === 'pending');
   const acceptedInvites = invitations.filter((item) => item.status === 'accepted');
-  const filledMembers = members.filter(
-    (member) => member.student_id !== user?.id && hasMemberIdentifiers(member),
-  );
+  const selfEntries = members.filter(isCreatorMember);
+  // Always include the stored project creator exactly once, even when no form was added.
+  const reviewOwner = mergeReviewOwner(creatorUser,creatorProfile,selfEntries);
+  const ownerIsLeader = Boolean(creatorId && leaderId && String(creatorId) === String(leaderId));
+  const ownerIsCurrentUser = Boolean(creatorId && user?.id && String(creatorId) === String(user.id));
+  const filledMembers = members.filter(member=>hasMemberInput(member) && !isCreatorMember(member));
+  const reviewTeamCount = filledMembers.length + 1;
   const filledLinks = links.filter((link) => link.url.trim());
   const filledModules = modules.filter((m) => m.title.trim() || m.description.trim());
   const cleanObjectives = form.objectives.filter((objective) => objective.trim());
@@ -1628,13 +2002,13 @@ export default function ProjectWizard() {
       label: participantStep.label,
       icon: participantStep.icon,
       tone: participantStep.tone,
-      done: isFacultyProject ? facultyReady : isSoloProject || filledMembers.length > 0,
-      value: isFacultyProject ? (alreadySubmitted ? String(savedFacultyIds.length) : facultyMode === 'auto' ? 'Automatic' : String(selectedFaculty.length)) : isSoloProject ? 'Solo' : `${filledMembers.length}/${MAX_TEAM_MEMBERS}`,
+      done: isFacultyProject ? facultyReady : isSoloProject || reviewTeamCount > 0,
+      value: isFacultyProject ? (alreadySubmitted ? String(savedFacultyIds.length) : facultyMode === 'auto' ? 'Automatic' : String(selectedFaculty.length)) : isSoloProject ? 'Solo' : String(reviewTeamCount),
       go: 5,
     },
     { key: 'modules', label: 'Modules', icon: ClipboardList, tone: 'amber', done: filledModules.length > 0, value: `${filledModules.length}`, go: 3 },
     { key: 'links', label: 'Links', icon: Link2, tone: 'pink', done: filledLinks.length > 0, value: `${filledLinks.length}`, go: 4 },
-  ].sort((a,b) => a.go - b.go);
+  ].sort((a, b) => a.go - b.go);
   const readyCount = checklist.filter((item) => item.done).length;
   const completionPercent = Math.round((readyCount / checklist.length) * 100);
   const progressPercent = Math.round(((step - 1) / (STEPS.length - 1)) * 100);
@@ -1668,8 +2042,9 @@ export default function ProjectWizard() {
     try {
       const results = await Promise.allSettled([
         reloadDepartments(options),
-        reloadTechnologies(options),
-        ...(currentId ? [reloadProject(options), loadInvitations(true)] : []),
+        ...(step === 2 ? [reloadTechnologies(options)] : []),
+        ...(currentId ? [reloadProject(options)] : []),
+        ...(currentId && (step === 5 || step === 6) ? [loadInvitations(true)] : []),
       ]);
 
       if (results.some((result) => result.status === 'rejected')) {
@@ -1698,17 +2073,10 @@ export default function ProjectWizard() {
         />
       </div>
 
-      {/* Compact single-row header */}
       <section className={cn(card, 'px-4 py-3 sm:px-5 sm:py-3.5')}>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              className={cn(
-                iconBox,
-                'h-10 w-10 shrink-0 sm:h-11 sm:w-11',
-                ICON.violet,
-              )}
-            >
+            <span className={cn(iconBox, 'h-10 w-10 shrink-0 sm:h-11 sm:w-11', ICON.violet)}>
               {currentId ? (
                 <FileText aria-hidden="true" size={20} />
               ) : (
@@ -1717,29 +2085,29 @@ export default function ProjectWizard() {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-lg font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+                <h1 className="min-w-0 break-words text-lg font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
                   {currentId ? 'Continue project setup' : 'Create a new project'}
                 </h1>
                 <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', TONES.neutral)}>
                   <Pencil aria-hidden="true" size={11} /> {editingFinalized ? 'Editing project' : 'Project draft'}
                 </span>
               </div>
-              <p className={cn('truncate text-xs leading-5 sm:text-sm', muted)}>
+              <p className={cn('text-xs leading-5 sm:text-sm', muted)}>
                 Define your project, add your team and review the details before submitting.
               </p>
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-2 self-end sm:max-w-[55%] sm:self-center">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:max-w-[55%] sm:justify-end">
             {projectCode && (
               <button
                 type="button"
                 onClick={copyProjectId}
-                className="inline-flex min-w-0 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                className="inline-flex min-h-10 min-w-0 flex-1 flex-wrap items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 sm:flex-none"
                 title="Copy project code"
               >
                 <Hash aria-hidden="true" size={12} className={ICON.sky} />
-                <span className="font-semibold">Project ID</span>
+                <span className="hidden font-semibold sm:inline">Project ID</span>
                 <span className="min-w-0 break-all text-left font-mono">{projectCode}</span>
                 <Copy aria-hidden="true" size={12} className="opacity-60" />
                 <span aria-live="polite">{copyStatus || 'Copy'}</span>
@@ -1749,7 +2117,7 @@ export default function ProjectWizard() {
               type="button"
               onClick={handleRefresh}
               disabled={busy || loadingProject}
-              className={cn(secondaryButton, 'min-h-10 h-10 whitespace-nowrap px-3.5 text-xs font-semibold sm:text-sm')}
+              className={cn(secondaryButton, 'min-h-10 h-10 flex-1 whitespace-nowrap px-3.5 text-xs font-semibold sm:flex-none sm:text-sm')}
             >
               <RefreshCw size={15} className={cn(refreshing ? 'animate-spin' : '', ICON.emerald)} />
               {refreshing ? 'Refreshing…' : 'Refresh'}
@@ -1758,31 +2126,25 @@ export default function ProjectWizard() {
         </div>
       </section>
 
-      <dl aria-label="Project overview" className="project-overview gap-2 sm:gap-4">
+      <dl aria-label="Project overview" className="project-overview min-w-0 border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900">
         {[
-          { label: 'Current step', value: STEPS[step - 1].label, detail: `Step ${step} of ${STEPS.length}`, icon: CurrentStepIcon, tone: 'indigo', filled: true },
-          { label: 'Technologies', value: selectedTechs.length, detail: 'in your stack', icon: Code2, tone: 'violet', filled: selectedTechs.length > 0 },
+          { label: 'Current step', value: STEPS[step - 1].label, icon: CurrentStepIcon, tone: STEPS[step - 1].tone, filled: true },
+          { label: 'Technologies', value: selectedTechs.length, icon: Code2, tone: 'violet', filled: selectedTechs.length > 0 },
           {
-            label: 'Team members',
-            value: form.ownership_mode === 'solo' ? 'Solo' : filledMembers.length,
-            detail: form.ownership_mode === 'team' ? `of ${MAX_TEAM_MEMBERS} slots` : 'no invitations',
-            icon: Users,
-            tone: 'emerald',
-            filled: form.ownership_mode === 'solo' || filledMembers.length > 0,
+            label: isFacultyProject ? 'Faculty' : isSoloProject ? 'Ownership' : 'Team members',
+            value: isFacultyProject ? checklist.find((item) => item.key === 'team')?.value : isSoloProject ? 'Solo' : reviewTeamCount,
+            icon: participantStep.icon,
+            tone: participantStep.tone,
+            filled: isFacultyProject ? facultyReady : isSoloProject || reviewTeamCount > 0,
           },
-          { label: 'Project links', value: filledLinks.length, detail: 'added', icon: Link2, tone: 'sky', filled: filledLinks.length > 0 },
-        ].map(({ label, value, detail, icon: Icon, tone, filled }) => (
-          <div key={label} className={cn(innerCard, 'flex min-w-0 items-center gap-2.5 p-2.5 shadow-sm motion-reduce:transition-none sm:gap-3 sm:p-4')}>
-            <span className={cn(iconBox, 'h-9 w-9 sm:h-11 sm:w-11', filled ? ICON[tone] : EMPTY_ICON)}>
-              <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0">
-              <dt className={cn('truncate text-[11px] font-medium sm:text-xs', muted)}>{label}</dt>
-              <dd className="flex flex-wrap items-baseline gap-x-2">
-                <span className="truncate text-base font-semibold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:text-xl">{value}</span>
-                <span className={cn('hidden text-xs sm:inline', muted)}>{detail}</span>
-              </dd>
-            </div>
+          { label: 'Project links', value: filledLinks.length, icon: Link2, tone: 'sky', filled: filledLinks.length > 0 },
+        ].map(({ label, value, icon: Icon, tone, filled }) => (
+          <div key={label} className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-2.5 xl:px-5">
+            <dt className={cn('flex min-w-0 items-center gap-2 text-sm font-medium', filled ? 'text-zinc-800 dark:text-zinc-200' : muted)}>
+              <Icon aria-hidden="true" size={17} className={cn('shrink-0', filled ? ICON[tone] : EMPTY_ICON)} />
+              <span>{label}</span>
+            </dt>
+            <dd className={cn('min-w-0 break-words text-right text-sm font-semibold tabular-nums', filled ? 'text-zinc-950 dark:text-white' : muted)}>{value}</dd>
           </div>
         ))}
       </dl>
@@ -1824,7 +2186,10 @@ export default function ProjectWizard() {
         </div>
 
         <div className="pw-stepper-compact">
-          <ol className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3">
+          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800 sm:hidden">
+            <div className="h-full rounded-full bg-[#3D5875] dark:bg-[#6885A5]" style={{ width: `${progressPercent}%` }} />
+          </div>
+          <ol className="gap-2">
             {STEPS.map((item) => {
               const done = step > item.id;
               const active = step === item.id;
@@ -1837,8 +2202,8 @@ export default function ProjectWizard() {
                     aria-current={active ? 'step' : undefined}
                     aria-label={`Step ${item.id}: ${item.label}`}
                     className={cn(
-                      'flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-left text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:cursor-not-allowed',
-                      active ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]'
+                      'flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-left text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:cursor-not-allowed',
+                      active ? 'border-[#3D5875] bg-[#3D5875]/[0.06] text-[#3D5875] dark:border-[#6885A5] dark:bg-[#4B6582]/15 dark:text-[#A8C0D8]'
                         : done ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
                           : 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
                     )}
@@ -1846,7 +2211,7 @@ export default function ProjectWizard() {
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/80 text-[10px] tabular-nums dark:bg-black/20">
                       {done ? <Check size={13} aria-hidden="true" /> : item.id}
                     </span>
-                    <span className="min-w-0 truncate">{item.label}</span>
+                    <span className="min-w-0 break-words leading-4">{item.label}</span>
                   </button>
                 </li>
               );
@@ -1931,9 +2296,8 @@ export default function ProjectWizard() {
         </details>
 
         <div className={cn(card, 'project-wizard-form')}>
-          {/* ───────── STEP 1: Basics ───────── */}
           {step === 1 && (
-            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
+            <div className="space-y-3 p-2.5 sm:space-y-4 sm:p-4">
               <div className={cn(innerCard, 'p-3 sm:p-5')}>
                 <SectionHeading
                   icon={FileText}
@@ -2108,8 +2472,8 @@ export default function ProjectWizard() {
                   <legend className={labelClass}>Ownership</legend>
                   <div className="project-fields-two grid gap-2.5 sm:gap-3">
                     {[
-                      { value: 'solo', label: 'Solo', description: 'Work on your own', icon: User, tone: 'violet' },
-                      { value: 'team', label: 'Team', description: `You and up to ${MAX_TEAM_MEMBERS} teammates`, icon: Users, tone: 'emerald' },
+                      { value: 'solo', label: 'Solo project', description: 'Work on your own', icon: User, tone: 'violet' },
+                      { value: 'team', label: 'Team project', description: 'Collaborate with teammates', icon: Users, tone: 'amber' },
                     ].map(({ value, label, description, icon: Icon, tone }) => {
                       const selected = form.ownership_mode === value;
 
@@ -2138,9 +2502,11 @@ export default function ProjectWizard() {
                           />
                           <span
                             className={cn(
-                              'wizard-option flex h-full items-center gap-3 border p-3.5 transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-[#3D5875]/25 sm:p-4',
+                              'wizard-ownership-choice flex h-full min-w-0 items-center gap-3 border px-4 py-3.5 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400/40 sm:px-5 sm:py-4',
                               selected
-                                ? 'border-[#3D5875] bg-[#3D5875]/[0.06] ring-2 ring-[#3D5875]/25 dark:border-[#6885A5] dark:bg-[#4B6582]/15 dark:ring-[#6885A5]/30'
+                                ? (value === 'solo'
+                                  ? 'border-violet-300 bg-violet-50/60 dark:border-violet-500/50 dark:bg-violet-500/10'
+                                  : 'border-amber-300 bg-amber-50/60 dark:border-amber-500/50 dark:bg-amber-500/10')
                                 : 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800/60',
                             )}
                           >
@@ -2185,9 +2551,11 @@ export default function ProjectWizard() {
                           onClick={() => updateField('visibility', option.value)}
                           aria-pressed={selected}
                           className={cn(
-                            'wizard-option h-full min-w-0 border p-3.5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#3D5875]/25 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4',
+                            'wizard-visibility-choice flex h-full min-w-0 flex-col items-stretch justify-start border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/40 disabled:cursor-not-allowed disabled:opacity-50 sm:p-5',
                             selected
-                              ? 'border-[#3D5875] bg-[#3D5875]/[0.06] text-zinc-950 ring-2 ring-[#3D5875]/25 dark:border-[#6885A5] dark:bg-[#4B6582]/15 dark:text-white dark:ring-[#6885A5]/30'
+                              ? cn('text-zinc-950 dark:text-white', option.value === 'team'
+                                ? 'border-amber-300 bg-amber-50/60 dark:border-amber-500/50 dark:bg-amber-500/10'
+                                : 'border-violet-300 bg-violet-50/60 dark:border-violet-500/50 dark:bg-violet-500/10')
                               : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800/60',
                           )}
                         >
@@ -2274,9 +2642,8 @@ export default function ProjectWizard() {
             </div>
           )}
 
-          {/* ───────── STEP 2: Technologies ───────── */}
           {step === 2 && (
-            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
+            <div className="space-y-3 p-2.5 sm:space-y-4 sm:p-4">
               <div className={cn(innerCard, 'p-3 sm:p-5')}>
                 <SectionHeading
                   icon={Code2}
@@ -2368,7 +2735,7 @@ export default function ProjectWizard() {
                   ) : catalogSource.length === 0 ? (
                     <div className={cn('flex flex-col items-center gap-2 p-8 text-center text-sm', muted)}>
                       <Search aria-hidden="true" size={20} className={EMPTY_ICON} />
-                      {techSearch ? `No technologies match “${techSearch}”.` : 'No technologies available.'}
+                      {debouncedTechSearch ? `No technologies match “${debouncedTechSearch}”.` : 'No technologies available.'}
                     </div>
                   ) : (
                     catalogSource.slice(0, 40).map((technology) => {
@@ -2430,9 +2797,8 @@ export default function ProjectWizard() {
             </div>
           )}
 
-          {/* ───────── STEP 3: Planning ───────── */}
           {step === 3 && (
-            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
+            <div className="space-y-3 p-2.5 sm:space-y-4 sm:p-4">
               <div className={cn(innerCard, 'p-3 sm:p-5')}>
                 <SectionHeading
                   icon={ClipboardList}
@@ -2472,12 +2838,7 @@ export default function ProjectWizard() {
                       </div>
 
                       <div className="space-y-3">
-                        <Field
-                          label="Title"
-                          icon={Layers}
-                          tone="amber"
-                          filled={hasTitle}
-                        >
+                        <Field label="Title" icon={Layers} tone="amber" filled={hasTitle}>
                           <input
                             value={module.title}
                             onChange={(event) =>
@@ -2490,12 +2851,7 @@ export default function ProjectWizard() {
                           />
                         </Field>
 
-                        <Field
-                          label="Description"
-                          icon={FileText}
-                          tone="sky"
-                          filled={hasDesc}
-                        >
+                        <Field label="Description" icon={FileText} tone="sky" filled={hasDesc}>
                           <textarea
                             rows={2}
                             value={module.description}
@@ -2524,9 +2880,8 @@ export default function ProjectWizard() {
             </div>
           )}
 
-          {/* ───────── STEP 4: Links ───────── */}
           {step === 4 && (
-            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
+            <div className="space-y-3 p-2.5 sm:space-y-4 sm:p-4">
               <div className={cn(innerCard, 'p-3 sm:p-5')}>
                 <SectionHeading
                   icon={Link2}
@@ -2635,66 +2990,151 @@ export default function ProjectWizard() {
             </div>
           )}
 
-          {/* ───────── STEP 5: Participants ───────── */}
           {step === 5 && (
-            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
-
+            <div className="space-y-3 p-2.5 sm:space-y-4 sm:p-4">
               {isSoloProject && (
                 <div className="space-y-4 sm:space-y-5">
-                  <section className={cn(card,'w-full min-w-0 p-4 sm:p-6')}>
+                  <section className={cn(card, 'w-full min-w-0 p-4 sm:p-6')}>
                     <div className="flex flex-wrap items-center gap-4 sm:gap-5">
                       <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 text-zinc-500 ring-4 ring-zinc-50 dark:bg-zinc-800 dark:ring-zinc-800 sm:h-24 sm:w-24">
-                        {profile?.avatar_url ? <img src={profile.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" onError={event=>{event.currentTarget.style.display='none';}}/> : <User size={34}/>}
+                        {profile?.avatar_url ? (
+                          <img src={profile.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+                        ) : (
+                          <User size={34} />
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="break-words text-xl font-bold text-zinc-950 dark:text-white sm:text-2xl">{profile?.full_name || 'Student'}</h3>
-                          <span className={cn('rounded-full px-3 py-1 text-xs font-semibold',TONES.emerald)}>Project owner</span>
+                          <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', TONES.emerald)}>Project owner</span>
                         </div>
                         {profile?.bio && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-700 dark:text-zinc-300">{profile.bio}</p>}
                       </div>
                     </div>
                   </section>
-                  <AcademicInformation person={profile} departments={departments}/>
+                  <AcademicInformation person={profile} />
                 </div>
               )}
-              {isFacultyProject && alreadySubmitted && <div className={cn(innerCard,'p-4 sm:p-6')}><SectionHeading icon={GraduationCap} tone="violet" title="Faculty assignment" description="Existing faculty assignment will be preserved when saving changes." filled={savedFacultyIds.length > 0}/><p className="mt-3 text-sm font-medium">{savedFacultyIds.length} assigned faculty member{savedFacultyIds.length === 1 ? '' : 's'}</p></div>}
-              {isFacultyProject && !alreadySubmitted && <div className={cn(innerCard,'space-y-4 p-4 sm:p-6')}>
-                <SectionHeading icon={GraduationCap} tone="violet" title="Who do you want to share this project with?" description="Assign one or more faculty members to review your project." filled={facultyReady}/>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {[['auto','Automatic assignment'],['manual','Select faculty manually']].map(([value,label]) => <button key={value} type="button" aria-pressed={facultyMode === value} onClick={() => setFacultyMode(value)} className={cn(secondaryButton,'justify-start py-3',facultyMode === value && 'ring-2 ring-[#3D5875]/50')}>{facultyMode === value ? <CheckCircle2 size={16}/> : <Circle size={16}/>} {label}</button>)}
+
+              {isFacultyProject && alreadySubmitted && (
+                <div className={cn(innerCard, 'p-4 sm:p-6')}>
+                  <SectionHeading icon={GraduationCap} tone="violet" title="Faculty assignment" description="Existing faculty assignment will be preserved when saving changes." filled={savedFacultyIds.length > 0} />
+                  <p className="mt-3 text-sm font-medium">{savedFacultyIds.length} assigned faculty member{savedFacultyIds.length === 1 ? '' : 's'}</p>
                 </div>
-                {facultyMode === 'auto' ? <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-                  <p className="text-sm font-semibold">Matching faculty</p>
-                  <p className={cn('mt-1 text-xs',muted)}>{[profile?.branch,profile?.semester,profile?.session_year,profile?.academic_year].filter(Boolean).join(' · ') || 'Complete your academic profile first.'}</p>
-                  {defaultFacultyQuery.isFetching ? <p className="mt-3 text-sm">Finding faculty…</p> : defaultFacultyQuery.isError ? <p role="alert" className="mt-3 text-sm text-rose-600">{defaultFacultyQuery.error?.message || 'Unable to load faculty.'} <button type="button" className="underline" onClick={() => defaultFacultyQuery.refetch()}>Retry</button></p> : defaultFaculty ? <p className="mt-3 text-sm font-medium">{defaultFaculty.full_name} · {defaultFaculty.branch} <span className="text-emerald-600">Eligible</span></p> : <p className="mt-3 text-sm text-amber-600">No exact match. Select a faculty member manually.</p>}
-                  <p className={cn('mt-2 text-xs',muted)}>One matching faculty is assigned at submission.</p>
-                </div> : <div className="space-y-3">
-                  <div className="flex flex-wrap gap-2"><input aria-label="Search faculty" className={cn(inputClass,'min-w-0 flex-1')} placeholder="Name, Faculty ID or Staff ID" value={facultySearch} maxLength={100} onChange={e=>setFacultySearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();searchFaculty();}}}/><button type="button" className={primaryButton} disabled={facultySearch.trim().length<2 || facultySearchQuery.isFetching} onClick={searchFaculty}>Search</button></div>
-                  {facultySearchQuery.isFetching && <p className={muted}>Searching…</p>}
-                  {facultySearchQuery.isError && <p role="alert" className="text-sm text-rose-600">{facultySearchQuery.error?.message}</p>}
-                  {facultyTerm && facultySearchQuery.isSuccess && !facultySearchQuery.data?.faculty?.length && <EmptyLine>No faculty found. Try another name or ID.</EmptyLine>}
-                  <div className="space-y-2">{(facultySearchQuery.data?.faculty || []).map(person => <label key={person.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700"><input type="checkbox" className="h-4 w-4 accent-[#3D5875]" checked={selectedFaculty.some(p=>p.id===person.id)} onChange={()=>toggleFaculty(person)}/><span className="min-w-0 flex-1"><span className="block font-medium">{person.full_name}</span><span className={cn('block break-words text-xs',muted)}>{person.branch || 'Branch not specified'} · Faculty ID: {person.registration_number || '—'} · Staff ID: {person.roll_number || '—'}</span></span></label>)}</div>
-                  <div className="flex flex-wrap gap-2">{selectedFaculty.map(person=><button type="button" key={person.id} onClick={()=>toggleFaculty(person)} className={secondaryButton} aria-label={'Remove '+person.full_name}>{person.full_name} ×</button>)}</div>
-                  <p className={cn('text-xs',muted)}>{selectedFaculty.length} selected · only assigned faculty can review.</p>
-                </div>}
-              </div>}
-              {canInvite && <div className={cn(innerCard,'p-3 sm:p-5')}><SectionHeading icon={Users} tone="emerald" title="Team members" description="Add up to 4 teammates by registration or roll number." filled={filledMembers.length > 0}/></div>}
+              )}
+
+              {isFacultyProject && isResubmitEdit && (
+                <div className={cn(innerCard, 'space-y-3 p-4 sm:p-6')}>
+                  <SectionHeading
+                    icon={GraduationCap}
+                    tone="violet"
+                    title="Faculty for resubmission"
+                    description="Previously assigned faculty will be reused. You can keep them or select different faculty before resubmitting."
+                    filled={selectedFaculty.length > 0 || savedFacultyIds.length > 0}
+                  />
+                  {(selectedFaculty.length > 0 || savedFacultyIds.length > 0) && (
+                    <div className="flex flex-wrap gap-2">
+                      {(selectedFaculty.length ? selectedFaculty : savedFacultyIds.map((id) => ({ id, full_name: 'Assigned faculty' }))).map((person) => (
+                        <span key={person.id} className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold', TONES.violet)}>
+                          <GraduationCap size={12} />
+                          {person.full_name || person.id}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <p className={cn('text-xs leading-5', muted)}>
+                    {savedFacultyIds.length
+                      ? `${savedFacultyIds.length} faculty already assigned. Use manual search below only if you need to change them.`
+                      : 'No faculty is assigned yet. Switch to manual and select faculty before resubmitting.'}
+                  </p>
+                </div>
+              )}
+
+              {isFacultyProject && !alreadySubmitted && (
+                <div className={cn(innerCard, 'space-y-4 p-4 sm:p-6')}>
+                  <SectionHeading icon={GraduationCap} tone="violet" title="Who do you want to share this project with?" description="Assign one or more faculty members to review your project." filled={facultyReady} />
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {[['auto', 'Automatic assignment'], ['manual', 'Select faculty manually']].map(([value, label]) => (
+                      <button key={value} type="button" aria-pressed={facultyMode === value} onClick={() => setFacultyMode(value)} className={cn(secondaryButton, 'justify-start py-3', facultyMode === value && 'ring-2 ring-[#3D5875]/50')}>
+                        {facultyMode === value ? <CheckCircle2 size={16} /> : <Circle size={16} />} {label}
+                      </button>
+                    ))}
+                  </div>
+                  {facultyMode === 'auto' ? (
+                    <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                      <p className="text-sm font-semibold">Matching faculty</p>
+                      <p className={cn('mt-1 text-xs', muted)}>{[profile?.branch, profile?.semester, profile?.session_year, profile?.academic_year].filter(Boolean).join(' · ') || 'Complete your academic profile first.'}</p>
+                      {defaultFacultyQuery.isFetching ? (
+                        <p className="mt-3 text-sm">Finding faculty…</p>
+                      ) : defaultFacultyQuery.isError ? (
+                        <p role="alert" className="mt-3 text-sm text-rose-600">{defaultFacultyQuery.error?.message || 'Unable to load faculty.'} <button type="button" className="underline" onClick={() => defaultFacultyQuery.refetch()}>Retry</button></p>
+                      ) : defaultFaculty ? (
+                        <p className="mt-3 text-sm font-medium">{defaultFaculty.full_name} · {defaultFaculty.branch} <span className="text-emerald-600">Eligible</span></p>
+                      ) : (
+                        <p className="mt-3 text-sm text-amber-600">No exact match. Select a faculty member manually.</p>
+                      )}
+                      <p className={cn('mt-2 text-xs', muted)}>One matching faculty is assigned at submission.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap gap-2">
+                        <input aria-label="Search faculty" className={cn(inputClass, 'min-w-0 flex-1')} placeholder="Name, Faculty ID or Staff ID" value={facultySearch} maxLength={100} onChange={(e) => setFacultySearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); searchFaculty(); } }} />
+                        <button type="button" className={primaryButton} disabled={facultySearch.trim().length < 2 || facultySearchQuery.isFetching} onClick={searchFaculty}>Search</button>
+                      </div>
+                      {facultySearchQuery.isFetching && <p className={muted}>Searching…</p>}
+                      {facultySearchQuery.isError && <p role="alert" className="text-sm text-rose-600">{facultySearchQuery.error?.message}</p>}
+                      {facultyTerm && facultySearchQuery.isSuccess && !facultySearchQuery.data?.faculty?.length && <EmptyLine>No faculty found. Try another name or ID.</EmptyLine>}
+                      <div className="space-y-2">
+                        {(facultySearchQuery.data?.faculty || []).map((person) => (
+                          <label key={person.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
+                            <input type="checkbox" className="h-4 w-4 accent-[#3D5875]" checked={selectedFaculty.some((p) => p.id === person.id)} onChange={() => toggleFaculty(person)} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-medium">{person.full_name}</span>
+                              <span className={cn('block break-words text-xs', muted)}>{person.branch || 'Branch not specified'} · Faculty ID: {person.registration_number || '—'} · Staff ID: {person.roll_number || '—'}</span>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedFaculty.map((person) => (
+                          <button type="button" key={person.id} onClick={() => toggleFaculty(person)} className={secondaryButton} aria-label={'Remove ' + person.full_name}>{person.full_name} ×</button>
+                        ))}
+                      </div>
+                      <p className={cn('text-xs', muted)}>{selectedFaculty.length} selected · only assigned faculty can review.</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {canInvite && (
                 <>
-                  <div className="space-y-3 sm:space-y-4">
-                    {members.map((member, index) => {
-                      const initials = member.full_name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase();
-                      const hasAnyInput = Boolean(
-                        member.registration_number.trim() ||
-                          member.roll_number.trim() ||
-                          member.branch.trim() ||
-                          member.role.trim(),
-                      );
+                  <div className={cn(innerCard, 'p-3 sm:p-5')}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <span className={cn(iconBox,'h-11 w-11 shrink-0 rounded-full',ICON.emerald)}><Users size={18}/></span>
+                        <div className="min-w-0">
+                          <h3 className="text-base font-semibold text-zinc-950 dark:text-white">Team members <span className={cn('ml-1 text-sm font-medium tabular-nums',muted)}>({reviewTeamCount})</span></h3>
+                          <p className={cn('mt-1 text-xs leading-5 sm:text-sm',muted)}>Add members by registration or roll number. The project owner is included automatically in final Review.</p>
+                        </div>
+                      </div>
+                      <button type="button" onClick={addMember} disabled={busy} className={cn(primaryButton,'shrink-0 rounded-full whitespace-nowrap')}>
+                        <Plus size={16}/> Add member
+                      </button>
+                    </div>
+                  </div>
 
+                  <div className="space-y-3 sm:space-y-4">
+                    {!members.length && <div className={cn(innerCard,'border-dashed px-5 py-8 text-center')}>
+                      <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800"><Users size={20}/></span>
+                      <h4 className="text-sm font-semibold">No additional members added</h4>
+                      <p className={cn('mt-1 text-xs',muted)}>Use Add member to add teammates, or continue with the project owner.</p>
+                    </div>}
+                    {members.map((member, index) => {
+                      const initials = member.full_name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
+                      const ownEntry = isCreatorMember(member);
 
                       return (
-                        <div key={index} className={cn(innerCard, 'p-3 sm:p-5')}>
+                        <div key={member.slotId} className={cn(innerCard, 'p-3 sm:p-5')}>
                           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
                             <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-zinc-950 dark:text-white">
                               <span
@@ -2707,7 +3147,7 @@ export default function ProjectWizard() {
                                 <span className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full">
                                   {initials || <UserPlus size={16} className={EMPTY_ICON} />}
                                   {member.avatar_url && (
-                                    <img key={member.avatar_url} src={member.avatar_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full rounded-full object-cover" onError={event => { event.currentTarget.style.display = 'none'; }}/>
+                                    <img src={member.avatar_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
                                   )}
                                 </span>
                               </span>
@@ -2718,22 +3158,23 @@ export default function ProjectWizard() {
                             </h3>
 
                             <div className="flex items-center gap-2">
-                              <MemberLookupIndicator member={member}/>
+                              <MemberLookupIndicator member={member} />
+                              {ownEntry && <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold',TONES.emerald)}>Owner{ownerIsCurrentUser ? ' · You' : ''}</span>}
                               {member.status === 'sent' && <StatusBadge status="sent" />}
 
-                              {hasAnyInput && (
-                                <button
+                              <button
                                   type="button"
-                                  onClick={() => clearMember(index)}
+                                  onClick={() => clearMember(member.slotId)}
+                                  disabled={busy}
                                   className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-zinc-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
-                                  aria-label={`Clear member ${index + 1}`}
+                                  aria-label={`Remove member ${index + 1}`}
                                 >
                                   <Trash2 size={14} />
                                 </button>
-                              )}
                             </div>
                           </div>
 
+                          {ownEntry && <p className={cn('mb-3 text-xs leading-5',muted)}>The owner appears once in Review, with these details. No duplicate invitation is sent.</p>}
                           {member.status === 'failed' && (
                             <p role="alert" className="mb-3 text-sm text-amber-700 dark:text-amber-300">
                               {member.inviteError}
@@ -2741,15 +3182,10 @@ export default function ProjectWizard() {
                           )}
 
                           <div className="project-fields-two grid gap-3 sm:gap-4">
-                            <Field
-                              label="Registration number"
-                              icon={Hash}
-                              tone="sky"
-                              filled={Boolean(member.registration_number.trim())}
-                            >
+                            <Field label="Registration number" icon={Hash} tone="sky" filled={Boolean(member.registration_number.trim())}>
                               <input
                                 value={member.registration_number}
-                                onChange={(event) => updateMember(index, 'registration_number', event.target.value)}
+                                onChange={(event) => updateMember(member.slotId, 'registration_number', event.target.value)}
                                 className={inputClass}
                                 maxLength={50}
                                 placeholder="Enter registration number"
@@ -2759,15 +3195,10 @@ export default function ProjectWizard() {
                               />
                             </Field>
 
-                            <Field
-                              label="Roll number"
-                              icon={CheckCircle2}
-                              tone="emerald"
-                              filled={Boolean(member.roll_number.trim())}
-                            >
+                            <Field label="Roll number" icon={CheckCircle2} tone="emerald" filled={Boolean(member.roll_number.trim())}>
                               <input
                                 value={member.roll_number}
-                                onChange={(event) => updateMember(index, 'roll_number', event.target.value)}
+                                onChange={(event) => updateMember(member.slotId, 'roll_number', event.target.value)}
                                 className={inputClass}
                                 maxLength={50}
                                 placeholder="Enter roll number"
@@ -2775,16 +3206,11 @@ export default function ProjectWizard() {
                               />
                             </Field>
 
-                            <Field
-                              label="Branch"
-                              icon={GraduationCap}
-                              tone="violet"
-                              filled={Boolean(member.branch.trim())}
-                            >
+                            <Field label="Branch" icon={GraduationCap} tone="violet" filled={Boolean(member.branch.trim())}>
                               <select
                                 aria-label={`Branch for member ${index + 1}`}
                                 value={member.branch}
-                                onChange={(event) => updateMember(index, 'branch', event.target.value)}
+                                onChange={(event) => updateMember(member.slotId, 'branch', event.target.value)}
                                 className={cn(inputClass, 'rounded-full')}
                                 disabled={inviting || (member.lookupStatus === 'found' && Boolean(member.branch))}
                               >
@@ -2798,15 +3224,10 @@ export default function ProjectWizard() {
                               </select>
                             </Field>
 
-                            <Field
-                              label="Role in project"
-                              icon={User}
-                              tone="amber"
-                              filled={Boolean(member.role.trim())}
-                            >
+                            <Field label="Role in project" icon={User} tone="amber" filled={Boolean(member.role.trim())}>
                               <select
                                 value={member.role}
-                                onChange={(event) => updateMember(index, 'role', event.target.value)}
+                                onChange={(event) => updateMember(member.slotId, 'role', event.target.value)}
                                 className={inputClass}
                                 disabled={inviting}
                               >
@@ -2820,27 +3241,36 @@ export default function ProjectWizard() {
                             </Field>
                           </div>
 
+                          {hasMemberIdentifiers(member) && member.lookupStatus !== 'found' && !ownEntry && (
+                            <div className="project-fields-two mt-3 grid gap-3 sm:gap-4">
+                              <Field label="Full name (optional)" icon={User} tone="violet" filled={Boolean(member.full_name.trim())}>
+                                <input value={member.full_name} onChange={event=>updateMember(member.slotId,'full_name',event.target.value)} className={inputClass} placeholder="Enter full name" maxLength={120} disabled={inviting}/>
+                              </Field>
+                              <Field label="Semester" icon={GraduationCap} tone="emerald" filled={Boolean(member.semester.trim())}>
+                                <input value={member.semester} onChange={event=>updateMember(member.slotId,'semester',event.target.value)} className={inputClass} placeholder="Enter semester" maxLength={20} disabled={inviting}/>
+                              </Field>
+                              <Field label="Academic year" icon={Layers} tone="violet" filled={Boolean(member.academic_year.trim())}>
+                                <input value={member.academic_year} onChange={event=>updateMember(member.slotId,'academic_year',event.target.value)} className={inputClass} placeholder="Enter academic year" maxLength={30} disabled={inviting}/>
+                              </Field>
+                            </div>
+                          )}
                           <div className="mt-4">
-                            <AcademicInformation compact person={member} departments={departments}/>
+                            <AcademicInformation compact person={ownEntry ? reviewOwner : member} />
                           </div>
                         </div>
                       );
                     })}
-
-
                   </div>
 
                   <div className={cn(mutedPanel, 'flex flex-wrap items-center justify-between gap-3 p-3 sm:p-5')}>
                     <p className={cn('min-w-0 text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
-                      {filledMembers.length
-                        ? `${filledMembers.length} member${filledMembers.length === 1 ? '' : 's'} added. Matched students can be invited. Manual details will be saved when you continue.`
-                        : 'Enter a registration or roll number to add a teammate.'}
+                      {filledMembers.length ? `${filledMembers.length} additional member${filledMembers.length === 1 ? '' : 's'} added. Matched teammates can be invited.` : 'The owner is included automatically. Blank cards will not be submitted.'}
                     </p>
 
                     <button
                       type="button"
                       onClick={handleSendInvites}
-                      disabled={busy || !members.some(member => canInviteMember(member,user?.id))}
+                      disabled={busy || !members.some((member) => canInviteTeammate(member))}
                       className={cn(primaryButton, 'w-full max-w-full whitespace-nowrap sm:w-auto')}
                     >
                       {inviting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
@@ -2876,12 +3306,7 @@ export default function ProjectWizard() {
                         <Loader2 size={15} className="animate-spin" /> Loading invitations…
                       </div>
                     ) : invitations.length === 0 ? (
-                      <div
-                        className={cn(
-                          'flex flex-col items-center gap-2 wizard-option border border-dashed border-zinc-300 bg-zinc-50/50 p-5 text-center text-sm dark:border-white/10 dark:bg-transparent',
-                          muted,
-                        )}
-                      >
+                      <div className={cn('flex flex-col items-center gap-2 wizard-option border border-dashed border-zinc-300 bg-zinc-50/50 p-5 text-center text-sm dark:border-white/10 dark:bg-transparent', muted)}>
                         <Inbox aria-hidden="true" size={20} className={EMPTY_ICON} />
                         No invitations have been sent yet.
                       </div>
@@ -2926,10 +3351,9 @@ export default function ProjectWizard() {
             </div>
           )}
 
-          {/* ───────── STEP 6: Review ───────── */}
           {step === 6 && (
-            <div className="space-y-3 p-2 sm:space-y-4 sm:p-5">
-              <div className={cn(innerCard, 'space-y-3 p-3 sm:p-5')}>
+            <div className="space-y-3 p-2.5 sm:space-y-4 sm:p-4">
+              <div className={cn(innerCard, 'pw-review-card space-y-3 p-4 sm:p-5')}>
                 <SectionHeading
                   icon={Send}
                   tone="indigo"
@@ -2991,8 +3415,7 @@ export default function ProjectWizard() {
                 )}
               </ReviewSection>
 
-              {/* Single card with Left: Icon + Label, Right: Details */}
-              <section className={cn(innerCard, 'p-3 sm:p-5')} aria-label="Project classification and timeline">
+              <section className={cn(innerCard, 'pw-review-card p-4 sm:p-5')} aria-label="Project classification and timeline">
                 <dl className="divide-y divide-zinc-100 dark:divide-zinc-800">
                   {[
                     { label: 'Type', value: typeLabel, icon: Flag, tone: 'violet', filled: Boolean(form.project_type) },
@@ -3001,7 +3424,7 @@ export default function ProjectWizard() {
                       label: 'Ownership',
                       value: form.ownership_mode === 'solo' ? 'Solo project' : 'Team project',
                       icon: form.ownership_mode === 'solo' ? User : Users,
-                      tone: 'emerald',
+                      tone: form.ownership_mode === 'solo' ? 'violet' : 'amber',
                       filled: Boolean(form.ownership_mode),
                     },
                     {
@@ -3059,39 +3482,13 @@ export default function ProjectWizard() {
                 )}
               </ReviewSection>
 
-              {form.ownership_mode === 'team' && (
-                <ReviewSection icon={Users} tone="emerald" title={`Team (${filledMembers.length} of ${MAX_TEAM_MEMBERS})`} onEdit={() => setStep(5)} filled={filledMembers.length > 0}>
-                  {filledMembers.length ? (
-                    <ul className="grid w-full auto-rows-fr items-stretch gap-4 md:grid-cols-2">
-                      {filledMembers.map((member, index) => {
-                        const initials = member.full_name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase();
-                        return (
-                          <li key={index} className="flex min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 sm:p-5">
-                            <div className="mb-4 flex min-w-0 items-start gap-3">
-                              <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 text-lg font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" aria-hidden="true">
-                                {initials || <User size={23}/>}
-                                {member.avatar_url && <img key={member.avatar_url} src={member.avatar_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={event=>{event.currentTarget.style.display='none'}}/>}
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <p className="break-words text-base font-bold leading-6 text-zinc-950 dark:text-white sm:text-lg">{member.full_name || `Member ${index+1}`}</p>
-                                <p className="mt-1 break-words text-sm font-medium text-zinc-500 dark:text-zinc-400">{member.role || 'Role not specified'}</p>
-                                {member.status === 'sent' && <div className="mt-2"><StatusBadge status="sent"/></div>}
-                              </div>
-                              <MemberLookupIndicator member={member}/>
-                            </div>
-                            <AcademicInformation person={member} departments={departments} compact review collapsible={false}/>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <EmptyLine>Not defined</EmptyLine>
-                  )}
-                  <p className={cn('mt-3 text-xs', muted)}>
-                    {acceptedInvites.length} accepted · {pendingInvites.length} pending
-                  </p>
-                </ReviewSection>
-              )}
+              <ReviewSection icon={isSoloProject ? User : Users} tone="emerald" title={isSoloProject ? 'Project owner' : `Project team (${reviewTeamCount})`} onEdit={()=>setStep(5)} filled>
+                <ul className="pw-review-roster list-none">
+                  <ReviewPersonCard key="creator" person={reviewOwner} owner leader={ownerIsLeader} you={ownerIsCurrentUser}/>
+                  {!isSoloProject && filledMembers.map((member,index)=><ReviewPersonCard key={member.slotId} person={member} index={index} leader={isSelfMember(member,leaderId,null)} you={isSelfMember(member,user?.id,profile)}/>)}
+                </ul>
+                {!isSoloProject && <p className={cn('mt-3 text-xs',muted)}>{reviewTeamCount} total · {filledMembers.length} additional · {acceptedInvites.length} accepted · {pendingInvites.length} pending</p>}
+              </ReviewSection>
 
               <ReviewSection icon={ClipboardList} tone="amber" title={`Planning modules (${filledModules.length})`} onEdit={() => setStep(3)} filled={filledModules.length > 0}>
                 {filledModules.length ? (
@@ -3149,23 +3546,28 @@ export default function ProjectWizard() {
                 )}
               </ReviewSection>
 
-              {isFacultyProject && <ReviewSection icon={GraduationCap} tone="violet" title="Faculty assignment" onEdit={() => setStep(5)} filled={facultyReady}>
-                <p className="text-sm">{alreadySubmitted ? savedFacultyIds.length + ' assigned faculty (unchanged)' : facultyMode === 'auto' ? (defaultFaculty?.full_name || 'No matching faculty') + ' (automatic)' : selectedFaculty.map(p=>p.full_name).join(', ') || 'No faculty selected'}</p>
-              </ReviewSection>}
-              {isSoloProject && <ReviewSection icon={User} tone="sky" title="Solo project owner" onEdit={() => setStep(5)} filled={Boolean(profile)}><p className="text-sm">{profile?.full_name || 'Student'}</p></ReviewSection>}
+              {isFacultyProject && (
+                <ReviewSection icon={GraduationCap} tone="violet" title="Faculty assignment" onEdit={() => setStep(5)} filled={facultyReady}>
+                  <p className="text-sm">{alreadySubmitted ? savedFacultyIds.length + ' assigned faculty (unchanged)' : facultyMode === 'auto' ? (defaultFaculty?.full_name || 'No matching faculty') + ' (automatic)' : selectedFaculty.map((p) => p.full_name).join(', ') || 'No faculty selected'}</p>
+                </ReviewSection>
+              )}
               <InfoNote icon={ClipboardCheck} tone="emerald" title="Project visibility">
-                {editingFinalized ? 'Saving updates the existing project without changing its visibility, faculty assignment or review status.' : form.visibility === 'faculty'
-                  ? 'Submit sends this project only to assigned faculty for review.'
-                  : form.visibility === 'private'
-                    ? 'Finalize saves this as a Personal project visible only to you.'
-                    : 'Finalize saves this as a Team project. Invited teammates get access after accepting.'}
+                {editingFinalized && ['rejected', 'changes_requested'].includes(String(savedProject?.status || '').toLowerCase().replace(/[\s-]+/g, '_'))
+                  ? 'Save & resubmit updates your project details and sends it back to faculty for review.'
+                  : editingFinalized
+                    ? 'Saving updates the existing project without changing its visibility, faculty assignment or review status.'
+                    : form.visibility === 'faculty'
+                      ? 'Submit sends this project only to assigned faculty for review.'
+                      : form.visibility === 'private'
+                        ? 'Finalize saves this as a Personal project visible only to you.'
+                        : 'Finalize saves this as a Team project. Invited teammates get access after accepting.'}
               </InfoNote>
             </div>
           )}
 
-          <div className="wizard-footer sticky bottom-0 z-10 border-t border-zinc-200 bg-white p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] dark:border-white/10 dark:bg-zinc-900 sm:p-4">
+          <div className="wizard-footer sticky bottom-0 z-10 border-t border-zinc-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-white/10 dark:bg-zinc-900 sm:p-4">
             {step < 6 ? (
-              <div className={cn('ml-auto grid w-full gap-1.5 sm:max-w-md sm:gap-2', step > 1 ? 'grid-cols-3' : 'grid-cols-2')}>
+              <div className={cn('ml-auto grid w-full gap-1.5 sm:max-w-md sm:gap-2', step > 1 ? 'grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.15fr)]' : 'grid-cols-2')}>
                 {step > 1 && (
                   <button type="button" onClick={goBack} disabled={busy} className={cn(secondaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')} aria-label="Back">
                     <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -3213,7 +3615,15 @@ export default function ProjectWizard() {
                   ) : (
                     <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   )}
-                  <span>{editingFinalized ? 'Save changes' : form.visibility === 'faculty' ? 'Submit project' : 'Finalize'}</span>
+                  <span>{
+                    editingFinalized && ['rejected', 'changes_requested'].includes(String(savedProject?.status || '').toLowerCase().replace(/[\s-]+/g, '_'))
+                      ? 'Save & resubmit'
+                      : editingFinalized
+                        ? 'Save changes'
+                        : form.visibility === 'faculty'
+                          ? 'Submit project'
+                          : 'Finalize'
+                  }</span>
                 </button>
               </div>
             )}

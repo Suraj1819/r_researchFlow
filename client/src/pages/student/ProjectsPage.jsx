@@ -1,7 +1,7 @@
 /* Projects page — professional mobile-first design matching Invitation / Notifications / Profile pages.
    - Circular/rounded cards & controls
    - Custom rounded dropdowns (no native mobile blue select popup)
-   - Top stat cards removed from mobile view (shown on laptop/desktop only)
+   - Compact desktop metric strip; no duplicate mobile statistics
    - Mobile filter bottom sheet with all options
    - Constant semantic color pattern across status overview, badges, cards & progress bars
 */
@@ -114,19 +114,48 @@ const layoutStyles = `
     box-shadow: none;
   }
 
-  /* Personal project accent */
-  .projects-page .personal-project .project-glyph:not(.project-status-glyph):not(.project-danger-glyph) {
-    color: #7c3aed;
+  /* Shared ResearchFlow dashboard metric strip. */
+  .projects-stats { display: none; }
+  .projects-status-summary { display: none; }
+  .projects-overview.no-attention { display: none; }
+  @media (min-width: 1024px) {
+    .projects-stats { display: block; }
+    .projects-status-summary { display: block; }
+    .projects-overview.no-attention { display: grid; }
   }
-  .dark .projects-page .personal-project .project-glyph:not(.project-status-glyph):not(.project-danger-glyph) {
-    color: #a78bfa;
+  .projects-metric-scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
   }
-
-  /* Top stat cards: HIDDEN on mobile, shown ONLY on laptop/desktop */
-  .projects-stats {
-    display: none;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
+  .projects-metric-scroll::-webkit-scrollbar { display: none; }
+  .projects-metric-track {
+    display: grid;
+    grid-template-columns: repeat(var(--metric-count), minmax(max-content, 1fr));
+    min-inline-size: 100%;
+    align-items: stretch;
+  }
+  .projects-metric-cell + .projects-metric-cell {
+    border-inline-start: 1px solid #f0f0f2;
+  }
+  .dark .projects-metric-cell + .projects-metric-cell {
+    border-inline-start-color: rgba(255,255,255,.075);
+  }
+  .projects-hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .projects-hero-actions > :last-child { grid-column: 1 / -1; }
+  @container projects (min-width: 46rem) {
+    .projects-hero-actions { display: flex; width: auto; flex-wrap: wrap; }
+  }
+  @media (max-width: 639px) {
+    .projects-card-footer { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .projects-card-footer .projects-card-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   .projects-overview,
@@ -140,10 +169,7 @@ const layoutStyles = `
     .projects-filters { grid-template-columns: minmax(0, 1fr) minmax(10rem, 12rem) auto; }
   }
   @container projects (min-width: 60rem) {
-    .projects-stats {
-      display: grid;
-    }
-    .projects-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .projects-overview:not(.no-attention) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .projects-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
@@ -181,6 +207,7 @@ const TONES = {
   sky: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
   emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
   amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+  yellow: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300',
   orange: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
   violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
   red: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
@@ -191,6 +218,7 @@ const ICON = {
   sky: 'text-sky-600 dark:text-sky-400',
   emerald: 'text-emerald-600 dark:text-emerald-400',
   amber: 'text-amber-600 dark:text-amber-400',
+  yellow: 'text-yellow-700 dark:text-yellow-300',
   orange: 'text-orange-600 dark:text-orange-400',
   violet: 'text-violet-600 dark:text-violet-400',
   red: 'text-rose-600 dark:text-rose-400',
@@ -231,7 +259,7 @@ const STATUS_META = {
     badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
   },
   personal: {
-    label: 'Personal',
+    label: 'Personal project',
     icon: Lock,
     tone: 'violet',
     bar: 'bg-violet-500 dark:bg-violet-400',
@@ -242,11 +270,11 @@ const STATUS_META = {
   team_project: {
     label: 'Team project',
     icon: Users,
-    tone: 'amber',
-    bar: 'bg-amber-500 dark:bg-amber-400',
-    stroke: 'stroke-amber-500 dark:stroke-amber-400',
-    dot: 'bg-amber-500 dark:bg-amber-400',
-    badge: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+    tone: 'yellow',
+    bar: 'bg-yellow-500 dark:bg-yellow-400',
+    stroke: 'stroke-yellow-500 dark:stroke-yellow-400',
+    dot: 'bg-yellow-500 dark:bg-yellow-400',
+    badge: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300',
   },
   awaiting_members: {
     label: 'Awaiting members',
@@ -362,6 +390,23 @@ function isPersonalProject(project) {
   return getProjectStatus(project) === 'personal';
 }
 
+function getOwnershipTone(project) {
+  if (isPersonalProject(project)) return 'violet';
+  if (String(project.ownership_mode || '').trim().toLowerCase() === 'team' || getProjectStatus(project) === 'team_project') return 'yellow';
+  return null;
+}
+
+function OwnershipBadge({ project, status }) {
+  const tone = getOwnershipTone(project);
+  if (!tone || status === 'personal' || status === 'team_project') return null;
+  return (
+    <span className={cn('projects-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', TONES[tone])}>
+      {tone === 'yellow' ? <Users size={12} /> : <Lock size={12} />}
+      {tone === 'yellow' ? 'Team project' : 'Personal project'}
+    </span>
+  );
+}
+
 function getStatusMeta(status) {
   return STATUS_META[normalizeStatus(status)] || STATUS_META.draft;
 }
@@ -384,7 +429,7 @@ function getProgress(project) {
 }
 
 function getMemberCount(project) {
-  if (Number.isFinite(Number(project?.members_count))) return Number(project.members_count);
+  if (project?.members_count != null && project.members_count !== '' && Number.isFinite(Number(project.members_count))) return Number(project.members_count);
   if (Array.isArray(project?.members)) return project.members.length;
   return null;
 }
@@ -473,7 +518,7 @@ function CopyId({ code }) {
       type="button"
       onClick={handleCopy}
       title="Copy Project ID"
-      className={cn(chip, 'max-w-full font-mono transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-700')}
+      className={cn(chip, 'w-fit max-w-full font-mono transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-700')}
     >
       <Hash size={12} className="shrink-0 text-violet-600 dark:text-violet-400" />
       <span className="truncate">{code}</span>
@@ -486,22 +531,30 @@ function CopyId({ code }) {
   );
 }
 
-function StatCard({ label, value, hint, icon: Icon, tone = 'neutral' }) {
+function ProjectMetricStrip({ items }) {
   return (
-    <article className={cn(card, 'min-w-0 p-3.5 sm:p-5')}>
-      <div className="flex items-start justify-between gap-2.5">
-        <div className="min-w-0 flex-1">
-          <p className={cn('text-xs font-medium break-words sm:text-sm', muted)}>{label}</p>
-          <p className="mt-1.5 break-words text-xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:mt-2 sm:text-3xl">
-            {value}
-          </p>
-        </div>
-        <div className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', TONES[tone])}>
-          <Icon size={16} aria-hidden="true" />
+    <section className="projects-stats min-w-0" aria-label="Project statistics">
+      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
+        <div className="projects-metric-scroll rounded-[inherit] py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
+          tabIndex={0} role="region" aria-label="Project statistics">
+          <dl className="projects-metric-track" style={{ '--metric-count': items.length }}>
+            {items.map(({ label, value, hint, icon: MetricIcon, tone = 'neutral' }) => {
+              const filled = typeof value === 'number' && value > 0;
+              return (
+                <div key={label} className="projects-metric-cell flex min-h-[40px] items-center gap-3 whitespace-nowrap px-3.5 py-2 xl:px-5" title={hint}>
+                  <dt className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <MetricIcon size={18} className={filled ? ICON[tone] : 'text-zinc-400 dark:text-zinc-500'} />
+                    <span className={cn('text-sm font-medium leading-5', filled ? 'text-zinc-800 dark:text-zinc-200' : muted)}>{label}</span>
+                    {hint && <span className="sr-only"> — {hint}</span>}
+                  </dt>
+                  <dd className={cn('ml-auto shrink-0 text-right text-sm font-semibold tabular-nums xl:text-base', filled ? 'text-zinc-950 dark:text-white' : muted)}>{value}</dd>
+                </div>
+              );
+            })}
+          </dl>
         </div>
       </div>
-      {hint && <p className={cn('mt-2 line-clamp-2 break-words text-[11px] leading-4 sm:mt-3 sm:text-xs sm:leading-5', muted)}>{hint}</p>}
-    </article>
+    </section>
   );
 }
 
@@ -763,7 +816,7 @@ function ProgressBar({ value, barClass = 'bg-indigo-600 dark:bg-indigo-400' }) {
 
 function ActionButtons({ project, onEdit, onDelete, isDeleting }) {
   return (
-    <div className="flex shrink-0 items-center gap-2" onClick={(event) => event.stopPropagation()}>
+    <div className="projects-card-actions flex shrink-0 items-center gap-2" onClick={(event) => event.stopPropagation()}>
       <button type="button"
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(project); }}
         className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}>
@@ -786,16 +839,16 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
   const meta = getStatusMeta(status);
   const title = project.title || 'Untitled project';
   const progress = getProgress(project);
-  const personal = isPersonalProject(project);
-  const progressColor = personal ? 'bg-violet-600 dark:bg-violet-400' : meta.bar;
+  const ownershipTone = getOwnershipTone(project);
+  const progressColor = progress === 100 ? 'bg-emerald-500 dark:bg-emerald-400' : ownershipTone === 'violet' ? 'bg-violet-600 dark:bg-violet-400' : meta.bar;
 
   return (
-    <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col overflow-hidden', personal && 'personal-project')}>
+    <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col overflow-hidden')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 flex-col focus-visible:outline-none">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
+            <div className={cn(iconBox, 'h-11 w-11', TONES[ownershipTone || meta.tone])}>
               <FolderOpen size={21} aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -812,6 +865,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
         <div className="flex flex-1 flex-col p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={status} />
+            <OwnershipBadge project={project} status={status} />
             {project.category?.name && (
               <span className={chip}>
                 <GraduationCap size={12} className="shrink-0 text-sky-600 dark:text-sky-400" />
@@ -837,7 +891,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
       </Link>
 
       {/* Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60 sm:px-5">
+      <div className="projects-card-footer flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60 sm:px-5">
         <CopyId code={project.project_code} />
         <ActionButtons project={project} onEdit={onEdit} onDelete={onDelete} isDeleting={isDeleting} />
       </div>
@@ -849,14 +903,14 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
   const status = getProjectStatus(project);
   const meta = getStatusMeta(status);
   const progress = getProgress(project);
-  const personal = isPersonalProject(project);
-  const progressColor = personal ? 'bg-violet-600 dark:bg-violet-400' : meta.bar;
+  const ownershipTone = getOwnershipTone(project);
+  const progressColor = progress === 100 ? 'bg-emerald-500 dark:bg-emerald-400' : ownershipTone === 'violet' ? 'bg-violet-600 dark:bg-violet-400' : meta.bar;
   const updatedAt = project.updated_at || project.created_at;
 
   return (
-    <article className={cn(card, interactiveCard, 'flex flex-col gap-4 p-4 lg:flex-row lg:items-center', personal && 'personal-project')}>
+    <article className={cn(card, interactiveCard, 'flex flex-col gap-4 p-4 lg:flex-row lg:items-center')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 items-center gap-4 focus-visible:outline-none">
-        <div className={cn(iconBox, 'h-11 w-11', TONES[meta.tone])}>
+        <div className={cn(iconBox, 'h-11 w-11', TONES[ownershipTone || meta.tone])}>
           <FolderOpen size={20} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
@@ -871,6 +925,7 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 lg:justify-end">
         <StatusBadge status={status} />
+            <OwnershipBadge project={project} status={status} />
         {progress !== null && <div className="w-28"><ProgressBar value={progress} barClass={progressColor} /></div>}
         <span className={cn('inline-flex items-center gap-1.5 text-xs', muted)}>
           <CalendarDays size={13} className="shrink-0 text-sky-600 dark:text-sky-400" />
@@ -1290,6 +1345,7 @@ export default function ProjectsPage() {
   const shownProjects = filteredProjects.slice(0, visible);
   const hasFilters = Boolean(search.trim()) || filter !== 'all';
   const dash = isLoading || (!data && Boolean(error));
+  const hasAttention = projects.some(p => ['changes_requested', 'awaiting_members'].includes(getProjectStatus(p)));
 
   function clearFilters() {
     setSearch('');
@@ -1365,32 +1421,17 @@ export default function ProjectsPage() {
               <p className={cn('mt-0.5 max-w-2xl break-words text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
                 Manage projects, track submissions and review feedback.
               </p>
-              {!dash && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-3">
-                  <span className={chip}>
-                    <FolderOpen size={13} className="text-zinc-500 dark:text-zinc-400" />
-                    {stats.total} total
-                  </span>
-                  <span className={chip}>
-                    <Clock3 size={13} className="shrink-0 text-sky-600 dark:text-sky-400" />
-                    {stats.review} in review
-                  </span>
-                  <span className={chip}>
-                    <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-400" />
-                    {stats.approved} approved
-                  </span>
-                </div>
-              )}
+
             </div>
           </div>
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="projects-hero-actions">
             <button type="button" onClick={refreshProjects} disabled={isFetching}
-              className={cn(secondaryButton, 'flex-1 sm:flex-none')}>
+              className={cn(secondaryButton, 'w-full sm:w-auto')}>
               <RefreshCw size={15} className={isRefetching ? 'animate-spin' : ''} />
               {isRefetching ? 'Refreshing…' : 'Refresh'}
             </button>
-            <Link to="/app/projects/join" className={cn(secondaryButton, 'flex-1 sm:flex-none')}>
+            <Link to="/app/projects/join" className={cn(secondaryButton, 'w-full sm:w-auto')}>
               <Hash size={16} /> Join by ID
             </Link>
             <Link to="/app/projects/new" className={cn(primaryButton, 'w-full sm:w-auto')}>
@@ -1412,18 +1453,17 @@ export default function ProjectsPage() {
         </div>
       )}
 
-      {/* Stat cards — hidden on mobile, visible on laptop/desktop only */}
-      <section className="projects-stats" aria-label="Project stats">
-        <StatCard label="Total" value={dash ? '—' : stats.total} hint="All workspaces" icon={FolderOpen} tone="neutral" />
-        <StatCard label="Drafts" value={dash ? '—' : stats.draft} hint="Not yet submitted" icon={FileEdit} tone="neutral" />
-        <StatCard label="In review" value={dash ? '—' : stats.review} hint="Awaiting feedback" icon={Clock3} tone="sky" />
-        <StatCard label="Approved" value={dash ? '—' : stats.approved} hint="Completed successfully" icon={CheckCircle2} tone="emerald" />
-      </section>
+      <ProjectMetricStrip items={[
+        { label: 'Total', value: dash ? '—' : stats.total, hint: 'All workspaces', icon: FolderOpen, tone: 'sky' },
+        { label: 'Drafts', value: dash ? '—' : stats.draft, hint: 'Not yet submitted', icon: FileEdit, tone: 'violet' },
+        { label: 'In review', value: dash ? '—' : stats.review, hint: 'Awaiting feedback', icon: Clock3, tone: 'sky' },
+        { label: 'Approved', value: dash ? '—' : stats.approved, hint: 'Completed successfully', icon: CheckCircle2, tone: 'emerald' },
+      ]} />
 
-      {/* Status overview + attention */}
+      {/* Keep actionable attention visible on phones; summary chart is desktop-only. */}
       {!dash && (
-        <section className="projects-overview grid min-w-0 items-start gap-3 sm:gap-5">
-          <StatusOverview projects={projects} />
+        <section className={cn('projects-overview grid min-w-0 items-start gap-3 sm:gap-5', !hasAttention && 'no-attention')}>
+          <div className="projects-status-summary min-w-0"><StatusOverview projects={projects} /></div>
           <AttentionList projects={projects} onOpenFilter={() => setFilter('active')} />
         </section>
       )}
@@ -1444,7 +1484,7 @@ export default function ProjectsPage() {
         }
       >
         <div className="projects-filters grid gap-3">
-          <div className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-950 focus-within:border-zinc-950 focus-within:ring-2 focus-within:ring-zinc-950/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-white dark:focus-within:ring-white/20">
+          <div className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-950 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-zinc-400 dark:focus-within:ring-zinc-400/20">
             <Search size={16} className="pointer-events-none shrink-0 text-sky-600 dark:text-sky-400" />
             <input
               type="search"

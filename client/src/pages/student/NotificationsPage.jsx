@@ -46,6 +46,27 @@ const layoutStyles = `
     outline-offset: 2px;
   }
 
+  .notifications-page .inbox-metrics { display: none; }
+  @media (min-width: 1024px) {
+    .notifications-page .inbox-metrics { display: block; }
+  }
+  .notifications-page .inbox-metric-scroll {
+    overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+    overscroll-behavior-inline: contain;
+  }
+  .notifications-page .inbox-metric-scroll::-webkit-scrollbar { display: none; }
+  .notifications-page .inbox-metric-track {
+    display: grid; grid-template-columns: repeat(var(--metric-count), minmax(max-content, 1fr));
+    min-inline-size: 100%; inline-size: max-content;
+  }
+  .notifications-page .inbox-metric-cell + .inbox-metric-cell { border-inline-start: 1px solid #e4e4e7; }
+  .dark .notifications-page .inbox-metric-cell + .inbox-metric-cell { border-color: #3f3f46; }
+  .notifications-page .inbox-item-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  }
+  @media (max-width: 639px) {
+    .notifications-page .inbox-item-actions > * { flex: 1 1 8rem; }
+  }
   .notifications-page .profile-field-with-icon {
     padding-inline-start: 2.75rem;
   }
@@ -110,7 +131,7 @@ const iconBox =
 
 const ICON_TONE = {
   sky: 'text-sky-600 dark:text-sky-400',
-  violet: 'text-indigo-600 dark:text-indigo-400',
+  violet: 'text-violet-600 dark:text-violet-400',
   emerald: 'text-emerald-600 dark:text-emerald-400',
   amber: 'text-amber-600 dark:text-amber-400',
   orange: 'text-orange-600 dark:text-orange-400',
@@ -150,7 +171,7 @@ const secondaryButton = cn(
 
 const dangerButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 sm:px-4',
+  'border border-rose-200 bg-white text-rose-700 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 sm:px-4',
 );
 
 /* -------------------------------------------------------
@@ -203,6 +224,7 @@ function formatRelativeOrDate(dateValue) {
   if (Number.isNaN(date.getTime())) return formatDate(dateValue);
 
   const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diffSeconds < 0) return formatDate(dateValue);
   if (diffSeconds < 60) return 'Just now';
   if (diffSeconds < 3600) return `${Math.floor(diffSeconds / 60)}m ago`;
   if (diffSeconds < 86400) return `${Math.floor(diffSeconds / 3600)}h ago`;
@@ -214,31 +236,37 @@ function formatRelativeOrDate(dateValue) {
    Components
 ------------------------------------------------------- */
 
-function StatCard({ label, value, hint, icon: IconComponent, tone = 'slate' }) {
+function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
   return (
-    <div className={cn(card, 'flex min-w-0 items-start justify-between gap-3 p-4 sm:p-5')}>
-      <div className="min-w-0">
-        <p className={cn('break-words text-xs font-semibold sm:text-sm', muted)}>{label}</p>
-        <p className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:text-3xl">
-          {value}
-        </p>
-        {hint && <p className={cn('mt-1 text-xs', muted)}>{hint}</p>}
+    <section className="inbox-metrics min-w-0" aria-label={label}>
+      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
+        <div className="inbox-metric-scroll rounded-[inherit] py-2" role="region" aria-label={label} tabIndex={0}>
+          <div className="inbox-metric-track" role="group" style={{ '--metric-count': items.length }}>
+            {items.map(({ id, label: metricLabel, value, icon: MetricIcon, tone }) => {
+              const filled = ready && value > 0;
+              return <div key={id} className="inbox-metric-cell px-1.5">
+                <button type="button" disabled={!ready} aria-pressed={selected === id} onClick={() => onSelect(id)}
+                  className="flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-full bg-transparent px-3 py-2 text-left hover:bg-transparent active:bg-transparent dark:bg-transparent dark:hover:bg-transparent dark:active:bg-transparent xl:px-4">
+                  <MetricIcon size={18} className={filled ? ICON_TONE[tone] : READ_ICON_TONE}/>
+                  <span className={cn('text-sm font-medium', filled ? 'text-zinc-900 dark:text-zinc-100' : muted)}>{metricLabel}</span>
+                  <span className={cn('ml-auto text-right text-sm font-semibold tabular-nums xl:text-base', filled ? 'text-zinc-950 dark:text-white' : muted)}>{ready ? value : '—'}</span>
+                </button>
+              </div>;
+            })}
+          </div>
+        </div>
       </div>
-
-      <div className={cn(iconBox, 'h-11 w-11')}>
-        <IconComponent aria-hidden="true" size={20} className={ICON_TONE[tone]} />
-      </div>
-    </div>
+    </section>
   );
 }
 
 function NotificationSkeleton() {
   return (
-    <div className={cn(card, 'animate-pulse p-4 sm:p-6')}>
+    <div className={cn(card, 'animate-pulse motion-reduce:animate-none p-4 sm:p-5')}>
       <div className="flex gap-3.5 sm:gap-4">
         <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800" />
         <div className="min-w-0 flex-1 space-y-3">
-          <div className="h-3 w-28 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-3 w-28 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
           <div className="h-4 w-3/4 rounded-full bg-zinc-100 dark:bg-zinc-800" />
           <div className="h-3 w-full max-w-lg rounded-full bg-zinc-100 dark:bg-zinc-800" />
           <div className="h-3 w-2/3 rounded-full bg-zinc-100 dark:bg-zinc-800" />
@@ -305,8 +333,7 @@ export default function NotificationsPage() {
         [
           'project',
           'project_update',
-          'submission_group',
-          'invitation',
+          'supervision_meeting',
         ].includes(item.type),
       ).length,
     [items],
@@ -407,7 +434,7 @@ export default function NotificationsPage() {
         queryClient.invalidateQueries({ queryKey: ['notifications'] }),
         queryClient.invalidateQueries({ queryKey: ['projects'] }),
         queryClient.invalidateQueries({ queryKey: ['project-members'] }),
-        queryClient.invalidateQueries({ queryKey: ['my-invitations'] }),
+        queryClient.invalidateQueries({ queryKey: ['invitations'] }),
       ]);
     },
   });
@@ -492,7 +519,6 @@ export default function NotificationsPage() {
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={cn('text-xs font-semibold', muted)}>Activity</span>
 
                 {unreadCount > 0 ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
@@ -510,7 +536,7 @@ export default function NotificationsPage() {
                 )}
               </div>
 
-              <h1 className="mt-1 break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
+              <h1 className="break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
                 Notifications
               </h1>
 
@@ -539,14 +565,14 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={() => deleteAllNotifications.mutate()}
-              disabled={items.length === 0 || anyDeletePending}
+              disabled={items.length === 0 || anyDeletePending || respondToInvitation.isPending || markAllRead.isPending || markRead.isPending}
               aria-busy={deleteAllNotifications.isPending}
               className={cn(dangerButton, 'w-full sm:w-auto')}
             >
               {deleteAllNotifications.isPending ? (
                 <Loader2 size={15} className={cn('animate-spin', ICON_TONE.slate)} />
               ) : (
-                <Trash2 size={15} className={ICON_TONE.slate} />
+                <Trash2 size={15} className={ICON_TONE.red} />
               )}
               <span>{deleteAllNotifications.isPending ? 'Deleting...' : 'Delete all'}</span>
             </button>
@@ -570,40 +596,19 @@ export default function NotificationsPage() {
         </div>
       </section>
 
-      {/* Desktop Summary Cards */}
-      <section
-        className="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-4"
-        aria-label="Notification summary"
-      >
-        <StatCard
-          label="Total notifications"
-          value={dash ? '—' : items.length}
-          hint="All recent activity"
-          icon={Bell}
-          tone="sky"
-        />
-        <StatCard
-          label="Unread"
-          value={dash ? '—' : unreadCount}
-          hint={unreadCount > 0 ? 'Waiting for your attention' : 'All caught up'}
-          icon={Circle}
-          tone="violet"
-        />
-        <StatCard
-          label="Read"
-          value={dash ? '—' : readCount}
-          hint="Notifications you have checked"
-          icon={CircleCheck}
-          tone="emerald"
-        />
-        <StatCard
-          label="Project activity"
-          value={dash ? '—' : projectActivityCount}
-          hint="Projects, invitations and groups"
-          icon={Activity}
-          tone="amber"
-        />
-      </section>
+      <InboxMetricStrip label="Notification summary" selected={activeFilter} onSelect={(id) => {
+        setActiveFilter(id);
+        requestAnimationFrame(() => {
+          const target = pageRef.current?.querySelector('#notifications-results');
+          target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+        });
+      }} ready={!dash} items={[
+        { id: 'all', label: 'All notifications', value: items.length, icon: Bell, tone: 'sky' },
+        { id: 'unread', label: 'Unread', value: unreadCount, icon: Circle, tone: 'violet' },
+        { id: 'read', label: 'Read', value: readCount, icon: CircleCheck, tone: 'emerald' },
+        { id: 'invitations', label: 'Invitations', value: invitationCount, icon: UserPlus, tone: 'amber' },
+        { id: 'projects', label: 'Projects & meetings', value: projectActivityCount, icon: Activity, tone: 'sky' },
+      ]}/>
 
       {/* Mutation error */}
       {mutationError && (
@@ -671,7 +676,7 @@ export default function NotificationsPage() {
 
       {/* Loading */}
       {isLoading && (
-        <section className="space-y-3" aria-label="Loading notifications">
+        <section className="space-y-3" role="status" aria-busy="true" aria-label="Loading notifications">
           <div className="flex items-center gap-2 pb-1">
             <Loader2 size={16} className={cn('animate-spin', ICON_TONE.violet)} />
             <p className={cn('text-sm', muted)}>Loading notifications...</p>
@@ -684,7 +689,7 @@ export default function NotificationsPage() {
 
       {/* Empty */}
       {!isLoading && !error && items.length === 0 && (
-        <section
+        <section id="notifications-results" style={{ scrollMarginTop: "6rem" }}
           className={cn(
             card,
             'flex min-h-72 flex-col items-center justify-center border-dashed px-5 py-12 text-center',
@@ -724,7 +729,7 @@ export default function NotificationsPage() {
             <div className="flex items-center gap-2.5">
               <div className="relative min-w-0 flex-1">
                 <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-500 dark:text-zinc-400">
-                  <Search size={16} className={ICON_TONE.slate} />
+                  <Search size={16} className={searchQuery.trim() ? ICON_TONE.sky : READ_ICON_TONE} />
                 </span>
                 <input
                   type="search"
@@ -732,8 +737,9 @@ export default function NotificationsPage() {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search notifications..."
                   aria-label="Search notifications"
-                  className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-4 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
+                  className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-9 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
                 />
+                {searchQuery && <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')} className="absolute inset-y-0 right-2 my-auto flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400"><X size={14}/></button>}
               </div>
 
               <button
@@ -743,7 +749,7 @@ export default function NotificationsPage() {
                 aria-controls="notifications-filter-panel"
                 className={cn(
                   secondaryButton,
-                  'hidden shrink-0 px-4 md:inline-flex',
+                  'shrink-0 gap-1.5 px-2.5 sm:px-4',
                   (filterDrawerOpen || activeFilter !== 'all') &&
                     'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white',
                 )}
@@ -761,7 +767,7 @@ export default function NotificationsPage() {
             </div>
 
             {activeFilter !== 'all' && (
-              <div className="mt-2.5 hidden items-center justify-between gap-2 px-1 text-xs md:flex">
+              <div className="mt-2.5 flex items-center justify-between gap-2 px-1 text-xs">
                 <span className={muted}>
                   Active filter:{' '}
                   <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
@@ -781,7 +787,7 @@ export default function NotificationsPage() {
             {filterDrawerOpen && (
               <div
                 id="notifications-filter-panel"
-                className="mt-3.5 hidden rounded-[24px] border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/40 md:block"
+                className="mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/80 p-3.5 dark:border-zinc-700/60 dark:bg-zinc-800/40"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
@@ -835,7 +841,7 @@ export default function NotificationsPage() {
           </div>
 
           {/* Section Heading */}
-          <div className="flex items-center justify-between gap-3 px-0.5">
+          <div id="notifications-results" style={{ scrollMarginTop: "6rem" }} className="flex items-center justify-between gap-3 px-0.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className={cn(iconBox, 'h-9 w-9')}>
                 <Activity
@@ -902,18 +908,13 @@ export default function NotificationsPage() {
                 ).toLowerCase();
 
                 const isInvitationNotification = item.type === 'invitation';
-                const isInvitation =
-                  isInvitationNotification &&
-                  Boolean(invitationId) &&
-                  invitationStatus === 'pending';
-
-                const invitationAccepted = invitationStatus === 'accepted';
-                const invitationDeclined = invitationStatus === 'declined';
-
-                const responding =
+                const responding = isInvitationNotification &&
                   respondToInvitation.isPending &&
-                  String(respondToInvitation.variables?.invitationId) ===
-                    String(invitationId);
+                  String(respondToInvitation.variables?.invitationId) === String(invitationId);
+                const isInvitation = isInvitationNotification && Boolean(invitationId) &&
+                  (invitationStatus === 'pending' || responding);
+                const invitationAccepted = !responding && invitationStatus === 'accepted';
+                const invitationDeclined = !responding && invitationStatus === 'declined';
 
                 const projectUrl = item.project_id
                   ? `/app/projects/${item.project_id}`
@@ -941,7 +942,7 @@ export default function NotificationsPage() {
                     key={item.id}
                     className={cn(
                       card,
-                      'relative overflow-hidden p-4 focus-within:ring-2 focus-within:ring-zinc-500/25 sm:p-6',
+                      'relative min-w-0 p-3.5 sm:p-5',
                     )}
                   >
                     <div className="flex items-start gap-3 sm:gap-4">
@@ -978,7 +979,7 @@ export default function NotificationsPage() {
                                 <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                                   <Check
                                     size={11}
-                                    className={unread ? ICON_TONE.emerald : READ_ICON_TONE}
+                                    className={ICON_TONE.emerald}
                                   />
                                   <span>Accepted</span>
                                 </span>
@@ -988,7 +989,7 @@ export default function NotificationsPage() {
                                 <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                                   <X
                                     size={11}
-                                    className={unread ? ICON_TONE.red : READ_ICON_TONE}
+                                    className={ICON_TONE.red}
                                   />
                                   <span>Declined</span>
                                 </span>
@@ -1068,7 +1069,7 @@ export default function NotificationsPage() {
                                     accept: true,
                                   })
                                 }
-                                className={cn(primaryButton, 'min-h-9 py-1.5 text-xs')}
+                                className={cn(buttonBase, 'min-h-10 border border-emerald-200 bg-emerald-50 py-1.5 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300')}
                               >
                                 {responding &&
                                 respondToInvitation.variables?.accept ? (
@@ -1076,7 +1077,7 @@ export default function NotificationsPage() {
                                 ) : (
                                   <Check size={14} />
                                 )}
-                                <span>Accept</span>
+                                <span>{responding && respondToInvitation.variables?.accept ? 'Accepting…' : 'Accept'}</span>
                               </button>
 
                               <button
@@ -1090,7 +1091,7 @@ export default function NotificationsPage() {
                                     accept: false,
                                   })
                                 }
-                                className={cn(secondaryButton, 'min-h-9 py-1.5 text-xs')}
+                                className={cn(dangerButton, 'min-h-10 py-1.5 text-xs')}
                               >
                                 {responding &&
                                 !respondToInvitation.variables?.accept ? (
@@ -1098,13 +1099,13 @@ export default function NotificationsPage() {
                                 ) : (
                                   <X size={14} />
                                 )}
-                                <span>Reject</span>
+                                <span>{responding && !respondToInvitation.variables?.accept ? 'Declining…' : 'Decline'}</span>
                               </button>
                             </div>
                           </div>
                         )}
 
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <div className="inbox-item-actions mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                           {destination &&
                             (!isInvitationNotification || invitationAccepted) && (
                               <Link
@@ -1134,7 +1135,7 @@ export default function NotificationsPage() {
                                 anyDeletePending ||
                                 respondToInvitation.isPending
                               }
-                              className={cn(secondaryButton, 'min-h-9 px-3.5 py-1.5 text-xs')}
+                              className={cn(secondaryButton, 'min-h-10 px-3.5 py-1.5 text-xs')}
                             >
                               {markingRead ? (
                                 <Loader2 size={13} className="animate-spin" />
@@ -1157,12 +1158,12 @@ export default function NotificationsPage() {
                             aria-busy={deleting}
                             aria-label={`Delete ${item.title || 'notification'}`}
                             title="Delete notification"
-                            className={cn(dangerButton, 'min-h-9 px-3.5 py-1.5 text-xs')}
+                            className={cn(dangerButton, 'min-h-10 px-3.5 py-1.5 text-xs')}
                           >
                             {deleting ? (
                               <Loader2 size={13} className="animate-spin" />
                             ) : (
-                              <Trash2 size={13} className={READ_ICON_TONE} />
+                              <Trash2 size={13} className={ICON_TONE.red} />
                             )}
                             <span>{deleting ? 'Deleting...' : 'Delete'}</span>
                           </button>

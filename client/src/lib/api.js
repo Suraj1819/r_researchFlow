@@ -9,8 +9,6 @@ const pendingGets = new Map();
 let mutationEpoch = 0;
 
 function getAccessToken() {
-  // Supabase manages the local session/refresh lock. Never share our own
-  // session-read promise across a logout/login identity change.
   return readAccessToken();
 }
 
@@ -80,11 +78,14 @@ async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   if (method !== 'GET') {
     mutationEpoch++;
-    try { return await executeRequest(path, options, token); }
-    finally { mutationEpoch++; }
+    try {
+      return await executeRequest(path, options, token);
+    } finally {
+      mutationEpoch++;
+    }
   }
-  // Only share identical, ordinary GET requests while they are pending.
-  const share = method === 'GET' &&
+  const share =
+    method === 'GET' &&
     Object.keys(options).every((key) => key === 'method') &&
     !/\/(download|ppt|zip)(?:\?|$)/i.test(path);
 
@@ -97,7 +98,6 @@ async function request(path, options = {}) {
     });
     pendingGets.set(key, pending);
   }
-  // Give each caller an independent JSON result.
   return structuredClone(await pendingGets.get(key));
 }
 
@@ -173,7 +173,6 @@ async function requestBlob(path, options = {}) {
   return response.blob();
 }
 
-// Existing presentation upload
 async function uploadGroupPpt(groupId, file) {
   if (!file) {
     throw new Error('Please select a PPT, PPTX or PDF file.');
@@ -181,16 +180,13 @@ async function uploadGroupPpt(groupId, file) {
 
   const token = await getAccessToken();
   const formData = new FormData();
-
   formData.append('file', file);
 
   const response = await fetch(
     `${API_BASE}/groups/${encodeURIComponent(groupId)}/ppt`,
     {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
       body: formData,
     }
   );
@@ -198,38 +194,25 @@ async function uploadGroupPpt(groupId, file) {
   const body = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw createApiError(
-      body,
-      response.status,
-      `Upload failed (${response.status})`
-    );
+    throw createApiError(body, response.status, `Upload failed (${response.status})`);
   }
 
   return body;
 }
 
-// Upload an individual group project file
 async function uploadGroupFile(groupId, file) {
-  if (!groupId) {
-    throw new Error('Group ID is missing.');
-  }
-
-  if (!file) {
-    throw new Error('Please select a file.');
-  }
+  if (!groupId) throw new Error('Group ID is missing.');
+  if (!file) throw new Error('Please select a file.');
 
   const token = await getAccessToken();
   const formData = new FormData();
-
   formData.append('file', file);
 
   const response = await fetch(
     `${API_BASE}/groups/${encodeURIComponent(groupId)}/files`,
     {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
       body: formData,
     }
   );
@@ -237,46 +220,30 @@ async function uploadGroupFile(groupId, file) {
   const body = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw createApiError(
-      body,
-      response.status,
-      `File upload failed (${response.status})`
-    );
+    throw createApiError(body, response.status, `File upload failed (${response.status})`);
   }
 
   return body;
 }
 
-function getFileNameFromDisposition(
-  disposition,
-  fallback = 'project-files.zip'
-) {
-  if (!disposition) {
-    return fallback;
-  }
+function getFileNameFromDisposition(disposition, fallback = 'project-files.zip') {
+  if (!disposition) return fallback;
 
   const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-
   if (utf8Match?.[1]) {
     try {
-      return decodeURIComponent(
-        utf8Match[1].replace(/["']/g, '')
-      );
+      return decodeURIComponent(utf8Match[1].replace(/["']/g, ''));
     } catch {
-      // Fall back to the standard filename.
+      // fall through
     }
   }
 
   const match = disposition.match(/filename="?([^";]+)"?/i);
-
   return match?.[1] || fallback;
 }
 
-// Download all files in a ZIP archive
 async function downloadGroupFilesZip(groupId) {
-  if (!groupId) {
-    throw new Error('Group ID is missing.');
-  }
+  if (!groupId) throw new Error('Group ID is missing.');
 
   const token = await getAccessToken();
 
@@ -284,24 +251,16 @@ async function downloadGroupFilesZip(groupId) {
     `${API_BASE}/groups/${encodeURIComponent(groupId)}/files/zip`,
     {
       method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
     }
   );
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-
-    throw createApiError(
-      body,
-      response.status,
-      `ZIP download failed (${response.status})`
-    );
+    throw createApiError(body, response.status, `ZIP download failed (${response.status})`);
   }
 
   const blob = await response.blob();
-
   const filename = getFileNameFromDisposition(
     response.headers.get('Content-Disposition'),
     `group-${groupId}-files.zip`
@@ -309,20 +268,121 @@ async function downloadGroupFilesZip(groupId) {
 
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
-
   anchor.href = objectUrl;
   anchor.download = filename;
-
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-
   URL.revokeObjectURL(objectUrl);
 
-  return {
-    success: true,
-    filename,
-  };
+  return { success: true, filename };
+}
+
+function normalizeProjectStatus(status) {
+  return String(status || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+}
+
+/**
+ * Resubmit a project for faculty review after changes_requested OR rejected.
+ *
+ * Preferred route: POST /reviews/:id/resubmit  (both statuses)
+ * Fallbacks (if backend returns INVALID_STATE):
+ *   1) POST /projects/:id/resubmit
+ *   2) POST /projects/:id/submit with { resubmit: true, faculty_ids }
+ *
+ * Backend should accept both `changes_requested` and `rejected` on the
+ * reviews resubmit route and move status back to `submitted` / `under_review`.
+ */
+async function resubmitProjectForReview(projectId, { status, facultyIds = [] } = {}) {
+  const s = normalizeProjectStatus(status);
+  const id = encodeURIComponent(projectId);
+  const ids = Array.isArray(facultyIds) ? facultyIds.filter(Boolean) : [];
+
+  const isResubmittable =
+    s === 'changes_requested' ||
+    s === 'rejected' ||
+    s === 'declined' ||
+    s === 'not_approved' ||
+    s === 'disapproved';
+
+  if (!isResubmittable && s && s !== 'draft' && s !== 'awaiting_members') {
+    // Still try resubmit routes for unknown post-review statuses
+  }
+
+  if (isResubmittable || !s) {
+    // 1) Canonical review resubmit (changes_requested + rejected)
+    try {
+      return await request(`/reviews/${id}/resubmit`, {
+        method: 'POST',
+        body: jsonBody({
+          faculty_ids: ids,
+          from_status: s || undefined,
+          allow_rejected: true,
+        }),
+      });
+    } catch (err) {
+      // Some backends reject a body on this route — retry with empty POST
+      if (err?.status === 400 || err?.status === 415 || err?.code === 'INVALID_STATE') {
+        try {
+          return await request(`/reviews/${id}/resubmit`, { method: 'POST' });
+        } catch (err2) {
+          if (err2?.code !== 'INVALID_STATE' && err2?.status !== 400) throw err2;
+          // continue to fallbacks
+        }
+      } else {
+        throw err;
+      }
+    }
+
+    // 2) Project-level resubmit route (if implemented)
+    try {
+      return await request(`/projects/${id}/resubmit`, {
+        method: 'POST',
+        body: jsonBody({
+          faculty_ids: ids,
+          from_status: s || undefined,
+        }),
+      });
+    } catch (err) {
+      if (err?.code !== 'INVALID_STATE' && err?.status !== 404 && err?.status !== 400) {
+        throw err;
+      }
+    }
+
+    // 3) Submit with explicit resubmit flag + faculty ids
+    try {
+      return await request(`/projects/${id}/submit`, {
+        method: 'POST',
+        body: jsonBody({
+          faculty_ids: ids,
+          resubmit: true,
+          allow_rejected: true,
+          from_status: s || undefined,
+        }),
+      });
+    } catch (err) {
+      if (err?.code === 'INVALID_STATE' || err?.status === 400) {
+        const e = new Error(
+          err.message ||
+            'Could not resubmit this project. Ensure the backend allows resubmit for rejected and changes_requested statuses.'
+        );
+        e.code = err.code || 'INVALID_STATE';
+        e.status = err.status || 400;
+        e.response = err.response;
+        throw e;
+      }
+      throw err;
+    }
+  }
+
+  // Draft / first-time submit
+  return request(`/projects/${id}/submit`, {
+    method: 'POST',
+    body: jsonBody({ faculty_ids: ids }),
+  });
 }
 
 export const api = {
@@ -335,17 +395,14 @@ export const api = {
 
   askWorkspaceAssistant: (data, signal) =>
     request('/ai/chat', { method: 'POST', body: jsonBody(data), signal }),
+
   // Projects
   createDraft: (data) =>
-    request('/projects/drafts', {
-      method: 'POST',
-      body: jsonBody(data),
-    }),
+    request('/projects/drafts', { method: 'POST', body: jsonBody(data) }),
 
   listProjects: () => request('/projects'),
 
-  getProject: (id) =>
-    request(`/projects/${encodeURIComponent(id)}`),
+  getProject: (id) => request(`/projects/${encodeURIComponent(id)}`),
 
   getProjectByCode: (code) =>
     request(`/projects/lookup/${encodeURIComponent(code.trim())}`),
@@ -360,14 +417,10 @@ export const api = {
     }),
 
   deleteProject: (id) =>
-    request(`/projects/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    }),
+    request(`/projects/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   finalizeProject: (id) =>
-    request(`/projects/${encodeURIComponent(id)}/finalize`, {
-      method: 'POST',
-    }),
+    request(`/projects/${encodeURIComponent(id)}/finalize`, { method: 'POST' }),
 
   projectFacultyOptions: (q = '') =>
     request(`/projects/faculty-options?q=${encodeURIComponent(q)}`),
@@ -378,6 +431,15 @@ export const api = {
       body: jsonBody({ faculty_ids: facultyIds }),
     }),
 
+  /** @deprecated prefer resubmitProjectForReview — kept for workspace callers */
+  requestProjectApproval: (id, data = {}) =>
+    resubmitProjectForReview(id, {
+      status: data.status || data.current_status || 'changes_requested',
+      facultyIds: data.faculty_ids || data.facultyIds || [],
+    }),
+
+  resubmitProjectForReview,
+
   saveRoster: (projectId, members) =>
     request(`/projects/${encodeURIComponent(projectId)}/roster`, {
       method: 'POST',
@@ -387,9 +449,7 @@ export const api = {
   joinByCode: (projectCode) =>
     request('/projects/join', {
       method: 'POST',
-      body: jsonBody({
-        project_code: projectCode.trim(),
-      }),
+      body: jsonBody({ project_code: projectCode.trim() }),
     }),
 
   kickMember: (projectId, studentId) =>
@@ -408,8 +468,7 @@ export const api = {
   listProjectInvitations: (projectId) =>
     request(`/projects/${encodeURIComponent(projectId)}/invitations`),
 
-  listMyInvitations: () =>
-    request('/invitations'),
+  listMyInvitations: () => request('/invitations'),
 
   clearMyInvitationInbox: async (invitationId) => {
     const path = invitationId
@@ -417,25 +476,22 @@ export const api = {
       : '/invitations/clear-inbox';
     const result = await request(path, { method: invitationId ? 'DELETE' : 'POST' });
     if (!Number.isInteger(result?.cleared_count)) {
-      throw new Error('The invitations endpoint returned an unexpected response. Expected cleared_count.');
+      throw new Error(
+        'The invitations endpoint returned an unexpected response. Expected cleared_count.'
+      );
     }
     return result;
   },
 
   acceptInvitation: (id) =>
-    request(`/invitations/${encodeURIComponent(id)}/accept`, {
-      method: 'POST',
-    }),
+    request(`/invitations/${encodeURIComponent(id)}/accept`, { method: 'POST' }),
 
   declineInvitation: (id) =>
-    request(`/invitations/${encodeURIComponent(id)}/decline`, {
-      method: 'POST',
-    }),
+    request(`/invitations/${encodeURIComponent(id)}/decline`, { method: 'POST' }),
 
   // Technologies
   listTechnologies: (params = {}) => {
     const qs = queryString(params);
-
     return request(`/technologies${qs ? `?${qs}` : ''}`);
   },
 
@@ -454,22 +510,13 @@ export const api = {
   updateProjectTechnology: (projectId, techId, data) =>
     request(
       `/projects/${encodeURIComponent(projectId)}/technologies/${encodeURIComponent(techId)}`,
-      {
-        method: 'PATCH',
-        body: jsonBody(data),
-      }
+      { method: 'PATCH', body: jsonBody(data) }
     ),
 
   // Students
   searchStudents: (q, exclude = []) => {
-    const params = new URLSearchParams({
-      q: q.trim(),
-    });
-
-    if (exclude.length) {
-      params.set('exclude', exclude.join(','));
-    }
-
+    const params = new URLSearchParams({ q: q.trim() });
+    if (exclude.length) params.set('exclude', exclude.join(','));
     return request(`/students/search?${params.toString()}`);
   },
 
@@ -478,36 +525,31 @@ export const api = {
       registration_number: registrationNumber.trim(),
       roll_number: rollNumber.trim(),
     });
-
     return request(`/students/search?${params.toString()}`);
   },
 
   lookupTeamStudent: (registrationNumber = '', rollNumber = '') =>
-    request('/students/search?' + queryString({
-      view: 'team',
-      registration_number: String(registrationNumber).trim(),
-      roll_number: String(rollNumber).trim(),
-    })),
+    request(
+      '/students/search?' +
+        queryString({
+          view: 'team',
+          registration_number: String(registrationNumber).trim(),
+          roll_number: String(rollNumber).trim(),
+        })
+    ),
 
   // Faculty
   searchFaculty: (q = '') => {
     const params = new URLSearchParams();
-
-    if (q.trim()) {
-      params.set('q', q.trim());
-    }
-
+    if (q.trim()) params.set('q', q.trim());
     const qs = params.toString();
-
     return request(`/faculty/search${qs ? `?${qs}` : ''}`);
   },
 
   assignSupervisor: (projectId, facultyId) =>
     request(`/projects/${encodeURIComponent(projectId)}/supervisors`, {
       method: 'POST',
-      body: jsonBody({
-        faculty_id: facultyId,
-      }),
+      body: jsonBody({ faculty_id: facultyId }),
     }),
 
   removeSupervisor: (projectId, facultyId) =>
@@ -517,14 +559,10 @@ export const api = {
     ),
 
   // Profile
-  getMe: () =>
-    request('/me'),
+  getMe: () => request('/me'),
 
   updateProfile: (data) =>
-    request('/me/profile', {
-      method: 'PATCH',
-      body: jsonBody(data),
-    }),
+    request('/me/profile', { method: 'PATCH', body: jsonBody(data) }),
 
   // Modules
   listModules: (projectId) =>
@@ -539,15 +577,11 @@ export const api = {
   updateModule: (projectId, moduleId, data) =>
     request(
       `/projects/${encodeURIComponent(projectId)}/modules/${encodeURIComponent(moduleId)}`,
-      {
-        method: 'PATCH',
-        body: jsonBody(data),
-      }
+      { method: 'PATCH', body: jsonBody(data) }
     ),
 
   // Tasks
-  listMyTasks: () =>
-    request('/projects/my-tasks'),
+  listMyTasks: () => request('/projects/my-tasks'),
 
   deleteMyTasks: (taskIds) =>
     request('/projects/my-tasks/bulk-delete', {
@@ -567,10 +601,7 @@ export const api = {
   updateTask: (projectId, taskId, data) =>
     request(
       `/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
-      {
-        method: 'PATCH',
-        body: jsonBody(data),
-      }
+      { method: 'PATCH', body: jsonBody(data) }
     ),
 
   // Milestones
@@ -586,10 +617,7 @@ export const api = {
   updateMilestone: (projectId, milestoneId, data) =>
     request(
       `/projects/${encodeURIComponent(projectId)}/milestones/${encodeURIComponent(milestoneId)}`,
-      {
-        method: 'PATCH',
-        body: jsonBody(data),
-      }
+      { method: 'PATCH', body: jsonBody(data) }
     ),
 
   // Progress and activity
@@ -646,26 +674,16 @@ export const api = {
     request(`/notifications${unreadOnly ? '?unread=true' : ''}`),
 
   markNotificationRead: (id) =>
-    request(`/notifications/${encodeURIComponent(id)}/read`, {
-      method: 'POST',
-    }),
+    request(`/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }),
 
   markAllNotificationsRead: () =>
-    request('/notifications/read-all', {
-      method: 'POST',
-    }),
+    request('/notifications/read-all', { method: 'POST' }),
 
   deleteNotification: (id) =>
-    request(`/notifications/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    }),
+    request(`/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
-  deleteAllNotifications: () =>
-    request('/notifications', {
-      method: 'DELETE',
-    }),
+  deleteAllNotifications: () => request('/notifications', { method: 'DELETE' }),
 
-  // Existing group PPT endpoints
   deleteGroupPpt: (groupId, submissionId) =>
     request(
       `/groups/${encodeURIComponent(groupId)}/submissions/${encodeURIComponent(submissionId)}/ppt`,
@@ -687,54 +705,44 @@ export const api = {
       body: jsonBody(data),
     }),
 
+  /**
+   * Resubmit after faculty decision.
+   * Backend should accept both `changes_requested` and `rejected`.
+   */
   resubmitProject: (projectId) =>
     request(`/reviews/${encodeURIComponent(projectId)}/resubmit`, {
       method: 'POST',
+      body: jsonBody({ allow_rejected: true }),
     }),
 
-  listRubrics: () =>
-    request('/reviews/rubrics'),
+  listRubrics: () => request('/reviews/rubrics'),
 
   // Ideas
-  listIdeas: (all = false) =>
-    request(`/ideas${all ? '?all=true' : ''}`),
+  listIdeas: (all = false) => request(`/ideas${all ? '?all=true' : ''}`),
 
-  getIdea: (id) =>
-    request(`/ideas/${encodeURIComponent(id)}`),
+  getIdea: (id) => request(`/ideas/${encodeURIComponent(id)}`),
 
   createIdea: (data) =>
-    request('/ideas', {
-      method: 'POST',
-      body: jsonBody(data),
-    }),
+    request('/ideas', { method: 'POST', body: jsonBody(data) }),
 
   useIdea: (id) =>
-    request(`/ideas/${encodeURIComponent(id)}/use`, {
-      method: 'POST',
-    }),
+    request(`/ideas/${encodeURIComponent(id)}/use`, { method: 'POST' }),
 
   // Admin
-  getAdminStats: () =>
-    request('/admin/stats'),
+  getAdminStats: () => request('/admin/stats'),
 
-  listCategories: () =>
-    request('/admin/categories'),
+  listCategories: () => request('/admin/categories'),
 
   // Submission groups
-  listGroups: () =>
-    request('/groups'),
+  listGroups: () => request('/groups'),
 
   draftGroupWithAI: (data) =>
     request('/groups/ai-draft', { method: 'POST', body: jsonBody(data) }),
 
   createGroup: (data) =>
-    request('/groups', {
-      method: 'POST',
-      body: jsonBody(data),
-    }),
+    request('/groups', { method: 'POST', body: jsonBody(data) }),
 
-  getGroup: (id) =>
-    request(`/groups/${encodeURIComponent(id)}`),
+  getGroup: (id) => request(`/groups/${encodeURIComponent(id)}`),
 
   updateGroup: (id, data) =>
     request(`/groups/${encodeURIComponent(id)}`, {
@@ -743,14 +751,10 @@ export const api = {
     }),
 
   deleteGroup: (id) =>
-    request(`/groups/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    }),
+    request(`/groups/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   joinGroup: (id) =>
-    request(`/groups/${encodeURIComponent(id)}/join`, {
-      method: 'POST',
-    }),
+    request(`/groups/${encodeURIComponent(id)}/join`, { method: 'POST' }),
 
   saveGroupSubmission: (id, data) =>
     request(`/groups/${encodeURIComponent(id)}/submission`, {
@@ -759,30 +763,21 @@ export const api = {
     }),
 
   requestGroupResubmission: (groupId, reason) =>
-    request(
-      `/groups/${encodeURIComponent(groupId)}/resubmission-request`,
-      {
-        method: 'POST',
-        body: jsonBody({ reason }),
-      }
-    ),
+    request(`/groups/${encodeURIComponent(groupId)}/resubmission-request`, {
+      method: 'POST',
+      body: jsonBody({ reason }),
+    }),
 
   reviewGroupSubmission: (groupId, submissionId, data) =>
     request(
       `/groups/${encodeURIComponent(groupId)}/submissions/${encodeURIComponent(submissionId)}/review`,
-      {
-        method: 'POST',
-        body: jsonBody(data),
-      }
+      { method: 'POST', body: jsonBody(data) }
     ),
 
   reviewGroupResubmission: (groupId, submissionId, data) =>
     request(
       `/groups/${encodeURIComponent(groupId)}/submissions/${encodeURIComponent(submissionId)}/resubmission-review`,
-      {
-        method: 'POST',
-        body: jsonBody(data),
-      }
+      { method: 'POST', body: jsonBody(data) }
     ),
 
   uploadGroupPpt,
@@ -792,8 +787,6 @@ export const api = {
       `/groups/${encodeURIComponent(groupId)}/submissions/${encodeURIComponent(submissionId)}/ppt`
     ),
 
-  // Group project files.
-  // Backend must implement these corresponding routes.
   uploadGroupFile,
 
   listGroupFiles: (groupId) =>
@@ -815,23 +808,18 @@ export const api = {
   // Supervision meetings
   listSupervisionMeetings: (params = {}) => {
     const qs = queryString(params);
-
     return request(`/supervision/meetings${qs ? `?${qs}` : ''}`);
   },
 
   listSupervisionSupervisors: () => request('/supervision/eligible-supervisors'),
 
-  listSupervisionInviteStudents: () =>
-    request('/supervision/eligible-students'),
+  listSupervisionInviteStudents: () => request('/supervision/eligible-students'),
 
   getSupervisionMeeting: (meetingId) =>
     request(`/supervision/meetings/${encodeURIComponent(meetingId)}`),
 
   createSupervisionMeeting: (data) =>
-    request('/supervision/meetings', {
-      method: 'POST',
-      body: jsonBody(data),
-    }),
+    request('/supervision/meetings', { method: 'POST', body: jsonBody(data) }),
 
   updateSupervisionMeeting: (meetingId, data) =>
     request(`/supervision/meetings/${encodeURIComponent(meetingId)}`, {
@@ -845,43 +833,31 @@ export const api = {
     }),
 
   deleteSupervisionMeeting: (meetingId) =>
-    request(`/supervision/meetings/${encodeURIComponent(meetingId)}?permanent=true`, {
-      method: 'DELETE',
-    }),
-
-  respondToSupervisionMeeting: (meetingId, response) =>
     request(
-      `/supervision/meetings/${encodeURIComponent(meetingId)}/respond`,
-      {
-        method: 'POST',
-        body: jsonBody({ response }),
-      }
+      `/supervision/meetings/${encodeURIComponent(meetingId)}?permanent=true`,
+      { method: 'DELETE' }
     ),
 
-
-  // Join Meetings
-  
-  joinSupervisionMeetingByCode: (code) =>
-  request('/supervision/meetings/join-by-code', {
-    method: 'POST',
-    body: jsonBody({
-      code: code.trim().toUpperCase(),
+  respondToSupervisionMeeting: (meetingId, response) =>
+    request(`/supervision/meetings/${encodeURIComponent(meetingId)}/respond`, {
+      method: 'POST',
+      body: jsonBody({ response }),
     }),
-  }),
 
+  joinSupervisionMeetingByCode: (code) =>
+    request('/supervision/meetings/join-by-code', {
+      method: 'POST',
+      body: jsonBody({ code: code.trim().toUpperCase() }),
+    }),
 
   // Supervision messages
-  listSupervisionConversations: () =>
-    request('/supervision/messages/conversations'),
+  listSupervisionConversations: () => request('/supervision/messages/conversations'),
 
   listSupervisionMessages: (userId) =>
     request(`/supervision/messages/${encodeURIComponent(userId)}`),
 
   sendSupervisionMessage: (data) =>
-    request('/supervision/messages', {
-      method: 'POST',
-      body: jsonBody(data),
-    }),
+    request('/supervision/messages', { method: 'POST', body: jsonBody(data) }),
 
   markSupervisionMessagesRead: (userId) =>
     request(`/supervision/messages/${encodeURIComponent(userId)}/read`, {
@@ -891,15 +867,11 @@ export const api = {
   // Supervision notes
   listSupervisionNotes: (params = {}) => {
     const qs = queryString(params);
-
     return request(`/supervision/notes${qs ? `?${qs}` : ''}`);
   },
 
   createSupervisionNote: (data) =>
-    request('/supervision/notes', {
-      method: 'POST',
-      body: jsonBody(data),
-    }),
+    request('/supervision/notes', { method: 'POST', body: jsonBody(data) }),
 
   updateSupervisionNote: (noteId, data) =>
     request(`/supervision/notes/${encodeURIComponent(noteId)}`, {
@@ -912,30 +884,23 @@ export const api = {
       method: 'DELETE',
     }),
 
-//Personal space endpoints
-listPersonalSpaceItems: (params = {}) => {
-  const qs = new URLSearchParams(params).toString();
-  return request(`/personal-space${qs ? `?${qs}` : ''}`);
-},
-createPersonalSpaceItem: (payload) =>
-  request('/personal-space', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  }),
-updatePersonalSpaceItem: (id, payload) =>
-  request(`/personal-space/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  }),
-deletePersonalSpaceItem: (id) =>
-  request(`/personal-space/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  }),
-
-
+  // Personal space
+  listPersonalSpaceItems: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/personal-space${qs ? `?${qs}` : ''}`);
+  },
+  createPersonalSpaceItem: (payload) =>
+    request('/personal-space', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updatePersonalSpaceItem: (id, payload) =>
+    request(`/personal-space/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deletePersonalSpaceItem: (id) =>
+    request(`/personal-space/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
-
-
-
 
 export default api;

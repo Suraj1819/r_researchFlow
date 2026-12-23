@@ -159,7 +159,8 @@ const layoutStyles = `
     box-sizing: border-box;
     container: join-project / inline-size;
     padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: normal;
     overflow-x: clip;
     overflow-y: visible;
   }
@@ -167,11 +168,7 @@ const layoutStyles = `
   .join-project-page .join-project-card { border-radius: 28px; }
   .join-member-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; }
   @container join-preview (min-width: 33rem) { .join-member-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media (prefers-reduced-motion: no-preference) {
-    .join-preview { animation: join-reveal .25s ease-out; }
-    .join-member { transition: transform .2s, box-shadow .2s; }
-    @keyframes join-reveal { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
-  }
+
   @media (min-width: 640px) {
     .join-project-page .join-project-card { border-radius: 34px; }
   }
@@ -181,23 +178,51 @@ const layoutStyles = `
   .join-project-page .join-project-icon { border-radius: 9999px; }
   .join-project-page * { min-inline-size: 0; }
   .join-project-page :is(button,a,summary):focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
-  .join-project-page .join-project-card { transition: border-color .2s, box-shadow .2s; }
-  .join-project-page .join-project-icon { background: #f4f4f5; }
-  .dark .join-project-page .join-project-icon { background: #27272a; }
+  .join-project-page :is(a,button) { -webkit-tap-highlight-color:transparent; }
+  .join-project-page :is(a,button):focus:not(:focus-visible) { outline:none; box-shadow:none; }
+  .join-project-page .join-project-icon { background:#f4f4f5; }
+  .dark .join-project-page .join-project-icon { background:#27272a; }
+  .join-project-page .join-project-icon[data-tone="violet"] {background:#f5f3ff;color:#7c3aed;}
+  .join-project-page .join-project-icon[data-tone="yellow"] {background:#fefce8;color:#a16207;}
+  .join-project-page .join-project-icon[data-tone="sky"] {background:#f0f9ff;color:#0369a1;}
+  .dark .join-project-page .join-project-icon[data-tone="violet"] {background:rgb(139 92 246 / .15);color:#c4b5fd;}
+  .dark .join-project-page .join-project-icon[data-tone="yellow"] {background:rgb(234 179 8 / .15);color:#fde047;}
+  .dark .join-project-page .join-project-icon[data-tone="sky"] {background:rgb(14 165 233 / .15);color:#7dd3fc;}
+  .join-recent-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:0.875rem;}
+  @container join-project (min-width:38rem) {.join-recent-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @container join-project (min-width:78rem) {.join-recent-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+  .join-project-page .join-recent-card:focus-within {border-color:#a1a1aa;}
+  .join-project-page .join-preview-meta {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;}
+  .join-project-page .join-preview-meta > * {border-bottom:1px solid #f4f4f5;}
+  .dark .join-project-page .join-preview-meta > * {border-color:#27272a;}
+  .join-project-page .join-preview-meta > :nth-child(even) {border-inline-start:1px solid #f4f4f5;}
+  .dark .join-project-page .join-preview-meta > :nth-child(even) {border-color:#27272a;}
+  .join-project-page .join-code-input:focus {box-shadow:none !important;}
   @media (prefers-reduced-motion: reduce) { .join-project-page * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
   .join-project-layout { grid-template-columns: minmax(0, 1fr); }
   @container join-project (min-width: 48rem) {
-    .join-project-layout { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+    .join-project-layout { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .join-project-lookup { position: sticky; top: var(--join-sticky-offset, 5.5rem); align-self: start; max-height: calc(100dvh - var(--join-sticky-offset, 5.5rem) - 2rem); overflow-y: auto; scrollbar-width: thin; }
   }
   @media (min-width: 1024px) { .join-project-page { --join-sticky-offset: 5.5rem; } }
   @media (max-width: 1023px) { .join-project-page .join-project-lookup { position: static; max-height: none; overflow-y: visible; } }
-  .join-project-preview { container: join-preview / inline-size; }
+  .join-project-preview { container: join-preview / inline-size; min-width:0; }
+  .join-project-page .join-empty-preview {
+    display:flex; flex-direction:column; width:100%; min-height:20rem;
+    border:2px dotted #d4d4d8; background:#fafafa;
+  }
+  .dark .join-project-page .join-empty-preview {border-color:#52525b;background:#18181b;}
+  @container join-project (min-width:48rem) {
+    .join-project-layout-empty {align-items:stretch;}
+    .join-project-layout-empty > .join-project-lookup {align-self:stretch;position:static;max-height:none;overflow-y:visible;display:flex;flex-direction:column;}
+    .join-project-layout-empty > .join-project-preview {align-self:stretch;display:flex;flex-direction:column;}
+    .join-project-layout-empty .join-empty-preview {flex:1;}
+  }
 `;
 
 const card =
-  'join-project-card min-w-0 rounded-[28px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
+  'join-project-card min-w-0 rounded-[28px] border border-zinc-200 bg-white dark:border-zinc-700/60 dark:bg-zinc-900';
 
 const panelSurface = 'border-zinc-100 bg-zinc-50/70 dark:border-zinc-700/60 dark:bg-zinc-800/50';
 
@@ -207,6 +232,7 @@ const iconBox = 'join-project-icon inline-flex shrink-0 items-center justify-cen
 
 const ICON = {
   sky: 'text-sky-600 dark:text-sky-300',
+  yellow: 'text-yellow-700 dark:text-yellow-300',
   violet: 'text-violet-600 dark:text-violet-400',
   emerald: 'text-emerald-600 dark:text-emerald-300',
   amber: 'text-amber-600 dark:text-amber-300',
@@ -244,37 +270,75 @@ function getMemberTone(role) {
   return 'neutral';
 }
 
-const STATUS_CONFIG = {
-  draft: { label: 'Draft', tone: 'neutral' },
-  personal: { label: 'Personal Project', tone: 'violet', dot: 'bg-violet-500' },
-  team_project: { label: 'Team Project', tone: 'amber', dot: 'bg-amber-500' },
-  awaiting_members: { label: 'Awaiting members', tone: 'amber' },
-  pending: { label: 'Pending', tone: 'amber' },
-  submitted: { label: 'Submitted', tone: 'sky' },
-  under_review: { label: 'Under review', tone: 'violet' },
-  in_review: { label: 'In review', tone: 'violet' },
-  approved: { label: 'Approved', tone: 'emerald' },
-  active: { label: 'Active', tone: 'emerald' },
-  changes_requested: { label: 'Changes requested', tone: 'orange' },
-  rejected: { label: 'Rejected', tone: 'red' },
-  completed: { label: 'Completed', tone: 'sky' },
-  archived: { label: 'Archived', tone: 'neutral' },
-  cancelled: { label: 'Cancelled', tone: 'neutral' },
-  closed: { label: 'Closed', tone: 'neutral' },
-};
+const Lock = (props) => <Icon {...props}><path fillRule="evenodd" clipRule="evenodd" d="M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2Zm2 0h6V6a3 3 0 0 0-6 0v3Zm2 5a1 1 0 0 0 0 2h2a1 1 0 0 0 0-2h-2Z"/></Icon>;
+const Copy = (props) => <Icon {...props}><path d="M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z"/></Icon>;
 
+const STATUS_TONES = {
+  neutral:'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
+  violet:'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
+  yellow:'bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300',
+  amber:'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  orange:'bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300',
+  sky:'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
+  emerald:'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  red:'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
+};
+const STATUS_CONFIG = {
+  draft:{label:'Draft',tone:'neutral',icon:FileCode2,bar:'bg-zinc-400'},
+  personal:{label:'Personal project',tone:'violet',icon:Lock,bar:'bg-violet-500'},
+  team_project:{label:'Team project',tone:'yellow',icon:Users,bar:'bg-yellow-500'},
+  awaiting_members:{label:'Awaiting members',tone:'orange',icon:Users,bar:'bg-orange-500'},
+  pending:{label:'Pending',tone:'amber',icon:Clock3,bar:'bg-amber-500'},
+  submitted:{label:'Submitted',tone:'sky',icon:FileCode2,bar:'bg-sky-500'},
+  under_review:{label:'Under review',tone:'sky',icon:Clock3,bar:'bg-sky-500'},
+  approved:{label:'Approved',tone:'emerald',icon:CheckCircle2,bar:'bg-emerald-500'},
+  active:{label:'Active',tone:'sky',icon:FolderOpen,bar:'bg-sky-500'},
+  in_progress:{label:'In progress',tone:'sky',icon:Clock3,bar:'bg-sky-500'},
+  changes_requested:{label:'Changes requested',tone:'orange',icon:AlertCircle,bar:'bg-orange-500'},
+  rejected:{label:'Rejected',tone:'red',icon:AlertCircle,bar:'bg-rose-500'},
+  blocked:{label:'Blocked',tone:'red',icon:AlertCircle,bar:'bg-rose-500'},
+  completed:{label:'Completed',tone:'emerald',icon:CheckCircle2,bar:'bg-emerald-500'},
+  archived:{label:'Archived',tone:'neutral',icon:FolderKanban,bar:'bg-zinc-400'},
+  cancelled:{label:'Cancelled',tone:'red',icon:AlertCircle,bar:'bg-rose-500'},
+  closed:{label:'Closed',tone:'neutral',icon:Lock,bar:'bg-zinc-400'},
+};
 function normalizeStatusKey(raw) {
-  if (!raw) return 'draft';
-  const s = String(raw).toLowerCase().trim().replace(/\s+/g, '_').replace(/-/g, '_');
-  // common aliases from backend
-  if (['submit', 'submission'].includes(s)) return 'submitted';
-  if (['review', 'reviewing'].includes(s)) return 'under_review';
-  if (['approve', 'accepted'].includes(s)) return 'approved';
-  if (['waiting', 'awaiting', 'waiting_members'].includes(s)) return 'awaiting_members';
-  if (['change_requested', 'changes', 'revision'].includes(s)) return 'changes_requested';
-  if (STATUS_CONFIG[s]) return s;
+  if (!raw) return '';
+  const s=String(raw).toLowerCase().trim().replace(/[\s-]+/g,'_');
+  if (['draft','draft_project','in_draft','unpublished'].includes(s)) return 'draft';
+  if (['approve','accept','accepted','final_approved','approved_final','accepted_final'].includes(s)) return 'approved';
+  if (['reject','declined','denied','final_rejected','rejected_final'].includes(s)) return 'rejected';
+  if (['submit','submission','project_submitted'].includes(s)) return 'submitted';
+  if (['review','reviewing','in_review'].includes(s)) return 'under_review';
+  if (['waiting','awaiting','waiting_members'].includes(s)) return 'awaiting_members';
+  if (['change_requested','changes','revision','rework'].includes(s)) return 'changes_requested';
+  if (['personal','private','finalized','finalize','private_final','solo'].includes(s)) return 'personal';
+  if (['team','team_only','team_finalized'].includes(s)) return 'team_project';
+  if (['complete','done'].includes(s)) return 'completed';
+  if (['ongoing','progress'].includes(s)) return 'in_progress';
   return s;
 }
+const PROJECT_NOT_FOUND = 'No project was found with this Project ID.';
+function isDraftProject(project) {
+  if (!project) return false;
+  const lifecycle = [project.status, project.project_status, project.workflow_status];
+  return project.is_draft === true ||
+    lifecycle.some(value => normalizeStatusKey(value) === 'draft');
+}
+function getProjectStatus(project) {
+  // Draft takes precedence over stale approval and review metadata.
+  if (isDraftProject(project)) return 'draft';
+  let status=normalizeStatusKey(project.status || project.project_status || project.workflow_status || project.approval_status) || 'draft';
+  if (status === 'personal' && ['team','team_only'].includes(normalizeVisibility(project.visibility))) status='team_project';
+  // Some lookup responses separate the workflow from the ownership or generic lifecycle.
+  // A specific main status takes precedence over secondary fields.
+  if (['personal','team_project','active'].includes(status)) {
+    const secondary = [project.project_status,project.workflow_status,project.approval_status,project.review_status].map(normalizeStatusKey).find(value=>['approved','rejected','under_review','submitted','changes_requested','completed'].includes(value));
+    if (secondary) status=secondary;
+  }
+  return status;
+}
+function normalizeVisibility(value) {return String(value || '').trim().toLowerCase().replace(/[\s-]+/g,'_');}
 
 const STAGE_LABELS = {
   ideation: 'Ideation',
@@ -339,18 +403,32 @@ function normalizeMember(member, index = 0) {
 }
 
 function projectOwnership(project) {
-  const mode = String(project.ownership_mode || '').toLowerCase();
-  if (['solo', 'personal'].includes(mode)) return 'solo';
+  const mode=String(project.ownership_mode || '').trim().toLowerCase();
+  if (['solo','personal','private'].includes(mode)) return 'solo';
   if (mode === 'team') return 'team';
-  if (['team', 'team_only'].includes(project.visibility) || project.status === 'team_project') return 'team';
-  if (project.status === 'personal') return 'solo';
+  const visibility=normalizeVisibility(project.visibility);
+  const state=normalizeStatusKey(project.status || project.project_status);
+  if (['team','team_only'].includes(visibility) || state === 'team_project') return 'team';
+  if (visibility === 'private' || state === 'personal') return 'solo';
   return null;
 }
-function OwnershipBadge({ project }) {
-  const mode = projectOwnership(project);
-  if (!mode) return null;
-  return <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold', mode === 'solo' ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300' : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300')}><Users size={13}/>{mode === 'solo' ? 'Personal Project' : 'Team Project'}</span>;
+function ownershipTone(project) {
+  const mode=projectOwnership(project);
+  return mode === 'solo' ? 'violet' : mode === 'team' ? 'yellow' : normalizeVisibility(project.visibility) === 'faculty' ? 'sky' : 'neutral';
 }
+function OwnershipBadge({ project }) {
+  const mode=projectOwnership(project);
+  if (!mode || ['personal','team_project'].includes(project.status)) return null;
+  const solo=mode === 'solo';
+  return <span className={cn('inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',STATUS_TONES[solo ? 'violet':'yellow'])}>{solo ? <Lock size={12}/> : <Users size={12}/>} {solo ? 'Personal project':'Team project'}</span>;
+}
+function ProjectBadges({ project }) {
+  return <div className="flex flex-wrap items-center gap-1.5">
+    <StatusBadge status={project.status}/><OwnershipBadge project={project}/>
+    {['faculty','faculty_visible'].includes(normalizeVisibility(project.visibility)) && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',STATUS_TONES.sky)}><ShieldCheck size={12}/>Faculty</span>}
+  </div>;
+}
+
 function normalizeProject(rawProject) {
   if (!rawProject) return null;
 
@@ -396,35 +474,21 @@ function normalizeProject(rawProject) {
       rawProject.code ||
       rawProject.join_code ||
       '',
-    status: normalizeStatusKey(
-      (rawProject.status === 'personal' && projectOwnership(rawProject) === 'team' ? 'team_project' : rawProject.status) ||
-        rawProject.project_status ||
-        rawProject.workflow_status ||
-        rawProject.approval_status ||
-        'draft',
-    ),
-    project_type:
-      rawProject.project_type ||
-      rawProject.type ||
-      rawProject.category ||
-      'Academic project',
+    status: getProjectStatus(rawProject),
+    visibility: normalizeVisibility(rawProject.visibility),
+    project_type: rawProject.category?.name || rawProject.project_type || rawProject.type || (typeof rawProject.category === 'string' ? rawProject.category : '') || 'Academic project',
     stage: rawProject.stage || rawProject.current_stage || 'ideation',
     created_at: rawProject.created_at || rawProject.createdAt || null,
     updated_at: rawProject.updated_at || rawProject.updatedAt || null,
     start_date: rawProject.start_date || rawProject.startDate || null,
-    end_date: rawProject.target_end_date || rawProject.end_date || rawProject.endDate || null,
+    end_date: rawProject.submission_deadline || rawProject.deadline || rawProject.target_end_date || rawProject.end_date || rawProject.endDate || null,
     members,
     leader: leader ? (members.find(m => m === leader) || normalizeMember(leader)) : null,
     max_members:
       rawProject.max_members ||
       rawProject.max_team_size ||
       null,
-    member_count:
-      members.length > 0
-        ? members.length
-        : memberCountHint != null
-          ? Number(memberCountHint) || 0
-          : 0,
+    member_count: Math.max(members.length, memberCountHint != null && Number.isFinite(Number(memberCountHint)) ? Number(memberCountHint) : 0),
   };
 }
 
@@ -449,18 +513,36 @@ function displayDate(value) {
 ------------------------------------------------------- */
 
 function StatusBadge({ status }) {
-  const key = normalizeStatusKey(status);
-  const config = STATUS_CONFIG[key] || {
-    label: key.replace(/_/g, '').replace(/\b\w/g, (c) => c.toUpperCase()),
-    tone: 'neutral',
-  };
+  const key=normalizeStatusKey(status) || 'draft';
+  const config=STATUS_CONFIG[key] || {label:key.replace(/_/g,' '),tone:'neutral',icon:FileCode2};
+  const Glyph=config.icon;
+  return <span className={cn('inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize',STATUS_TONES[config.tone])}><Glyph size={12} className="shrink-0"/><span className="break-words">{config.label}</span></span>;
+}
 
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-medium capitalize dark:border-white/10">
-      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', config.dot || 'bg-zinc-500')} />
-      {config.label}
-    </span>
-  );
+function CopyProjectId({ code }) {
+  const [copied,setCopied]=useState(false);
+  if (!code) return null;
+  async function copy() {
+    try { await navigator.clipboard.writeText(String(code)); setCopied(true); toast.success('Project ID copied'); }
+    catch { toast.error('Could not copy Project ID'); }
+  }
+  return <button type="button" onClick={copy} title="Copy Project ID" aria-label="Copy Project ID" className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1.5 font-mono text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+    <Hash size={12} className={cn('shrink-0',ICON.violet)}/><span className="truncate">{code}</span>{copied ? <CheckCircle2 size={13} className={cn('shrink-0',ICON.emerald)}/> : <Copy size={13} className={cn('shrink-0',ICON.sky)}/>}
+  </button>;
+}
+function getProgress(project) {
+  const raw=project.progress ?? project.progress_percentage ?? project.completion_percentage;
+  if (raw == null || raw === '' || !Number.isFinite(Number(raw))) return null;
+  return Math.min(100,Math.max(0,Math.round(Number(raw))));
+}
+function ProjectProgress({ project }) {
+  const progress=getProgress(project);
+  if (progress === null) return null;
+  const tone=progress===100 ? 'bg-emerald-500' : (STATUS_CONFIG[project.status]?.bar || 'bg-zinc-400');
+  return <div>
+    <div className="mb-2 flex items-center justify-between gap-2 text-xs"><span className={muted}>Progress</span><span className="font-semibold tabular-nums text-zinc-900 dark:text-white">{progress}%</span></div>
+    <div role="progressbar" aria-label="Project progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><div className={cn('h-full rounded-full',tone)} style={{width:`${progress}%`}}/></div>
+  </div>;
 }
 
 function Avatar({ name, src, size = 'md' }) {
@@ -598,16 +680,14 @@ function ProjectPreviewCard({
   isAlreadyMember,
   onReset,
 }) {
-  if (!project) return null;
+  if (!project || isDraftProject(project)) return null;
 
   const members = project.members || [];
   const leader =
     project.leader || members.find((member) => member.isLeader) || null;
 
   const memberCount =
-    members.length > 0
-      ? members.length
-      : project.member_count ?? 0;
+    Math.max(members.length, project.member_count ?? 0);
   const stageLabel =
     STAGE_LABELS[project.stage] ||
     project.stage?.replaceAll('_', ' ') ||
@@ -615,64 +695,30 @@ function ProjectPreviewCard({
 
   return (
     <div className={cn(card, 'join-preview min-w-0 overflow-hidden')}>
-      <div className={cn('border-b p-4 sm:p-6', panelSurface)}>
-        <div className="flex items-start justify-between gap-3">
-          <div className={cn(iconBox, 'h-11 w-11', projectOwnership(project) === 'solo' ? ICON.violet : ICON.sky)}>
-            <FolderKanban size={20} />
-          </div>
-          <div className="flex flex-wrap items-center gap-2"><OwnershipBadge project={project}/>{!['personal', 'team_project'].includes(project.status) && <StatusBadge status={project.status}/>}</div>
-        </div>
-
-        <div className="mt-5">
-          <p className={cn('text-xs font-medium uppercase tracking-[0.12em]', muted)}>
-            Project details
-          </p>
-          <h2 className="mt-2 break-words text-xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-2xl">
-            {project.title}
-          </h2>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-500/20 dark:bg-zinc-500/10 dark:text-zinc-300">
-              <Hash size={12} />
-              {project.code || project.id}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-500/20 dark:bg-zinc-500/10 dark:text-zinc-300">
-              <Layers size={12} />
-              {project.project_type}
-            </span>
+      <div className="border-b border-zinc-100 px-4 py-4 dark:border-zinc-700/60 sm:px-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <span data-tone={ownershipTone(project)} className={cn(iconBox,'h-12 w-12')}><FolderKanban size={23}/></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="break-words text-xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">{project.title}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2"><CopyProjectId key={project.code} code={project.code}/><span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><Layers size={13}/>{project.project_type}</span></div>
           </div>
         </div>
-
-        <p className={cn('mt-4 whitespace-pre-line break-words text-sm leading-6', muted)}>
-          {project.description || 'No project description has been provided.'}
-        </p>
+        <div className="mt-4"><ProjectBadges project={project}/></div>
+        {project.description && <p className={cn('mt-3 whitespace-pre-line break-words text-sm leading-6',muted)}>{project.description}</p>}
+        {getProgress(project)!==null && <div className="mt-4"><ProjectProgress project={project}/></div>}
       </div>
 
-      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5 border-b border-zinc-100 p-3.5 sm:gap-4 sm:px-6 sm:py-4 dark:border-white/[0.06]">
-        <MetaItem
-          icon={Users}
-          label="Team members"
-          tone="emerald"
-          value={
-            project.max_members
-              ? `${memberCount} / ${project.max_members}`
-              : `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`
-          }
-        />
-        <MetaItem
-          icon={CalendarDays}
-          label="Created on"
-          tone="amber"
-          value={displayDate(project.created_at)}
-        />
+      <div className="join-preview-meta">
+        <PreviewFact icon={Users} label="Members" tone="emerald" value={project.max_members ? `${memberCount} / ${project.max_members}` : `${memberCount} member${memberCount===1?'':'s'}`}/>
+        <PreviewFact icon={Layers} label="Current stage" tone="violet" value={stageLabel}/>
+        <PreviewFact icon={CalendarDays} label="Created on" tone="sky" value={displayDate(project.created_at)}/>
+        <PreviewFact icon={CalendarCheck} label="Deadline" tone="amber" value={displayDate(project.end_date)}/>
       </div>
 
       <div className="space-y-4 p-3.5 sm:space-y-5 sm:p-6">
         <div>
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
-              Project team
-            </h3>
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">{project.ownership_mode === 'solo' ? 'Project owner' : 'Project team'}</h3>
             <span className={cn('text-xs', muted)}>
               {memberCount} {memberCount === 1 ? 'member' : 'members'}
             </span>
@@ -686,11 +732,7 @@ function ProjectPreviewCard({
         </div>
         {leader && !members.some(member => member.id === leader.id) && <MemberProfileCard member={{...leader, isLeader:true}} showAcademic={isAlreadyMember} />}
 
-        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5 sm:gap-4">
-          <MetaItem icon={Layers} label="Current stage" tone="violet" value={stageLabel} />
-          <MetaItem icon={CalendarDays} label="Start date" value={displayDate(project.start_date)} />
-          <MetaItem icon={CalendarCheck} label="Deadline" tone="amber" value={displayDate(project.end_date)} />
-        </div>
+        {project.start_date && <div className="flex items-center justify-between gap-3 border-t border-zinc-100 pt-3 text-sm dark:border-zinc-700/60"><span className={cn('flex items-center gap-2',muted)}><CalendarDays size={15} className={ICON.sky}/>Start date</span><span className="font-semibold">{displayDate(project.start_date)}</span></div>}
 
         {isAlreadyMember ? (
           <div className="join-project-option border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-500/20 dark:bg-zinc-800">
@@ -719,7 +761,9 @@ function ProjectPreviewCard({
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-3 border-t border-zinc-100 pt-4 dark:border-white/[0.06] sm:flex-row">
+          <div className="space-y-3 border-t border-zinc-100 pt-4 dark:border-white/[0.06]">
+            {(project.ownership_mode === 'solo' || project.visibility === 'private') && <p className={cn('flex items-center gap-2 text-sm',muted)}><Lock size={15} className={ICON.violet}/>This project is private and cannot be joined.</p>}
+            <div className="flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
               onClick={onReset}
@@ -731,7 +775,7 @@ function ProjectPreviewCard({
             <button
               type="button"
               onClick={onJoin}
-              disabled={joining || project.ownership_mode === 'solo' || project.visibility === 'private'}
+              disabled={joining || isDraftProject(project) || project.ownership_mode === 'solo' || project.visibility === 'private'}
               className={cn(primaryButton, 'min-h-11 w-full')}
             >
               {joining ? (
@@ -746,11 +790,16 @@ function ProjectPreviewCard({
                 </>
               )}
             </button>
+            </div>
           </div>
         )}
       </div>
     </div>
   );
+}
+
+function PreviewFact({icon:Glyph,label,value,tone='neutral'}) {
+  return <div className="min-w-0 px-4 py-3.5 sm:px-5"><p className={cn('flex items-center gap-2 text-xs',muted)}><Glyph size={15} className={cn('shrink-0',ICON[tone])}/>{label}</p><p className="mt-1.5 break-words text-sm font-semibold text-zinc-950 dark:text-white">{value || 'Not specified'}</p></div>;
 }
 
 function ProjectSkeleton() {
@@ -781,41 +830,53 @@ function ProjectSkeleton() {
 }
 
 function RecentProjectRow({ project }) {
+  const id=project.id || project.project_id;
   return (
-    <div className={cn(card, 'flex flex-col gap-3 p-3.5 focus-within:ring-2 focus-within:ring-zinc-500/25 sm:flex-row sm:items-center sm:justify-between sm:p-4')}>
-      <div className="flex min-w-0 items-center gap-3">
-        <div className={cn(iconBox, 'h-10 w-10', ICON.sky)}>
-          <FolderOpen size={18} />
+    <article className={cn(card,'join-recent-card flex min-w-0 flex-col overflow-hidden')}>
+      <div className="flex min-w-0 items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
+        <div className="flex min-w-0 items-center gap-3">
+          <span data-tone={ownershipTone(project)} className={cn(iconBox,'h-11 w-11')}><FolderOpen size={21}/></span>
+          <div className="min-w-0"><h3 className="break-words text-base font-semibold text-zinc-950 dark:text-white">{project.title}</h3>{project.code && <p className={cn('mt-0.5 break-all font-mono text-[11px]',muted)}>{project.code}</p>}</div>
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">
-            {project.title}
-          </p>
-          <div className={cn('mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs', muted)}>
-            <span className="inline-flex items-center gap-1">
-              <Hash size={12} className={ICON.sky} />
-              {project.code || project.id}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Users size={12} className={ICON.emerald} />
-              {project.member_count ?? (project.members || []).length} members
-            </span>
-          </div>
-        </div>
+        {id && <Link to={`/app/projects/${encodeURIComponent(id)}`} aria-label={`Open ${project.title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400"><ArrowUpRight size={17}/></Link>}
       </div>
-      <div className="flex flex-wrap items-center gap-2 pl-[52px] sm:pl-0">
-        <div className="flex flex-wrap items-center gap-2"><OwnershipBadge project={project}/>{!['personal', 'team_project'].includes(project.status) && <StatusBadge status={project.status}/>}</div>
-        <Link
-          to={`/app/projects/${project.id}`}
-          className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}
-        >
-          <Eye size={14} className={ICON.sky} />
-          View
-          <ArrowUpRight size={13} />
-        </Link>
+      <div className="flex flex-1 flex-col p-4">
+        <ProjectBadges project={project}/>
+        {project.description && <p className={cn('mt-3 line-clamp-2 break-words text-sm leading-5',muted)}>{project.description}</p>}
+        {getProgress(project)!==null && <div className="mt-4"><ProjectProgress project={project}/></div>}
+        <div className="mt-auto pt-4"><div className="space-y-2.5 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+          <RecentMeta icon={Layers} label="Category" tone="violet">{project.project_type}</RecentMeta>
+          <RecentMeta icon={Users} label="Members" tone="emerald">{project.member_count ?? project.members?.length ?? 0}</RecentMeta>
+          <RecentMeta icon={CalendarDays} label="Updated" tone="sky">{displayDate(project.updated_at || project.created_at)}</RecentMeta>
+        </div></div>
       </div>
-    </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
+        <CopyProjectId code={project.code}/>
+        {id && <Link to={`/app/projects/${encodeURIComponent(id)}`} className={cn(secondaryButton,'ml-auto min-h-9 px-3 text-xs')}>Open <ArrowRight size={13}/></Link>}
+      </div>
+    </article>
   );
+}
+function RecentMeta({icon:Glyph,label,tone,children}) {
+  return <div className="flex min-w-0 items-center justify-between gap-2 text-xs"><span className={cn('inline-flex shrink-0 items-center gap-2',muted)}><Glyph size={14} className={ICON[tone]}/>{label}</span><span className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-200">{children}</span></div>;
+}
+
+function EmptyProjectPreview({ error, onFocusInput }) {
+  return <section className={cn(card,'join-empty-preview overflow-hidden')} aria-label="Project preview">
+    <div className={cn('flex min-w-0 items-center gap-3 border-b p-3.5 sm:p-6',panelSurface)}>
+      <span data-tone="violet" className={cn(iconBox,'h-11 w-11')}><FolderKanban size={20}/></span>
+      <div className="min-w-0"><h2 className="text-base font-semibold text-zinc-950 dark:text-white">Project preview</h2><p className={cn('mt-1 text-sm leading-5',muted)}>Review a project before joining.</p></div>
+    </div>
+    <div className="flex flex-1 min-w-0 flex-col items-center justify-center px-5 py-10 text-center sm:px-8 sm:py-12">
+      <span className={cn(iconBox,'h-16 w-16',error ? ICON.red : ICON.violet)}>{error ? <AlertCircle size={28}/> : <FileCode2 size={28}/>}</span>
+      <h3 className="mt-5 text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">{error ? 'Project could not be loaded' : 'Find a project by ID'}</h3>
+      <p className={cn('mt-2 max-w-sm text-sm leading-6',muted)}>{error ? 'Check the Project ID and try the search again.' : 'Your project details will appear here after you enter a valid Project ID and search.'}</p>
+      <button type="button" onClick={onFocusInput} className={cn(secondaryButton,'mt-6 min-h-10 px-4 text-xs font-medium')}>
+        {error ? <AlertCircle size={14} className={ICON.red}/> : <CircleHelp size={14} className={ICON.neutral}/>}
+        {error ? 'Check Project ID' : 'Waiting for a Project ID'}
+      </button>
+    </div>
+  </section>;
 }
 
 /* -------------------------------------------------------
@@ -867,6 +928,7 @@ export default function JoinProjectPage() {
   const [loading, setLoading] = useState(false);
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState('');
+  const lookupRequestRef = useRef(0);
 
   const [refreshing, setRefreshing] = useState(false);
 
@@ -887,10 +949,10 @@ export default function JoinProjectPage() {
     else if (Array.isArray(response?.data?.items)) list = response.data.items;
     else if (Array.isArray(response?.results)) list = response.results;
 
-    return list.map(normalizeProject).filter(Boolean);
+    return list.map(normalizeProject).filter(project => project && !isDraftProject(project));
   }, [projectsQuery.data]);
 
-  const recentProjects = allProjects.slice(0, 4);
+  const recentProjects = [...allProjects].sort((a,b)=>(Date.parse(b.updated_at || b.created_at) || 0) - (Date.parse(a.updated_at || a.created_at) || 0)).slice(0,4);
 
   const isAlreadyMember = useMemo(() => {
     if (!preview) return false;
@@ -898,13 +960,13 @@ export default function JoinProjectPage() {
 
     return allProjects.some((project) => {
       const sameId =
-        String(project.id) === String(preview.id) ||
-        String(project.project_id) === String(preview.project_id);
+        (project.id != null && preview.id != null && String(project.id) === String(preview.id)) ||
+        (project.project_id != null && preview.project_id != null && String(project.project_id) === String(preview.project_id));
 
       const sameCode =
         project.code &&
         preview.code &&
-        project.code.toLowerCase() === preview.code.toLowerCase();
+        String(project.code).toLowerCase() === String(preview.code).toLowerCase();
 
       return Boolean(sameId || sameCode);
     });
@@ -912,6 +974,8 @@ export default function JoinProjectPage() {
 
   const onCodeChange = (event) => {
     const value = event.target.value.replace(/\s/g, '').slice(0, 80);
+    lookupRequestRef.current += 1;
+    setLooking(false);
     setCode(value);
     setLookupError('');
     setPreview(null);
@@ -927,6 +991,7 @@ export default function JoinProjectPage() {
       return;
     }
 
+    const requestId = ++lookupRequestRef.current;
     setLooking(true);
     setLookupError('');
     setPreview(null);
@@ -942,25 +1007,30 @@ export default function JoinProjectPage() {
         );
       }
 
+      if (requestId !== lookupRequestRef.current) return;
       const project = normalizeProject(getProjectFromResponse(response));
 
-      if (!project || (!project.id && !project.project_id && !project.code)) {
-        throw new Error('No project was found with this Project ID.');
+      if (!project || isDraftProject(project) || (!project.id && !project.project_id && !project.code)) {
+        throw new Error(PROJECT_NOT_FOUND);
       }
 
-      if (project.ownership_mode === 'solo' && !project.already_member) {
-        setLookupError('This is a solo project and cannot be joined.');
+      const knownMember=project.already_member === true || allProjects.some(item=>
+        (item.id && project.id && String(item.id)===String(project.id)) ||
+        (item.code && project.code && String(item.code).toLowerCase()===String(project.code).toLowerCase()));
+      if ((project.ownership_mode === 'solo' || project.visibility === 'private') && !knownMember) {
+        setLookupError('This is a personal or private project and cannot be joined.');
         return;
       }
       setPreview(project);
     } catch (error) {
+      if (requestId !== lookupRequestRef.current) return;
       setLookupError(
         error?.response?.data?.message ||
           error?.message ||
           'Unable to find this project. Check the Project ID and try again.',
       );
     } finally {
-      setLooking(false);
+      if (requestId === lookupRequestRef.current) setLooking(false);
     }
   };
 
@@ -983,7 +1053,7 @@ export default function JoinProjectPage() {
   };
 
   const openProject = (project = preview) => {
-    if (!project) return;
+    if (!project || isDraftProject(project)) return;
 
     const projectId = project.project_id || project.id;
 
@@ -997,6 +1067,11 @@ export default function JoinProjectPage() {
 
   const join = async () => {
   if (!preview || loading) return;
+  if (isDraftProject(preview)) {
+    setPreview(null);
+    setLookupError(PROJECT_NOT_FOUND);
+    return;
+  }
 
   if (isAlreadyMember) {
     openProject();
@@ -1016,6 +1091,19 @@ export default function JoinProjectPage() {
       throw new Error(
         'joinByCode API is missing from api.js.',
       );
+    }
+
+    // Recheck the latest server status before joining, even if the preview is stale.
+    const latest = normalizeProject(getProjectFromResponse(await api.getProjectByCode(projectCode)));
+    if (!latest || isDraftProject(latest) || (!latest.id && !latest.project_id && !latest.code)) {
+      setPreview(null);
+      setLookupError(PROJECT_NOT_FOUND);
+      return;
+    }
+    if (latest.ownership_mode === 'solo' || latest.visibility === 'private') {
+      setPreview(null);
+      setLookupError('This project cannot be joined.');
+      return;
     }
 
     const response = await api.joinByCode(projectCode);
@@ -1041,6 +1129,7 @@ export default function JoinProjectPage() {
 };
 
   const reset = () => {
+    lookupRequestRef.current += 1;
     setCode('');
     setPreview(null);
     setLookupError('');
@@ -1097,7 +1186,7 @@ export default function JoinProjectPage() {
         </div>
       </section>
 
-      <div className="join-project-layout grid min-w-0 items-start gap-4 sm:gap-5">
+      <div className={cn("join-project-layout grid min-w-0 items-start gap-4 sm:gap-5",!preview && !looking && "join-project-layout-empty")}>
         {/* Lookup form */}
         <section className={cn(card, 'join-project-lookup min-w-0 overflow-hidden')}>
           <div className={cn('border-b p-3.5 sm:p-6', panelSurface)}>
@@ -1109,7 +1198,7 @@ export default function JoinProjectPage() {
             />
           </div>
 
-          <div className="space-y-5 p-5 sm:p-6">
+          <div className="space-y-4 p-4 sm:p-5">
             <form onSubmit={lookup} className="space-y-4">
               <div>
                 <label
@@ -1135,9 +1224,10 @@ export default function JoinProjectPage() {
                     onChange={onCodeChange}
                     placeholder="Enter your Project ID"
                     autoComplete="off"
+                    aria-invalid={Boolean(lookupError)}
                     disabled={refreshing || looking || loading}
                     className={cn(
-                      fieldClass,
+                      'join-code-input', fieldClass,
                       lookupError &&
                         'border-zinc-300 dark:border-zinc-500/50',
                     )}
@@ -1207,48 +1297,19 @@ export default function JoinProjectPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className={cn(iconBox, 'h-9 w-9 rounded-full', ICON.sky)}>
-                  <Eye size={17} />
+              {[
+                {Icon:Eye,tone:'sky',title:'Review project details',description:'Check the title, status, and team before joining.'},
+                {Icon:ShieldCheck,tone:'emerald',title:'Verify the right project',description:'Confirm the project details before submitting your request.'},
+                {Icon:Users,tone:'violet',title:'Collaborate with your team',description:'Access your project workspace after joining successfully.'},
+              ].map(({Icon:GuideIcon,tone,title,description})=>(
+                <div key={title} className="flex min-w-0 items-start gap-3">
+                  <span className={cn(iconBox,'h-10 w-10',ICON[tone])}><GuideIcon size={17}/></span>
+                  <div className="min-w-0"><p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{title}</p><p className={cn('mt-1 text-xs leading-5',muted)}>{description}</p></div>
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                    Review project details
-                  </p>
-                  <p className={cn('mt-0.5 text-xs leading-5', muted)}>
-                    Check the title, status, and team before joining.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className={cn(iconBox, 'h-9 w-9', ICON.emerald)}>
-                  <ShieldCheck size={17} />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                    Verify the right project
-                  </p>
-                  <p className={cn('mt-0.5 text-xs leading-5', muted)}>
-                    Confirm the project details before submitting your request.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className={cn(iconBox, 'h-9 w-9', ICON.violet)}>
-                  <Users size={17} />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                    Collaborate with your team
-                  </p>
-                  <p className={cn('mt-0.5 text-xs leading-5', muted)}>
-                    Access your project workspace after joining successfully.
-                  </p>
-                </div>
-              </div>
+              ))}
             </div>
+
+
           </div>
         </section>
 
@@ -1256,7 +1317,7 @@ export default function JoinProjectPage() {
         <section className="join-project-preview min-w-0">
           {looking ? (
             <ProjectSkeleton />
-          ) : preview ? (
+          ) : preview && !isDraftProject(preview) ? (
             <ProjectPreviewCard
               project={preview}
               onJoin={join}
@@ -1266,28 +1327,7 @@ export default function JoinProjectPage() {
               onReset={reset}
             />
           ) : (
-            <div
-              className={cn(
-                card,
-                panelSurface,
-                'flex min-h-56 flex-col items-center justify-center border-dashed px-4 py-7 text-center sm:min-h-[360px] sm:px-6 sm:py-12',
-              )}
-            >
-              <div className={cn(iconBox, 'h-16 w-16 rounded-2xl', ICON.violet)}>
-                <FileCode2 size={28} />
-              </div>
-              <h2 className="mt-5 text-lg font-semibold text-zinc-900 dark:text-white">
-                Project preview
-              </h2>
-              <p className={cn('mt-2 max-w-sm text-sm leading-6', muted)}>
-                Your project details will appear here after you enter a valid
-                Project ID and search.
-              </p>
-              <div className="mt-6 flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-400">
-                <CircleHelp size={14} />
-                Waiting for a Project ID
-              </div>
-            </div>
+            <EmptyProjectPreview error={lookupError} onFocusInput={()=>document.getElementById('project-code')?.focus()}/>
           )}
         </section>
       </div>
@@ -1298,7 +1338,7 @@ export default function JoinProjectPage() {
           <SectionHeading
             icon={Clock3}
             title="Your recent projects"
-            description="Projects already associated with your account."
+            description="Non-draft projects already associated with your account."
             tone="amber"
           />
           <Link to="/app/projects" className={cn(secondaryButton, 'shrink-0')}>
@@ -1319,8 +1359,10 @@ export default function JoinProjectPage() {
               </div>
             ))}
           </div>
+        ) : projectsQuery.isError && !recentProjects.length ? (
+          <div role="alert" className="flex flex-col items-center gap-3 px-5 py-8 text-center"><span className={cn(iconBox,'h-12 w-12',ICON.red)}><AlertCircle size={22}/></span><p className={muted}>Could not load recent projects.</p><button type="button" onClick={()=>projectsQuery.refetch()} className={secondaryButton}><RefreshCw size={15}/>Retry</button></div>
         ) : recentProjects.length > 0 ? (
-          <div className="grid gap-3 p-3.5 sm:gap-4 sm:p-6">
+          <div className="join-recent-grid p-4 sm:p-5">
             {recentProjects.map((project) => (
               <RecentProjectRow
                 key={project.id || project.project_id || project.code}

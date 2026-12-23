@@ -6,130 +6,230 @@ import {
   ChevronLeft, ChevronRight, Clock, ClipboardList, FileText, FolderKanban,
   FolderOpen, Flag, GraduationCap, Loader2, LayoutDashboard, Pause, Play, Plus,
   RefreshCw, RotateCcw, Search, Timer as TimerIcon, Users, UserRound,
-  Settings, TrendingUp, BookOpen, Hash,
+  Settings, TrendingUp, BookOpen, Hash, Lightbulb, Mail, Layers,
 } from './DashboardSolidIcons';
 
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
+import { useAuth } from '../../features/auth/AuthContext';
 import { formatDate, cn } from '../../lib/utils';
 import { supabase } from '../../lib/supabase';
 
 const dashboardBreadcrumb = [{ label: 'Dashboard', icon: LayoutDashboard }];
 
 /* -------------------------------------------------------
-   Styles (Exact StudentGroupsPage Container & Responsive Rules)
+   Styles (Workspace Container, Grid & Responsive Rules)
 ------------------------------------------------------- */
 
 const dashboardStyles = `
-  :where(main, [role="main"]):has(.student-dashboard),
-  :where(main, [role="main"]) :where(div, section, article):has(.student-dashboard),
-  :where(div, section, article):has(> .student-dashboard) {
-    min-inline-size: 0;
-    max-inline-size: none !important;
-  }
-
-  :where(main, [role="main"]) :where(div, section, article):has(.student-dashboard),
-  :where(div, section, article):has(> .student-dashboard) {
-    padding-block-start: 0 !important;
-  }
-
   .student-dashboard {
     padding-block-start: 0.35rem;
     inline-size: 100%;
-    max-inline-size: none;
+    max-inline-size: 100%;
+    min-inline-size: 0;
     box-sizing: border-box;
     container: student-dashboard / inline-size;
-    padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
-    overflow-wrap: anywhere;
+    padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
+    overflow-wrap: break-word;
+    word-break: normal;
   }
-
-  .student-dashboard .dash-card { border-radius: 18px; }
+  .student-dashboard { --dash-card-radius: 28px; --dash-inner-radius: 22px; }
   @media (min-width: 640px) {
-    .student-dashboard .dash-card { border-radius: 22px; }
+    .student-dashboard { --dash-card-radius: 34px; --dash-inner-radius: 24px; }
   }
+  .student-dashboard :is(.dash-card,.dash-panel) { border-radius: var(--dash-card-radius); }
+  .student-dashboard .dash-inner-card { border-radius: var(--dash-inner-radius); }
+  .student-dashboard .dash-detail-row { min-width:0; }
+  .student-dashboard .dash-detail-row + .dash-detail-row { border-top:1px solid #f4f4f5; }
+  .dark .student-dashboard .dash-detail-row + .dash-detail-row { border-top-color:#27272a; }
+  .student-dashboard .dash-interactive:focus-within { border-color:#a1a1aa; }
   .student-dashboard .dash-icon { border-radius: 9999px; }
-
-  .student-dashboard button { border-radius: 9999px; }
-
-  .student-dashboard :is(button, a, input:not(.dashboard-search-input)):focus-visible {
-    outline: 2px solid #71717a;
-    outline-offset: 2px;
+  .student-dashboard svg { flex-shrink: 0; }
+  .student-dashboard :is(button,a) { -webkit-tap-highlight-color: transparent; }
+  .student-dashboard :is(button,a,input,select):focus:not(:focus-visible) { outline: none; box-shadow: none; }
+  .student-dashboard :is(button, a, input:not(.dashboard-search-input), select):focus-visible {
+    outline: 2px solid #71717a; outline-offset: 2px;
   }
-
   .student-dashboard .dashboard-search-input,
-  .student-dashboard .dashboard-search-input:focus {
-    border: 0;
-    outline: none;
-    box-shadow: none;
+  .student-dashboard .dashboard-search-input:focus,
+  .student-dashboard .dashboard-search-input:focus-visible,
+  .student-dashboard .dashboard-search-input:active {
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
   }
-
-  /* 2-col card grid inside container (Ditto .groups-grid) */
-  .dash-grid-2 {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.875rem;
+  .dash-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .dash-primary-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-items:start; }
+  .dash-recent-projects { container: dash-recent / inline-size; }
+  .dash-project-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0.875rem; }
+  @container dash-recent (min-width: 36rem) {
+    .dash-project-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
   }
-  @container student-dashboard (min-width: 44rem) {
-    .dash-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  @container dash-recent (min-width: 58rem) {
+    .dash-project-grid { grid-template-columns:repeat(3, minmax(0,1fr)); }
   }
-
-  /* Desktop-only KPI Stats (Ditto .groups-stats) */
-  .dashboard-stats {
-    display: none;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
+  @container student-dashboard (min-width: 56rem) {
+    .dash-primary-grid { grid-template-columns:minmax(0, 1.85fr) minmax(0, 1fr); gap:0.875rem; }
+    .dash-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }
+  .dashboard-stats, .dash-desktop-grid { display:none; }
   @media (min-width: 1024px) {
-    .dashboard-stats { display: grid; }
+    .dashboard-stats { display:block; }
+    .dash-desktop-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0.875rem; }
   }
-
-  /* Workspace insights grid (Desktop) */
+  @container student-dashboard (min-width: 48rem) {
+    .dash-desktop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @container student-dashboard (min-width: 48rem) and (max-width: 74.99rem) {
+    .dash-tools-grid > :last-child { grid-column:1 / -1; }
+    .dash-tool-stack { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; align-items:start; }
+    .dash-tool-stack > * + * { margin-top:0 !important; }
+  }
+  @container student-dashboard (min-width: 75rem) {
+    .dash-desktop-grid.dash-tools-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  }
+  .dashboard-stat-scroll { overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; }
+  .dashboard-stat-scroll::-webkit-scrollbar { display:none; }
+  .dashboard-stat-track { display:grid; grid-template-columns:repeat(4,minmax(max-content,1fr)); inline-size:max-content; min-inline-size:100%; }
+  .dashboard-stat-track > * + * { border-inline-start:1px solid #e4e4e7; }
+  .dark .dashboard-stat-track > * + * { border-inline-start-color:#3f3f46; }
+  /* Metric links navigate without a grey/dark press or hover surface. */
+  .student-dashboard .dashboard-stats .dash-metric,
+  .student-dashboard .dashboard-stats .dash-metric:is(:hover, :active, :focus, :visited),
+  .student-dashboard .dashboard-stats .dash-metric-cell,
+  .student-dashboard .dashboard-stats .dash-metric-cell:is(:hover, :active, :focus-within) {
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .student-dashboard .dashboard-stats .dash-metric {
+    transition: none !important;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .student-dashboard .dashboard-stats .dash-metric:focus:not(:focus-visible),
+  .student-dashboard .dashboard-stats .dashboard-stat-scroll:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  .student-dashboard .dashboard-stats .dash-metric:focus-visible {
+    outline: 2px solid #a1a1aa;
+    outline-offset: -2px;
+  }
   .dashboard-insights {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0;
+    border-top:1px solid #e4e4e7;
   }
-  @media (min-width: 1024px) {
-    .dashboard-insights { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.875rem; }
+  .student-dashboard .insight-cell {
+    min-width:0; border-bottom:1px solid #e4e4e7; border-radius:0;
+    background:transparent; transition:background-color 150ms ease;
+  }
+  .dark .student-dashboard :is(.dashboard-insights,.insight-cell) { border-color:#3f3f46; }
+  .student-dashboard .insight-content { display:block; height:100%; border-radius:var(--dash-inner-radius); padding:1rem; transition:background-color 150ms ease; }
+  .student-dashboard .insight-link:focus-visible { outline-offset:-2px; }
+  @media (hover:hover) and (pointer:fine) {
+    .student-dashboard .insight-cell:hover > .insight-content { background:#e4e4e780; }
+    .dark .student-dashboard .insight-cell:hover > .insight-content { background:#27272a; }
+  }
+  @container student-dashboard (min-width: 48rem) { .dashboard-insights { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @container student-dashboard (min-width: 65rem) { .dashboard-insights { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  @container student-dashboard (min-width: 80rem) { .dashboard-insights { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+  .dash-module-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0.875rem; align-items:start; }
+  .dash-group-preview { container:dash-groups / inline-size; }
+  .dash-group-preview-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0.75rem; align-items:stretch; }
+  @container dash-groups (min-width:36rem) {
+    .dash-group-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  .student-dashboard .dash-preview-card { display:flex; flex-direction:column; height:100%; min-width:0; }
+  .student-dashboard .dash-preview-meta { display:flex; min-width:0; align-items:flex-start; gap:0.5rem; font-size:0.75rem; line-height:1.25rem; }
+  @container student-dashboard (min-width: 44rem) {
+    .dash-module-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  .dash-status-grid { display:none; }
+  @media (min-width:1024px) { .dash-status-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0.875rem; } }
+  @container student-dashboard (min-width:44rem) { .dash-status-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .dash-status-grid > :last-child { grid-column:1 / -1; }
+  .dash-calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+  .student-dashboard .dash-calendar-day {
+    width: 100%; max-width: 3rem; aspect-ratio: 1; height:auto;
+    min-height:0; justify-self:center; border-radius:9999px;
+  }
+  .student-dashboard .dash-week-day { border-radius:9999px; }
+  @media (prefers-reduced-motion: reduce) {
+    .student-dashboard * { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
   }
 `;
 
 /* -------------------------------------------------------
-   Matte-Gray Surface Tokens (Ditto StudentGroupsPage)
+   Matte-Gray Surface Tokens (Workspace Consistent)
 ------------------------------------------------------- */
 
 const card =
-  'dash-card min-w-0 rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-800 dark:shadow-none';
+  'dash-card min-w-0 rounded-[28px] border border-zinc-200 bg-white dark:border-zinc-700/60 dark:bg-zinc-900';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
-const heading = 'font-bold tracking-tight text-zinc-950 dark:text-white';
+const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
 const iconBox =
-  'dash-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-700/70 dark:text-zinc-200';
+  'dash-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-200';
 
 const buttonBase =
   'inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#334b64] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577394]',
+  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582] ',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/70',
+  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ',
 );
 
 const pillButton = (selected) =>
   cn(
     buttonBase,
-    'min-h-9 min-w-0 whitespace-nowrap border px-3.5 text-xs sm:min-h-10 sm:px-4 sm:text-sm',
+    'min-h-9 min-w-0 whitespace-nowrap border px-3 text-xs sm:min-h-10 sm:px-3.5 sm:text-sm',
     selected
-      ? 'border-[#BFC1C4] bg-[#DADBDD] text-zinc-900 dark:border-[#64676C] dark:bg-[#505359] dark:text-white'
-      : 'border-[#E0E1E3] bg-[#F1F1F2] text-zinc-700 hover:bg-zinc-200/70 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/80',
+      ? 'border-[#3D5875] bg-[#3D5875]/10 text-[#3D5875] dark:border-[#6885A5] dark:bg-[#4B6582]/20 dark:text-sky-200'
+      : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ',
   );
 
 const linkAction =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-700/50 dark:text-zinc-200 dark:hover:bg-zinc-700';
+  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-semibold text-zinc-700 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ';
+
+const dashTones = {
+  sky: 'text-sky-700 dark:text-sky-300',
+  emerald: 'text-emerald-700 dark:text-emerald-300',
+  amber: 'text-amber-700 dark:text-amber-300',
+  violet: 'text-violet-700 dark:text-violet-300',
+  rose: 'text-rose-700 dark:text-rose-300',
+  neutral: 'text-zinc-500 dark:text-zinc-400',
+};
+const iconSurfaces = {
+  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
+  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
+  rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
+  neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+};
+const iconColors = new Map([
+  [FolderKanban, 'violet'], [FolderOpen, 'violet'], [ClipboardList, 'sky'],
+  [CalendarDays, 'sky'], [Clock, 'amber'], [TimerIcon, 'violet'], [Flag, 'amber'],
+  [CheckCircle2, 'emerald'], [Bell, 'amber'], [Users, 'emerald'], [UserRound, 'violet'],
+  [BookOpen, 'violet'], [TrendingUp, 'emerald'], [Activity, 'sky'],
+  [AlertCircle, 'rose'], [FileText, 'sky'], [GraduationCap, 'emerald'],
+  [Lightbulb, 'amber'], [Mail, 'sky'], [Layers, 'violet'],
+]);
+function toneFor(Icon) { return dashTones[iconColors.get(Icon) || 'neutral']; }
+function surfaceFor(Icon) { return iconSurfaces[iconColors.get(Icon) || 'neutral']; }
+function CopyGlyph({ size = 13 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z"/></svg>;
+}
 
 /* -------------------------------------------------------
    Helpers
@@ -152,6 +252,7 @@ function getArray(data, keys = []) {
   if (!data || typeof data !== 'object') return [];
   for (const key of keys) if (Array.isArray(data[key])) return data[key];
   if (data.data && typeof data.data === 'object') {
+    if (Array.isArray(data.data)) return data.data;
     for (const key of keys) if (Array.isArray(data.data[key])) return data.data[key];
   }
   return [];
@@ -164,8 +265,34 @@ function normalizeStatus(status, fallback = 'pending') {
 function getProjectTitle(project) {
   return project?.title || project?.name || project?.project_title || 'Untitled project';
 }
+function getProjectCode(project) {
+  return project?.project_code || project?.code || project?.workspace_code || project?.reference_code || '';
+}
+function getProjectCategory(project) {
+  const raw = project?.category?.name || project?.project_type || (typeof project?.category === 'string' ? project.category : '') || project?.type || 'Major';
+  return String(raw).trim() || 'Major';
+}
+function getProjectUpdatedDate(project) {
+  return project?.updated_at || project?.last_updated || project?.created_at || null;
+}
+function isTeamProject(project) {
+  const ownership = normalizeStatus(project?.ownership_mode, '');
+  const visibility = normalizeStatus(project?.visibility, '');
+  const status = normalizeStatus(project?.status || project?.project_status, '');
+  const membersCount = Number(project?.members_count ?? project?.team_size ?? project?.members?.length ?? 0);
+  return (
+    ownership === 'team' ||
+    ['team', 'team only', 'team_only'].includes(visibility) ||
+    ['team', 'team project', 'team finalized'].includes(status) ||
+    membersCount > 1
+  );
+}
 function getProjectStatus(project) {
-  return normalizeStatus(project?.status || project?.project_status, 'in progress');
+  const status = normalizeStatus(project?.status || project?.project_status, 'in progress');
+  if (['personal', 'private', 'finalized'].includes(status)) {
+    return isTeamProject(project) ? 'team project' : 'personal';
+  }
+  return ['team', 'team only', 'team finalized'].includes(status) ? 'team project' : status;
 }
 function getTaskStatus(task) {
   return normalizeStatus(task?.status || task?.state, 'pending');
@@ -196,7 +323,7 @@ function dayKey(date) {
 }
 function toDate(value) {
   if (!value) return null;
-  const date = new Date(value);
+  const date = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 function daysFromToday(deadline) {
@@ -216,7 +343,7 @@ function isCompletedStatus(status) {
   return ['completed', 'complete', 'approved', 'accepted', 'done'].includes(normalizeStatus(status));
 }
 function isInactiveProject(status) {
-  return ['completed', 'complete', 'archived', 'rejected', 'cancelled'].includes(normalizeStatus(status));
+  return isCompletedStatus(status) || ['archived', 'rejected', 'cancelled'].includes(normalizeStatus(status));
 }
 function isUnreadNotification(notification) {
   if (typeof notification?.is_read === 'boolean') return !notification.is_read;
@@ -284,14 +411,14 @@ function readTodayFocusCount() {
 }
 
 /* -------------------------------------------------------
-   Reusable Sub-components (Ditto StudentGroupsPage)
+   Reusable Sub-components
 ------------------------------------------------------- */
 
-function InfoRow({ icon: Icon, label, children }) {
+function InfoRow({ icon: Icon, label, children, filled = true }) {
   return (
-    <div className="flex min-w-0 items-center justify-between gap-3 py-2.5 text-sm">
+    <div className="dash-detail-row flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm">
       <span className="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-        <Icon size={15} className="shrink-0 text-zinc-400 dark:text-zinc-500" />
+        <Icon size={15} className={cn('shrink-0', filled ? toneFor(Icon) : 'text-zinc-400 dark:text-zinc-500')} />
         {label}
       </span>
       <span className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-100">{children}</span>
@@ -301,18 +428,18 @@ function InfoRow({ icon: Icon, label, children }) {
 
 function SectionCard({ title, description, action, children, className = '', icon: Icon }) {
   return (
-    <section className={cn(card, 'flex min-w-0 flex-col p-4 sm:p-5', className)}>
-      <div className="mb-3.5 flex min-w-0 flex-wrap items-center justify-between gap-2.5 sm:mb-4">
+    <section className={cn(card, 'dash-panel flex min-w-0 flex-col overflow-hidden', className)}>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           {Icon && (
-            <span className={cn(iconBox, 'h-10 w-10')}>
+            <span className={cn(iconBox, 'h-9 w-9', surfaceFor(Icon))}>
               <Icon aria-hidden="true" size={18} />
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h2 className={cn('text-sm sm:text-base', heading)}>{title}</h2>
+            <h2 className={cn('text-base break-words', heading)}>{title}</h2>
             {description && (
-              <p className={cn('mt-0.5 hidden text-xs leading-5 sm:block', muted)}>
+              <p className={cn('mt-0.5 hidden break-words text-xs leading-5 sm:block', muted)}>
                 {description}
               </p>
             )}
@@ -320,29 +447,28 @@ function SectionCard({ title, description, action, children, className = '', ico
         </div>
         {action ? <div className="max-w-full shrink-0">{action}</div> : null}
       </div>
-      <div className="flex-1">{children}</div>
+      <div className="min-w-0 flex-1 p-4 sm:p-5">{children}</div>
     </section>
   );
 }
 
-function StatCard({ label, value, description, icon: Icon }) {
+function StatisticsStrip({ items }) {
   return (
-    <article className={cn(card, 'min-w-0 p-4 sm:p-5')}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className={cn('text-sm font-medium', muted)}>{label}</p>
-          <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-white">
-            {value}
-          </p>
-        </div>
-        <div className={cn(iconBox, 'h-11 w-11')}>
-          <Icon aria-hidden="true" size={20} />
+    <section className="dashboard-stats rounded-full border border-zinc-200 bg-white py-1 dark:border-zinc-700/60 dark:bg-zinc-900" aria-label="Workspace statistics">
+      <div className="dashboard-stat-scroll rounded-[inherit]" role="region" tabIndex={0} aria-label="Workspace totals">
+        <div className="dashboard-stat-track">
+          {items.map(({ label, value, icon: MetricIcon, to, description }) => (
+            <div key={label} className="dash-metric-cell px-1.5">
+              <Link to={to} title={description} className="dash-metric flex min-h-11 items-center gap-3 rounded-full px-3 py-2 text-left xl:px-4">
+                <MetricIcon size={18} className={value && value !== '—' ? toneFor(MetricIcon) : 'text-zinc-400 dark:text-zinc-500'} />
+                <span className="whitespace-nowrap text-sm font-medium text-zinc-700 dark:text-zinc-200">{label}</span>
+                <span className="ml-auto text-sm font-semibold tabular-nums text-zinc-950 dark:text-white">{value}</span>
+              </Link>
+            </div>
+          ))}
         </div>
       </div>
-      {description && (
-        <p className={cn('mt-2 text-xs leading-5 sm:text-sm', muted)}>{description}</p>
-      )}
-    </article>
+    </section>
   );
 }
 
@@ -394,17 +520,30 @@ function ProgressBar({ value, label, barClass = 'bg-[#3D5875] dark:bg-[#6885A5]'
 }
 
 function StatusPill({ status }) {
+  const normalized = normalizeStatus(status);
+  const tone = isCompletedStatus(normalized) ? 'emerald'
+    : ['rejected','declined','cancelled','blocked','overdue','changes requested','expired','edit declined'].includes(normalized) ? 'rose'
+    : ['pending','awaiting','awaiting response','awaiting approval','awaiting members','submitted','under review','in review','waiting for project approval','waiting for resubmission approval','approval requested'].includes(normalized) ? 'amber'
+    : ['in progress','active','ongoing','scheduled'].includes(normalized) ? 'sky'
+    : ['private','personal','personal project'].includes(normalized) ? 'violet'
+    : normalized === 'team project' ? 'amber' : 'neutral';
+  const label = normalized === 'personal' ? 'Personal project' : normalized;
+  const Icon = tone === 'emerald' ? CheckCircle2 : tone === 'rose' ? AlertCircle : tone === 'amber' ? Clock : tone === 'sky' ? Activity : FileText;
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold capitalize text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3D5875] dark:bg-[#8FB0D3]" />
-      <span className="truncate">{normalizeStatus(status)}</span>
+    <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize', iconSurfaces[tone])}>
+      <Icon size={12} aria-hidden="true" />
+      <span className="break-words">{label}</span>
     </span>
   );
 }
 
+function WorkspaceStatusBadge({ status }) {
+  return <StatusPill status={status} />;
+}
+
 function EmptyState({ icon: Icon = FolderOpen, title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200 px-4 py-8 text-center dark:border-zinc-700/60 sm:py-10">
+    <div className="flex flex-col items-center justify-center dash-inner-card border border-dashed border-zinc-200 px-4 py-8 text-center dark:border-zinc-700/60 sm:py-10">
       <div className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14')}>
         <Icon size={22} />
       </div>
@@ -418,11 +557,7 @@ function EmptyState({ icon: Icon = FolderOpen, title, description, action }) {
 function LoadingState() {
   return (
     <div className="space-y-3 sm:space-y-5" aria-busy="true" aria-label="Loading dashboard">
-      <div className="dashboard-stats">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className={cn(card, 'h-28 animate-pulse bg-zinc-100 dark:bg-zinc-800')} />
-        ))}
-      </div>
+      <div className="dashboard-stats h-14 animate-pulse rounded-full border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900" />
       <div className="dash-grid-2">
         {[1, 2].map((i) => (
           <div key={i} className={cn(card, 'h-56 animate-pulse bg-zinc-100 dark:bg-zinc-800 sm:h-64')} />
@@ -456,14 +591,12 @@ function ErrorState({ error, onRetry }) {
 
 function WorkspaceInsights({ items }) {
   return (
-    <section className={cn(card, 'hidden p-5 lg:block')} aria-label="Workspace insights">
-      <div className="mb-4 flex items-center gap-3">
-        <span className={cn(iconBox, 'h-10 w-10')}>
-          <Activity aria-hidden="true" size={18} />
-        </span>
-        <div>
+    <section className="hidden min-w-0 px-1 py-2 lg:block" aria-label="Workspace insights">
+      <div className="mb-4 flex min-w-0 items-center gap-3 px-2">
+        <Activity aria-hidden="true" size={23} className={dashTones.sky} />
+        <div className="min-w-0">
           <h2 className={cn('text-base', heading)}>Workspace insights</h2>
-          <p className={cn('text-xs', muted)}>Live metrics across your projects, tasks, and notifications.</p>
+          <p className={cn('mt-0.5 text-xs', muted)}>Live metrics across your projects, tasks, and notifications.</p>
         </div>
       </div>
       <div className="dashboard-insights">
@@ -471,30 +604,23 @@ function WorkspaceInsights({ items }) {
           const content = (
             <>
               <dt className="flex min-w-0 items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                <span className={cn(iconBox, 'h-7 w-7')}>
-                  <Icon aria-hidden="true" size={14} />
-                </span>
-                <span className="min-w-0 flex-1 truncate">{label}</span>
-                {to && <ArrowRight aria-hidden="true" size={12} className="shrink-0 text-zinc-400" />}
+                <Icon aria-hidden="true" size={17} className={cn('shrink-0', value === '—' || value === 0 ? dashTones.neutral : toneFor(Icon))} />
+                <span className="min-w-0 flex-1 break-words">{label}</span>
+                {to && <ArrowRight aria-hidden="true" size={13} className="shrink-0 text-zinc-400" />}
               </dt>
-              <dd className={cn('mt-2 line-clamp-1 break-words text-base tabular-nums', heading)}>
-                {value}
-              </dd>
-              {detail && <dd className={cn('mt-0.5 line-clamp-1 text-xs', muted)}>{detail}</dd>}
-              {progress !== undefined && <dd className="mt-2"><ProgressBar value={progress} label={label} /></dd>}
+              <dd className={cn('mt-2 break-words text-xl tabular-nums leading-tight', heading)}>{value}</dd>
+              {detail && <dd className={cn('mt-1 break-words text-xs', muted)}>{detail}</dd>}
+              {progress !== undefined && <dd className="mt-3"><ProgressBar value={progress} label={label} /></dd>}
             </>
           );
           return (
-            <div
-              key={label}
-              className="min-w-0 rounded-2xl border border-zinc-200 bg-zinc-50/70 transition-colors hover:bg-zinc-100/70 dark:border-zinc-700/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900"
-            >
+            <div key={label} className="insight-cell">
               {to ? (
-                <Link to={to} className="block h-full rounded-2xl p-3.5">
+                <Link to={to} className="insight-content insight-link">
                   <dl>{content}</dl>
                 </Link>
               ) : (
-                <dl className="p-3.5">{content}</dl>
+                <dl className="insight-content">{content}</dl>
               )}
             </div>
           );
@@ -517,7 +643,7 @@ function LiveClock() {
   const hour = (now.getHours() % 12) + minute / 60;
   return (
     <div className="flex items-center gap-4">
-      <svg aria-hidden="true" viewBox="0 0 100 100" className="h-16 w-16 shrink-0">
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="h-12 w-12 shrink-0">
         <circle cx="50" cy="50" r="47" className="fill-white stroke-zinc-200 dark:fill-zinc-900 dark:stroke-zinc-700" strokeWidth="2" />
         {Array.from({ length: 12 }, (_, index) => (
           <line key={index} x1="50" y1="10" x2="50" y2={index % 3 === 0 ? 16 : 13} transform={`rotate(${index * 30} 50 50)`}
@@ -623,7 +749,7 @@ function TimerCard() {
 
   const elapsedPercent = duration > 0 ? ((duration - remaining) / duration) * 100 : 0;
   const inputClass =
-    'rounded-full h-10 w-full border border-zinc-200 bg-zinc-50 px-3 text-center text-sm font-medium tabular-nums text-zinc-950 outline-none transition-colors focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-white';
+    'rounded-xl h-10 w-full border border-zinc-200 bg-zinc-50 px-3 text-center text-sm font-medium tabular-nums text-zinc-950 outline-none transition-colors focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-white';
 
   return (
     <SectionCard
@@ -631,7 +757,7 @@ function TimerCard() {
       icon={TimerIcon}
       description="Track study and coding sprints."
       action={
-        <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
+        <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
           {sessionsToday} today
         </span>
       }
@@ -645,21 +771,19 @@ function TimerCard() {
           ))}
         </div>
 
-        <span className={cn('text-xs font-medium', muted)}>
-          {finished ? 'Time is up' : running ? 'Running' : remaining === duration ? 'Ready' : 'Paused'}
-        </span>
-
-        <p
-          className={cn(
-            'mt-1.5 text-4xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white sm:text-5xl',
-            finished && 'animate-pulse',
-          )}
-          role="timer"
-        >
-          {formatTimer(remaining)}
-        </p>
-
-        <div className="mt-4 w-full"><ProgressBar value={elapsedPercent} label="Timer progress" /></div>
+        <div className="relative mx-auto my-2 aspect-square w-full max-w-[184px]">
+          <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 160 160" aria-hidden="true">
+            <circle cx="80" cy="80" r="73" fill="none" strokeWidth="6" className="stroke-zinc-100 dark:stroke-zinc-800" />
+            <circle cx="80" cy="80" r="73" fill="none" strokeWidth="6" strokeLinecap="round"
+              pathLength="100" strokeDasharray="100" strokeDashoffset={100 - Math.min(100, Math.max(0, elapsedPercent))}
+              className="stroke-[#3D5875] dark:stroke-[#6885A5] transition-[stroke-dashoffset] duration-300" />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-5">
+            <span className={cn('text-xs font-medium', muted)}>{finished ? 'Time is up' : running ? 'Running' : remaining === duration ? 'Ready' : 'Paused'}</span>
+            <p role="timer" className={cn('text-3xl font-semibold tabular-nums tracking-tight text-zinc-950 dark:text-white', finished && 'animate-pulse')}>{formatTimer(remaining)}</p>
+          </div>
+          <span role="progressbar" aria-label="Timer progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(elapsedPercent)} className="sr-only" />
+        </div>
 
         <div className="mt-4 flex w-full items-center gap-2">
           <button type="button" onClick={toggle} className={cn(primaryButton, 'flex-1')}>
@@ -746,7 +870,7 @@ function CalendarCard({ events }) {
   const goToday = () => { setCursor(new Date(today.getFullYear(), today.getMonth(), 1)); setSelected(todayKey); };
 
   const navButton =
-    'flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
+    'flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
 
   return (
     <SectionCard
@@ -769,7 +893,7 @@ function CalendarCard({ events }) {
     >
       <p className={cn('mb-3 text-sm', heading)}>{monthLabel}</p>
 
-      <div className="grid grid-cols-7 gap-1 text-center">
+      <div className="dash-calendar-days gap-1 text-center">
         {WEEKDAYS_FULL.map((day) => (
           <span key={day} className={cn('pb-1.5 text-xs font-medium', muted)}>
             {day}
@@ -786,14 +910,15 @@ function CalendarCard({ events }) {
               onClick={() => setSelected(key)}
               aria-label={`${date.toDateString()}${count ? `, ${count} deadline${count === 1 ? '' : 's'}` : ''}`}
               aria-pressed={isSelected}
+              aria-current={isToday ? 'date' : undefined}
               className={cn(
-                'relative flex aspect-square min-h-9 flex-col items-center justify-center rounded-full text-sm tabular-nums transition-colors',
+                'dash-calendar-day relative flex min-w-0 flex-col items-center justify-center rounded-full border border-transparent text-sm tabular-nums',
                 isToday
                   ? 'bg-[#3D5875] font-semibold text-white dark:bg-[#4B6582]'
                   : isSelected
-                    ? 'bg-[#DADBDD] font-semibold text-zinc-900 dark:bg-[#505359] dark:text-white'
+                    ? 'border-[#3D5875] bg-white font-semibold text-[#3D5875] dark:border-[#6885A5] dark:bg-zinc-900 dark:text-sky-200'
                     : inMonth
-                      ? 'text-zinc-800 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700/50'
+                      ? 'text-zinc-800 dark:text-zinc-200 '
                       : 'text-zinc-300 dark:text-zinc-600',
               )}
             >
@@ -815,7 +940,7 @@ function CalendarCard({ events }) {
             {selectedEvents.map((event, index) => (
               <li
                 key={`${event.kind}-${event.title}-${index}`}
-                className="flex items-center gap-3 rounded-2xl border border-zinc-200 px-3 py-2 dark:border-zinc-700/60"
+                className="flex items-center gap-3 dash-inner-card border border-zinc-200 px-3 py-2 dark:border-zinc-700/60"
               >
                 <div className={cn(iconBox, 'h-8 w-8')}>
                   {event.kind === 'project' ? <FolderKanban size={15} /> : <ClipboardList size={15} />}
@@ -836,82 +961,84 @@ function CalendarCard({ events }) {
 }
 
 /* -------------------------------------------------------
-   ProjectCard & TaskRow (Ditto GroupCard aesthetic)
+   ProjectCard (Matches "Your workspaces" Cards)
 ------------------------------------------------------- */
 
 function ProjectCard({ project }) {
+  const [copyState, setCopyState] = useState('idle');
+  const copyTimer = useRef(null);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
   const title = getProjectTitle(project);
-  const description = project?.description || project?.summary || 'Manage your milestones, documentation and project progress.';
-  const progress = getProgress(project);
-  const deadline = getProjectDeadline(project);
-  const deadlineLabel = getDeadlineLabel(deadline);
+  const code = getProjectCode(project);
+  const description = project?.short_description || project?.description || project?.summary;
+  const status = getProjectStatus(project);
+  const teamProject = isTeamProject(project);
+  const ownership = normalizeStatus(project?.ownership_mode, '');
+  const personal = !teamProject && (['solo', 'personal'].includes(ownership) || ['personal', 'private'].includes(status));
+  const faculty = ['faculty', 'faculty visible'].includes(normalizeStatus(project?.visibility, ''));
+  const ownershipTone = teamProject ? 'amber' : personal ? 'violet' : faculty ? 'sky' : 'neutral';
   const projectId = project?.id || project?.project_id;
-  const membersCount = project?.members_count || project?.team_size || project?.members?.length;
+  const membersCount = project?.members_count ?? project?.team_size ?? project?.members?.length;
+  const updatedAt = getProjectUpdatedDate(project);
+  const rawProgress = project?.progress ?? project?.progress_percentage ?? project?.completion_percentage;
+  const progress = getProgress(project);
+  const showProgress = rawProgress != null && rawProgress !== '' && Number.isFinite(Number(rawProgress));
+  const progressColor = progress === 100 || isCompletedStatus(status) ? 'bg-emerald-500' : status === 'rejected' || status === 'blocked' ? 'bg-rose-500' : ['pending','awaiting members','awaiting approval','under review','in review','submitted'].includes(status) ? 'bg-amber-500' : personal ? 'bg-violet-500' : 'bg-sky-500';
+
+  async function copyCode() {
+    if (!code) return;
+    window.clearTimeout(copyTimer.current);
+    try {
+      await navigator.clipboard.writeText(String(code));
+      setCopyState('copied');
+    } catch {
+      setCopyState('error');
+    }
+    copyTimer.current = window.setTimeout(() => setCopyState('idle'), 2000);
+  }
 
   return (
-    <article className={cn(card, 'flex min-w-0 flex-col justify-between p-4 sm:p-5')}>
-      <div>
-        {/* Card Header: Icon + Title + Status Pill */}
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
-              <FolderKanban size={19} />
-            </div>
-            <div className="min-w-0">
-              <h3 className="line-clamp-1 break-words text-sm font-bold text-zinc-950 dark:text-white sm:text-base">
-                {title}
-              </h3>
-              <div className="mt-1">
-                <StatusPill status={getProjectStatus(project)} />
-              </div>
-            </div>
-          </div>
-
-          <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold tabular-nums text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100">
-            {progress}%
+    <article className={cn(card, 'dash-interactive flex min-w-0 flex-col overflow-hidden')}>
+      <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={cn(iconBox, 'h-11 w-11', iconSurfaces[ownershipTone])}>
+            <FolderOpen size={21} aria-hidden="true" />
           </span>
+          <div className="min-w-0">
+            <h3 className="break-words text-base font-semibold text-zinc-950 dark:text-white">{title}</h3>
+            {code && <p className={cn('mt-0.5 break-all font-mono text-[11px]', muted)}>{code}</p>}
+          </div>
         </div>
-
-        {/* Description — hidden on mobile for clean view, shown on desktop */}
-        <p className={cn('mt-3 hidden line-clamp-2 text-xs leading-5 lg:block', muted)}>
-          {description}
-        </p>
-
-        {/* Progress Bar */}
-        <div className="mt-3.5">
-          <ProgressBar value={progress} label={`${title} completion`} />
+        {projectId && <Link to={`/app/projects/${projectId}`} aria-label={`Open ${title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors "><ArrowRight size={17} className="-rotate-45" /></Link>}
+      </div>
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <WorkspaceStatusBadge status={status} />
+          {teamProject && status !== 'team project' && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.amber)}><Users size={12}/>Team project</span>}
+          {personal && !['personal','private'].includes(status) && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.violet)}><UserRound size={12}/>Personal project</span>}
+          {faculty && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.sky)}><GraduationCap size={12}/>Faculty</span>}
         </div>
-
-        {/* Metadata InfoRows — compact on mobile, full on desktop */}
-        <div className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
-          {deadline && (
-            <InfoRow icon={CalendarDays} label="Deadline">
-              <span>{formatDate(deadline)}</span>
-              {deadlineLabel && (
-                <span className={cn('ml-1.5 text-xs font-medium', muted)}>({deadlineLabel})</span>
-              )}
-            </InfoRow>
-          )}
-          {membersCount ? (
-            <div className="hidden lg:block">
-              <InfoRow icon={Users} label="Members">
-                {membersCount} member{membersCount === 1 ? '' : 's'}
-              </InfoRow>
-            </div>
-          ) : null}
+        {description && <p className={cn('mt-3 line-clamp-3 break-words text-sm leading-6', muted)}>{description}</p>}
+        {showProgress && <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between gap-2 text-xs"><span className={muted}>Progress</span><span className={cn('tabular-nums',heading)}>{progress}%</span></div>
+          <ProgressBar value={progress} barClass={progressColor} label={`${title} progress`} />
+        </div>}
+        <div className="mt-auto pt-4">
+          <div className="divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-700/60">
+            <InfoRow icon={Layers} label="Category">{getProjectCategory(project)}</InfoRow>
+            <InfoRow icon={Users} label="Members">{membersCount == null ? 'Not set' : membersCount}</InfoRow>
+            <InfoRow icon={CalendarDays} label="Updated">{updatedAt ? formatDate(updatedAt) : 'Not set'}</InfoRow>
+          </div>
         </div>
       </div>
-
-      {/* Footer Action Button (Ditto GroupCard CTA) */}
-      <div className="mt-3 pt-1">
-        {projectId ? (
-          <Link to={`/app/projects/${projectId}`} className={cn(primaryButton, 'w-full')}>
-            <span>Open Workspace</span>
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-        ) : (
-          <span className={cn('text-xs', muted)}>Project workspace</span>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60">
+        {code && <button type="button" onClick={copyCode} aria-label="Copy project ID" title="Copy project ID" className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 font-mono text-xs font-medium text-zinc-700 transition-colors dark:bg-zinc-800 dark:text-zinc-200 ">
+          <Hash size={12} className={dashTones.violet}/><span className="truncate">{copyState === 'copied' ? 'Copied' : code}</span>
+          {copyState === 'copied' ? <CheckCircle2 size={13} className={dashTones.emerald}/> : <span className={dashTones.sky}><CopyGlyph/></span>}
+          <span role="status" className="sr-only">{copyState === 'copied' ? 'Project ID copied' : copyState === 'error' ? 'Could not copy project ID' : ''}</span>
+        </button>}
+        {projectId && <Link to={`/app/projects/${projectId}`} className={cn(linkAction,'ml-auto bg-white dark:bg-zinc-900')}>Open <ArrowRight size={13}/></Link>}
+        {copyState === 'error' && <p role="alert" className="w-full text-xs text-rose-600 dark:text-rose-400">Could not copy ID. Try again.</p>}
       </div>
     </article>
   );
@@ -919,18 +1046,18 @@ function ProjectCard({ project }) {
 
 function TaskRow({ task }) {
   const deadline = getTaskDeadline(task);
-  const deadlineLabel = getDeadlineLabel(deadline);
+  const deadlineLabel = isCompletedStatus(getTaskStatus(task)) ? null : getDeadlineLabel(deadline);
   const diff = daysFromToday(deadline);
   const isOverdue = !isCompletedStatus(getTaskStatus(task)) && diff !== null && diff < 0;
 
   return (
-    <div className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 dash-inner-card border border-zinc-200 p-3 dark:border-zinc-700/60">
       <div className="flex min-w-0 items-center gap-3">
         <div
           className={cn(
             iconBox,
             'h-9 w-9 sm:h-10 sm:w-10',
-            isOverdue && 'text-rose-600 dark:text-rose-400',
+            isOverdue ? iconSurfaces.rose : iconSurfaces.sky,
           )}
         >
           <ClipboardList size={16} />
@@ -952,7 +1079,7 @@ function TaskRow({ task }) {
             'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold',
             isOverdue
               ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
-              : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200',
+              : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
           )}
         >
           {deadlineLabel}
@@ -967,7 +1094,7 @@ function NextDeadlineCard({ item, timeline = [] }) {
     <SectionCard title="Upcoming deadlines" icon={Flag} description="Closest project & task due dates.">
       {item ? (
         <div className="space-y-3">
-          <div className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-700/60 dark:bg-zinc-900/50">
+          <div className="flex items-start gap-3 dash-inner-card border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-700/60 dark:bg-zinc-950/50">
             <div className={cn(iconBox, 'h-10 w-10')}>
               <Flag size={18} />
             </div>
@@ -981,16 +1108,16 @@ function NextDeadlineCard({ item, timeline = [] }) {
                   <CalendarDays size={13} />
                   {formatDate(item.deadline)}
                 </span>
-                <span className="rounded-full bg-zinc-200/80 px-2.5 py-0.5 font-semibold text-zinc-800 dark:bg-zinc-700 dark:text-zinc-200">
+                <span className="rounded-full bg-zinc-200/80 px-2.5 py-0.5 font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
                   {getDeadlineLabel(item.deadline)}
                 </span>
               </div>
             </div>
           </div>
 
-          {timeline.length > 1 && (
+          {timeline.length > 0 && (
             <ul className="space-y-1.5">
-              {timeline.slice(1, 4).map((ev, idx) => {
+              {timeline.slice(0, 3).map((ev, idx) => {
                 const diff = daysFromToday(ev.deadline);
                 const overdue = diff !== null && diff < 0;
                 return (
@@ -1004,7 +1131,7 @@ function NextDeadlineCard({ item, timeline = [] }) {
                         'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
                         overdue
                           ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
-                          : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200',
+                          : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
                       )}
                     >
                       {getDeadlineLabel(ev.deadline)}
@@ -1026,31 +1153,238 @@ function NextDeadlineCard({ item, timeline = [] }) {
   );
 }
 
-function Breakdown({ items, total, emptyLabel }) {
-  if (!total) return <p className={cn('text-sm', muted)}>{emptyLabel}</p>;
+function Breakdown({ items, total, emptyLabel, ready = true }) {
+  if (!ready) return <p role="status" className={cn('py-2 text-sm', muted)}>Data unavailable or loading.</p>;
   return (
-    <div>
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-700">
-        {items.filter((item) => item.count > 0).map((item) => (
-          <div key={item.label} className={item.shade} style={{ width: `${(item.count / total) * 100}%` }}
-            title={`${item.label}: ${item.count}`} />
+    <div className="flex min-w-0 flex-col gap-3.5">
+      <div role="img" aria-label={items.map(item => `${item.label}: ${item.count}`).join(', ')} className="flex h-2.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+        {items.filter(item => item.count > 0).map(item => (
+          <div key={item.label} className={item.shade} style={{ width: total ? `${(item.count / total) * 100}%` : '0%' }} title={`${item.label}: ${total ? Math.round(item.count / total * 100) : 0}%`} />
         ))}
       </div>
-      <ul className="mt-4 space-y-2.5">
-        {items.map((item) => (
-          <li key={item.label} className="flex items-center justify-between gap-3 text-sm">
-            <span className="flex min-w-0 items-center gap-2">
+      <ul className="space-y-2.5">
+        {items.map(item => (
+          <li key={item.label} className="flex min-w-0 items-center justify-between gap-3 text-sm">
+            <span className={cn('flex min-w-0 items-center gap-2', muted)}>
               <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', item.dot || item.shade)} />
-              <span className={cn('truncate', muted)}>{item.label}</span>
+              <span className="min-w-0 break-words">{item.label}</span>
             </span>
-            <span className="font-semibold text-zinc-950 dark:text-white">
-              {item.count}
-              <span className={cn('ml-1.5 text-xs font-normal', muted)}>{Math.round((item.count / total) * 100)}%</span>
+            <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
+              <span className="font-semibold text-zinc-950 dark:text-white">{item.count}</span>
+              <span className={cn('min-w-[2.5rem] text-right text-xs', muted)}>{total ? Math.round(item.count / total * 100) : 0}%</span>
             </span>
           </li>
         ))}
       </ul>
+      {!total && emptyLabel && <p className={cn('border-t border-zinc-100 pt-2 text-xs dark:border-zinc-800', muted)}>{emptyLabel}</p>}
     </div>
+  );
+}
+
+function ViewModule({ to, children = 'View all' }) {
+  return <Link to={to} className={linkAction}><span>{children}</span><ArrowRight size={13} /></Link>;
+}
+
+function ModuleMessage({ query, empty }) {
+  return (
+    <p role="status" className={cn('dash-inner-card border border-dashed border-zinc-200 px-3 py-4 text-center text-sm dark:border-zinc-700', muted)}>
+      {query.isLoading || query.isFetching ? 'Loading…' : query.isError || query.error ? 'Could not load this section. Use Refresh to try again.' : !query.isSuccess && query.data === undefined ? 'Not available yet.' : empty}
+    </p>
+  );
+}
+
+function meetingResponse(meeting, studentId) {
+  return normalizeStatus(meeting?.participants?.find(p => p.student_id === studentId)?.response || meeting?.response, 'pending');
+}
+
+function MeetingSummary({ meetings, query, studentId }) {
+  const now = new Date();
+  const next = meetings.filter(m => normalizeStatus(m.status) === 'scheduled' && m.meeting_date && `${m.meeting_date}T${String(m.end_time || m.start_time || '23:59').slice(0,5)}` >= `${dayKey(now)}T${now.toTimeString().slice(0,5)}`)
+    .sort((a,b) => `${a.meeting_date}T${a.start_time || ''}`.localeCompare(`${b.meeting_date}T${b.start_time || ''}`))[0];
+  const scheduled = meetings.filter(m=>normalizeStatus(m.status)==='scheduled').length;
+  const completed = meetings.filter(m=>normalizeStatus(m.status)==='completed').length;
+  const cancelled = meetings.filter(m=>normalizeStatus(m.status)==='cancelled').length;
+  const pending = meetings.filter(m=>normalizeStatus(m.status)==='scheduled' && ['pending','awaiting','awaiting response'].includes(meetingResponse(m, studentId))).length;
+  const items = [
+    {label:'Scheduled', count:scheduled, shade:'bg-sky-500'},
+    {label:'Completed', count:completed, shade:'bg-emerald-500'},
+    {label:'Cancelled', count:cancelled, shade:'bg-rose-500'},
+    {label:'Other', count:Math.max(0,meetings.length-scheduled-completed-cancelled), shade:'bg-zinc-400'},
+  ].filter(item=>item.label!=='Other'||item.count>0);
+  const response = next ? meetingResponse(next, studentId) : null;
+  const needsResponse = ['pending', 'awaiting', 'awaiting response'].includes(response);
+  const nextDate = next ? toDate(next.meeting_date) : null;
+  return (
+    <SectionCard title="Meeting room" icon={CalendarDays} description="Supervision and meeting invitations" action={<ViewModule to="/app/meetings" />}>
+      {query.data === undefined ? <ModuleMessage query={query} empty="No meetings yet." /> : (
+        <div className="space-y-4">
+          {pending > 0 && (
+            <Link to="/app/meetings" className={cn('flex items-center justify-between gap-2 dash-inner-card border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-semibold dark:border-amber-500/30 dark:bg-amber-500/10',dashTones.amber)}>
+              <span className="flex min-w-0 items-center gap-2"><Bell size={16}/>{pending} {pending===1?'invitation needs':'invitations need'} a response</span><ArrowRight size={15}/>
+            </Link>
+          )}
+          {next ? (
+            <article className={cn(card,'dash-preview-card overflow-hidden')}>
+              <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className={cn(iconBox,'h-11 w-11 flex-col',iconSurfaces.sky)}>
+                    {nextDate ? <><span className="text-[10px] font-semibold uppercase leading-none">{nextDate.toLocaleDateString('en-IN',{month:'short'})}</span><span className="mt-0.5 text-lg font-bold leading-none tabular-nums">{nextDate.getDate()}</span></> : <CalendarDays size={20}/>}
+                  </div>
+                  <div className="min-w-0 flex-1"><h3 className={cn('text-base break-words',heading)}>{next.title || 'Scheduled meeting'}</h3><p className={cn('mt-0.5 text-[11px]',muted)}>Next meeting</p></div>
+                </div>
+                <Link to={next.id ? `/app/meetings/${encodeURIComponent(next.id)}` : '/app/meetings'} aria-label="Open meeting" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400"><ArrowRight size={17} className="-rotate-45"/></Link>
+              </div>
+              <div className="flex flex-1 flex-col gap-3 p-4">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <StatusPill status={next.status}/>
+                  <StatusPill status={response}/>
+                </div>
+                <MeetingPreviewMeta icon={CalendarDays} label="Date">{nextDate ? formatDate(next.meeting_date) : 'Not set'}</MeetingPreviewMeta>
+                <MeetingPreviewMeta icon={Clock} label="Time">{[next.start_time,next.end_time].filter(Boolean).map(t=>String(t).slice(0,5)).join(' – ') || 'Not set'}</MeetingPreviewMeta>
+                <MeetingPreviewMeta icon={UserRound} label="Mentor">{next.mentor_name || 'Unassigned'}</MeetingPreviewMeta>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60">
+                <Link to={next.id ? `/app/meetings/${encodeURIComponent(next.id)}` : '/app/meetings'} className={cn(linkAction,'bg-white dark:bg-zinc-900')}>{needsResponse ? 'View invitation' : 'Open meeting'} <ArrowRight size={13}/></Link>
+              </div>
+            </article>
+          ) : <EmptyState icon={CalendarDays} title="No upcoming meetings" description="New meeting invitations will appear here." />}
+          {meetings.length > 0 && <div className="space-y-2 px-1">
+            <div role="img" aria-label={items.map(item => `${item.label}: ${item.count}`).join(', ')} className="flex h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+              {items.filter(item=>item.count>0).map(item=><span key={item.label} className={item.shade} style={{width:`${item.count / meetings.length * 100}%`}}/>)}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+              {items.map(item=><span key={item.label} className={cn('inline-flex items-center gap-1.5',muted)}><span className={cn('h-1.5 w-1.5 rounded-full',item.shade)}/>{item.label}<strong className="font-semibold text-zinc-800 dark:text-zinc-100">{item.count}</strong></span>)}
+            </div>
+          </div>}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+/* Compact metadata shared by dashboard previews. */
+function MeetingPreviewMeta({ icon: Icon, label, children, tone }) {
+  return <div className="dash-preview-meta"><Icon size={15} className={cn('mt-0.5 shrink-0',tone || toneFor(Icon))} aria-hidden="true"/><span className={cn('shrink-0',muted)}>{label}</span><span className={cn('ml-auto min-w-0 break-words text-right font-medium',tone || 'text-zinc-700 dark:text-zinc-300')}>{children}</span></div>;
+}
+
+/* Compact project-style group preview, with the original group detail route. */
+function DashboardGroupCard({ group }) {
+  const id = group.id ?? group.group_id ?? group._id ?? null;
+  const path = id != null && id !== '' ? `/app/groups/${encodeURIComponent(id)}` : null;
+  const title = group.name || group.group_name || group.title || group.project_title || 'Untitled Group';
+  const faculty = group.faculty || group.supervisor || group.faculty_name || group.supervisor_name ||
+    group.mentor || group.coordinator_name || group.faculty_details || group.assigned_faculty;
+  const supervisor = typeof faculty === 'string' ? faculty.trim() : faculty?.full_name || faculty?.name ||
+    faculty?.display_name || faculty?.coordinator_name || faculty?.email;
+  const rawBranch = group.branch || group.department || group.stream || group.discipline;
+  const branch = typeof rawBranch === 'object' ? rawBranch?.name || rawBranch?.code : rawBranch;
+  const semester = group.semester ?? group.sem;
+  const academic = [branch, semester != null && semester !== '' ? `Semester ${String(semester).replace(/^semester\s*/i,'')}` : null].filter(Boolean).join(' · ');
+  const rawDeadline = group.submission_deadline || group.deadline || group.due_date || group.ends_at || group.end_date;
+  const deadline = toDate(rawDeadline);
+  const expired = deadline && (typeof rawDeadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDeadline)
+    ? daysFromToday(rawDeadline) < 0 : deadline.getTime() < Date.now());
+  const lifecycle = normalizeStatus(group.status || group.state, 'active');
+  const status = expired ? 'expired' : ['closed','archived','cancelled','inactive'].includes(lifecycle) ? lifecycle : 'active';
+  const submission = normalizeStatus(group.submission_status, '');
+  const accepted = ['accepted','approved','accepted final','final approved'].includes(submission);
+  const pending = ['submitted','under review','approval requested','in review','awaiting approval'].includes(submission);
+  const approval = group.submission_status_unavailable || !Object.prototype.hasOwnProperty.call(group,'submission_status') ? null
+    : accepted ? 'accepted' : submission === 'rejected' ? 'rejected' : pending ? 'under review'
+    : submission && submission !== 'draft' ? submission : 'not submitted';
+  const description = group.description || group.short_description || group.project_description;
+  const contents = (
+    <>
+      <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className={cn(iconBox,'h-11 w-11',iconSurfaces.violet)}><FolderOpen size={21}/></span>
+          <div className="min-w-0"><h3 className={cn('line-clamp-2 break-words text-base',heading)}>{title}</h3>
+            {academic && <p className={cn('mt-0.5 line-clamp-1 text-[11px]',muted)}>{academic}</p>}
+          </div>
+        </div>
+        {path && <ArrowRight size={17} className="mt-1 shrink-0 -rotate-45 text-zinc-400" aria-hidden="true"/>}
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StatusPill status={status}/>
+          {approval && <StatusPill status={approval}/>}
+        </div>
+        {description && <p className={cn('line-clamp-2 break-words text-sm leading-5',muted)}>{description}</p>}
+        <MeetingPreviewMeta icon={UserRound} label="Supervisor">{supervisor || 'Not assigned'}</MeetingPreviewMeta>
+        <MeetingPreviewMeta icon={CalendarDays} label="Deadline" tone={expired ? dashTones.rose : undefined}>{deadline ? formatDate(rawDeadline) : 'No deadline set'}</MeetingPreviewMeta>
+      </div>
+      {path && <div className="flex items-center justify-end gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60">
+        <span className={cn(linkAction,'bg-white dark:bg-zinc-900')}>Open group <ArrowRight size={13}/></span>
+      </div>}
+    </>
+  );
+  const styles = cn(card,'dash-preview-card overflow-hidden');
+  return path ? <Link to={path} aria-label={`Open group ${title}`} className={styles}>{contents}</Link> : <article className={styles}>{contents}</article>;
+}
+
+function DashboardGroups({ groups, query }) {
+  return (
+    <SectionCard className="dash-group-preview" title="Submission groups" description="Groups available to your account" icon={Users} action={<ViewModule to="/app/groups"/>}>
+      {query.data === undefined || !groups.length ? <ModuleMessage query={query} empty="No submission groups available."/> : (
+        <div className="space-y-3">
+          <div className="dash-group-preview-grid">
+            {groups.slice(0, 3).map((group, index) => <DashboardGroupCard key={group.id ?? group.group_id ?? group._id ?? index} group={group}/>)}
+          </div>
+          {groups.length > 3 && <Link to="/app/groups" className={cn(linkAction,'w-full justify-center')}>View all {groups.length} groups <ArrowRight size={14}/></Link>}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+function ModulePreview({ title, description, icon, to, query, items, getTitle, getDetail, getStatus, empty }) {
+  return (
+    <SectionCard title={title} description={description} icon={icon} action={<ViewModule to={to}/>}>
+      {query.data === undefined || !items.length ? <ModuleMessage query={query} empty={empty}/> : (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 dash-inner-card border border-zinc-200 bg-zinc-50 px-3.5 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40">
+            <span className={cn('text-sm',muted)}>Total available</span><span className={cn('text-lg tabular-nums',heading)}>{items.length}</span>
+          </div>
+          <ul className="space-y-2">
+            {items.slice(0,3).map((item,index)=>(
+              <li key={item.id || item.group_id || item.slug || index} className="flex min-w-0 flex-wrap items-center gap-3 dash-inner-card border border-zinc-200 p-3 dark:border-zinc-700/60">
+                <span className={cn(iconBox,'h-9 w-9',surfaceFor(icon))}>{ReactIcon(icon)}</span>
+                <div className="min-w-0 flex-1">
+                  <p className={cn('break-words text-sm',heading)}>{getTitle(item)}</p>
+                  {getDetail?.(item) && <p className={cn('mt-0.5 line-clamp-2 text-xs',muted)}>{getDetail(item)}</p>}
+                </div>
+                {getStatus?.(item) && <StatusPill status={getStatus(item)}/>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+function ReactIcon(Icon) { return <Icon size={15} aria-hidden="true"/>; }
+
+function InboxSummary({ invitations, notifications, invitationsQuery, notificationsQuery, pendingInvitations, unreadNotifications }) {
+  return (
+    <SectionCard title="Inbox & notifications" description="Project invitations and workspace updates" icon={Bell}>
+      <div className="space-y-3">
+        <div className="dash-inner-card border border-zinc-200 p-3.5 dark:border-zinc-700/60">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className={cn('flex items-center gap-2 text-sm',heading)}><Mail size={16} className={dashTones.sky}/> Invitations</h3><ViewModule to="/app/invitations"/>
+          </div>
+          <InfoRow icon={Clock} label="Awaiting response">{invitationsQuery.isSuccess ? pendingInvitations.length : '—'}</InfoRow>
+          <InfoRow icon={Users} label="Total invitations">{invitationsQuery.isSuccess ? invitations.length : '—'}</InfoRow>
+        </div>
+        <div className="dash-inner-card border border-zinc-200 p-3.5 dark:border-zinc-700/60">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className={cn('flex items-center gap-2 text-sm',heading)}><Bell size={16} className={dashTones.amber}/> Notifications</h3><ViewModule to="/app/notifications"/>
+          </div>
+          <InfoRow icon={Bell} label="Unread">{notificationsQuery.isSuccess ? unreadNotifications.length : '—'}</InfoRow>
+          <InfoRow icon={CheckCircle2} label="Read">{notificationsQuery.isSuccess ? notifications.length-unreadNotifications.length : '—'}</InfoRow>
+        </div>
+      </div>
+    </SectionCard>
   );
 }
 
@@ -1060,8 +1394,6 @@ function Breakdown({ items, total, emptyLabel }) {
 
 const AUTO_REFRESH_OPTIONS = [
   { value: 0, label: 'Off' },
-  { value: 15_000, label: '15s' },
-  { value: 30_000, label: '30s' },
   { value: 60_000, label: '1 min' },
   { value: 5 * 60_000, label: '5 min' },
 ];
@@ -1113,8 +1445,8 @@ function AutoRefreshSelect({ value, onChange, disabled }) {
                 className={cn(
                   'flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm transition-colors',
                   option.value === value
-                    ? 'bg-[#DADBDD] font-semibold text-zinc-900 dark:bg-[#505359] dark:text-white'
-                    : 'hover:bg-zinc-50 dark:hover:bg-zinc-700/50',
+                    ? 'bg-zinc-100 font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-white'
+                    : ' ',
                 )}
               >
                 {option.label}
@@ -1140,6 +1472,7 @@ async function loadActiveDepartments() {
 
 export default function Dashboard() {
   const pageRef = useRef(null);
+  const { user } = useAuth();
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -1162,10 +1495,12 @@ export default function Dashboard() {
   const { data: departments = [] } = useQuery({
     queryKey: ['researchflow-academic-departments'],
     queryFn: loadActiveDepartments,
-    staleTime: 60_000,
+    staleTime: 120_000,
+    refetchOnWindowFocus: false,
   });
 
   const queryOptions = {
+    staleTime: 120_000,
     retry: (count, error) => count < 1 && ![400, 401, 403, 404, 429].includes(error?.status),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
@@ -1177,6 +1512,15 @@ export default function Dashboard() {
   const tasksQuery = useQuery({ queryKey: ['student-dashboard-tasks'], queryFn: () => api.listMyTasks(), ...queryOptions });
   const notificationsQuery = useQuery({ queryKey: ['notifications'], queryFn: () => api.listNotifications(), ...queryOptions });
   const invitationsQuery = useQuery({ queryKey: ['student-dashboard-invitations'], queryFn: () => api.listMyInvitations(), ...queryOptions });
+
+  const summaryOptions = { ...queryOptions, refetchInterval: false, enabled: Boolean(user?.id) };
+  const meetingsQuery = useQuery({ queryKey: ['student-supervision-meetings', user?.id], queryFn: () => api.listSupervisionMeetings(), ...summaryOptions });
+  const groupsQuery = useQuery({ queryKey: ['student-dashboard-group-summary', user?.id], queryFn: () => api.listGroups(), ...summaryOptions });
+  const ideasQuery = useQuery({ queryKey: ['ideas'], queryFn: () => api.listIdeas(), ...summaryOptions });
+
+  const meetings = useMemo(() => getArray(meetingsQuery.data, ['meetings']), [meetingsQuery.data]);
+  const groups = useMemo(() => getArray(groupsQuery.data, ['groups','items']), [groupsQuery.data]);
+  const ideas = useMemo(() => getArray(ideasQuery.data, ['ideas']), [ideasQuery.data]);
 
   const profile = useMemo(() => {
     const data = profileQuery.data;
@@ -1191,6 +1535,7 @@ export default function Dashboard() {
 
   const activeProjects = useMemo(() => projects.filter((p) => !isInactiveProject(getProjectStatus(p))), [projects]);
   const completedProjects = useMemo(() => projects.filter((p) => isCompletedStatus(getProjectStatus(p))), [projects]);
+  const teamProjectsCount = useMemo(() => projects.filter(isTeamProject).length, [projects]);
   const pendingTasks = useMemo(() => tasks.filter((t) => !isCompletedStatus(getTaskStatus(t))), [tasks]);
   const completedTasks = useMemo(() => tasks.filter((t) => isCompletedStatus(getTaskStatus(t))), [tasks]);
   const unreadNotifications = useMemo(() => notifications.filter(isUnreadNotification), [notifications]);
@@ -1235,11 +1580,12 @@ export default function Dashboard() {
   );
 
   const focusScore = useMemo(() => {
+    if (!projects.length && !tasks.length) return 0;
     const parts = [overallProgress, taskCompletionRate];
     if (overdueCount === 0) parts.push(100);
     else parts.push(Math.max(0, 100 - overdueCount * 15));
     return Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
-  }, [overallProgress, taskCompletionRate, overdueCount]);
+  }, [overallProgress, taskCompletionRate, overdueCount, projects.length, tasks.length]);
 
   const weekStrip = useMemo(() => {
     const today = startOfDay(new Date());
@@ -1259,11 +1605,11 @@ export default function Dashboard() {
   const projectBreakdown = useMemo(() => {
     const count = (list) => projects.filter((p) => list.includes(getProjectStatus(p))).length;
     const inProgress = count(['in progress', 'active', 'ongoing', 'draft']);
-    const review = count(['pending', 'under review', 'submitted', 'awaiting approval']);
+    const review = count(['pending', 'under review', 'in review', 'submitted', 'awaiting approval']);
     const done = completedProjects.length;
     return [
       { label: 'In progress', count: inProgress, shade: 'bg-sky-500 dark:bg-sky-400', dot: 'bg-sky-500' },
-      { label: 'Under review', count: review, shade: 'bg-violet-500 dark:bg-violet-400', dot: 'bg-violet-500' },
+      { label: 'Under review', count: review, shade: 'bg-amber-500 dark:bg-amber-400', dot: 'bg-amber-500' },
       { label: 'Completed', count: done, shade: 'bg-emerald-500 dark:bg-emerald-400', dot: 'bg-emerald-500' },
       { label: 'Other', count: Math.max(0, projects.length - inProgress - review - done), shade: 'bg-zinc-300 dark:bg-zinc-600', dot: 'bg-zinc-400' },
     ];
@@ -1271,10 +1617,13 @@ export default function Dashboard() {
 
   const taskBreakdown = useMemo(() => {
     const overdue = pendingTasks.filter((t) => { const d = daysFromToday(getTaskDeadline(t)); return d !== null && d < 0; }).length;
-    const review = pendingTasks.filter((t) => ['under review', 'submitted', 'awaiting approval'].includes(getTaskStatus(t))).length;
+    const review = pendingTasks.filter((t) => {
+      const d = daysFromToday(getTaskDeadline(t));
+      return (d === null || d >= 0) && ['under review', 'in review', 'submitted', 'awaiting approval'].includes(getTaskStatus(t));
+    }).length;
     return [
       { label: 'Completed', count: completedTasks.length, shade: 'bg-emerald-500 dark:bg-emerald-400', dot: 'bg-emerald-500' },
-      { label: 'Under review', count: review, shade: 'bg-violet-500 dark:bg-violet-400', dot: 'bg-violet-500' },
+      { label: 'Under review', count: review, shade: 'bg-amber-500 dark:bg-amber-400', dot: 'bg-amber-500' },
       { label: 'Overdue', count: overdue, shade: 'bg-rose-500 dark:bg-rose-400', dot: 'bg-rose-500' },
       { label: 'Open', count: Math.max(0, pendingTasks.length - overdue - review), shade: 'bg-amber-400 dark:bg-amber-300', dot: 'bg-amber-400' },
     ];
@@ -1286,12 +1635,15 @@ export default function Dashboard() {
       .filter((project) => {
         const status = getProjectStatus(project);
         if (projectFilter === 'active' && isInactiveProject(status)) return false;
+        if (projectFilter === 'team' && !isTeamProject(project)) return false;
         if (projectFilter === 'review' && !['pending', 'under review', 'in review', 'submitted', 'awaiting approval'].includes(status)) return false;
         if (projectFilter === 'completed' && !isCompletedStatus(status)) return false;
         if (!q) return true;
-        return getProjectTitle(project).toLowerCase().includes(q);
+        return [getProjectTitle(project), getProjectCode(project), project?.branch, project?.description]
+          .filter(Boolean)
+          .some((val) => String(val).toLowerCase().includes(q));
       })
-      .slice(0, 4);
+      .slice(0, 6);
   }, [projects, projectFilter, projectSearch]);
 
   const displayedTasks = useMemo(() => {
@@ -1309,7 +1661,7 @@ export default function Dashboard() {
   const dashboardError = projectsQuery.error || tasksQuery.error;
   const isRefreshing =
     profileQuery.isFetching || projectsQuery.isFetching || tasksQuery.isFetching ||
-    notificationsQuery.isFetching || invitationsQuery.isFetching;
+    notificationsQuery.isFetching || invitationsQuery.isFetching || meetingsQuery.isFetching || groupsQuery.isFetching || ideasQuery.isFetching;
 
   const refetchAll = () => {
     profileQuery.refetch();
@@ -1317,12 +1669,13 @@ export default function Dashboard() {
     tasksQuery.refetch();
     notificationsQuery.refetch();
     invitationsQuery.refetch();
+    if (user?.id) { meetingsQuery.refetch(); groupsQuery.refetch(); ideasQuery.refetch(); }
   };
 
   const displayName = String(profile?.full_name || profile?.name || profile?.username || 'Student');
   const firstName = displayName.trim().split(/\s+/)[0] || 'Student';
-  const branchCode = profile?.branch || '';
-  const department = departments.find(({ code }) => code?.trim().toUpperCase() === branchCode.trim().toUpperCase());
+  const branchCode = String(profile?.branch || '');
+  const department = (Array.isArray(departments) ? departments : []).find(({ code }) => String(code || '').trim().toUpperCase() === branchCode.trim().toUpperCase());
   const branch = department?.name ? `${department.name} (${department.code})` : branchCode || profile?.department || profile?.course || '';
   const academicYear = profile?.academic_year || '';
   const sessionYear = profile?.session_year || profile?.academic_session || '';
@@ -1331,7 +1684,7 @@ export default function Dashboard() {
     return (
       <div
         ref={pageRef}
-        className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8"
+        className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-3.5 sm:pb-8"
         aria-busy="true"
         aria-label="Loading dashboard"
       >
@@ -1346,7 +1699,7 @@ export default function Dashboard() {
 
   if (dashboardError && projects.length === 0 && tasks.length === 0) {
     return (
-      <div ref={pageRef} className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
+      <div ref={pageRef} className="student-dashboard w-full min-w-0 space-y-3 pb-6 sm:space-y-3.5 sm:pb-8">
         <style>{dashboardStyles}</style>
         <div className="hidden lg:contents">
           <StudentGroupBreadcrumb items={dashboardBreadcrumb} />
@@ -1356,8 +1709,8 @@ export default function Dashboard() {
     );
   }
 
-  const projectDataReady = projectsQuery.isSuccess;
-  const taskDataReady = tasksQuery.isSuccess;
+  const projectDataReady = projectsQuery.isSuccess || projectsQuery.data !== undefined;
+  const taskDataReady = tasksQuery.isSuccess || tasksQuery.data !== undefined;
   const deadlineDataReady = projectDataReady && taskDataReady;
   const busiestDay = weekStrip.reduce((busiest, day) => (day.count > busiest.count ? day : busiest), weekStrip[0]);
   const oldestOverdue = sortByDateAscending(
@@ -1374,6 +1727,7 @@ export default function Dashboard() {
     : null;
 
   const insightItems = [
+    { label: 'Team projects', value: projectDataReady ? teamProjectsCount : '—', icon: Users, to: '/app/projects' },
     { label: 'No project deadline', value: projectDataReady ? activeProjects.filter((project) => !toDate(getProjectDeadline(project))).length : '—', icon: Flag, to: '/app/projects' },
     { label: 'Due tomorrow', value: deadlineDataReady ? openDeadlines.filter((item) => daysFromToday(item.deadline) === 1).length : '—', icon: CalendarDays },
     { label: 'Tasks completed', value: taskDataReady ? `${completedTasks.length} / ${tasks.length}` : '—', progress: taskDataReady && tasks.length ? taskCompletionRate : undefined, icon: CheckCircle2, to: '/app/tasks' },
@@ -1383,7 +1737,7 @@ export default function Dashboard() {
     { label: 'Tasks without dates', value: taskDataReady ? pendingTasks.filter((task) => !toDate(getTaskDeadline(task))).length : '—', icon: ClipboardList, to: '/app/tasks' },
     { label: 'Project drafts', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'draft').length : '—', icon: FileText, to: '/app/projects' },
     { label: 'Under review', value: projectDataReady ? projects.filter((project) => ['under review', 'in review'].includes(getProjectStatus(project))).length : '—', icon: Clock, to: '/app/projects' },
-    { label: 'Awaiting members', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'awaiting members').length : '—', icon: Users, to: '/app/projects' },
+    { label: 'Awaiting members', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'awaiting members').length : '—', icon: Layers, to: '/app/projects' },
     { label: 'Notifications read', value: !notificationsQuery.isSuccess ? '—' : readRate === null ? '0%' : `${readRate}%`, progress: notificationsQuery.isSuccess ? (readRate ?? undefined) : undefined, icon: Bell, to: '/app/notifications' },
     { label: 'Busiest day', value: !deadlineDataReady ? '—' : busiestDay.count ? `${busiestDay.label} ${busiestDay.dayNum}` : 'Clear', detail: deadlineDataReady && busiestDay.count ? `${busiestDay.count} due` : null, icon: Activity },
     { label: 'Oldest overdue', value: !deadlineDataReady ? '—' : oldestOverdue?.title || 'None', detail: deadlineDataReady && oldestOverdue ? formatDate(oldestOverdue.deadline) : null, icon: Flag },
@@ -1391,30 +1745,29 @@ export default function Dashboard() {
   ];
 
   const chip =
-    'inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-700/70 dark:text-zinc-200';
+    'inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
 
   return (
-    <div ref={pageRef} className="student-dashboard w-full min-w-0 space-y-3.5 pb-8 sm:space-y-5 sm:pb-10">
+    <div ref={pageRef} className="student-dashboard w-full min-w-0 space-y-3 pb-8 sm:space-y-4 sm:pb-10">
       <style>{dashboardStyles}</style>
 
-      {/* Desktop Breadcrumb (Ditto StudentGroupsPage) */}
       <div className="hidden lg:contents">
         <StudentGroupBreadcrumb items={dashboardBreadcrumb} />
       </div>
 
-      {/* Header Card (Ditto StudentGroupsPage) */}
-      <section className={cn(card, 'p-4 sm:p-6')}>
+      {/* Header Card */}
+      <section className={cn(card, 'p-4 sm:px-5 sm:py-5')}>
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
-            <span className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14')}>
+            <span className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14', iconSurfaces.neutral)}>
               {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt={displayName} className="h-full w-full rounded-full object-cover" />
+                <img src={profile.avatar_url} alt={displayName} decoding="async" className="h-full w-full rounded-full object-cover" />
               ) : (
                 <span className="text-sm font-bold sm:text-base">{getInitials(displayName)}</span>
               )}
             </span>
             <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+              <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
                 {getGreeting()}, {firstName}
               </h1>
               <p className={cn('mt-0.5 max-w-2xl text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
@@ -1431,7 +1784,7 @@ export default function Dashboard() {
             <div className="hidden lg:block">
               <AutoRefreshSelect value={autoRefreshMs} onChange={setAutoRefreshMs} disabled={isRefreshing && autoRefreshMs === 0} />
             </div>
-            <Link to="/app/projects/join" className={cn(secondaryButton, 'flex-1 sm:flex-initial')}>
+            <Link to="/app/projects/join" className={cn(secondaryButton, 'flex-1 px-3 sm:flex-initial')}>
               <Hash size={15} />
               <span>Join ID</span>
             </Link>
@@ -1439,7 +1792,7 @@ export default function Dashboard() {
               type="button"
               onClick={refetchAll}
               disabled={isRefreshing}
-              className={cn(secondaryButton, 'flex-1 sm:flex-initial')}
+              className={cn(secondaryButton, 'flex-1 px-3 sm:flex-initial')}
             >
               <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
               <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
@@ -1451,24 +1804,23 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Academic Chips — Desktop Only (Keeps mobile clean) */}
         {(branch || academicYear || sessionYear) && (
-          <div className="mt-4 hidden flex-wrap items-center gap-2 lg:flex">
+          <div className="mt-3 hidden flex-wrap items-center gap-2 lg:flex">
             {branch && (
               <span className={chip}>
-                <GraduationCap size={14} />
+                <GraduationCap size={14} className={dashTones.emerald} />
                 <span>{branch}</span>
               </span>
             )}
             {academicYear && (
               <span className={chip}>
-                <CalendarDays size={14} />
+                <CalendarDays size={14} className={dashTones.violet} />
                 <span>{academicYear}</span>
               </span>
             )}
             {sessionYear && (
               <span className={chip}>
-                <CalendarDays size={14} />
+                <CalendarDays size={14} className={dashTones.sky} />
                 <span>Session {sessionYear}</span>
               </span>
             )}
@@ -1476,106 +1828,60 @@ export default function Dashboard() {
         )}
       </section>
 
-      {/* Mobile Compact Summary Strip (4 clean numbers, zero clutter) */}
-      <section aria-label="Quick summary" className="grid grid-cols-2 gap-2.5 lg:hidden">
-        <div className={cn(card, 'flex items-center gap-3 p-3.5')}>
-          <span className={cn(iconBox, 'h-9 w-9')}>
-            <FolderKanban size={17} />
-          </span>
-          <div className="min-w-0">
-            <p className={cn('text-xs font-medium', muted)}>Active projects</p>
-            <p className="text-base font-bold tabular-nums text-zinc-950 dark:text-white">{activeProjects.length}</p>
-          </div>
-        </div>
-
-        <div className={cn(card, 'flex items-center gap-3 p-3.5')}>
-          <span className={cn(iconBox, 'h-9 w-9')}>
-            <ClipboardList size={17} />
-          </span>
-          <div className="min-w-0">
-            <p className={cn('text-xs font-medium', muted)}>Open tasks</p>
-            <p className="text-base font-bold tabular-nums text-zinc-950 dark:text-white">{pendingTasks.length}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Desktop Clock & Quick Navigation Bar */}
-      <section className={cn(card, 'hidden items-center justify-between gap-4 p-5 lg:flex')}>
+      {/* Clock & Quick Navigation Bar */}
+      <section className={cn(card, 'flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5')}>
         <LiveClock />
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/app/groups" className={secondaryButton}>
-            <Users size={15} />
-            <span>My Groups</span>
-          </Link>
-          <Link to="/app/profile" className={secondaryButton}>
-            <UserRound size={15} />
-            <span>Profile</span>
-          </Link>
-          <Link to="/app/settings" className={secondaryButton}>
-            <Settings size={15} />
-            <span>Settings</span>
-          </Link>
+        <div className="hidden flex-wrap items-center gap-2 lg:flex">
+          <Link to="/app/meetings" className={secondaryButton}><CalendarDays size={15} className={dashTones.sky}/>Meetings</Link>
+          <Link to="/app/ideas" className={secondaryButton}><Lightbulb size={15} className={dashTones.amber}/>Ideas</Link>
+          <Link to="/app/groups" className={secondaryButton}><Users size={15} /><span>My Groups</span></Link>
+          <Link to="/app/profile" className={secondaryButton}><UserRound size={15} /><span>Profile</span></Link>
+          <Link to="/app/settings" className={secondaryButton}><Settings size={15} /><span>Settings</span></Link>
         </div>
       </section>
 
-      {/* Overdue Alert Banner (Shown only if overdue exists) */}
+      {dashboardError && (
+        <p role="status" className={cn(card, 'px-4 py-3 text-xs text-amber-700 dark:text-amber-300')}>
+          Some workspace data could not be refreshed. Use Refresh to try again.
+        </p>
+      )}
+
+      <StatisticsStrip items={[
+        { label: 'Total projects', value: projectDataReady ? projects.length : '—', icon: FolderKanban, to: '/app/projects', description: `${activeProjects.length} currently active` },
+        { label: 'Team projects', value: projectDataReady ? teamProjectsCount : '—', icon: Users, to: '/app/projects', description: 'Collaborative team workspaces' },
+        { label: 'Pending tasks', value: taskDataReady ? pendingTasks.length : '—', icon: ClipboardList, to: '/app/tasks', description: 'Open your tasks' },
+        { label: 'Unread alerts', value: notificationsQuery.isSuccess ? unreadNotifications.length : '—', icon: Bell, to: '/app/notifications', description: 'Open notifications' },
+      ]} />
+
       {overdueCount > 0 && (
-        <div className={cn(card, 'flex flex-col gap-3 border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/30 dark:bg-amber-500/10 sm:flex-row sm:items-center sm:justify-between')}>
+        <div className={cn(card, 'flex flex-wrap items-center justify-between gap-2.5 border-amber-200 bg-amber-50/70 px-3.5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10')}>
           <div className="flex min-w-0 items-center gap-3">
             <div className={cn(iconBox, 'h-10 w-10 text-amber-600 dark:text-amber-400')}>
               <Flag size={18} />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-zinc-950 dark:text-white">
-                {overdueCount} overdue item{overdueCount === 1 ? '' : 's'} need attention
+                {overdueCount} overdue item{overdueCount === 1 ? ' needs' : 's need'} attention
               </p>
               <p className={cn('hidden text-xs sm:block', muted)}>
-                Complete overdue tasks first to keep your project milestones on schedule.
+                Review overdue tasks and project deadlines to stay on schedule.
               </p>
             </div>
           </div>
-          <Link to="/app/tasks" className={cn(secondaryButton, 'w-full sm:w-auto')}>
-            <span>Review Tasks</span>
+          <Link to={openDeadlines.some(item => item.kind === 'task' && daysFromToday(item.deadline) < 0) ? '/app/tasks' : '/app/projects'} className={cn(secondaryButton, 'ml-auto min-h-9 px-3 text-xs sm:text-sm')}>
+            <span>Review deadlines</span>
             <ArrowRight size={14} />
           </Link>
         </div>
       )}
 
-      {/* Desktop Primary KPI Stats (Ditto StudentGroupsPage .groups-stats) */}
-      <section className="dashboard-stats" aria-label="Workspace statistics">
-        <StatCard
-          label="Total projects"
-          value={projects.length}
-          description={`${activeProjects.length} currently active`}
-          icon={FolderKanban}
-        />
-        <StatCard
-          label="Completed projects"
-          value={completedProjects.length}
-          description={projects.length ? `${Math.round((completedProjects.length / projects.length) * 100)}% completion rate` : 'Projects marked complete'}
-          icon={CheckCircle2}
-        />
-        <StatCard
-          label="Pending tasks"
-          value={pendingTasks.length}
-          description={overdueCount ? `${overdueCount} overdue` : `${dueThisWeek} due this week`}
-          icon={ClipboardList}
-        />
-        <StatCard
-          label="Unread alerts"
-          value={unreadNotifications.length}
-          description={pendingInvitations.length ? `${pendingInvitations.length} pending invitation${pendingInvitations.length === 1 ? '' : 's'}` : 'All caught up'}
-          icon={Bell}
-        />
-      </section>
-
-      {/* Projects & Tasks (Primary Workspace — Clean on Mobile, Rich 2-Col on Laptop) */}
-      <div className="space-y-3.5 lg:grid lg:grid-cols-2 lg:gap-5 lg:space-y-0">
-        {/* Recent Projects Panel */}
+      {/* Primary Workspace: Your Workspaces / Recent Projects & Tasks */}
+      <div className="dash-primary-grid">
         <SectionCard
-          title="Recent projects"
+          title="Your workspaces"
           icon={FolderOpen}
-          description="Filter and open your active project workspaces."
+          className="dash-recent-projects"
+          description={`${filteredProjects.length} of ${projects.length} projects · ${teamProjectsCount} team`}
           action={
             <Link to="/app/projects" className={linkAction}>
               <span>View all</span>
@@ -1584,10 +1890,11 @@ export default function Dashboard() {
           }
         >
           {projects.length > 0 && (
-            <div className="mb-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mb-3.5 flex min-w-0 flex-wrap items-center gap-2.5">
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { id: 'all', label: 'All' },
+                  { id: 'team', label: `Team (${teamProjectsCount})` },
                   { id: 'active', label: 'Active' },
                   { id: 'review', label: 'Review' },
                   { id: 'completed', label: 'Done' },
@@ -1604,23 +1911,22 @@ export default function Dashboard() {
                 ))}
               </div>
 
-              {/* Search bar hidden on mobile for clean layout, visible on tablet/laptop */}
-              <label className="hidden min-h-10 w-44 items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-zinc-900 focus-within:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-white sm:flex">
+              <label className="flex min-h-10 min-w-[9rem] flex-1 items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-zinc-900 focus-within:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-950/60 dark:text-white">
                 <Search size={15} className="shrink-0 text-zinc-400" />
                 <input
                   type="search"
                   value={projectSearch}
                   onChange={(event) => setProjectSearch(event.target.value)}
-                  placeholder="Search..."
-                  aria-label="Search projects"
-                  className="dashboard-search-input min-h-9 min-w-0 flex-1 bg-transparent p-0 text-xs placeholder:text-zinc-500"
+                  placeholder="Search workspaces..."
+                  aria-label="Search workspaces"
+                  className="dashboard-search-input w-full min-h-9 min-w-0 flex-1 p-0 text-base placeholder:text-zinc-500 sm:text-sm"
                 />
               </label>
             </div>
           )}
 
           {filteredProjects.length > 0 ? (
-            <div className="dash-grid-2">
+            <div className="dash-project-grid">
               {filteredProjects.map((project) => (
                 <ProjectCard key={project.id || project.project_id} project={project} />
               ))}
@@ -1629,12 +1935,11 @@ export default function Dashboard() {
             <EmptyState
               icon={FolderOpen}
               title={projects.length ? 'No matching projects' : 'No projects yet'}
-              description={projects.length ? 'Try another filter tab.' : 'Create your first project to get started.'}
+              description={projects.length ? 'Try another filter tab or search query.' : 'Create your first project to get started.'}
             />
           )}
         </SectionCard>
 
-        {/* Your Tasks Panel */}
         <SectionCard
           title="Your tasks"
           icon={ClipboardList}
@@ -1649,13 +1954,14 @@ export default function Dashboard() {
           <div className="mb-3.5 flex flex-wrap gap-1.5">
             {[
               { id: 'open', label: `Open (${pendingTasks.length})` },
-              { id: 'overdue', label: `Overdue (${overdueCount})` },
+              { id: 'overdue', label: `Overdue (${pendingTasks.filter(t => { const d = daysFromToday(getTaskDeadline(t)); return d !== null && d < 0; }).length})` },
               { id: 'completed', label: `Done (${completedTasks.length})` },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setTaskTab(tab.id)}
+                aria-pressed={taskTab === tab.id}
                 className={pillButton(taskTab === tab.id)}
               >
                 {tab.label}
@@ -1664,7 +1970,7 @@ export default function Dashboard() {
           </div>
 
           {displayedTasks.length > 0 ? (
-            <div className="divide-y divide-zinc-100 dark:divide-zinc-700/60">
+            <div className="space-y-2">
               {displayedTasks.map((task, i) => (
                 <TaskRow key={task.id || i} task={task} />
               ))}
@@ -1679,19 +1985,75 @@ export default function Dashboard() {
         </SectionCard>
       </div>
 
-      {/* =======================================================
-          DESKTOP / LAPTOP FULL DETAILS BELOW (lg:block)
-      ======================================================= */}
+      {/* Workspace Modules Overview */}
+      <div className="dash-module-grid" aria-label="Workspace pages overview">
+        <MeetingSummary meetings={meetings} query={meetingsQuery} studentId={user?.id}/>
+        <DashboardGroups groups={groups} query={groupsQuery}/>
+        <ModulePreview
+          title="Ideas library"
+          description="Explore your next project"
+          icon={Lightbulb}
+          to="/app/ideas"
+          query={ideasQuery}
+          items={ideas}
+          getTitle={idea=>idea.title || idea.name || 'Untitled idea'}
+          getDetail={idea=>[typeof idea.category === 'object' ? idea.category?.name : idea.category || idea.category_name,idea.difficulty || idea.level || idea.difficulty_level].filter(Boolean).join(' · ')}
+          empty="No project ideas available."
+        />
+        <InboxSummary
+          invitations={invitations}
+          notifications={notifications}
+          invitationsQuery={invitationsQuery}
+          notificationsQuery={notificationsQuery}
+          pendingInvitations={pendingInvitations}
+          unreadNotifications={unreadNotifications}
+        />
+      </div>
 
-      {/* Workspace Insights (Desktop Only) */}
-      <WorkspaceInsights items={insightItems} />
+      {/* Status Breakdowns */}
+      <section className="dash-status-grid min-w-0">
+        <SectionCard title="Project status" icon={FolderKanban} description="Where your projects stand.">
+          <Breakdown items={projectBreakdown} total={projects.length} ready={projectDataReady} emptyLabel="Create a project to see its status here." />
+        </SectionCard>
+        <SectionCard title="Task status" icon={ClipboardList} description="How your tasks are distributed.">
+          <Breakdown items={taskBreakdown} total={tasks.length} ready={taskDataReady} emptyLabel="Tasks assigned to you will show up here." />
+        </SectionCard>
+        <SectionCard title="Completion snapshot" icon={CheckCircle2} description="Overall delivery health.">
+          <div className="space-y-4">
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+                <span className={muted}>Projects done</span>
+                <span className={cn('font-bold tabular-nums', heading)}>{completedProjects.length}/{projects.length || 0}</span>
+              </div>
+              <ProgressBar value={projects.length ? Math.round((completedProjects.length / projects.length) * 100) : 0} label="Projects completed" />
+            </div>
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+                <span className={muted}>Tasks done</span>
+                <span className={cn('font-bold tabular-nums', heading)}>{completedTasks.length}/{tasks.length || 0}</span>
+              </div>
+              <ProgressBar value={taskCompletionRate} label="Tasks completed" />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <div className="dash-inner-card bg-zinc-50 p-3 dark:bg-zinc-950/60">
+                <p className={cn('text-xs', muted)}>Overdue</p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-white">{overdueCount}</p>
+              </div>
+              <div className="dash-inner-card bg-zinc-50 p-3 dark:bg-zinc-950/60">
+                <p className={cn('text-xs', muted)}>Due in 7 days</p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-white">{dueThisWeek}</p>
+              </div>
+            </div>
+          </div>
+        </SectionCard>
+      </section>
 
-      {/* Desktop: Focus Score + This Week */}
-      <section className="hidden min-w-0 gap-5 lg:grid lg:grid-cols-2">
+      {/* Focus Score + This Week */}
+      <section className="dash-desktop-grid min-w-0">
         <article className={cn(card, 'flex min-w-0 flex-col justify-between p-5')}>
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className={cn(iconBox, 'h-11 w-11')}>
+              <span className={cn(iconBox, 'h-10 w-10', dashTones.emerald)}>
                 <TrendingUp aria-hidden="true" size={20} />
               </span>
               <div>
@@ -1725,7 +2087,7 @@ export default function Dashboard() {
         <article className={cn(card, 'min-w-0 p-5')}>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className={cn(iconBox, 'h-11 w-11')}>
+              <span className={cn(iconBox, 'h-10 w-10', dashTones.sky)}>
                 <CalendarDays aria-hidden="true" size={20} />
               </span>
               <div>
@@ -1744,7 +2106,7 @@ export default function Dashboard() {
               <div
                 key={day.key}
                 className={cn(
-                  'flex min-w-0 flex-col items-center rounded-2xl border py-2.5 text-center',
+                  'dash-week-day flex min-w-0 flex-col items-center border py-2.5 text-center',
                   day.isToday
                     ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]'
                     : 'border-zinc-200 dark:border-zinc-700/60',
@@ -1779,12 +2141,12 @@ export default function Dashboard() {
         </article>
       </section>
 
-      {/* Desktop: Calendar + Timer + Upcoming Deadlines */}
-      <section className="hidden min-w-0 items-start gap-5 lg:grid lg:grid-cols-3">
+      {/* Calendar + Timer + Upcoming Deadlines */}
+      <section className="dash-desktop-grid dash-tools-grid min-w-0 items-start">
         <CalendarCard events={openDeadlines} />
         <TimerCard />
-        <div className="space-y-5">
-          <NextDeadlineCard item={nextDeadline || sortedOpenDeadlines[0]} timeline={sortedOpenDeadlines} />
+        <div className="dash-tool-stack min-w-0 space-y-3.5">
+          <NextDeadlineCard item={nextDeadline || sortedOpenDeadlines[0]} timeline={sortedOpenDeadlines.filter(item => item !== (nextDeadline || sortedOpenDeadlines[0]))} />
           <SectionCard title="Research overview" icon={BookOpen} description="Progress across your work.">
             <div className="space-y-4">
               <div>
@@ -1806,43 +2168,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Desktop: Status Breakdowns */}
-      <section className="hidden min-w-0 gap-5 lg:grid lg:grid-cols-3">
-        <SectionCard title="Project status" icon={FolderKanban} description="Where your projects stand.">
-          <Breakdown items={projectBreakdown} total={projects.length} emptyLabel="Create a project to see its status here." />
-        </SectionCard>
-        <SectionCard title="Task status" icon={ClipboardList} description="How your tasks are distributed.">
-          <Breakdown items={taskBreakdown} total={tasks.length} emptyLabel="Tasks assigned to you will show up here." />
-        </SectionCard>
-        <SectionCard title="Completion snapshot" icon={CheckCircle2} description="Overall delivery health.">
-          <div className="space-y-4">
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
-                <span className={muted}>Projects done</span>
-                <span className={cn('font-bold tabular-nums', heading)}>{completedProjects.length}/{projects.length || 0}</span>
-              </div>
-              <ProgressBar value={projects.length ? Math.round((completedProjects.length / projects.length) * 100) : 0} label="Projects completed" />
-            </div>
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
-                <span className={muted}>Tasks done</span>
-                <span className={cn('font-bold tabular-nums', heading)}>{completedTasks.length}/{tasks.length || 0}</span>
-              </div>
-              <ProgressBar value={taskCompletionRate} label="Tasks completed" />
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <div className="rounded-2xl bg-zinc-50 p-3 dark:bg-zinc-900/60">
-                <p className={cn('text-xs', muted)}>Overdue</p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-white">{overdueCount}</p>
-              </div>
-              <div className="rounded-2xl bg-zinc-50 p-3 dark:bg-zinc-900/60">
-                <p className={cn('text-xs', muted)}>Due in 7 days</p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-white">{dueThisWeek}</p>
-              </div>
-            </div>
-          </div>
-        </SectionCard>
-      </section>
+      <WorkspaceInsights items={insightItems} />
     </div>
   );
 }

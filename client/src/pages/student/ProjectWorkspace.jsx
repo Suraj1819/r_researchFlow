@@ -131,24 +131,88 @@ const workspaceStyles = `
   @media (min-width: 640px) {
     .project-workspace .workspace-card { border-radius: 34px; }
   }
-  .workspace-hero-meta > * { min-width: 0; }
+  /* Compact project identity and actions, independent of surrounding sidebar width. */
+  .project-workspace .workspace-hero-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .project-workspace .workspace-hero-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .project-workspace .workspace-hero-meta > * {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    min-height: 30px;
+    padding: 5px 10px;
+    white-space: normal;
+    line-height: 1.35;
+    border-radius: 9999px;
+  }
   .workspace-hero-meta > * > span { overflow-wrap: anywhere; }
-  .workspace-desktop-stats { display: none; }
+  .workspace-hero-title { overflow-wrap: anywhere; }
+  .workspace-hero-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 8px;
+  }
+  @container workspace (min-width: 36rem) {
+    .project-workspace .workspace-hero-meta { display: flex; flex-wrap: wrap; }
+    .project-workspace .workspace-hero-meta > * { width: auto; }
+  }
+  @container workspace (min-width: 52rem) {
+    .project-workspace .workspace-hero-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 24px;
+    }
+    .workspace-hero-identity { grid-column: 1; grid-row: 1; }
+    .workspace-hero-actions { grid-column: 2; grid-row: 1; }
+    .workspace-hero-details { grid-column: 1 / -1; }
+    .workspace-hero-actions > * { min-width: 126px; }
+  }
+  /* Dashboard-style metric strips: laptop and desktop only. */
+  .project-workspace .workspace-desktop-stats { display: none; }
+  @media (min-width: 1024px) {
+    .project-workspace .workspace-desktop-stats { display: block; }
+  }
+  .workspace-metric-scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .workspace-metric-scroll::-webkit-scrollbar { display: none; }
+  .workspace-metric-track {
+    display: grid;
+    grid-template-columns: repeat(var(--metric-count), minmax(max-content, 1fr));
+    align-items: stretch;
+    min-inline-size: 100%;
+  }
+  .workspace-metric-cell + .workspace-metric-cell {
+    border-inline-start: 1px solid #f0f0f2;
+  }
+  .dark .workspace-metric-cell + .workspace-metric-cell {
+    border-inline-start-color: rgba(255,255,255,.075);
+  }
   @container workspace (min-width: 60rem) {
-    .workspace-desktop-stats { display: grid; }
     .workspace-desktop-legend { display: block; }
   }
   @container workspace (max-width: 59.99rem) {
     .workspace-desktop-legend { display: none; }
   }
   @media (max-width: 639px) {
-    .project-workspace .workspace-hero-meta > * { border-radius: 9999px; }
     .project-workspace .workspace-content > * { min-width: 0; max-width: 100%; }
-    .project-workspace .workspace-hero-meta > * { white-space: normal; }
   }
   @media (max-width: 639px) {
     .project-workspace { padding-inline: 0.5rem; }
-    .project-workspace .workspace-hero-meta > * { width: fit-content; max-width: 100%; padding: 3px 9px; font-size: 11px; line-height: 17px; }
     .project-workspace .workspace-card { border-radius: 24px; }
     .project-workspace .workspace-section-header { padding: 12px; }
     .project-workspace .workspace-section-body { padding: 12px; min-width: 0; }
@@ -306,6 +370,7 @@ const chip =
 const PILL_TONES = {
   green: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
   red: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30',
+  yellow: 'bg-yellow-50 text-yellow-800 ring-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:ring-yellow-500/30',
   amber: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
   orange: 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30',
   sky: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
@@ -351,7 +416,7 @@ const PROJECT_STATUS = {
 function getProjectStatus(status, visibility) {
   const key = normalizeKey(status);
   // Legacy API stores finalized projects as 'personal' regardless of ownership.
-  if (key === 'personal') return { key, label: visibility === 'private' ? 'Private' : 'Finalized', tone: 'gray', icon: visibility === 'private' ? LockClosed : CheckCircle2 };
+  if (key === 'personal') return { key, label: ['private','personal','solo','private_only'].includes(normalizeKey(visibility)) ? 'Private' : 'Finalized', tone: 'gray', icon: ['private','personal','solo','private_only'].includes(normalizeKey(visibility)) ? LockClosed : CheckCircle2 };
   if (PROJECT_STATUS[key]) return { key, ...PROJECT_STATUS[key] };
   const label = key ? key.replaceAll('_', ' ').replace(/^\w/, (c) => c.toUpperCase()) : 'Unknown';
   return { key, label, tone: 'gray', icon: Clock };
@@ -376,12 +441,53 @@ function getProjectFeedback(project) {
   return message?.trim() || '';
 }
 
+const PERSONAL_OWNERSHIP = new Set(['solo','personal','private','individual','single','personal_project','solo_project']);
+const TEAM_OWNERSHIP = new Set(['team','team_only','team_project','group','group_project','collaborative']);
+const PRIVATE_VISIBILITY = new Set(['private','private_only','personal','solo']);
+const TEAM_VISIBILITY = new Set(['team','team_only','team_visible']);
+const FACULTY_VISIBILITY = new Set(['faculty','faculty_only','faculty_visible']);
+
+function resolveProjectOwnership(project) {
+  if (!project) return '';
+  const visibility = normalizeKey(project.visibility);
+  // Private projects are personal, even when a legacy API returns ownership_mode: team.
+  if (PRIVATE_VISIBILITY.has(visibility)) return 'solo';
+  const mode = normalizeKey(project.ownership_mode || project.ownership || project.project_ownership);
+  if (PERSONAL_OWNERSHIP.has(mode)) return 'solo';
+  if (TEAM_OWNERSHIP.has(mode)) return 'team';
+  if (TEAM_VISIBILITY.has(visibility) || FACULTY_VISIBILITY.has(visibility)) return 'team';
+  // Legacy 'personal' status is shared by finalized projects; use it only as a last resort.
+  const status = normalizeKey(project.status || project.project_status);
+  if (TEAM_OWNERSHIP.has(status)) return 'team';
+  if (PERSONAL_OWNERSHIP.has(status)) return 'solo';
+  return '';
+}
+
+function getOwnershipInfo(mode) {
+  const key = normalizeKey(mode);
+  if (TEAM_OWNERSHIP.has(key)) return { label: 'Team Project', tone: 'yellow', icon: Users };
+  if (PERSONAL_OWNERSHIP.has(key)) return { label: 'Personal Project', tone: 'violet', icon: UserCircle };
+  return { label: 'Unspecified type', tone: 'gray', icon: FolderKanban };
+}
+
+function getVisibilityInfo(visibility, mode) {
+  const key = normalizeKey(visibility);
+  if (PRIVATE_VISIBILITY.has(key) || (!key && mode === 'solo')) return { label: 'Private', tone: 'violet', icon: LockClosed };
+  if (FACULTY_VISIBILITY.has(key)) return { label: 'Faculty visible', tone: 'sky', icon: ShieldCheck };
+  if (TEAM_VISIBILITY.has(key)) return { label: 'Team only', tone: 'yellow', icon: Users };
+  return null;
+}
+
+function ownershipNav(items, mode) {
+  return mode === 'solo' ? items.map(item => item.id === 'team' ? {...item,label:'Owner',icon:UserCircle} : item) : items;
+}
+
 const HEALTH = {
   on_track: { label: 'On Track', tone: 'green', dot: 'bg-emerald-500' },
   at_risk: { label: 'At Risk', tone: 'amber', dot: 'bg-amber-500' },
   delayed: { label: 'Delayed', tone: 'orange', dot: 'bg-orange-500' },
   blocked: { label: 'Blocked', tone: 'red', dot: 'bg-rose-500' },
-  completed: { label: 'Completed', tone: 'gray', dot: 'bg-zinc-500' },
+  completed: { label: 'Completed', tone: 'green', dot: 'bg-emerald-500' },
 };
 
 const PRIORITY = {
@@ -561,21 +667,50 @@ function SectionCard({ title, description, action, children, className = '', bod
   );
 }
 
-/* Stat tile — icon is coloured only when it has data (same idea as the Group Submit StatCard) */
-function StatTile({ icon: TileIcon, label, value, hint, tone = 'neutral', filled = true, valueClass }) {
+/* Compact horizontal metric strip, matching the Faculty Dashboard. */
+function WorkspaceMetricStrip({ items, label }) {
   return (
-    <article className={cn(panelRadius, 'flex min-w-0 items-start justify-between gap-2.5 border p-3.5 sm:gap-3 sm:p-4', insetSurface)}>
-      <div className="min-w-0">
-        <p className={cn('text-xs font-medium sm:text-sm', muted)}>{label}</p>
-        <p className={cn('mt-1.5 break-words text-lg font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white sm:mt-2 sm:text-2xl', valueClass)}>
-          {value}
-        </p>
-        {hint && <p className={cn('mt-0.5 break-words text-[11px] sm:mt-1 sm:text-xs', muted)}>{hint}</p>}
+    <section
+      aria-label={label}
+      className="workspace-desktop-stats min-w-0 border-t border-zinc-100 px-4 py-3 dark:border-zinc-700/60 sm:px-5"
+    >
+      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
+        <div
+          className="workspace-metric-scroll rounded-[inherit] py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
+          tabIndex={0}
+          role="region"
+          aria-label={label}
+        >
+          <dl className="workspace-metric-track" style={{ '--metric-count': items.length }}>
+            {items.map(({ icon: MetricIcon, label: itemLabel, value, hint, tone = 'neutral', filled = true, valueClass }) => (
+              <div
+                key={itemLabel}
+                className="workspace-metric-cell flex min-h-[40px] items-center gap-3 whitespace-nowrap px-3.5 py-2 xl:px-5"
+                title={hint}
+              >
+                <dt className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <MetricIcon size={18} className={filled ? ICON[tone] : EMPTY_ICON} />
+                  <span className={cn(
+                    'text-sm font-medium leading-5',
+                    filled ? 'text-zinc-800 dark:text-zinc-200' : muted,
+                  )}>
+                    {itemLabel}
+                  </span>
+                  {hint && <span className="sr-only"> — {hint}</span>}
+                </dt>
+                <dd className={cn(
+                  'ml-auto shrink-0 text-right text-sm font-semibold tabular-nums xl:text-base',
+                  filled ? 'text-zinc-950 dark:text-white' : muted,
+                  valueClass,
+                )}>
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
-      <span className={cn(iconBox, 'h-9 w-9 bg-white dark:bg-zinc-900 sm:h-11 sm:w-11')}>
-        <TileIcon size={18} className={filled ? ICON[tone] : EMPTY_ICON} />
-      </span>
-    </article>
+    </section>
   );
 }
 
@@ -895,7 +1030,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
   if (mobile) {
     return (
       <nav aria-label="Workspace navigation" className="no-scrollbar flex snap-x gap-2 overflow-x-auto">
-        {ALL_NAV_ITEMS.map((item) => (
+        {ownershipNav(ALL_NAV_ITEMS, ownershipMode).map((item) => (
           <SidebarNavItem key={item.id} item={item} active={activeTab === item.id} onClick={() => onSelect(item.id)} count={counts[item.id]} mobile />
         ))}
       </nav>
@@ -910,7 +1045,7 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
         <LayoutDashboard size={13} className={ICON.violet} />
         Workspace
       </p>
-      {PRIMARY_NAV.map((item) => (
+      {ownershipNav(PRIMARY_NAV, ownershipMode).map((item) => (
         <SidebarNavItem key={item.id} item={item} active={activeTab === item.id} onClick={() => onSelect(item.id)} count={counts[item.id]} />
       ))}
       <div className="my-2 h-px bg-zinc-100 dark:bg-zinc-700/60" />
@@ -935,12 +1070,12 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
           </div>
         )}
         <div className="flex flex-wrap gap-1.5">
-          <Pill tone="gray" icon={ownershipMode === 'team' ? Users : UserCircle}>{ownershipMode === 'team' ? 'Team Project' : ['solo','personal'].includes(ownershipMode) ? 'Personal Project' : 'Unspecified type'}</Pill>
+          <Pill tone={getOwnershipInfo(ownershipMode).tone} icon={getOwnershipInfo(ownershipMode).icon}>{getOwnershipInfo(ownershipMode).label}</Pill>
           <Pill tone={statusInfo.tone} icon={statusInfo.icon}>{statusInfo.label}</Pill>
           {isOwner && <Pill tone="sky">Owner</Pill>}
-          <Pill tone={isLeader ? 'amber' : 'gray'} icon={isLeader ? Crown : UserCircle}>{isLeader ? 'Leader' : 'Member'}</Pill>
+          {ownershipMode !== 'solo' && <Pill tone={isLeader ? 'amber' : 'gray'} icon={isLeader ? Crown : UserCircle}>{isLeader ? 'Leader' : 'Member'}</Pill>}
         </div>
-        <p className={cn('text-xs', soft)}>{memberCount} {memberCount === 1 ? 'member' : 'members'} in this project</p>
+        <p className={cn('text-xs', soft)}>{ownershipMode === 'solo' ? 'Personal workspace' : `${memberCount} ${memberCount === 1 ? 'member' : 'members'} in this project`}</p>
       </div>
     </nav>
   );
@@ -1187,18 +1322,39 @@ export default function ProjectWorkspace() {
   /* NOTE: add `requestProjectApproval(projectId)` to lib/api.js (+ backend route) if it does not exist yet. */
   const requestApprovalMutation = useMutation({
     mutationFn: () => {
-      if (typeof api.requestProjectApproval !== 'function') {
-        throw new Error('requestProjectApproval is missing from your API module');
+      if (typeof api.resubmitProjectForReview === 'function') {
+        return api.resubmitProjectForReview(projectId, {
+          status: p?.status,
+          facultyIds: p?.assigned_faculty_ids || p?.faculty_ids || [],
+        });
       }
-      return api.requestProjectApproval(projectId);
+      if (typeof api.requestProjectApproval === 'function') {
+        return api.requestProjectApproval(projectId, {
+          status: p?.status,
+          faculty_ids: p?.assigned_faculty_ids || p?.faculty_ids || [],
+        });
+      }
+      if (typeof api.resubmitProject === 'function') {
+        return api.resubmitProject(projectId);
+      }
+      throw new Error('No resubmit API method available');
     },
     onSuccess: () => {
-      toast.success('Approval request sent to faculty');
+      toast.success('Submitted for faculty review');
       queryClient.invalidateQueries({ queryKey: ['project', projectId] });
       queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['reviews', projectId] });
     },
-    onError: (e) => toast.error(e?.message || 'Could not request approval', { duration: 6000 }),
+    onError: (e) => {
+      const code = e?.code || e?.response?.data?.code;
+      const msg = e?.message || 'Could not request approval';
+      if (code === 'NO_MATCHING_FACULTY' || /no matching faculty/i.test(msg)) {
+        toast.error('No matching faculty. Open Edit project and select faculty manually, then resubmit.', { duration: 8000 });
+      } else {
+        toast.error(msg, { duration: 6000 });
+      }
+    },
   });
 
   /* Handlers */
@@ -1320,6 +1476,9 @@ export default function ProjectWorkspace() {
 
   /* Derived */
   const p = projectRes?.project;
+  const ownershipMode = resolveProjectOwnership(p);
+  const isPersonalProject = ownershipMode === 'solo';
+  const isTeamProject = ownershipMode === 'team';
   const workspaceItems = useWorkspaceItems(projectId, user?.id, Boolean(p));
   const academics = useWorkspaceAcademics(projectId, user?.id, Boolean(p) && tab === 'team');
   const customView = workspaceItems.items.find(r => r.kind === 'view' && 'view-' + r.id === tab);
@@ -1454,10 +1613,8 @@ export default function ProjectWorkspace() {
           <StudentGroupBreadcrumb items={[{ label: 'Projects', to: '/app/projects', icon: FolderKanban }, { label: 'Loading…', icon: FileText }]} />
         </div>
         <div className={cn(card, 'h-52 animate-pulse bg-zinc-100 dark:bg-zinc-800')} />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className={cn(card, 'h-24 animate-pulse bg-zinc-100 dark:bg-zinc-800')} />
-          ))}
+        <div className="workspace-desktop-stats">
+          <div className="h-14 animate-pulse rounded-full border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800" />
         </div>
       </div>
     );
@@ -1492,23 +1649,29 @@ export default function ProjectWorkspace() {
   const isChangesRequested = projectStatus.key === 'changes_requested';
   const isInReview = ['submitted', 'under_review'].includes(projectStatus.key);
   const approvalPending = Boolean(p.approval_requested_at) && !isApproved && !isRejected && !isChangesRequested;
-  const canRequestApproval = isOwner && ['draft', 'changes_requested'].includes(projectStatus.key) && !approvalPending;
+  const canRequestApproval = (isOwner || isLeader) && ['draft', 'changes_requested', 'rejected'].includes(projectStatus.key) && !approvalPending;
   const facultyFeedback = getProjectFeedback(p);
   const reviewedAt = p.faculty_review?.reviewed_at || p.reviewed_at || null;
   const codeCopied = Boolean(p.project_code && copiedKey === 'project-code');
+  const ownership = getOwnershipInfo(ownershipMode);
+  const access = getVisibilityInfo(p.visibility, ownershipMode);
+  const displayedWorkload = isPersonalProject ? memberWorkload.filter(({member}) => member.student_id === p.created_by || (!p.created_by && member.team_role === 'leader')) : memberWorkload;
+  const taskPercent = Math.min(100, Math.max(0, Number(progress?.task_progress) || 0));
+  const progressComplete = taskPercent >= 100;
+  const progressBarTone = progressComplete ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-[#3D5875] dark:bg-[#6885A5]';
 
   const approvalMessage = isRejected
-    ? 'Your project was rejected by faculty. Read the feedback below.'
+    ? 'Your project was rejected by faculty. Read the feedback below, make the needed updates, then resubmit for review.'
     : isApproved
       ? 'Your project is approved by faculty.'
       : isChangesRequested
-        ? 'Faculty requested changes. Update your project and request approval again.'
+        ? 'Faculty requested changes. Update your project and resubmit for review.'
         : approvalPending
           ? 'Approval request sent. Waiting for faculty to review it.'
           : isInReview
             ? 'Project submitted. Faculty is reviewing it.'
             : projectStatus.key === 'awaiting_members'
-              ? 'Waiting for your team members to join before approval can be requested.'
+              ? (isPersonalProject ? 'Project setup is awaiting completion.' : 'Waiting for your team members to join before approval can be requested.')
               : projectStatus.key === 'draft'
                 ? 'Request approval from faculty when your project is ready.'
                 : `Current project status: ${projectStatus.label}.`;
@@ -1518,7 +1681,7 @@ export default function ProjectWorkspace() {
   const ApprovalIcon = approvalIcon;
 
   const metricItems = [
-    { icon: Users, label: 'Members', value: members.length, hint: `${members.filter((m) => m.team_role === 'leader').length} leader`, tone: 'emerald', filled: members.length > 0 },
+    isPersonalProject ? { icon: UserCircle, label: 'Ownership', value: 'Personal', hint: 'Personal workspace', tone: 'violet', filled: true } : { icon: Users, label: 'Members', value: members.length, hint: `${members.filter((m) => m.team_role === 'leader').length} leader`, tone: 'emerald', filled: members.length > 0 },
     { icon: CheckSquare, label: 'Tasks', value: allTasks.length, hint: `${doneTasks} done`, tone: 'sky', filled: (allTasks.length) > 0 },
     { icon: Target, label: 'Progress', value: `${progress?.task_progress ?? 0}%`, hint: `${progress?.completed_milestones || 0}/${progress?.total_milestones || 0} milestones`, tone: 'violet', filled: (progress?.task_progress ?? 0) > 0 },
     {
@@ -1567,68 +1730,92 @@ export default function ProjectWorkspace() {
 
       {/* ═════════ Project hero ═════════ */}
       <section className={cn(card, 'workspace-hero overflow-hidden', workspaceThemes[workspaceItems.items.find(r => r.kind === 'theme')?.data?.preset] || '')}>
-        <div className="flex flex-col gap-3 p-3 sm:gap-4 sm:p-5 lg:flex-row lg:items-start lg:justify-between">
-          <div className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-start gap-2.5 sm:flex sm:gap-4">
-            <Link to="/app/projects" aria-label="Back to projects" className={cn(iconButton, 'mt-1 h-10 w-10')}>
-              <ArrowLeft size={16} />
+        <div className="workspace-hero-head p-4 sm:p-6">
+          <div className="workspace-hero-identity flex min-w-0 items-center gap-2.5 sm:gap-3.5">
+            <Link to="/app/projects" aria-label="Back to projects" title="Back to projects" className={cn(iconButton, 'h-10 w-10 sm:h-11 sm:w-11')}>
+              <ArrowLeft size={17} />
             </Link>
-            <span className={cn(iconBox, 'h-11 w-11 inline-flex')}>
-              <FolderKanban size={24} className={ICON.violet} />
+            <span className={cn(
+              'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12',
+              ownership.tone === 'yellow'
+                ? 'bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300'
+                : ownership.tone === 'violet'
+                  ? 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300'
+                  : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+            )}>
+              <FolderKanban size={23} />
             </span>
-            <div className="contents sm:block sm:min-w-0 sm:flex-1">
-              <h1 className="min-w-0 self-center break-words text-base font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">{p.title}</h1>
-
-              <div className="workspace-hero-meta col-span-3 mt-1 grid grid-cols-2 justify-items-start items-center gap-x-2 gap-y-1.5 sm:mt-2.5 sm:flex sm:flex-wrap sm:items-center">
-                {/* Delayed / On Track / At Risk / Blocked */}
-                <Pill tone={health.tone} className="min-h-0 justify-start rounded-full text-left">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className={cn('h-1.5 w-1.5 rounded-full', health.dot)} />
-                    {health.label}
-                  </span>
-                </Pill>
-                {/* Status — Rejected is shown in red */}
-                <Pill className="min-h-0 justify-start rounded-full text-left" tone={p.ownership_mode === 'team' ? 'amber' : ['solo', 'personal'].includes(p.ownership_mode) ? 'violet' : 'gray'} icon={p.ownership_mode === 'team' ? Users : UserCircle}>{p.ownership_mode === 'team' ? 'Team Project' : ['solo','personal'].includes(p.ownership_mode) ? 'Personal Project' : 'Unspecified type'}</Pill>
-                <Pill className="min-h-0 justify-start rounded-full text-left" tone="sky" icon={GraduationCap}><span className="capitalize">{String(p.project_type || p.category?.name || 'Project').replace(/_/g, ' ')}</span></Pill>
-                {p.stage && (
-                  <span className={cn(chip, 'min-h-0 justify-start rounded-full text-left')}>
-                    <Layers size={12} className={ICON.violet} />
-                    <span className="capitalize">{String(p.stage).replace(/_/g, ' ')}</span>
-                  </span>
-                )}
-                {/* Project code / ID */}
-                {p.project_code && (
-                  <span className={cn(chip, 'col-span-2 justify-start gap-2 pr-1.5 font-mono font-semibold text-zinc-800 dark:text-zinc-100')}>
-                    <Hash size={12} className={ICON.violet} />
-                    {p.project_code}
-                    <button
-                      type="button"
-                      onClick={() => copyText('project-code', p.project_code)}
-                      aria-label="Copy project code"
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                    >
-                      {codeCopied ? <Check size={12} className={ICON.emerald} /> : <Copy size={12} />}
-                    </button>
-                  </span>
-                )}
-                {p.start_date && (
-                  <span className={cn(chip, 'col-span-2 justify-start')}>
-                    <CalendarDays size={12} className={ICON.sky} />
-                    {formatDate(p.start_date)}
-                    {p.end_date ? ` → ${formatDate(p.end_date)}` : ''}
-                  </span>
-                )}
-              </div>
-
-              {p.short_description && (
-                <p className={cn('col-span-3 mt-1 max-w-3xl text-sm leading-6 sm:mt-3', muted)}>{p.short_description}</p>
+            <div className="min-w-0 flex-1">
+              <h1 className="workspace-hero-title text-lg font-bold leading-tight tracking-tight text-zinc-950 dark:text-white sm:text-2xl lg:text-[28px]">{p.title}</h1>
+              {p.project_code && (
+                <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                  <Hash size={12} className={ICON.violet} />
+                  <span className="min-w-0 break-all font-mono text-[11px] font-medium leading-4 text-zinc-500 dark:text-zinc-400 sm:text-xs">{p.project_code}</span>
+                  <button
+                    type="button"
+                    onClick={() => copyText('project-code', p.project_code)}
+                    aria-label={codeCopied ? 'Project code copied' : 'Copy project code'}
+                    title={codeCopied ? 'Copied' : 'Copy project ID'}
+                    className={cn(iconButton, 'h-7 w-7 shrink-0')}
+                  >
+                    {codeCopied ? <Check size={12} className={ICON.emerald} /> : <Copy size={12} />}
+                  </button>
+                  <span role="status" className="sr-only">{codeCopied ? 'Project code copied' : ''}</span>
+                </div>
               )}
             </div>
           </div>
 
-          <div className="grid w-full shrink-0 auto-cols-fr grid-flow-col gap-2.5 lg:w-auto">
-            {['draft', 'awaiting_members', 'changes_requested'].includes(p.status) && (
-              <Link to={`/app/projects/${p.id}/setup`} className={cn(secondaryButton, 'w-full lg:min-w-[136px]')}>
-                <PencilLine size={15} className={ICON.violet} /> Edit setup
+          <div className="workspace-hero-details min-w-0 space-y-3">
+            <div className="workspace-hero-meta" aria-label="Project information">
+              <Pill tone={health.tone} icon={health.label === 'Completed' ? CheckCircle2 : undefined} className="justify-start text-left">
+                <span className="inline-flex items-center gap-1.5">
+                  {health.label !== 'Completed' && <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', health.dot)} />}
+                  {health.label}
+                </span>
+              </Pill>
+              <Pill tone={ownership.tone} icon={ownership.icon} className="justify-start text-left">{ownership.label}</Pill>
+              {access && <Pill tone={access.tone} icon={access.icon} className="justify-start text-left">{access.label}</Pill>}
+              {projectStatus.key && projectStatus.label !== access?.label && <Pill tone={projectStatus.tone} icon={projectStatus.icon} className="justify-start text-left">{projectStatus.label}</Pill>}
+              <Pill tone="sky" icon={GraduationCap} className="justify-start text-left">
+                <span className="capitalize">{String(p.project_type || p.category?.name || 'Project').replace(/_/g, ' ')}</span>
+              </Pill>
+              {p.stage && (
+                <Pill tone="gray" icon={Layers} className="justify-start text-left">
+                  <span className="capitalize">{String(p.stage).replace(/_/g, ' ')}</span>
+                </Pill>
+              )}
+            </div>
+
+            {p.short_description && (
+              <p className={cn('max-w-4xl whitespace-pre-wrap break-words text-sm leading-relaxed', muted)}>{p.short_description}</p>
+            )}
+
+            {(p.start_date || p.end_date) && (
+              <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-700/60 sm:text-sm">
+                {p.start_date && (
+                  <span className="inline-flex items-center gap-2">
+                    <CalendarDays size={14} className={ICON.sky} />
+                    <span className={muted}>Start</span>
+                    <span className="font-medium text-zinc-800 dark:text-zinc-200">{formatDate(p.start_date)}</span>
+                  </span>
+                )}
+                {p.end_date && (
+                  <span className="inline-flex items-center gap-2">
+                    <Flag size={14} className={daysLeft < 0 ? ICON.red : ICON.amber} />
+                    <span className={muted}>Deadline</span>
+                    <span className="font-medium text-zinc-800 dark:text-zinc-200">{formatDate(p.end_date)}</span>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="workspace-hero-actions min-w-0">
+            {(isOwner || isLeader) && ['draft', 'awaiting_members', 'changes_requested', 'rejected', 'approved', 'accepted'].includes(normalizeKey(p.status)) && (
+              <Link to={`/app/projects/${p.id}/setup`} className={cn(secondaryButton, 'w-full min-h-10')}>
+                <PencilLine size={15} className={ICON.violet} />
+                {isRejected || isChangesRequested ? 'Edit & fix project' : isApproved ? 'Edit project' : 'Edit setup'}
               </Link>
             )}
             <button
@@ -1636,7 +1823,7 @@ export default function ProjectWorkspace() {
               onClick={handleRefresh}
               disabled={refreshing}
               aria-busy={refreshing}
-              className={cn(primaryButton, 'w-full lg:min-w-[136px]')}
+              className={cn(primaryButton, 'w-full min-h-10')}
             >
               <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
               {refreshing ? 'Refreshing...' : 'Refresh'}
@@ -1645,22 +1832,21 @@ export default function ProjectWorkspace() {
         </div>
 
         {/* Top stats: desktop only */}
-        <div className="workspace-desktop-stats grid-cols-4 gap-3 border-t border-zinc-100 px-4 py-4 dark:border-zinc-700/60 sm:px-5">
-          {metricItems.map((item) => (
-            <StatTile key={item.label} {...item} />
-          ))}
-        </div>
+        <WorkspaceMetricStrip items={metricItems} label="Project metrics" />
 
-        {/* Overall progress */}
+        {/* Overall project progress — kept visible on mobile. */}
         <div className="border-t border-zinc-100 px-4 py-4 dark:border-zinc-700/60 sm:px-6 sm:py-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className={cn(iconBox, 'h-10 w-10')}>
-                <TrendingUp size={17} className={ICON.violet} />
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <span className={cn(
+                'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+                progressComplete ? 'bg-emerald-50 dark:bg-emerald-500/15' : 'bg-zinc-100 dark:bg-zinc-800',
+              )}>
+                {progressComplete ? <CheckCircle2 size={19} className={ICON.emerald} /> : <TrendingUp size={18} className={ICON.violet} />}
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-zinc-950 dark:text-white">Overall progress</p>
-                <p className={cn('text-xs', muted)}>
+                <p className="text-sm font-semibold leading-snug text-zinc-950 dark:text-white">Overall progress</p>
+                <p className={cn('mt-0.5 text-xs leading-5', muted)}>
                   {doneTasks} of {allTasks.length} tasks complete
                   {(progress?.total_milestones || 0) > 0 && (
                     <> · {progress?.completed_milestones || 0}/{progress?.total_milestones || 0} milestones</>
@@ -1668,10 +1854,10 @@ export default function ProjectWorkspace() {
                 </p>
               </div>
             </div>
-            <span className="text-xl font-bold tabular-nums">{progress?.task_progress ?? 0}%</span>
+            <span className={cn('text-xl font-bold leading-none tabular-nums sm:text-2xl', progressComplete ? ICON.emerald : 'text-zinc-950 dark:text-white')}>{taskPercent}%</span>
           </div>
-          <div className="mt-3.5">
-            <ProgressBar value={progress?.task_progress ?? 0} />
+          <div className="mt-3">
+            <ProgressBar value={taskPercent} barClass={progressBarTone} />
           </div>
           <div className="mt-3.5 workspace-desktop-legend">
             <TaskStatusBar tasks={allTasks} showLegend />
@@ -1679,11 +1865,7 @@ export default function ProjectWorkspace() {
         </div>
 
         {/* Open / Due / Assign / Done */}
-        <div className="workspace-desktop-stats grid-cols-4 gap-3 border-t border-zinc-100 px-4 py-4 dark:border-zinc-700/60 sm:px-5">
-          {taskStatCards.map((item) => (
-            <StatTile key={item.label} {...item} />
-          ))}
-        </div>
+        <WorkspaceMetricStrip items={taskStatCards} label="Task metrics" />
       </section>
 
       {/* ═════════ Faculty review & approval ═════════ */}
@@ -1722,7 +1904,9 @@ export default function ProjectWorkspace() {
               className={cn(primaryButton, 'w-full sm:ml-auto sm:w-auto')}
             >
               {requestApprovalMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <SendHorizonal size={16} />}
-              <span>{requestApprovalMutation.isPending ? 'Requesting...' : 'Request for Approval'}</span>
+              <span>{requestApprovalMutation.isPending
+                ? (isRejected || isChangesRequested ? 'Resubmitting…' : 'Requesting…')
+                : (isRejected || isChangesRequested ? 'Resubmit for review' : 'Request for Approval')}</span>
             </button>
           )}
         </div>
@@ -1767,7 +1951,7 @@ export default function ProjectWorkspace() {
                 projectCode={p.project_code}
                 status={p.status}
                 visibility={p.visibility}
-                ownershipMode={p.ownership_mode}
+                ownershipMode={ownershipMode}
                 isOwner={isOwner}
                 isLeader={isLeader}
                 memberCount={members.length}
@@ -1780,7 +1964,7 @@ export default function ProjectWorkspace() {
 
         <div className="workspace-content min-w-0 space-y-3 sm:space-y-5">
           <nav aria-label="Project sections" className="workspace-quick-nav no-scrollbar min-w-0 items-center gap-1 overflow-x-auto rounded-[22px] border border-zinc-200 bg-white p-1.5 dark:border-zinc-700 dark:bg-zinc-900">
-            {ALL_NAV_ITEMS.map(({id,label,icon: Icon}) => <button key={id} type="button" aria-current={tab===id?'page':undefined} aria-label={label} onClick={()=>setTab(id)} className={cn('flex min-h-11 shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-semibold whitespace-nowrap',tab===id?'bg-zinc-100 text-zinc-950 dark:bg-zinc-700 dark:text-white':'text-zinc-500 dark:text-zinc-400')}><Icon size={17}/><span>{label==='Technologies'?'Tech':label}</span></button>)}
+            {ownershipNav(ALL_NAV_ITEMS, ownershipMode).map(({id,label,icon: Icon}) => <button key={id} type="button" aria-current={tab===id?'page':undefined} aria-label={label} onClick={()=>setTab(id)} className={cn('flex min-h-11 shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-semibold whitespace-nowrap',tab===id?'bg-zinc-100 text-zinc-950 dark:bg-zinc-700 dark:text-white':'text-zinc-500 dark:text-zinc-400')}><Icon size={17}/><span>{label==='Technologies'?'Tech':label}</span></button>)}
           </nav>
           <WorkspaceTopNav tab={tab} onSelect={setTab} store={workspaceItems} isLeader={isLeader} />
           {extensionType && <WorkspaceExtraView key={tab} type={extensionType} title={customView?.title} store={workspaceItems} tasks={extensionType === 'archived' ? rawTasks : allTasks} members={members} isLeader={isLeader} onOpen={setSelectedTaskId} onCreate={(data) => createTaskMutation.mutateAsync(data)} filter={customView?.data?.status_filter || 'all'} failed={tasksFailed} />}
@@ -2157,7 +2341,7 @@ export default function ProjectWorkspace() {
           {tab === 'team' && (
             <div className="space-y-3 sm:space-y-5">
               {/* Join code — copy & paste section */}
-              {p.project_code && (
+              {isTeamProject && normalizeKey(p.status) !== 'draft' && p.project_code && (
                 <section className={cn(card, 'p-4 sm:p-5')}>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3.5">
@@ -2184,7 +2368,7 @@ export default function ProjectWorkspace() {
                 </section>
               )}
 
-              {isLeader && p.ownership_mode === 'team' && p.visibility !== 'private' && (
+              {isLeader && isTeamProject && (
                 <LeaderTransfer members={members} userId={user?.id} onTransfer={async (id) => {
                   await transferLeadership(projectId, id);
                   await Promise.all([
@@ -2198,23 +2382,23 @@ export default function ProjectWorkspace() {
               {academics.isError && <p role="alert" className="text-xs text-zinc-500">Academic profile lookup unavailable. Existing values are preserved; refresh after running the migration.</p>}
               {/* Team workload chart */}
               <WorkspaceBarChart
-                title="Team workload"
-                description="Tasks assigned to each member."
+                title={isPersonalProject ? 'My workload' : 'Team workload'}
+                description={isPersonalProject ? 'Tasks assigned to the project owner.' : 'Tasks assigned to each member.'}
                 icon={Users}
                 tone="violet"
-                rows={tasksRes && memberWorkload.some(({ total }) => total > 0) ? memberWorkload.map(({ member, total, done, inProgress, blocked }) => ({
+                rows={tasksRes && displayedWorkload.some(({ total }) => total > 0) ? displayedWorkload.map(({ member, total, done, inProgress, blocked }) => ({
                   id: member.student_id,
                   label: member.student?.full_name || 'Member',
                   value: total,
                   fill: 'bg-violet-500',
                   detail: `${total} assigned · ${done} completed · ${inProgress} in progress · ${blocked} blocked`,
                 })) : []}
-                emptyText={tasksFailed ? 'Could not load team workload.' : tasksRes ? 'No tasks assigned to team members yet.' : 'Loading team workload…'}
+                emptyText={tasksFailed ? 'Could not load workload.' : tasksRes ? (isPersonalProject ? 'No tasks assigned to the owner yet.' : 'No tasks assigned to team members yet.') : 'Loading workload…'}
               />
 
               {/* Member cards — same layout as the "Current project group" card */}
               <div className="workspace-member-grid grid gap-3 sm:gap-5">
-                {memberWorkload.map(({ member: m }) => {
+                {displayedWorkload.map(({ member: m }) => {
                   const student = m.student;
                   const name = student?.full_name || 'Member';
                   const memberIsLeader = m.team_role === 'leader';
@@ -2228,14 +2412,14 @@ export default function ProjectWorkspace() {
                       <div className="flex min-w-0 items-center gap-3.5">
                         <Avatar name={name} src={avatarFor(m.student_id, student)} size={52} />
                         <div className="min-w-0 flex-1">
-                          <p className={cn('text-[11px] font-semibold uppercase tracking-wider', muted)}>Team member</p>
+                          <p className={cn('text-[11px] font-semibold uppercase tracking-wider', muted)}>{isPersonalProject ? 'Project owner' : 'Team member'}</p>
                           <h3 className="mt-0.5 break-words text-base font-bold leading-snug tracking-tight text-zinc-950 dark:text-white sm:text-lg">
                             {name}
                           </h3>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            <Pill tone={memberIsLeader ? 'amber' : 'gray'} icon={memberIsLeader ? Crown : UserCircle}>
+                            {!isPersonalProject && <Pill tone={memberIsLeader ? 'amber' : 'gray'} icon={memberIsLeader ? Crown : UserCircle}>
                               {memberIsLeader ? 'Leader' : 'Member'}
-                            </Pill>
+                            </Pill>}
                             {m.student_id === p.created_by && <Pill tone="sky">Owner</Pill>}
                             {m.student_id === user?.id && <Pill tone="sky">You</Pill>}
                           </div>
@@ -2267,7 +2451,7 @@ export default function ProjectWorkspace() {
                       <div className={cn('mt-4 flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-xs font-semibold', insetSurface)}>
                         <CalendarDays size={15} className={joinedAt ? ICON.sky : EMPTY_ICON} />
                         <span className="text-zinc-700 dark:text-zinc-200">
-                          {memberIsLeader ? 'Leader since' : 'Member since'}{' '}
+                          {isPersonalProject ? 'Since' : memberIsLeader ? 'Leader since' : 'Member since'}{' '}
                           <span className="font-bold text-zinc-950 dark:text-white">{joinedAt ? formatDate(joinedAt) : 'Not available'}</span>
                         </span>
                       </div>
@@ -2276,9 +2460,9 @@ export default function ProjectWorkspace() {
                 })}
               </div>
 
-              {!members.length && (
+              {!displayedWorkload.length && (
                 <section className={cn(card, 'px-4')}>
-                  <EmptyState icon={Users} tone="violet" title="No active members" hint="Accepted team members will appear here." />
+                  <EmptyState icon={isPersonalProject ? UserCircle : Users} tone="violet" title={isPersonalProject ? 'Owner details unavailable' : 'No active members'} hint={isPersonalProject ? 'Owner details will appear when available.' : 'Accepted team members will appear here.'} />
                 </section>
               )}
             </div>

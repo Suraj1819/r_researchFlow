@@ -99,6 +99,37 @@ const layoutStyles = `
     outline-offset: 2px;
   }
 
+  .my-tasks-page .tasks-metrics { display: none; }
+  .my-tasks-page .tasks-metric-scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    overscroll-behavior-inline: contain;
+  }
+  .my-tasks-page .tasks-metric-scroll::-webkit-scrollbar { display: none; }
+  .my-tasks-page .tasks-metric-track {
+    display: grid;
+    grid-template-columns: repeat(var(--metric-count), minmax(max-content, 1fr));
+    min-inline-size: 100%;
+    inline-size: max-content;
+  }
+  .my-tasks-page .tasks-metric-cell + .tasks-metric-cell {
+    border-inline-start: 1px solid #e4e4e7;
+  }
+  .dark .my-tasks-page .tasks-metric-cell + .tasks-metric-cell {
+    border-inline-start-color: #3f3f46;
+  }
+  @media (min-width: 1024px) {
+    .my-tasks-page .tasks-metrics { display: block; }
+  }
+  .my-tasks-page .tasks-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @container my-tasks (min-width: 42rem) {
+    .my-tasks-page .tasks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
   .my-tasks-page .task-field-with-icon {
     padding-inline-start: 2.75rem;
   }
@@ -117,7 +148,7 @@ const ICON = {
   emerald: 'text-emerald-600 dark:text-emerald-400',
   amber: 'text-amber-600 dark:text-amber-400',
   orange: 'text-orange-600 dark:text-orange-400',
-  violet: 'text-indigo-600 dark:text-indigo-400',
+  violet: 'text-violet-600 dark:text-violet-400',
   red: 'text-rose-600 dark:text-rose-400',
   neutral: 'text-zinc-600 dark:text-zinc-300',
 };
@@ -137,11 +168,11 @@ const secondaryButton = cn(
 
 const dangerButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 sm:px-4',
+  'border border-rose-200 bg-white text-rose-700 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 sm:px-4',
 );
 
 const fieldClass =
-  'task-control min-h-11 w-full min-w-0 rounded-full border border-zinc-200 bg-zinc-50 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm px-4 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-zinc-500 aria-[invalid=true]:focus:ring-zinc-500/15';
+  'task-control min-h-11 w-full min-w-0 rounded-full border border-zinc-200 bg-zinc-50 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm px-4 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-zinc-500 aria-[invalid=true]:focus:ring-zinc-500/15';
 
 /* -------------------------------------------------------
    Status / Priority config
@@ -194,14 +225,10 @@ const PRIORITY = {
 };
 
 const DUE_STYLE = {
-  overdue:
-    'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-300',
-  today:
-    'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-300',
-  soon:
-    'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-300',
-  normal:
-    'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+  overdue: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300',
+  today: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300',
+  soon: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300',
+  normal: 'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
 };
 
 function normalizeStatus(status) {
@@ -314,7 +341,7 @@ function TaskCard({ task }) {
       to={`/app/projects/${task.project_id}?tab=tasks`}
       className={cn(
         card,
-        'block min-w-0 p-4 sm:p-6 focus-within:ring-2 focus-within:ring-zinc-500/25 motion-reduce:transition-none',
+        'block min-w-0 p-4 sm:p-5 focus-within:ring-2 focus-within:ring-zinc-500/25 motion-reduce:transition-none',
       )}
     >
       <div className="flex min-w-0 items-start gap-3 sm:gap-4">
@@ -338,31 +365,38 @@ function TaskCard({ task }) {
 
           <div className={cn('mt-3 flex min-w-0 items-center gap-2 text-xs sm:text-sm', muted)}>
             <span className={cn(iconBox, 'h-7 w-7')}>
-              <Target size={14} className={ICON.violet} />
+              <Target size={14} className={task.project?.title ? ICON.violet : 'text-zinc-400 dark:text-zinc-500'} />
             </span>
-            <span className="truncate font-semibold text-zinc-800 dark:text-zinc-200">
-              {projectName}
-            </span>
-            {projectCode && (
-              <span className="shrink-0 font-mono text-xs text-zinc-400">
-                {projectCode}
+            <div className="min-w-0 flex-1">
+              <span className="block break-words font-semibold text-zinc-800 dark:text-zinc-200">
+                {projectName}
               </span>
-            )}
+              {projectCode && (
+                <span className="block break-all font-mono text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">
+                  {projectCode}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3.5 dark:border-zinc-800">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge statusKey={statusKey} />
 
-              {due && (
+              {due ? (
                 <span
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium',
                     DUE_STYLE[due.tone],
                   )}
                 >
-                  <Clock3 size={12} className={ICON.sky} />
+                  <Clock3 size={12} className={due.tone === 'overdue' ? ICON.red : ['today', 'soon'].includes(due.tone) ? ICON.amber : statusKey === 'completed' ? ICON.neutral : ICON.sky} />
                   <span>{due.label}</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  <Clock3 size={12} className="text-zinc-400 dark:text-zinc-500" />
+                  No deadline
                 </span>
               )}
             </div>
@@ -425,19 +459,20 @@ function TaskSkeleton({ pageRef }) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5">
             <div className="h-12 w-12 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-            <div className="space-y-2">
-              <div className="h-5 w-36 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-              <div className="h-3.5 w-56 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="h-5 w-36 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
+              <div className="h-3.5 w-56 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:flex">
-            <div className="h-11 w-28 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-            <div className="h-11 w-32 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+            <div className="h-11 w-full rounded-full sm:w-28 bg-zinc-100 dark:bg-zinc-800" />
+            <div className="h-11 w-full rounded-full sm:w-32 bg-zinc-100 dark:bg-zinc-800" />
           </div>
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="tasks-metrics h-[58px] animate-pulse rounded-full border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900" />
+      <div className="tasks-grid gap-4">
         {[1, 2, 3, 4].map((item) => (
           <div key={item} className={cn(card, 'h-44 animate-pulse p-5')} />
         ))}
@@ -450,84 +485,37 @@ function TaskSkeleton({ pageRef }) {
    Progress & Delete Dialog
 ------------------------------------------------------- */
 
-function TaskCompletion({ stats }) {
-  const total = stats.total;
-  const completion = total ? Math.round((stats.completed / total) * 100) : 0;
-  const todoCount = Math.max(0, total - stats.completed - stats.in_progress);
-
+function TaskMetricStrip({ stats }) {
+  const completion = stats.total ? Math.round((stats.completed / stats.total) * 100) : 0;
   const items = [
-    { key: 'completed', label: 'Completed', count: stats.completed, color: '#10b981' },
-    { key: 'in_progress', label: 'In progress', count: stats.in_progress, color: '#0ea5e9' },
-    { key: 'todo', label: 'To do', count: todoCount, color: '#f59e0b' },
+    { label: 'All tasks', value: stats.total, icon: ListChecks, tone: 'sky' },
+    { label: 'To do', value: stats.todo, icon: CircleDot, tone: 'amber' },
+    { label: 'In progress', value: stats.in_progress, icon: Clock3, tone: 'sky' },
+    { label: 'Blocked', value: stats.blocked, icon: AlertTriangle, tone: 'red' },
+    { label: 'Completed', value: stats.completed, icon: CheckCircle2, tone: 'emerald' },
+    { label: 'Progress', value: completion, suffix: '%', icon: Target, tone: completion === 100 ? 'emerald' : 'violet' },
   ];
 
   return (
-    <section
-      className={cn(
-        card,
-        'p-4 sm:p-6 [--pending-track:#e4e4e7] dark:[--pending-track:#3f3f46]',
-      )}
-      aria-labelledby="task-completion-title"
-    >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'h-10 w-10')}>
-            <CheckCircle2 size={18} className={ICON.emerald} />
-          </span>
-          <div>
-            <h2 id="task-completion-title" className="text-base font-bold text-zinc-950 dark:text-white">
-              Task progress
-            </h2>
-            <p className={cn('text-xs sm:text-sm', muted)}>
-              {stats.completed} of {total} completed
-            </p>
-          </div>
-        </div>
-
-        <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold tabular-nums text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
-          {completion}%
-        </span>
-      </div>
-
-      <div className="space-y-3">
-        <div
-          className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--pending-track)]"
-          aria-hidden="true"
-        >
-          {total > 0 &&
-            items.map(({ key, count, color }) => {
-              const width = (count / total) * 100;
-              if (width <= 0) return null;
+    <section className="tasks-metrics min-w-0" aria-label="Task statistics">
+      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
+        <div className="tasks-metric-scroll rounded-[inherit] py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
+          role="region" aria-label="Task statistics" tabIndex={0}>
+          <dl className="tasks-metric-track" style={{ '--metric-count': items.length }}>
+            {items.map(({ label, value, icon: MetricIcon, tone, suffix = '' }) => {
+              const filled = value > 0;
               return (
-                <span
-                  key={key}
-                  style={{ width: `${width}%`, backgroundColor: color }}
-                  className="h-full transition-all duration-300"
-                />
+                <div key={label} className="tasks-metric-cell flex min-h-[40px] items-center gap-2 whitespace-nowrap px-3 py-2 xl:gap-3 xl:px-4">
+                  <dt className="flex min-w-0 flex-1 items-center gap-2">
+                    <MetricIcon size={18} className={filled ? ICON[tone] : 'text-zinc-400 dark:text-zinc-500'} />
+                    <span className={cn('text-sm font-medium leading-5', filled ? 'text-zinc-800 dark:text-zinc-200' : muted)}>{label}</span>
+                  </dt>
+                  <dd className={cn('ml-auto shrink-0 text-right text-sm font-semibold tabular-nums xl:text-base', filled ? 'text-zinc-950 dark:text-white' : muted)}>{value}{suffix}</dd>
+                </div>
               );
             })}
+          </dl>
         </div>
-
-        <ul className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3 sm:gap-2.5">
-          {items.map(({ key, label, count, color }) => (
-            <li
-              key={key}
-              className="flex items-center justify-between gap-2 rounded-full bg-zinc-50 px-3.5 py-2 dark:bg-zinc-800/70"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: color }}
-                />
-                <span className={cn('truncate font-medium', muted)}>{label}</span>
-              </span>
-              <span className="font-bold tabular-nums text-zinc-950 dark:text-white">
-                {count}
-              </span>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
@@ -864,17 +852,7 @@ export default function MyTasksPage() {
             </span>
 
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={cn('text-xs font-semibold', muted)}>Workspace</span>
-                {!dash && stats.active > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
-                    <CircleDot size={8} className={ICON.sky} />
-                    <span>{stats.active} active</span>
-                  </span>
-                )}
-              </div>
-
-              <h1 className="mt-1 break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
+              <h1 className="break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
                 My Tasks
               </h1>
 
@@ -909,7 +887,7 @@ export default function MyTasksPage() {
               {bulkDelete.isPending ? (
                 <Loader2 size={15} className={cn('animate-spin', ICON.neutral)} />
               ) : (
-                <Trash2 size={15} className={ICON.neutral} />
+                <Trash2 size={15} className={ICON.red} />
               )}
               <span>{bulkDelete.isPending ? 'Deleting...' : 'Delete all tasks'}</span>
             </button>
@@ -943,8 +921,8 @@ export default function MyTasksPage() {
         </div>
       )}
 
-      {/* Progress Bar Card */}
-      {!dash && <TaskCompletion stats={stats} />}
+      {/* Desktop statistics strip */}
+      {!dash && <TaskMetricStrip stats={stats} />}
 
       {/* Search + Right-side Filter Button & Expandable Filter Drawer */}
       <section className={cn(card, 'p-3.5 sm:p-5')} aria-label="Search and filter tasks">
@@ -960,7 +938,7 @@ export default function MyTasksPage() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search tasks..."
               aria-label="Search tasks"
-              className="task-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-4 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
+              className="task-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-4 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
             />
           </div>
 
@@ -1105,8 +1083,8 @@ export default function MyTasksPage() {
 
       {/* Tasks list */}
       <section id="your-tasks" className="scroll-mt-20 space-y-4">
-        <div className="flex flex-col items-center justify-center gap-1 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
-          <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-3">
+        <div className="flex min-w-0 items-center justify-between gap-3 text-left">
+          <div className="flex min-w-0 items-center gap-3">
             <span className={cn(iconBox, 'h-9 w-9')}>
               <ListChecks size={17} className={ICON.emerald} />
             </span>
@@ -1120,12 +1098,6 @@ export default function MyTasksPage() {
             </div>
           </div>
 
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-zinc-200">
-            <CheckSquare size={13} className={ICON.violet} />
-            <span>
-              {filteredTasks.length} {filteredTasks.length === 1 ? 'task' : 'tasks'}
-            </span>
-          </span>
         </div>
 
         {!isError && tasks.length === 0 ? (
@@ -1144,7 +1116,7 @@ export default function MyTasksPage() {
 
               return (
                 <div key={statusKey} className="space-y-3">
-                  <div className="flex items-center justify-center gap-2 sm:justify-start">
+                  <div className="flex items-center gap-2">
                     <span className={cn(iconBox, 'h-8 w-8')}>
                       <StatusIcon size={14} className={ICON[config.tone]} />
                     </span>
@@ -1154,10 +1126,10 @@ export default function MyTasksPage() {
                     <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                       {groupTasks.length}
                     </span>
-                    <div className="hidden h-px flex-1 bg-zinc-200 dark:bg-zinc-800 sm:block" />
+                    <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                   </div>
 
-                  <div className="grid min-w-0 gap-3.5 sm:gap-4 lg:grid-cols-2">
+                  <div className="tasks-grid min-w-0 gap-3.5 sm:gap-4">
                     {groupTasks.map((task) => (
                       <TaskCard key={task.id} task={task} />
                     ))}
@@ -1168,17 +1140,17 @@ export default function MyTasksPage() {
 
             {filteredTasks.some((task) => !STATUS[normalizeStatus(task.status)]) && (
               <div className="space-y-3">
-                <div className="flex items-center justify-center gap-2 sm:justify-start">
+                <div className="flex items-center gap-2">
                   <span className={cn(iconBox, 'h-8 w-8')}>
                     <Layers size={14} className={ICON.neutral} />
                   </span>
                   <h3 className="text-sm font-bold text-zinc-800 dark:text-zinc-200">
                     Other statuses
                   </h3>
-                  <div className="hidden h-px flex-1 bg-zinc-200 dark:bg-zinc-800 sm:block" />
+                  <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                 </div>
 
-                <div className="grid gap-3.5 sm:gap-4 lg:grid-cols-2">
+                <div className="tasks-grid gap-3.5 sm:gap-4">
                   {filteredTasks
                     .filter((task) => !STATUS[normalizeStatus(task.status)])
                     .map((task) => (

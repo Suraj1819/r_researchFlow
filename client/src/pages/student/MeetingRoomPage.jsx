@@ -14,12 +14,11 @@ import {
   root,
   muted,
   getResponse,
-  Status,
 } from './MeetingRoomShared';
 
 function Icon({ children, size = 16, className }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={cn('shrink-0', className)}>
       {children}
     </svg>
   );
@@ -132,6 +131,9 @@ const pageStyles = `
     padding-block-start: 0.25rem;
     padding-inline: clamp(0.2rem, 1%, 1rem);
     overflow-wrap: anywhere;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: clip;
   }
   .meeting-invitation-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -144,9 +146,101 @@ const pageStyles = `
   @container meeting-room (min-width: 57rem) {
     .meeting-invitation-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
+  .meeting-metrics { display: none; }
+  .meeting-metric-scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    overscroll-behavior-inline: contain;
+    padding-block: 0.25rem;
+  }
+  .meeting-metric-scroll::-webkit-scrollbar { display: none; }
+  .meeting-room-page .meeting-metric-cell button,
+  .meeting-room-page .meeting-metric-cell button:is(:hover, :active, [aria-pressed="true"]) {
+    background: transparent;
+    box-shadow: none;
+  }
+  .meeting-room-page .meeting-schedule-link { display: none; }
+  @media (min-width: 1024px) {
+    .meeting-room-page .meeting-schedule-link { display: inline-flex; }
+  }
+  .meeting-metric-track {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(max-content, 1fr));
+    min-inline-size: 100%;
+    inline-size: max-content;
+  }
+  .meeting-room-page .meeting-metric-cell + .meeting-metric-cell {
+    border-inline-start: 1px solid #e4e4e7;
+  }
+  .dark .meeting-room-page .meeting-metric-cell + .meeting-metric-cell {
+    border-inline-start-color: #3f3f46;
+  }
+  .meeting-desktop-overview { display: none; }
+  @media (min-width: 1024px) {
+    .meeting-metrics, .meeting-desktop-overview { display: block; }
+  }
+  .meeting-overview-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+  @container meeting-room (min-width: 55rem) {
+    .meeting-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .meeting-schedule-pair { align-items: stretch; }
+  .meeting-schedule-pair > section { min-inline-size: 0; }
+  .meeting-schedule-pair .meeting-schedule-header {
+    min-block-size: 68px;
+    align-items: center;
+  }
   .meeting-list-row { display: flex; flex-direction: column; }
-  .meeting-list-row > .meeting-row-actions { display: flex; flex-direction: column; }
-  .meeting-list-row > .meeting-row-actions > * { width: 100%; }
+  .meeting-calendar-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .meeting-join-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+  }
+  .meeting-join-facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .meeting-join-fact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid #e4e4e7;
+  }
+  .meeting-join-fact:last-child { border-bottom: 0; }
+  .dark .meeting-join-fact { border-color: #3f3f46; }
+  @container meeting-room (min-width: 30rem) {
+    .meeting-join-form { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  @container meeting-room (min-width: 45rem) {
+    .meeting-join-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .meeting-join-fact {
+      display: flex;
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding: 0.35rem 1rem;
+      border-bottom: 0;
+    }
+    .meeting-join-fact dd { text-align: start; }
+    .meeting-join-fact:first-child { padding-inline-start: 0; }
+    .meeting-join-fact + .meeting-join-fact { border-inline-start: 1px solid #e4e4e7; }
+    .dark .meeting-join-fact + .meeting-join-fact { border-color: #3f3f46; }
+  }
+  @container meeting-room (min-width: 65rem) {
+    .meeting-join-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+      align-items: end;
+      gap: 1.5rem;
+    }
+  }
+  @container meeting-room (max-width: 24rem) {
+    .meeting-room-page .meeting-row-actions { grid-template-columns: minmax(0, 1fr); }
+    .meeting-room-page .meeting-row-actions > * { grid-column: auto; }
+  }
   .meeting-room-page :is(button, a) { -webkit-tap-highlight-color: transparent; }
   .meeting-room-page :is(button, a, input, select):focus:not(:focus-visible) { outline: none; box-shadow: none; }
   @media (max-width: 639px) {
@@ -168,7 +262,7 @@ const pageStyles = `
 const card =
   'min-w-0 rounded-[28px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 sm:rounded-[30px]';
 const buttonBase =
-  'inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-center text-sm font-semibold leading-snug touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 const primary = cn(buttonBase, 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]');
 const secondary = cn(buttonBase, 'border-zinc-200 bg-white text-zinc-700 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200');
 
@@ -200,6 +294,7 @@ function SectionCard({
   tone = 'violet',
   id,
   labelId,
+  headerClassName = "",
 }) {
   return (
     <section
@@ -215,6 +310,7 @@ function SectionCard({
         className={cn(
           'flex flex-wrap items-start justify-between gap-2 border-b px-3 py-3 sm:gap-3 sm:px-4 sm:py-3',
           'border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-900',
+          headerClassName,
         )}
       >
         <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
@@ -424,8 +520,8 @@ function filterMeetings(
     .filter((meeting) => {
       const text = [
         meeting.title,
-        meeting.agenda,
-        meeting.location,
+        ...(getResponse(meeting, studentId) === 'accepted' ? [meeting.agenda, meeting.location] : []),
+        meeting.meeting_code,
         meeting.meeting_date,
         meeting.mentor_name,
       ]
@@ -509,7 +605,27 @@ function ProgressRing({ percent, size = 64, stroke = 6 }) {
 function SegmentedBar({ segments, total }) {
   const visible = segments.filter((item) => item.count > 0);
   return (
-    <div>
+    <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
+      <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
+        {segments.map((item) => (
+          <li
+            key={item.key}
+            className="flex min-w-0 items-center justify-between gap-2"
+          >
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <span
+                className={cn('h-2 w-2 shrink-0 rounded-full', item.bar)}
+              />
+              <span className={cn('break-words', muted)}>
+                {item.label}
+              </span>
+            </span>
+            <span className="font-semibold tabular-nums text-zinc-900 dark:text-white">
+              {item.count}
+            </span>
+          </li>
+        ))}
+      </ul>
       <div
         className="flex h-2.5 overflow-hidden rounded-full bg-zinc-200/90 dark:bg-white/10"
         role="img"
@@ -530,26 +646,6 @@ function SegmentedBar({ segments, total }) {
             />
           ))}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
-        {segments.map((item) => (
-          <li
-            key={item.key}
-            className="flex min-w-0 items-center justify-between gap-2"
-          >
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span
-                className={cn('h-2 w-2 shrink-0 rounded-full', item.bar)}
-              />
-              <span className={cn('break-words', muted)}>
-                {item.label}
-              </span>
-            </span>
-            <span className="font-semibold tabular-nums text-zinc-900 dark:text-white">
-              {item.count}
-            </span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -558,7 +654,7 @@ function SegmentedBar({ segments, total }) {
 /* Hero + alert + counts                                              */
 /* ------------------------------------------------------------------ */
 
-function MeetingHero({ counts, ready, fetching, onRefresh, onJoin }) {
+function MeetingHero({ counts, ready, fetching, onRefresh, onJoin, joinOpen }) {
   const subtitle = !ready
     ? 'Loading your meetings…'
     : counts.pending > 0
@@ -571,22 +667,22 @@ function MeetingHero({ counts, ready, fetching, onRefresh, onJoin }) {
     <section
       className={cn(
         card,
-        'p-4 sm:p-6',
+        'p-3.5 sm:px-5 sm:py-4',
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span
             className={cn(
               iconBox,
-              'h-11 w-11 sm:h-14 sm:w-14',
+              'h-10 w-10 sm:h-12 sm:w-12',
               iconTone.violet,
             )}
           >
             <Video size={22} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h1 className="break-words text-xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
+            <h1 className="break-words text-xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-2xl">
               Meeting Room
             </h1>
             <p
@@ -600,7 +696,7 @@ function MeetingHero({ counts, ready, fetching, onRefresh, onJoin }) {
           </div>
         </div>
         <div className="grid w-full min-w-0 grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2 sm:ml-auto sm:w-auto">
-        <button type="button" onClick={onJoin} className={cn(secondary, 'w-full gap-1 px-2 text-xs leading-tight sm:px-4 sm:text-sm')}><span className="shrink-0" aria-hidden="true">#</span><span className="min-w-0 text-center">Join by Meeting ID</span></button>
+        <button type="button" onClick={onJoin} aria-expanded={joinOpen} aria-controls="join-meeting-panel" className={cn(secondary, 'w-full gap-1.5 px-2 text-xs leading-tight sm:px-4 sm:text-sm', joinOpen && selectedSurface)}><MeetingCodeIcon size={16} className={iconTone.violet} /><span className="min-w-0 text-center">Join by Meeting ID</span></button>
         <button
           type="button"
           onClick={onRefresh}
@@ -626,16 +722,16 @@ function PendingBanner({ count, onReview }) {
     <div
       className={cn(
         card,
-        'flex flex-col gap-3 border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-700 dark:bg-zinc-800 sm:flex-row sm:items-center sm:justify-between sm:p-4',
+        'flex flex-wrap items-center justify-between gap-2.5 border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-800 sm:flex-nowrap sm:px-4 sm:py-3',
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
-        <span className={cn(iconBox, 'h-10 w-10', iconTone.amber)}>
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', iconTone.amber)}>
           <BellRing size={18} aria-hidden="true" />
         </span>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-            {count} invitation{count === 1 ? '' : 's'} need your response
+            {count} invitation{count === 1 ? ' needs' : 's need'} your response
           </p>
           <p
             className={cn(
@@ -652,7 +748,7 @@ function PendingBanner({ count, onReview }) {
         onClick={onReview}
         className={cn(
           secondary,
-          'shrink-0 border-amber-200 dark:border-amber-500/30',
+          'ml-auto min-h-9 shrink-0 border-amber-200 px-3 text-xs sm:text-sm dark:border-amber-500/30',
         )}
       >
         Review now
@@ -664,56 +760,31 @@ function PendingBanner({ count, onReview }) {
 
 function DashboardCounts({ counts, status, onChange, ready }) {
   return (
-    <section
-      className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-5"
-      aria-label="Meeting summary"
-    >
-      {summaryCards.map(
-        ({ status: id, label, hint, tone, icon: Icon }, index) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={status === id}
-            aria-controls="student-meeting-list"
-            onClick={() => onChange(id)}
-            className={cn(
-              card,
-              status === id && selectedSurface,
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500',
-              'flex h-full min-h-24 items-start justify-between gap-3 p-4 text-left sm:min-h-28',
-              index === 0 && 'col-span-2 md:col-span-1',
-            )}
-          >
-            <div className="min-w-0">
-              <p
-                className={cn('text-[11px] font-medium sm:text-sm', muted)}
-              >
-                {label}
-              </p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-white sm:mt-2 sm:text-3xl">
-                {ready ? counts[id] : '—'}
-              </p>
-              <p
-                className={cn(
-                  'mt-1 hidden text-xs leading-4 sm:block',
-                  muted,
-                )}
-              >
-                {hint}
-              </p>
-            </div>
-            <span
-              className={cn(
-                iconBox,
-                'h-8 w-8 sm:h-10 sm:w-10',
-                iconTone[tone],
-              )}
-            >
-              <Icon size={16} aria-hidden="true" />
-            </span>
-          </button>
-        ),
-      )}
+    <section className="meeting-metrics min-w-0" aria-label="Meeting summary">
+      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
+        <div className="meeting-metric-scroll rounded-[inherit]" role="region" aria-label="Meeting status filters" tabIndex={0}>
+          <div role="group" className="meeting-metric-track">
+            {summaryCards.map(({ status: id, label, hint, tone, icon: MetricIcon }) => {
+              const selected = status === id;
+              const value = ready ? counts[id] : '—';
+              const filled = ready && counts[id] > 0;
+              return (
+                <div key={id} className="meeting-metric-cell px-1.5">
+                  <button
+                    type="button" aria-pressed={selected} aria-controls="student-meeting-list"
+                    onClick={() => onChange(id)} title={hint}
+                    className="flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-full bg-transparent px-3 py-2 text-left hover:bg-transparent active:bg-transparent xl:px-4"
+                  >
+                    <MetricIcon size={18} className={filled ? iconTone[tone] : 'text-zinc-400 dark:text-zinc-500'} />
+                    <span className={cn('text-sm font-medium', filled ? 'text-zinc-900 dark:text-zinc-100' : muted)}>{label}</span>
+                    <span className={cn('ml-auto text-right text-sm font-semibold tabular-nums xl:text-base', filled ? 'text-zinc-950 dark:text-white' : muted)}>{value}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -784,9 +855,9 @@ function MeetingOverview({ counts, ready, mentorNames }) {
 
   return (
     <SectionCard title="Meeting overview" icon={PieChart} tone="emerald">
-      <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <div className={cn(card, 'space-y-2 rounded-[24px] p-3 shadow-none')}>
-          <div className="flex flex-wrap items-center gap-3">
+      <div className="meeting-overview-grid min-w-0 gap-5">
+        <div className="flex min-w-0 flex-col gap-3 px-1 py-1">
+          <div className="flex min-h-[52px] items-center gap-3">
             <ProgressRing percent={acceptedRate} size={52} stroke={5} />
             <div>
               <h3 className={cn('text-sm', heading)}>
@@ -799,23 +870,21 @@ function MeetingOverview({ counts, ready, mentorNames }) {
           </div>
           <SegmentedBar segments={responses} total={total} />
         </div>
-        <div className={cn(card, 'space-y-2 rounded-[24px] p-3 shadow-none')}>
-          <div className="flex items-center gap-2">
-            <CalendarClock
-              size={17}
-              aria-hidden="true"
-              className="text-emerald-600 dark:text-emerald-300"
-            />
-            <h3 className={cn('text-sm', heading)}>Meeting status</h3>
+        <div className="flex min-w-0 flex-col gap-3 px-1 py-1">
+          <div className="flex min-h-[52px] items-center gap-3">
+            <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <CalendarClock size={21} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h3 className={cn('text-sm', heading)}>Meeting status</h3>
+              <p className={cn('mt-0.5 text-xs tabular-nums', muted)}>
+                {total} {total === 1 ? 'meeting' : 'meetings'} in total
+              </p>
+            </div>
           </div>
           <SegmentedBar segments={schedule} total={total} />
         </div>
-        <div
-          className={cn(
-            card,
-            'space-y-2 rounded-[24px] p-3 shadow-none lg:col-span-2',
-          )}
-        >
+        <div className="col-span-full min-w-0 space-y-2 border-t border-zinc-100 px-1 pt-3 dark:border-zinc-800">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className={cn('flex items-center gap-2 text-sm', heading)}>
               <UserRound
@@ -841,7 +910,7 @@ function MeetingOverview({ counts, ready, mentorNames }) {
                   key={name}
                   className={cn(
                     iconTone.indigo,
-                    'flex min-w-0 items-center gap-1.5 break-words rounded-full border px-2.5 py-1.5 text-xs font-medium',
+                    'flex min-w-0 items-center gap-1.5 break-words rounded-full border border-zinc-200 px-2.5 py-1.5 text-xs font-medium dark:border-zinc-700',
                   )}
                 >
                   <UserRound
@@ -907,6 +976,9 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
     return { key, date, count };
   });
   const dateRange = `${monthFormatter.format(days[0].date)} – ${monthFormatter.format(days[6].date)}`;
+  const weekMeetings = meetings
+    .filter((meeting) => days.some((day) => day.key === meeting.meeting_date))
+    .sort((a, b) => meetingDateTime(a).localeCompare(meetingDateTime(b)));
   const navButton = cn(secondary, 'min-h-9 px-2.5');
 
   return (
@@ -916,13 +988,14 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
       icon={CalendarDays}
       tone="sky"
       labelId="meeting-week-heading"
+      headerClassName="meeting-schedule-header"
       action={
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             className={navButton}
             aria-label="Previous seven days"
-            onClick={() => { setOffset((week) => week - 1); onSelect(''); }}
+            onClick={() => { setOffset((week) => week - 1); onSelect('', false); }}
           >
             <ArrowLeft size={15} aria-hidden="true" />
           </button>
@@ -931,7 +1004,7 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
             className={navButton}
             onClick={() => {
               setOffset(0);
-              onSelect('');
+              onSelect('', false);
             }}
           >
             Today
@@ -940,20 +1013,14 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
             type="button"
             className={navButton}
             aria-label="Next seven days"
-            onClick={() => { setOffset((week) => week + 1); onSelect(''); }}
+            onClick={() => { setOffset((week) => week + 1); onSelect('', false); }}
           >
             <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
       }
     >
-      <p
-        className={cn('mb-3 text-xs tabular-nums sm:hidden', muted)}
-        aria-live="polite"
-      >
-        {dateRange}
-      </p>
-      <div className="grid grid-cols-7 gap-1 sm:gap-2">
+      <div className="meeting-calendar-days grid gap-1 sm:gap-2">
         {days.map(({ key, date, count }) => {
           const selected = selectedDay === key;
           const isToday = key === localDateString(today);
@@ -970,7 +1037,7 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
               className={cn(
                 'flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[20px] border px-0.5 py-2 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 sm:min-h-[68px] sm:gap-1 sm:rounded-[18px]',
                 selected
-                  ? selectedSurface
+                  ? 'border-sky-500 bg-sky-50 text-sky-900 dark:border-sky-400 dark:bg-sky-500/15 dark:text-sky-200'
                   : isToday
                     ? 'border-zinc-400 bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800'
                     : 'border-zinc-100 bg-zinc-50 dark:border-white/10 dark:bg-white/[0.04]',
@@ -991,7 +1058,7 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
                 className={cn(
                   'rounded-full px-1.5 text-[10px] font-semibold tabular-nums',
                   count > 0
-                    ? 'bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-200'
+                    ? 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200'
                     : 'invisible',
                 )}
               >
@@ -1001,7 +1068,25 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
           );
         })}
       </div>
-      <p className={cn('mt-2 text-xs', muted)}>{days.reduce((sum, day) => sum + day.count, 0)} meetings this week · Select a date to filter your meetings.</p>
+      <p className={cn('mt-2 text-xs', muted)}>{weekMeetings.length} {weekMeetings.length === 1 ? 'meeting' : 'meetings'} this week · Select a date to filter your meetings.</p>
+      <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+        <h3 className={cn('mb-2 text-xs sm:text-sm', heading)}>This week's meetings</h3>
+        {weekMeetings.length ? (
+          <div className="max-h-44 space-y-1 overflow-y-auto">
+            {weekMeetings.map((meeting) => (
+              <Link key={meeting.id} to={`${root}/${encodeURIComponent(meeting.id)}`} className="flex min-w-0 items-center gap-2 rounded-[18px] border border-zinc-100 px-3 py-2 dark:border-zinc-800">
+                <span className={cn(iconBox, 'h-8 w-8', iconTone.sky)}><CalendarDays size={15} /></span>
+                <div className="min-w-0 flex-1">
+                  <p className={cn('truncate text-sm', heading)}>{meeting.title || 'Untitled meeting'}</p>
+                  <p className={cn('text-xs', muted)}>{monthFormatter.format(new Date(`${meeting.meeting_date}T00:00:00`))}{meeting.start_time ? ` · ${formatJoinMeetingTime(meeting.start_time)}` : ''}</p>
+                </div>
+                <MeetingStatusBadge value={meeting.status} />
+                <ArrowRight size={14} className={muted} />
+              </Link>
+            ))}
+          </div>
+        ) : <p className={cn('px-1 py-2 text-xs', muted)}>No meetings this week.</p>}
+      </div>
       {selectedDay && (
         <button
           type="button"
@@ -1020,6 +1105,170 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
 /* Cards                                                              */
 /* ------------------------------------------------------------------ */
 
+const meetingBadgeStyles = {
+  scheduled: { label: 'Scheduled', icon: CalendarClock, style: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300' },
+  completed: { label: 'Completed', icon: CheckCircle2, style: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300' },
+  cancelled: { label: 'Cancelled', icon: XCircle, style: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300' },
+  accepted: { label: 'Accepted', icon: CheckCircle2, style: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300' },
+  pending: { label: 'Awaiting response', icon: Clock3, style: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300' },
+  declined: { label: 'Declined', icon: XCircle, style: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300' },
+};
+
+function MeetingStatusBadge({ value }) {
+  const key = String(value || '').trim().toLowerCase();
+  const item = meetingBadgeStyles[key] || {
+    label: key ? key.replaceAll('_', ' ') : 'Not specified',
+    icon: AlertCircle,
+    style: 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
+  };
+  const BadgeIcon = item.icon;
+  return (
+    <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-left text-xs font-semibold leading-4', item.style)}>
+      <BadgeIcon size={13} />
+      <span className="min-w-0 break-words capitalize">{item.label}</span>
+    </span>
+  );
+}
+
+function MeetingCodeIcon({ size = 16, className }) {
+  return <Icon size={size} className={className}><path d="M9 2h2l-1.1 6h5L16 2h2l-1.1 6H21v2h-4.5l-.7 4H20v2h-4.5l-1.1 6h-2l1.1-6h-5l-1.1 6h-2l1.1-6H2v-2h4.9l.7-4H3V8h5zM9.5 10l-.7 4h5l.7-4z" /></Icon>;
+}
+
+function CopyMeetingIcon({ size = 16, className }) {
+  return <Icon size={size} className={className}><path d="M8 3h11a2 2 0 0 1 2 2v12h-2V5H8V3ZM3 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z" /></Icon>;
+}
+
+function formatJoinMeetingDate(value) {
+  if (!value) return '';
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? '' : fullDateFormatter.format(date);
+}
+
+function formatJoinMeetingTime(value) {
+  const match = /^(\d{2}):(\d{2})/.exec(String(value || ''));
+  if (!match) return '';
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return '';
+  return `${hour % 12 || 12}:${match[2]} ${hour >= 12 ? 'PM' : 'AM'}`;
+}
+
+function JoinMeetingResult({ meeting, studentId, code, onOpen }) {
+  const response = getResponse(meeting, studentId);
+  const isAccepted = response === 'accepted';
+  const meetingCode = meeting.meeting_code || code;
+  const [copyState, setCopyState] = useState('');
+  const time = [meeting.start_time, meeting.end_time].map(formatJoinMeetingTime).filter(Boolean).join(' – ');
+  const mode = meeting.meeting_mode === 'online' ? 'Online' : meeting.meeting_mode === 'in_person' ? 'In person' : '';
+  const facts = [
+    { label: 'Mentor', value: meeting.mentor_name, icon: UserRound, tone: 'indigo' },
+    { label: 'Date', value: formatJoinMeetingDate(meeting.meeting_date), icon: CalendarDays, tone: 'sky' },
+    { label: 'Time', value: time, icon: Clock3, tone: 'amber' },
+    { label: 'Format', value: mode, icon: mode === 'In person' ? Flag : Video, tone: 'violet' },
+  ];
+  const responseHelp = isAccepted
+    ? 'You have accepted this invitation.'
+    : response === 'declined'
+      ? 'You have declined this invitation.'
+      : 'Open the invitation to review and respond.';
+  async function copyCode() {
+    if (!meetingCode) return;
+    try {
+      await navigator.clipboard.writeText(meetingCode);
+      setCopyState('Copied');
+    } catch {
+      setCopyState('Select the ID to copy manually');
+    }
+  }
+  return (
+    <article className="min-w-0 overflow-hidden rounded-[24px] border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900" aria-label="Meeting found">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className={cn(iconBox, 'h-11 w-11', iconTone.violet)}><Video size={20} /></span>
+          <div className="min-w-0">
+            <h3 className="break-words text-base font-bold leading-tight text-zinc-950 dark:text-white sm:text-lg">{meeting.title || 'Untitled meeting'}</h3>
+            {meetingCode && <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1 dark:border-zinc-700">
+                <MeetingCodeIcon size={13} className={iconTone.violet} />
+                <span className="min-w-0 select-all break-all font-mono text-xs font-semibold text-zinc-700 dark:text-zinc-200">{meetingCode}</span>
+              </span>
+              <button type="button" aria-label="Copy meeting ID" title="Copy meeting ID" onClick={copyCode} className={cn(secondary, 'h-8 min-h-8 w-8 shrink-0 px-0')}>
+                {copyState === 'Copied' ? <CheckCircle2 size={14} className={iconTone.emerald} /> : <CopyMeetingIcon size={14} />}
+              </button>
+              <span role="status" className={cn('text-xs', copyState === 'Copied' ? iconTone.emerald : muted)}>{copyState}</span>
+            </div>}
+          </div>
+        </div>
+        <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:justify-end">
+          <MeetingStatusBadge value={meeting.status} />
+          <MeetingStatusBadge value={response} />
+        </div>
+      </div>
+      <dl className="meeting-join-facts min-w-0 border-y border-zinc-100 bg-zinc-50/60 px-4 py-2 dark:border-zinc-800 dark:bg-zinc-800/30 sm:px-5">
+        {facts.map(({ label, value, icon: FactIcon, tone }) => (
+          <div key={label} className="meeting-join-fact min-w-0">
+            <dt className={cn('flex min-w-0 items-center gap-2 text-xs font-medium sm:text-sm', muted)}>
+              <FactIcon size={16} className={value ? iconTone[tone] : 'text-zinc-400 dark:text-zinc-500'} />
+              {label}
+            </dt>
+            <dd className={cn('min-w-0 break-words text-right text-xs font-semibold sm:text-sm', value ? heading : muted)}>{value || 'Not specified'}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex min-w-0 flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <p className={cn('flex min-w-0 items-center gap-2 text-xs sm:text-sm', muted)}>
+          {isAccepted ? <CheckCircle2 size={16} className={iconTone.emerald} /> : <BellRing size={16} className={iconTone[response === 'declined' ? 'red' : 'amber']} />}
+          <span>{responseHelp}</span>
+        </p>
+        <button type="button" onClick={onOpen} disabled={!meeting.id} className={cn(primary, 'w-full shrink-0 sm:w-auto')}>
+          {isAccepted ? 'Open meeting' : 'View invitation'}
+          <ArrowRight size={15} />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function JoinMeetingPanel({ studentId, code, onCodeChange, result, error, searching, onSubmit, onClose, onOpenMeeting }) {
+  return (
+    <section id="join-meeting-panel" aria-labelledby="join-meeting-title" className={cn(card, 'overflow-hidden')}>
+      <div className="flex min-w-0 items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-800 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={cn(iconBox, 'h-10 w-10', iconTone.violet)}><MeetingCodeIcon size={20} /></span>
+          <h2 id="join-meeting-title" className={cn('text-base sm:text-lg', heading)}>Join by Meeting ID</h2>
+        </div>
+        <button type="button" onClick={onClose} className={cn(secondary, 'min-h-10 shrink-0 px-3 text-xs sm:px-4 sm:text-sm')}>
+          <XCircle size={15} /> Close
+        </button>
+      </div>
+      <div className="space-y-4 p-4 sm:p-5">
+        <div className="meeting-join-controls grid min-w-0 gap-3">
+          <p className={cn('text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
+            Enter the meeting ID shared by your faculty to add the meeting to your invitations.
+          </p>
+          <form className="meeting-join-form min-w-0 gap-2.5" onSubmit={onSubmit}>
+            <label className="block min-w-0">
+              <span className={cn('mb-1.5 block text-xs font-semibold', muted)}>Meeting ID</span>
+              <span className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 focus-within:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-800">
+                <MeetingCodeIcon size={17} className={code.trim() ? iconTone.violet : 'text-zinc-400 dark:text-zinc-500'} />
+                <input autoFocus required disabled={searching} value={code} onChange={(event) => onCodeChange(event.target.value)} placeholder="RF-2026-XXXX" type="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-label="Meeting ID" className="meeting-search-input min-w-0 w-full min-h-10 bg-transparent p-0 font-mono text-base font-medium text-zinc-950 placeholder:font-sans placeholder:font-normal placeholder:text-zinc-400 dark:text-white sm:text-sm" />
+                {code && !searching && <button type="button" aria-label="Clear meeting ID" onClick={() => onCodeChange('')} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500"><XCircle size={15} /></button>}
+              </span>
+            </label>
+            <button type="submit" disabled={searching || !code.trim()} aria-busy={searching} className={cn(primary, 'w-full whitespace-nowrap')}>
+              {searching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
+              {searching ? 'Searching…' : 'Find meeting'}
+            </button>
+          </form>
+        </div>
+        {error && <p role="alert" className="flex items-start gap-2 rounded-[18px] border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"><AlertCircle size={17} />{error}</p>}
+        {searching && <div role="status" className={cn('flex items-center gap-2.5 rounded-[18px] border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700', muted)}><Loader2 size={17} className="animate-spin" />Finding your meeting…</div>}
+        {result && !searching && <JoinMeetingResult key={result.id || code} meeting={result} studentId={studentId} code={code.trim().toUpperCase()} onOpen={() => onOpenMeeting(result.id)} />}
+      </div>
+    </section>
+  );
+}
+
 function MeetingDetailRows({ meeting, response, accepted, compact }) {
   const date = meeting.meeting_date ? new Date(`${meeting.meeting_date}T00:00:00`) : null;
   const time = [meeting.start_time, meeting.end_time]
@@ -1032,15 +1281,15 @@ function MeetingDetailRows({ meeting, response, accepted, compact }) {
     { label: 'Date', value: date && !Number.isNaN(date.getTime()) ? monthFormatter.format(date) + ` ${date.getFullYear()}` : '', icon: CalendarDays, tone: 'sky' },
     { label: 'Time', value: time, icon: Clock3, tone: 'amber' },
     { label: 'Format', value: mode, icon: Video, tone: 'violet' },
-    { label: 'Response', value: <Status value={response} />, icon: BellRing, tone: response === 'accepted' ? 'emerald' : response === 'declined' ? 'red' : 'amber' },
+    { label: 'Response', value: <MeetingStatusBadge value={response} />, icon: BellRing, tone: response === 'accepted' ? 'emerald' : response === 'declined' ? 'red' : 'amber' },
   ];
   if (accepted && meeting.meeting_mode === 'in_person') details.push({ label: 'Location', value: meeting.location, icon: Flag, tone: 'emerald' });
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2.5">
       <dl className={cn('min-w-0 divide-y divide-zinc-100 border-y border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800')}>
         {details.map(({ label, value, fallback, icon: DetailIcon, tone }) => (
           <div key={label} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2 py-1.5">
-            <dt className={cn('flex min-w-0 items-center gap-2 text-xs sm:text-sm', muted)}><DetailIcon size={16} className={cn('shrink-0', iconTone[value ? tone : 'neutral'])}/><span>{label}</span></dt>
+            <dt className={cn('flex min-w-0 items-center gap-2 text-xs sm:text-sm', muted)}><DetailIcon size={16} className={cn('shrink-0', value ? iconTone[tone] : 'text-zinc-400 dark:text-zinc-500')}/><span>{label}</span></dt>
             <dd className={cn('min-w-0 break-words text-right text-xs font-semibold sm:text-sm', value ? heading : muted)}>{value || fallback || 'Not specified'}</dd>
           </div>
         ))}
@@ -1082,36 +1331,36 @@ function MeetingCard({
         card,
 
         'relative isolate flex min-w-0 flex-col overflow-hidden',
-        featured && 'border-zinc-200 dark:border-zinc-700',
+        featured && 'flex-1 rounded-none border-0 shadow-none dark:border-0',
         listView && 'meeting-list-row',
       )}
     >
       <div
-        className="meeting-row-heading flex flex-wrap items-center justify-between gap-2 px-3 pt-3"
+        className="meeting-row-heading flex flex-wrap items-start justify-between gap-2 px-3.5 pt-3.5 sm:px-4"
       >
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className={cn(iconBox, iconTone[statusTone], 'h-9 w-9')}>
             <CalendarDays size={17} aria-hidden="true" />
           </span>
-          <div className="min-w-0"><p className={cn("text-[10px] font-semibold uppercase tracking-wide", muted)}>Supervision meeting</p><h3 className={cn("mt-1 break-words text-base", heading)}>{meeting.title || "Untitled meeting"}</h3></div>
+          <div className="min-w-0"><h3 className={cn("break-words text-base leading-5", heading)}>{meeting.title || "Untitled meeting"}</h3>{meeting.meeting_code && <p className={cn("mt-1 break-all font-mono text-[11px]", muted)}>{meeting.meeting_code}</p>}</div>
         </div>
         <div className="ml-auto shrink-0">
-          <Status value={meeting.status} />
+          <MeetingStatusBadge value={meeting.status} />
         </div>
       </div>
 
       <div
         className={cn(
-          'meeting-row-details flex min-w-0 flex-1 flex-col gap-2 px-3 py-2',
+          'meeting-row-details flex min-w-0 flex-1 flex-col gap-2 px-3.5 py-2.5 sm:px-4',
         )}
       >
         <MeetingDetailRows meeting={meeting} response={response} accepted={accepted} compact={compact} />
       </div>
 
-      <div className={cn("meeting-row-actions mt-auto grid items-center gap-2 px-3 pb-3", featured || listView ? "grid-cols-1" : "grid-cols-2")}>
+      <div className={cn("meeting-row-actions mt-auto grid items-stretch gap-2 px-3.5 pb-3.5 sm:px-4", canRespond ? "grid-cols-2" : "grid-cols-1")}>
         <Link
           to={`${root}/${encodeURIComponent(meeting.id)}`}
-          className={cn(accepted ? primary : secondary, 'min-h-9 w-full px-2 text-xs', !canRespond && !featured && !listView && 'col-span-2')}
+          className={cn(accepted ? primary : secondary, 'min-h-11 w-full px-2 text-xs')}
           aria-label={`${accepted ? 'Open meeting' : 'View invitation'}: ${meeting.title}`}
         >
           {!accepted && <LockKeyhole size={14} aria-hidden="true" />}
@@ -1124,7 +1373,7 @@ function MeetingCard({
         {canRespond && (
           <button
             type="button"
-            className={cn(primary, 'min-h-9 w-full px-2 text-xs')}
+            className={cn(buttonBase, 'min-h-11 w-full border-emerald-200 bg-emerald-50 px-2 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300')}
             onClick={() => invitation.mutate(meeting.id)}
             disabled={invitation.isPending}
           >
@@ -1158,18 +1407,15 @@ function UpcomingMeeting({ meeting, studentId, invitation }) {
 
   return (
     <section
-      className="space-y-3"
+      className={cn(card, 'flex min-w-0 flex-col overflow-hidden')}
       aria-labelledby="next-student-meeting"
     >
-      <h2
-        id="next-student-meeting"
-        className="flex items-center gap-2 px-0.5 text-base font-semibold text-zinc-900 dark:text-white"
-      >
-        <span className={cn(iconBox, 'h-8 w-8', iconTone.amber)}>
-          <Flag size={15} aria-hidden="true" />
+      <div className="meeting-schedule-header flex items-center gap-2.5 border-b border-zinc-100 px-3 py-3 dark:border-zinc-800 sm:gap-3 sm:px-4">
+        <span className={cn(iconBox, 'h-8 w-8 sm:h-9 sm:w-9', iconTone.amber)}>
+          <Flag size={16} aria-hidden="true" />
         </span>
-        Next scheduled meeting
-      </h2>
+        <h2 id="next-student-meeting" className={cn('text-sm sm:text-base', heading)}>Next scheduled meeting</h2>
+      </div>
       <MeetingCard
         meeting={meeting}
         studentId={studentId}
@@ -1213,43 +1459,19 @@ function MeetingToolbar({
   setView,
   clear,
   hasFilters,
-  resultCount,
-  totalCount,
-  ready,
 }) {
   const [open, setOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchRef = useRef(null);
-  const searchWrap = useRef(null);
-  useLayoutEffect(() => {
-    if (searchOpen) searchRef.current?.focus({ preventScroll: true });
-  }, [searchOpen]);
-  useLayoutEffect(() => {
-    if (!searchOpen) return;
-    const close = (event) => {
-      if (!searchWrap.current?.contains(event.target) && !values.search.trim()) setSearchOpen(false);
-    };
-    document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
-  }, [searchOpen, values.search]);
 
   return (
-    <section aria-labelledby="meeting-search-heading" className={cn(card, 'space-y-3 p-4 sm:p-5')}>
-      <div>
-        <h2 id="meeting-search-heading" className={heading}>Find a meeting</h2>
-        <p className={cn('mt-0.5 text-sm', muted)}>Search by title, mentor, agenda or location.</p>
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap">
-        <div ref={searchWrap} className={cn('flex min-w-0 items-center gap-2', (searchOpen || values.search) ? 'sm:flex-1' : 'sm:flex-none')}>
-          <button type="button" aria-label="Search meetings" aria-expanded={Boolean(searchOpen || values.search)} aria-controls="meeting-search-field" onClick={() => { if (searchOpen || values.search) { update('search', ''); setSearchOpen(false); } else setSearchOpen(true); }} className={cn(secondary, 'h-11 w-11 shrink-0 px-0', (searchOpen || values.search) && selectedSurface)}>
-            <Search size={18} />
-          </button>
-          {(searchOpen || values.search) && (
-            <div id="meeting-search-field" className="flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-full border border-zinc-300 bg-white px-3 focus-within:border-zinc-500 dark:border-zinc-600 dark:bg-zinc-800">
-              <input ref={searchRef} type="search" aria-label="Search meetings" value={values.search} onChange={(event) => update('search', event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') { update('search', ''); setSearchOpen(false); } }} placeholder="Search meetings…" className="meeting-search-input min-h-10 w-full min-w-0 flex-1 appearance-none bg-transparent p-0 text-base text-zinc-900 placeholder:text-zinc-500 dark:text-white sm:text-sm" />
-            </div>
-          )}
+    <section aria-labelledby="meeting-search-heading" className={cn(card, 'space-y-2 p-3 sm:px-4 sm:py-3')}>
+      <h2 id="meeting-search-heading" className="sr-only">Find a meeting</h2>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap">
+        <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 focus-within:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 sm:flex-1">
+          <Search size={17} className={values.search.trim() ? iconTone.sky : 'text-zinc-400 dark:text-zinc-500'} />
+          <input type="search" aria-label="Search meetings" value={values.search} onChange={(event) => update('search', event.target.value)} placeholder="Search meetings…" className="meeting-search-input min-h-10 w-full min-w-0 flex-1 appearance-none bg-transparent p-0 text-base text-zinc-900 placeholder:text-zinc-500 dark:text-white sm:text-sm" />
+          {values.search && <button type="button" aria-label="Clear search" onClick={() => update('search', '')} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500"><XCircle size={15} /></button>}
         </div>
+        {hasFilters && <button type="button" onClick={clear} aria-label="Clear search and filters" className={cn(secondary, 'hidden shrink-0 px-3 text-xs sm:inline-flex')}><XCircle size={15}/> Clear filters</button>}
 
         <button
           type="button"
@@ -1283,7 +1505,8 @@ function MeetingToolbar({
               onClick={() => setView(value)}
               className={cn(
                 secondary,
-                'min-h-11 w-full px-2.5 text-xs sm:w-auto sm:min-h-11 sm:px-4 sm:text-sm aria-pressed:border-zinc-400 dark:aria-pressed:border-zinc-500 sm:flex-none',
+                'min-h-11 w-full px-2.5 text-xs sm:w-auto sm:min-h-11 sm:px-4 sm:text-sm sm:flex-none',
+                view === value && 'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white',
               )}
             >
               <Icon size={15} aria-hidden="true" />
@@ -1314,15 +1537,10 @@ function MeetingToolbar({
       )}
 
       {hasFilters && (
-        <button type="button" onClick={clear} className={secondary}>
+        <button type="button" onClick={clear} className={cn(secondary, 'sm:hidden')}>
           <XCircle size={15} aria-hidden="true" />
           Clear search and filters
         </button>
-      )}
-      {ready && (
-        <p role="status" className={cn('border-t border-zinc-100 pt-3 text-sm tabular-nums dark:border-zinc-700/60', muted)}>
-          {resultCount} of {totalCount} meetings
-        </p>
       )}
     </section>
   );
@@ -1467,13 +1685,7 @@ function MeetingList({ studentId }) {
     setValues(defaultFilters);
   }
 
-  function showStatus(status) {
-    setValues((current) => ({
-      ...defaultFilters,
-      order: current.order,
-      status,
-    }));
-
+  function scrollToMeetingList() {
     requestAnimationFrame(() => {
       const target = document.getElementById('student-meeting-list');
       const reducedMotion = window.matchMedia(
@@ -1489,6 +1701,39 @@ function MeetingList({ studentId }) {
     });
   }
 
+  function showStatus(status) {
+    setValues((current) => ({
+      ...defaultFilters,
+      order: current.order,
+      status,
+    }));
+    scrollToMeetingList();
+  }
+
+  function showDay(day, scroll = true) {
+    setValues((current) => ({ ...current, day, date: 'any' }));
+    if (scroll) scrollToMeetingList();
+  }
+
+  async function findMeetingByCode(event) {
+    event.preventDefault();
+    const code = joinCode.trim().toUpperCase();
+    if (joinSearching || !code) return;
+    setJoinSearching(true);
+    setJoinError('');
+    setJoinResult(null);
+    try {
+      const result = await api.joinSupervisionMeetingByCode(code);
+      if (!result?.meeting?.id) throw new Error('No meeting was returned. Please check the ID and try again.');
+      setJoinResult(result.meeting);
+      await queryClient.invalidateQueries({ queryKey: listKey });
+    } catch (error) {
+      setJoinError(error?.message || 'Unable to find meeting. Please try again.');
+    } finally {
+      setJoinSearching(false);
+    }
+  }
+
   const activeStatus = filters.find(([id]) => values.status === id)?.[1];
 
   return (
@@ -1499,63 +1744,28 @@ function MeetingList({ studentId }) {
         fetching={meetingsQuery.isFetching}
         onRefresh={() => meetingsQuery.refetch()}
         onJoin={() => setJoinOpen(v=>!v)}
+        joinOpen={joinOpen}
       />
-      {joinOpen && <section className={cn(card,'p-4 sm:p-5 space-y-3')}>
-        <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Join by Meeting ID</h2><button type="button" className={secondary} onClick={()=>setJoinOpen(false)}>Close</button></div>
-        <p className={cn(muted,'text-sm')}>Enter the ID shared by your faculty. A valid ID adds the meeting to your invitations. Accept or decline to respond.</p>
-        <form className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" onSubmit={async e=>{
-          e.preventDefault(); if(joinSearching) return;
-          const code=joinCode.trim().toUpperCase();
-          setJoinSearching(true); setJoinError(''); setJoinResult(null);
-          try {
-            const result = await api.joinSupervisionMeetingByCode(code);
-            setJoinResult(result.meeting);
-            await queryClient.invalidateQueries({queryKey: listKey});
-          } catch (error) {setJoinError(error?.message || 'Unable to find meeting. Please try again.');}
-          finally {setJoinSearching(false);}
-        }}>
-          <input autoFocus required disabled={joinSearching} value={joinCode} onChange={e=>{setJoinCode(e.target.value);setJoinResult(null);setJoinError('');}} placeholder="RF-2026-XXXX" aria-label="Meeting ID" className="min-w-0 flex-1 rounded-full border border-zinc-200 bg-transparent px-4 py-2 text-sm outline-zinc-500 dark:border-zinc-700"/>
-          <button type="submit" disabled={joinSearching || !joinCode.trim()} className={primary}><Search size={15}/> {joinSearching ? 'Searching…' : 'Find meeting'}</button>
-        </form>
-        {joinError && <p role="alert" className="text-sm text-rose-600">{joinError}</p>}
-        {joinResult && <div className="rounded-[24px] border border-zinc-200 p-4 space-y-2 dark:border-zinc-700"><h3 className="font-semibold">{joinResult.title}</h3><p className={cn(muted,'text-sm')}>{joinResult.meeting_date} · {joinResult.start_time?.slice(0,5)} – {joinResult.end_time?.slice(0,5)}</p><p className="text-sm">{joinResult.mentor_name || 'Faculty'} · {joinResult.status} · {getResponse(joinResult,studentId)}</p><button type="button" className={primary} onClick={()=>navigate(`${root}/${encodeURIComponent(joinResult.id)}`)}>{getResponse(joinResult,studentId) === 'accepted' ? 'Open meeting' : 'View invitation'}</button></div>}
-      </section>}
-      <div className="hidden space-y-3 sm:block">
-        <PendingBanner
-          count={ready ? counts.pending : 0}
-          onReview={() => showStatus('pending')}
-        />
-        <DashboardCounts
-          counts={counts}
-          status={values.status}
-          onChange={showStatus}
-          ready={ready}
-        />
-        <UpcomingMeeting
-          meeting={upcoming}
+      {joinOpen && (
+        <JoinMeetingPanel
           studentId={studentId}
-          invitation={invitation}
+          code={joinCode}
+          onCodeChange={(value) => { setJoinCode(value); setJoinResult(null); setJoinError(''); }}
+          result={joinResult}
+          error={joinError}
+          searching={joinSearching}
+          onSubmit={findMeetingByCode}
+          onClose={() => setJoinOpen(false)}
+          onOpenMeeting={(id) => { if (id) navigate(`${root}/${encodeURIComponent(id)}`); }}
         />
-        <MeetingOverview
-          counts={counts}
-          ready={ready}
-          mentorNames={mentorNames}
-        />
-        {meetings.length > 0 && (
-          <WeekSchedule
-            meetings={meetings}
-            today={now}
-            selectedDay={values.day}
-            onSelect={(value) => {
-              setValues((current) => ({
-                ...current,
-                day: value,
-                date: 'any',
-              }));
-            }}
-          />
-        )}
-      </div>
+      )}
+      <DashboardCounts
+        counts={counts}
+        status={values.status}
+        onChange={showStatus}
+        ready={ready}
+      />
+      {ready && <PendingBanner count={counts.pending} onReview={() => showStatus('pending')} />}
       <MeetingToolbar
         values={values}
         view={view}
@@ -1563,17 +1773,26 @@ function MeetingList({ studentId }) {
         setView={setView}
         clear={clear}
         hasFilters={hasFilters}
-        resultCount={visible.length}
-        totalCount={meetings.length}
-        ready={ready}
       />
       <section id="student-meeting-list" aria-labelledby="student-meeting-list-heading" className="scroll-mt-24 space-y-3 sm:space-y-4">
-        <h2 id="student-meeting-list-heading" tabIndex={-1} className={cn('flex items-center justify-center gap-2 text-lg sm:justify-start', heading)}>
-          <span className={cn(iconBox, 'h-9 w-9')}>
-            <CalendarClock size={17} />
-          </span>
-          {values.status === 'all' ? 'Your meetings' : activeStatus}
-        </h2>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-0.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={cn(iconBox, 'h-9 w-9')}>
+              <CalendarClock size={17} className={iconTone.sky} />
+            </span>
+            <div className="min-w-0">
+              <h2 id="student-meeting-list-heading" tabIndex={-1} className={cn('break-words text-base sm:text-lg', heading)}>
+                {values.status === 'all' ? 'Your meetings' : activeStatus}
+              </h2>
+              {ready && <p role="status" className={cn('text-xs tabular-nums', muted)}>{visible.length} of {meetings.length} meetings</p>}
+            </div>
+          </div>
+          {ready && meetings.length > 0 && (
+            <a href="#meeting-schedule" className={cn(secondary, 'meeting-schedule-link min-h-9 px-3 text-xs')}>
+              <CalendarDays size={15} className={iconTone.sky} /> Schedule &amp; overview
+            </a>
+          )}
+        </div>
         <div className="space-y-4">
           {meetingsQuery.isPending ? (
             <LoadingState />
@@ -1660,6 +1879,16 @@ function MeetingList({ studentId }) {
           )}
         </div>
       </section>
+
+      {ready && meetings.length > 0 && (
+        <section id="meeting-schedule" aria-label="Schedule and overview" className="meeting-desktop-overview scroll-mt-24 space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-700/60 sm:space-y-4">
+          <div className={cn('meeting-schedule-pair grid min-w-0 items-stretch gap-3', upcoming ? 'meeting-overview-grid' : 'grid-cols-1')}>
+            <UpcomingMeeting meeting={upcoming} studentId={studentId} invitation={invitation} />
+            <WeekSchedule meetings={meetings} today={now} selectedDay={values.day} onSelect={showDay} />
+          </div>
+          <MeetingOverview counts={counts} ready={ready} mentorNames={mentorNames} />
+        </section>
+      )}
     </>
   );
 }
@@ -1688,7 +1917,7 @@ export default function MeetingRoomPage() {
 
   return (
     <div className="student-project-frame">
-      <div ref={pageRef} className="meeting-room-page min-w-0 space-y-3 pb-6 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-8">
+      <div ref={pageRef} className="meeting-room-page min-w-0 space-y-3 pb-6 text-zinc-950 dark:text-white sm:space-y-3.5 sm:pb-8">
         <style>{pageStyles}</style>
         <div className="hidden lg:contents">
           <StudentGroupBreadcrumb items={[{ label: 'Meeting Room', icon: Video }]} />
@@ -1698,3 +1927,4 @@ export default function MeetingRoomPage() {
     </div>
   );
 }
+

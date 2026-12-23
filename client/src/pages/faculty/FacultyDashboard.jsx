@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -236,71 +237,177 @@ const Users = (p) => (
 /* Styles & Design Tokens                                             */
 /* ------------------------------------------------------------------ */
 
+const Pause = (p) => (
+  <Icon {...p}>
+    <path d="M6 4h4v16H6V4Zm8 0h4v16h-4V4Z" />
+  </Icon>
+);
+
+const Play = (p) => (
+  <Icon {...p}>
+    <path d="M7 4.5v15l12-7.5-12-7.5Z" />
+  </Icon>
+);
+
+const RotateCcw = (p) => (
+  <Icon {...p}>
+    <path d="M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z" />
+  </Icon>
+);
+
+const TimerIcon = (p) => (
+  <Icon {...p}>
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M9 2.25h6v2h-2v1.32a8.25 8.25 0 1 1-2 0V4.25H9v-2Zm3 6.25a1 1 0 0 1 1 1v3.34l2.1 1.2a1 1 0 0 1-1 1.74l-2.6-1.48a1 1 0 0 1-.5-.87V9.5a1 1 0 0 1 1-1Z"
+    />
+  </Icon>
+);
+
+const LinkIcon = p => <Icon {...p}><path fillRule="evenodd" d="M10 7l3-3a5 5 0 0 1 7 7l-3 3-1.5-1.5 3-3a3 3 0 0 0-4-4l-3 3L10 7Zm4 10-3 3a5 5 0 0 1-7-7l3-3 1.5 1.5-3 3a3 3 0 0 0 4 4l3-3L14 17Zm-6-2 7-7 1.5 1.5-7 7L8 15Z"/></Icon>;
 const fullWidthStyles = `
-  :where(main, [role="main"]):has(.faculty-wizard-page),
-  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
-  :where(div, section, article):has(> .faculty-wizard-page) {
-    min-inline-size: 0;
-    max-inline-size: none !important;
-  }
-
-  :where(main, [role="main"]) :where(div, section, article):has(.faculty-wizard-page),
-  :where(div, section, article):has(> .faculty-wizard-page) {
-    padding-block-start: 0 !important;
-  }
-
   .faculty-wizard-page {
-    padding-block-start: 0.25rem;
-    box-sizing: border-box;
-    container: faculty-page / inline-size;
-    padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
-    overflow-x: clip;
-    overflow-wrap: break-word;
-    word-break: normal;
+    padding-block-start:.35rem; inline-size:100%; max-inline-size:100%; min-inline-size:0;
+    box-sizing:border-box; container:faculty-page / inline-size;
+    padding-inline:clamp(.5rem,1.4%,1.25rem); overflow-wrap:break-word;
+    --dash-card-radius:28px; --dash-inner-radius:22px;
+  }
+  @media(min-width:640px){.faculty-wizard-page{--dash-card-radius:34px;--dash-inner-radius:24px}}
+  .faculty-wizard-page .faculty-dashboard-card{border-radius:var(--dash-card-radius)}
+  .faculty-wizard-page .faculty-inner-card{border-radius:var(--dash-inner-radius)}
+  .faculty-wizard-page svg{flex-shrink:0}
+  .faculty-wizard-page :is(a,button){-webkit-tap-highlight-color:transparent}
+  .faculty-wizard-page :is(a,button,input,select):focus:not(:focus-visible){outline:none;box-shadow:none}
+  .faculty-wizard-page :is(a,button,input:not(.faculty-queue-search),select):focus-visible{outline:2px solid #71717a;outline-offset:2px}
+  .faculty-wizard-page .faculty-queue-search,.faculty-wizard-page .faculty-queue-search:focus,.faculty-wizard-page .faculty-queue-search:active{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
+  .faculty-metric-shell{display:none;border-radius:9999px}
+  @media(min-width:1024px){.faculty-metric-shell{display:block}}
+  .faculty-metric-scroll{overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+  .faculty-metric-scroll::-webkit-scrollbar{display:none}
+  .faculty-metric-track{display:grid;grid-template-columns:repeat(var(--metric-count),minmax(max-content,1fr));inline-size:max-content;min-inline-size:100%}
+  .faculty-metric-cell + .faculty-metric-cell{border-inline-start:1px solid #e4e4e7}
+  .dark .faculty-metric-cell + .faculty-metric-cell{border-inline-start-color:#3f3f46}
+  .faculty-wizard-page .faculty-metric-action:is(:hover,:active,:focus),.faculty-wizard-page .faculty-metric-cell:is(:hover,:active,:focus-within){background:transparent!important;box-shadow:none!important;transform:none!important;filter:none!important}
+  .faculty-projects,.faculty-group-grid{grid-template-columns:minmax(0,1fr);align-items:stretch}
+  .faculty-primary-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
+  .faculty-review-queue{container:faculty-queue / inline-size}
+  @container faculty-queue (min-width:36rem){.faculty-projects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @container faculty-queue (min-width:62rem){.faculty-projects{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .faculty-group-grid{display:grid;grid-auto-flow:row;grid-template-columns:minmax(0,1fr);gap:.75rem;overflow:visible}
+  .faculty-group-grid>*{min-width:0;max-width:100%}
+  @container faculty-page (min-width:36rem){.faculty-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}}
+  @container faculty-page (min-width:61rem){.faculty-group-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-columns:auto}}
+  .faculty-group-card{border-radius:var(--dash-inner-radius)}
+  .faculty-group-top{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;gap:8px 10px}
+  .faculty-group-top .faculty-group-icon{grid-row:1 / span 2}
+  .faculty-group-name{min-width:0;overflow-wrap:anywhere;word-break:normal}
+  .faculty-group-status{justify-self:start;max-width:100%;white-space:normal}
+  .faculty-project-title{min-width:0;overflow-wrap:anywhere;word-break:normal}
+  .faculty-project-copy{min-width:0}
+  .faculty-group-row{grid-template-columns:minmax(0, 44%) minmax(0,1fr)}
+  .faculty-group-row>*{min-width:0;overflow-wrap:anywhere}
+  .faculty-queue-filters button{min-width:0}
+  .faculty-queue-filters .faculty-filter-label{min-width:0}
+  @media (max-width:767px){
+    .faculty-wizard-page .faculty-dashboard-card{border-radius:22px}
+    .faculty-wizard-page .faculty-inner-card{border-radius:16px}
+    .faculty-section-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px}
+    .faculty-section-header .faculty-section-title{gap:8px}
+    .faculty-section-header .faculty-section-title>span{width:34px;height:34px}
+    .faculty-section-header h2{font-size:14px;line-height:1.3}
+    .faculty-section-header .faculty-section-action :is(a,button){min-height:34px;padding:0 10px;gap:5px;font-size:12px;white-space:nowrap}
+    .faculty-section-body{padding:10px}
+    .faculty-section-body.faculty-queue-body{padding:0}
+    .faculty-queue-toolbar{padding:10px;display:flex;flex-direction:column;gap:10px}
+    .faculty-queue-toolbar>*{margin-top:0!important}
+    .faculty-queue-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .faculty-queue-filters button{min-height:38px;justify-content:flex-start;gap:5px;padding:6px 9px;font-size:11px;line-height:1.25;white-space:normal;text-align:left}
+    .faculty-queue-filters button .faculty-filter-label{flex:1;overflow-wrap:anywhere}
+    .faculty-queue-filters button>span:last-child{margin-left:auto;flex-shrink:0}
+    .faculty-queue-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+    .faculty-queue-search-wrap{grid-column:1 / -1;min-height:42px;padding-inline:12px;width:100%}
+    .faculty-queue-controls .faculty-sort-trigger{min-height:40px;width:100%;padding-inline:12px;grid-column:1}
+    .faculty-queue-controls>:last-child.faculty-sort-trigger{grid-column:1 / -1}
+    .faculty-projects{padding:8px;gap:10px}
+    .faculty-project-card .faculty-project-header{padding:12px;gap:8px}
+    .faculty-project-card .faculty-project-header .faculty-project-leading{gap:9px;flex:1}
+    .faculty-project-card .faculty-project-icon{width:38px;height:38px}
+    .faculty-project-card .faculty-project-body{padding:12px}
+    .faculty-project-card .faculty-project-meta{font-size:13px;gap:8px;line-height:1.35}
+    .faculty-project-card .faculty-project-metadata{margin-top:10px;padding-top:10px}
+    .faculty-project-card .faculty-card-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:9px 10px}
+    .faculty-project-card .faculty-card-footer .faculty-project-copy{padding-inline:7px;gap:4px;justify-content:flex-start;width:max-content;max-width:100%;font-size:10px}
+    .faculty-project-card .faculty-card-footer .faculty-project-action{max-width:100%;min-height:36px;margin-left:0;padding-inline:9px;font-size:11px;white-space:nowrap;gap:4px}
+    .faculty-project-card .faculty-card-footer .faculty-project-action:only-child{grid-column:1 / -1;justify-self:end}
+    .faculty-group-card{padding:12px}
+    .faculty-group-top{grid-template-columns:38px minmax(0,1fr);gap:6px 9px}
+    .faculty-group-top .faculty-group-icon{width:38px;height:38px}
+    .faculty-group-name{font-size:15px;line-height:1.35}
+    .faculty-group-row{gap:8px;padding-block:7px}
+    .faculty-group-actions>a{flex:1}
+    .faculty-mobile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}
+    .faculty-mobile-actions>a,.faculty-mobile-actions>button{min-width:0;padding-inline:10px;min-height:40px;font-size:12px}
+    .faculty-mobile-actions>a:only-child,.faculty-mobile-actions>a:last-child:nth-child(odd){grid-column:1/-1}
+    .faculty-mobile-refresh-label{display:none}
+  }
+  @media (max-width:340px){
+    .faculty-project-card .faculty-card-footer{grid-template-columns:minmax(0,1fr)}
+    .faculty-project-card .faculty-card-footer .faculty-project-action{width:100%}
+    .faculty-project-card .faculty-card-footer .faculty-project-copy{max-width:100%}
+    .faculty-queue-filters button{padding-inline:6px}
   }
 
-  .faculty-wizard-page :is(a, button, input:not(.faculty-queue-search), select, textarea):focus-visible {
-    outline: 2px solid #71717a;
-    outline-offset: 2px;
-  }
+  .faculty-group-card .faculty-card-header{min-height:0}
+  .faculty-overview-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.875rem;align-items:start}
+  @container faculty-page (min-width:48rem){.faculty-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @container faculty-page (min-width:75rem){.faculty-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:767px){.faculty-wizard-page .faculty-overview-grid{display:none}}
+  .faculty-project-meta{display:flex;min-width:0;align-items:center;gap:.65rem;font-size:.875rem;line-height:1.25rem}
+  .faculty-project-meta svg{flex-shrink:0}
+  .faculty-project-meta span{min-width:0;overflow-wrap:anywhere}
+  .faculty-wizard-page .faculty-card-header{min-height:76px}
+  .faculty-wizard-page .faculty-card-footer{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+  .faculty-wizard-page .faculty-filter-selected{border-color:#d4d4d8;color:#18181b;background:#e4e4e7}
+  .dark .faculty-wizard-page .faculty-filter-selected{border-color:#52525b;color:#fafafa;background:#3f3f46}
+  .faculty-wizard-page .faculty-queue-search::-webkit-search-cancel-button{appearance:none;display:none}
+  .faculty-wizard-page .faculty-timer-input{appearance:textfield;-moz-appearance:textfield;border-radius:9999px}
+  .faculty-wizard-page .faculty-timer-input::-webkit-inner-spin-button,.faculty-wizard-page .faculty-timer-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .faculty-sort-menu{position:fixed;z-index:1200;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #e4e4e7;border-radius:22px;background:#fff;color:#27272a;padding:5px;box-shadow:0 12px 32px #18181b1a}
+  .faculty-sort-menu[data-theme="dark"]{background:#18181b;border-color:#3f3f46;color:#f4f4f5;box-shadow:0 12px 32px #0006}
+  .faculty-sort-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:9px 13px;border:0;border-radius:9999px;background:transparent;color:inherit;text-align:left;font-size:14px;font-weight:500;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .faculty-sort-option[aria-selected="true"]{background:#e4e4e7;color:#18181b;font-weight:600}
+  .faculty-sort-menu[data-theme="dark"] .faculty-sort-option[aria-selected="true"]{background:#3f3f46;color:#fafafa}
+  @media(hover:hover) and (pointer:fine){.faculty-sort-option:not([aria-selected="true"]):hover{background:#f4f4f5}.faculty-sort-menu[data-theme="dark"] .faculty-sort-option:not([aria-selected="true"]):hover{background:#27272a}}
+  .faculty-sort-option:focus-visible{outline:2px solid #71717a;outline-offset:-2px}
+  .faculty-sort-trigger[data-open="true"]{border-color:#a1a1aa;background:#f4f4f5}
+  .dark .faculty-sort-trigger[data-open="true"]{border-color:#52525b;background:#27272a}
 
-  .faculty-wizard-page .faculty-queue-search,
-  .faculty-wizard-page .faculty-queue-search:focus {
-    border: 0;
-    outline: none;
-    box-shadow: none;
-  }
-
-  .faculty-wizard-page .faculty-dashboard-card { border-radius: 28px; }
-  @media (min-width: 640px) { .faculty-wizard-page .faculty-dashboard-card { border-radius: 34px; } }
-  .faculty-wizard-page .faculty-dashboard-card > * { min-width: 0; }
-  .faculty-projects { grid-template-columns: minmax(0, 1fr); }
-  @container faculty-page (min-width: 40rem) {
-    .faculty-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  .faculty-metrics { grid-template-columns: minmax(0, 1fr); }
-  @container faculty-page (min-width: 18rem) {
-    .faculty-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @container faculty-page (min-width: 58rem) {
-    .faculty-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  }
-
-  .faculty-group-grid { grid-template-columns: minmax(0, 1fr); }
-  @container faculty-page (min-width: 37rem) { .faculty-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @container faculty-page (min-width: 55rem) { .faculty-group-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  .faculty-insights { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-  .faculty-wizard-page .faculty-insights article { border-radius: 26px; box-shadow: none; }
-  .faculty-wizard-page button:disabled { cursor: not-allowed; }
-  .faculty-wizard-page { scrollbar-width: thin; }
-  @container faculty-page (min-width: 60rem) {
-    .faculty-projects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-
+  .faculty-module-grid{grid-template-columns:minmax(0,1fr);gap:.875rem;align-items:start}
+  @container faculty-page (min-width:48rem){.faculty-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .faculty-insights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #e4e4e7}
+  .faculty-insight-cell{min-width:0;border-bottom:1px solid #e4e4e7}
+  .dark .faculty-wizard-page :is(.faculty-insights,.faculty-insight-cell){border-color:#3f3f46}
+  .faculty-insight-content{display:block;width:100%;height:100%;text-align:left;padding:1rem;border-radius:var(--dash-inner-radius);transition:background-color 150ms ease}
+  @media(hover:hover) and (pointer:fine){.faculty-insight-cell:hover>.faculty-insight-content,.faculty-flat-row:hover{background:#e4e4e780}.dark .faculty-insight-cell:hover>.faculty-insight-content,.dark .faculty-flat-row:hover{background:#27272a}}
+  @container faculty-page (min-width:48rem){.faculty-insights{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @container faculty-page (min-width:65rem){.faculty-insights{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @container faculty-page (min-width:80rem){.faculty-insights{grid-template-columns:repeat(5,minmax(0,1fr))}}
+  @media(prefers-reduced-motion:reduce){.faculty-wizard-page *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 `;
 
 const NEUTRAL_PILL = 'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-200/90 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700';
+
+const iconSurfaces = {
+  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
+  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300',
+  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
+  rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
+  indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300',
+  neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+};
 
 function getDeadlineState(deadline) {
   if (!deadline) return null;
@@ -348,15 +455,72 @@ function getDeadlineState(deadline) {
   };
 }
 
+function getInitials(name) {
+  return String(name || 'Faculty')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+}
+
+function dayKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatTimer(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(sec).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function playBeep() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    [0, 0.35, 0.7].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.value = 0.15;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + offset);
+      osc.stop(ctx.currentTime + offset + 0.2);
+    });
+    setTimeout(() => ctx.close?.(), 1500);
+  } catch { /* optional */ }
+}
+
+function readTodayFocusCount() {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = localStorage.getItem('rf-faculty-focus-sessions');
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    return parsed?.date === dayKey(new Date()) ? Number(parsed.count) || 0 : 0;
+  } catch { return 0; }
+}
+
 const BRAND = {
   name: 'Research Flow Workspace',
 };
 
 const card =
-  'faculty-dashboard-card min-w-0 rounded-[28px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[34px]';
+  'faculty-dashboard-card min-w-0 rounded-[28px] border border-zinc-200 bg-white dark:border-zinc-700/60 dark:bg-zinc-900';
 
 const cardHover =
-  'transition-colors duration-200 hover:border-zinc-300 dark:hover:border-zinc-600';
+  'focus-within:border-zinc-400 dark:focus-within:border-zinc-500';
 
 const insetSurface =
   'border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-900';
@@ -364,31 +528,42 @@ const insetSurface =
 const subtleSurface =
   'border-zinc-200/80 bg-zinc-50/80 dark:border-zinc-700/60 dark:bg-zinc-900/40';
 
-const muted = 'text-zinc-600 dark:text-zinc-400';
+const muted = 'text-zinc-500 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
 const iconBox =
-  'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300';
+  'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-200';
 
 const buttonBase =
-  'inline-flex min-h-10 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:text-sm';
+  'inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:text-sm';
 
 const primaryButton = cn(
   buttonBase,
-  'border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#334b64] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577394]',
+  'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/70',
+  'border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
 );
 
 /* ------------------------------------------------------------------ */
 /* Semantic Status Colors (Approved = Green, Waiting = Yellow, Rejected = Red) */
 /* ------------------------------------------------------------------ */
 
+const linkAction = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
+
+const pillButton = (selected) =>
+  cn(
+    buttonBase,
+    'min-h-9 min-w-0 whitespace-nowrap border px-3 text-xs sm:min-h-10 sm:px-3.5 sm:text-sm',
+    selected
+      ? 'border-[#3D5875] bg-[#3D5875]/10 text-[#3D5875] dark:border-[#6885A5] dark:bg-[#4B6582]/20 dark:text-sky-200'
+      : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300',
+  );
+
 const STATUS = {
   submitted: {
-    label: 'Submitted',
+    label: 'Approval requested',
     badge: 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
     dot: 'bg-amber-500 dark:bg-amber-400',
     bar: 'bg-amber-400 dark:bg-amber-400',
@@ -397,10 +572,10 @@ const STATUS = {
   },
   under_review: {
     label: 'Under review',
-    badge: 'bg-yellow-50 text-yellow-800 ring-1 ring-inset ring-yellow-600/25 dark:bg-yellow-500/15 dark:text-yellow-300 dark:ring-yellow-500/30',
-    dot: 'bg-yellow-500 dark:bg-yellow-400',
-    bar: 'bg-yellow-500 dark:bg-yellow-400',
-    iconTone: 'bg-yellow-100/80 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300',
+    badge: 'bg-sky-50 text-sky-800 ring-1 ring-inset ring-sky-600/25 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
+    dot: 'bg-sky-500 dark:bg-sky-400',
+    bar: 'bg-sky-500 dark:bg-sky-400',
+    iconTone: 'bg-sky-100/80 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
     icon: Clock3,
   },
   changes_requested: {
@@ -429,9 +604,77 @@ const STATUS = {
   },
 };
 
+function statusKey(value) {
+  const key=String(value||'').trim().toLowerCase().replace(/[\s-]+/g,'_');
+  if(['approve','accept','accepted','final_approved','approved_final','accepted_final'].includes(key))return 'approved';
+  if(['reject','declined','denied','final_rejected','rejected_final'].includes(key))return 'rejected';
+  if(['pending','awaiting_approval','approval_requested','request_for_approval','pending_approval','awaiting_review','pending_review','submit','submission','project_submitted','requested'].includes(key))return 'submitted';
+  if(['in_review','review','reviewing','in_progress_review'].includes(key))return 'under_review';
+  if(['change_requested','changes','revision_requested','rework'].includes(key))return 'changes_requested';
+  return key;
+}
+function reviewStatus(project){
+  const primary=statusKey(project.status||project.project_status||project.workflow_status);
+  if(STATUS[primary])return primary;
+  const secondary=[project.review_status,project.approval_status,project.faculty_review?.decision,project.latest_review?.decision].map(statusKey).find(key=>STATUS[key]);
+  if(secondary)return secondary;
+  if(project.approval_requested_at&&(!primary||primary==='draft'))return 'submitted';
+  return primary||'unknown';
+}
+function reviewNotice(project){
+  const status=reviewStatus(project);
+  const matches=record=>record&&statusKey(record.decision||record.status||record.review_status)===status;
+  const comment=record=>textValue(record?.overall_comment||record?.feedback||record?.comment||record?.message||record?.reason);
+  const currentReview=[project.faculty_review,project.latest_review,project.review].find(matches);
+  const unspecifiedReview=[project.faculty_review,project.latest_review,project.review].find(record=>record&&!record.decision&&!record.status&&!record.review_status);
+  const generic=textValue(project.faculty_feedback||project.review_feedback||project.review_comment||project.faculty_message||project.feedback||project.approval_message);
+  const knownMessages={
+    approved:comment(project.latest_approval)||textValue(project.approval_feedback||project.approval_comment||project.approved_message)||comment(currentReview)||comment(unspecifiedReview)||generic,
+    rejected:comment(project.latest_rejection)||textValue(project.rejection_reason||project.rejection_message)||comment(currentReview)||comment(unspecifiedReview)||generic,
+    changes_requested:textValue(project.change_request_message||project.change_request_feedback)||comment(currentReview)||comment(unspecifiedReview)||generic,
+    submitted:textValue(project.approval_request_message||project.request_message||project.approval_request_reason||project.approval_request?.message),
+    under_review:comment(currentReview)||textValue(project.review_message),
+  };
+  const meta={
+    approved:{label:'Approved',message:'Faculty approval completed.',tone:'emerald',icon:CheckCircle2},
+    rejected:{label:'Rejection feedback',message:'No rejection message recorded.',tone:'rose',icon:AlertCircle},
+    changes_requested:{label:'Changes requested',message:'No revision message recorded.',tone:'orange',icon:AlertCircle},
+    submitted:{label:'Approval request',message:'Awaiting faculty review.',tone:'amber',icon:Inbox},
+    under_review:{label:'Review in progress',message:'Awaiting a faculty decision.',tone:'sky',icon:Clock3},
+  }[status];
+  if(!meta)return null;
+  return {...meta,status,message:knownMessages[status]||meta.message,hasMessage:Boolean(knownMessages[status])};
+}
+const NOTICE_TONES={
+  emerald:'bg-emerald-50/75 border-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-300',
+  rose:'bg-rose-50/75 border-rose-100 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-300',
+  orange:'bg-orange-50/75 border-orange-100 text-orange-800 dark:bg-orange-500/10 dark:border-orange-500/20 dark:text-orange-300',
+  amber:'bg-amber-50/75 border-amber-100 text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/20 dark:text-amber-300',
+  sky:'bg-sky-50/75 border-sky-100 text-sky-800 dark:bg-sky-500/10 dark:border-sky-500/20 dark:text-sky-300',
+};
+function ProjectNotice({project}){
+  const [showMessage,setShowMessage]=useState(false);
+  const notice=reviewNotice(project);
+  const requestState=statusKey(project.resubmission_status||project.resubmission_request?.status);
+  const hasRequest=Boolean(notice?.status!=='approved'&&requestState&&['submitted','approved','rejected'].includes(requestState));
+  if(!notice&&!hasRequest)return null;
+  return <div className="mt-3 space-y-2">
+    {notice&&<div className={cn('faculty-inner-card border px-3 py-2.5',NOTICE_TONES[notice.tone])}>
+      <div className="flex items-center gap-2 text-xs font-semibold"><notice.icon size={14}/><span>{notice.label}</span></div>
+      <p className={cn('mt-1 whitespace-pre-wrap break-words text-xs leading-5',!showMessage&&'line-clamp-3')}>{notice.message}</p>
+      {notice.hasMessage&&notice.message.length>115&&<button type="button" onClick={()=>setShowMessage(value=>!value)} aria-expanded={showMessage} className="mt-1 text-xs font-semibold underline underline-offset-2">{showMessage?'Show less':'Read message'}</button>}
+    </div>}
+    {hasRequest&&<div className={cn('faculty-inner-card border px-3 py-2.5',NOTICE_TONES[requestState==='approved'?'emerald':requestState==='rejected'?'rose':'amber'])}>
+      <p className="flex items-center gap-2 text-xs font-semibold"><RefreshCw size={13}/>{requestState==='submitted'?'Resubmission requested':requestState==='approved'?'Resubmission allowed':'Resubmission declined'}</p>
+      {textValue(requestState==='submitted'?project.resubmission_reason||project.resubmission_request?.reason:project.resubmission_feedback||project.resubmission_request?.feedback)&&<p className="mt-1 line-clamp-2 break-words text-xs leading-5">{textValue(requestState==='submitted'?project.resubmission_reason||project.resubmission_request?.reason:project.resubmission_feedback||project.resubmission_request?.feedback)}</p>}
+    </div>}
+  </div>;
+}
+
 function StatusBadge({ status }) {
   const item = STATUS[status];
-  const label = item?.label || String(status || 'Pending').replaceAll('_', ' ');
+  const label = item?.label || (status==='unknown'?'Status unavailable':String(status || 'Status unavailable').replaceAll('_', ' '));
+  const Glyph=item?.icon;
 
   return (
     <span
@@ -440,10 +683,7 @@ function StatusBadge({ status }) {
         item?.badge || 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200',
       )}
     >
-      <span
-        aria-hidden="true"
-        className={cn('h-1.5 w-1.5 rounded-full', item?.dot || 'bg-zinc-500 dark:bg-zinc-400')}
-      />
+      {Glyph?<Glyph size={12} aria-hidden="true"/>:<span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-zinc-500 dark:bg-zinc-400"/>}
       {label}
     </span>
   );
@@ -541,7 +781,7 @@ function SegmentedBar({ segments, total }) {
   );
 }
 
-function ProgressRing({ percent, label = 'Approval rate', size = 64, stroke = 6 }) {
+function ProgressRing({ percent, label = 'Approval rate', size = 64, stroke = 6, tone = 'emerald' }) {
   const value = Math.min(100, Math.max(0, percent));
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -572,7 +812,7 @@ function ProgressRing({ percent, label = 'Approval rate', size = 64, stroke = 6 
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={circumference * (1 - value / 100)}
-            className="stroke-emerald-500 transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none dark:stroke-emerald-400"
+            className={cn("transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none",tone==="rose"?"stroke-rose-500 dark:stroke-rose-400":"stroke-emerald-500 dark:stroke-emerald-400")}
           />
         )}
       </svg>
@@ -594,48 +834,108 @@ function SectionCard({ title, description, action, children, className = '', bod
     <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden', className)}>
       <div
         className={cn(
-          'flex flex-wrap items-start justify-between gap-2 border-b px-3 py-3 sm:gap-3 sm:px-5 sm:py-3.5',
+          'faculty-section-header flex min-w-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-5',
           insetSurface,
         )}
       >
-        <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+        <div className="faculty-section-title flex min-w-0 items-center gap-3">
           {Icon && (
             <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', iconTone)}>
               <Icon aria-hidden="true" size={16} />
             </span>
           )}
           <div className="min-w-0">
-            <h2 className={cn('text-sm sm:text-base', heading)}>{title}</h2>
+            <h2 className={cn('text-base break-words', heading)}>{title}</h2>
             {description && (
-              <p className={cn('mt-0.5 hidden text-[13px] leading-5 sm:block', muted)}>{description}</p>
+              <p className={cn('mt-0.5 hidden break-words text-xs leading-5 sm:block', muted)}>{description}</p>
             )}
           </div>
         </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? <div className="faculty-section-action min-w-0 shrink-0">{action}</div> : null}
       </div>
-      <div className={cn('flex-1 p-3.5 sm:p-5', bodyClassName)}>{children}</div>
+      <div className={cn('faculty-section-body min-w-0 flex-1 p-4 sm:p-5', bodyClassName, bodyClassName==='p-0'&&'faculty-queue-body')}>{children}</div>
     </section>
   );
 }
 
-function StatCard({ title, value, icon: Icon, description, iconTone }) {
+const METRIC_COLORS = {
+  sky: 'text-sky-600 dark:text-sky-400',
+  indigo: 'text-indigo-600 dark:text-indigo-400',
+  amber: 'text-amber-600 dark:text-amber-400',
+  orange: 'text-orange-600 dark:text-orange-400',
+  emerald: 'text-emerald-600 dark:text-emerald-400',
+};
+
+function CompactMetricStrip({ items, label, id, compact = false, className }) {
   return (
-    <article className={cn(card, cardHover, 'flex min-w-0 flex-col p-3.5 sm:p-5')}>
-      <div className="flex items-start justify-between gap-2 sm:gap-3">
-        <div className="min-w-0">
-          <p className={cn('text-xs font-medium sm:text-sm', muted)}>{title}</p>
-          <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums text-zinc-950 dark:text-white sm:mt-2 sm:text-3xl">
-            {value}
-          </p>
-        </div>
-        <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11 ring-1 ring-inset ring-black/5 dark:ring-white/10', iconTone)}>
-          <Icon size={16} />
+    <section
+      id={id}
+      aria-label={label}
+      className={cn(
+        'min-w-0 max-w-full faculty-metric-shell rounded-full border border-zinc-200 bg-white dark:border-zinc-700/60 dark:bg-zinc-900',
+        'scroll-mt-24',
+        className,
+      )}
+    >
+      <div
+        className="faculty-metric-scroll rounded-[inherit] py-1"
+        tabIndex={0}
+        aria-label={label}
+      >
+        <div
+          className="faculty-metric-track"
+          style={{
+            '--metric-count': items.length,
+            '--metric-min-width': compact ? '13.5rem' : '12rem',
+          }}
+        >
+          {items.map(({ title, value, icon: MetricIcon, tone, description, share, primary, action }) => {
+            const available = typeof value === 'number';
+            const filled = available && value > 0;
+            const active = primary || filled;
+            return (
+              <div key={title} className="faculty-metric-cell px-1.5">
+                <button type="button" onClick={action} disabled={!action} title={description} className="faculty-metric-action flex min-h-11 w-full items-center gap-3 rounded-full px-3 py-2 text-left xl:px-4">
+                <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <MetricIcon
+                    size={18}
+                    className={cn(
+                      'shrink-0',
+                      active ? METRIC_COLORS[tone] : 'text-zinc-400 dark:text-zinc-500',
+                    )}
+                  />
+                  <span className={cn(
+                    'min-w-0 text-xs leading-5 sm:text-sm',
+                    primary
+                      ? 'font-semibold text-zinc-950 dark:text-white'
+                      : active
+                        ? 'font-medium text-zinc-800 dark:text-zinc-200'
+                        : 'font-medium text-zinc-500 dark:text-zinc-400',
+                  )}>
+                    {title}
+                  </span>
+                  {description && <span className="sr-only"> — {description}</span>}
+                </span>
+                <span className="ml-auto flex shrink-0 items-baseline gap-2 text-right">
+                  {share !== undefined && available && (
+                    <span className="text-[11px] font-medium tabular-nums text-zinc-500 dark:text-zinc-400" aria-label={share + '% of submissions'}>
+                      {share}%
+                    </span>
+                  )}
+                  <span className={cn(
+                    'text-sm font-semibold tabular-nums sm:text-base',
+                    active ? 'text-zinc-950 dark:text-white' : 'text-zinc-500 dark:text-zinc-400',
+                  )}>
+                    {available ? value : '—'}
+                  </span>
+                </span>
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
-      {description && (
-        <p className={cn('mt-2 hidden text-xs leading-5 sm:mt-3 sm:block', muted)}>{description}</p>
-      )}
-    </article>
+    </section>
   );
 }
 
@@ -657,7 +957,7 @@ function EmptyState({ icon: Icon = FolderKanban, title, description, action }) {
 /* ------------------------------------------------------------------ */
 
 function getProjectTitle(project) {
-  return project.title || project.name || 'Untitled project';
+  return textValue(project.title||project.name)||'Untitled project';
 }
 
 function getStudentName(project) {
@@ -671,7 +971,7 @@ function getStudentName(project) {
 }
 
 function getMembers(project) {
-  const members = project.members || project.project_members || [];
+  const members = arrayOf(project.members || project.project_members || project.team_members);
   return members.filter((member) => !member.membership_status || member.membership_status === 'active');
 }
 
@@ -687,32 +987,33 @@ function getMemberName(member) {
 }
 
 function getTechnologies(project) {
-  const technologies = project.technologies || project.project_technologies || [];
+  const technologies = arrayOf(project.technologies || project.project_technologies);
   return technologies
     .map((item) => {
       if (typeof item === 'string') return item;
-      return item.technology?.name || item.technology_name || item.name || null;
+      return item?.technology?.name || item?.technology_name || item?.custom_name || item?.name || null;
     })
     .filter(Boolean);
 }
 
 function getStage(project) {
-  return project.stage?.name || project.stage || null;
+  return textValue(project.stage?.name || project.stage) || null;
 }
 
 function getCategory(project) {
-  return project.category?.name || project.category_name || project.project_type || null;
+  return textValue(project.category?.name || project.category_name || project.category || project.project_type) || null;
 }
 
 function DetailItem({ icon: Icon, label, value }) {
-  const available = value !== null && value !== undefined && value !== '';
+  const display = textValue(value);
+  const available = display !== '';
   return (
     <div className="flex min-w-0 items-center justify-between gap-3 border-b border-zinc-100 py-2.5 last:border-b-0 dark:border-zinc-800">
       <span className="flex min-w-0 items-center gap-2.5">
         <span className={cn(iconBox, 'h-8 w-8', available && 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300')}><Icon size={14} /></span>
         <span className={cn('text-xs', muted)}>{label}</span>
       </span>
-      <span className={cn('min-w-0 max-w-[55%] break-words text-right text-xs font-semibold', available ? 'text-zinc-800 dark:text-zinc-200' : muted)}>{available ? value : 'Not specified'}</span>
+      <span className={cn('min-w-0 max-w-[55%] break-words text-right text-xs font-semibold', available ? 'text-zinc-800 dark:text-zinc-200' : muted)}>{available ? display : 'Not specified'}</span>
     </div>
   );
 }
@@ -784,7 +1085,7 @@ function ReviewStages({ status }) {
 }
 
 function RecentDecisions({ projects }) {
-  const getDate = (project) => project.latest_rejection?.created_at || project.updated_at;
+  const getDate = project => project.status==='rejected'?(project.latest_rejection?.created_at||project.reviewed_at||project.updated_at):(project.latest_approval?.created_at||project.reviewed_at||project.updated_at);
   const latest = [...projects]
     .sort((a, b) => (Date.parse(getDate(b)) || 0) - (Date.parse(getDate(a)) || 0))
     .slice(0, 3);
@@ -796,7 +1097,7 @@ function RecentDecisions({ projects }) {
       title="Recent decisions"
       icon={ClipboardCheck}
       iconTone="bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-      className="hidden sm:flex"
+      className="flex"
     >
       <ol className="ml-2 space-y-3 border-l border-zinc-200 dark:border-zinc-700">
         {latest.map((project) => (
@@ -814,7 +1115,7 @@ function RecentDecisions({ projects }) {
                   <h3 className={cn('break-words text-sm', heading)}>{getProjectTitle(project)}</h3>
                   {getDate(project) && (
                     <p className={cn('mt-0.5 text-xs', muted)}>
-                      {project.latest_rejection?.created_at ? 'Reviewed' : 'Updated'} {formatDate(getDate(project))}
+                      {project.reviewed_at||(project.status==='rejected'&&project.latest_rejection?.created_at)||(project.status==='approved'&&project.latest_approval?.created_at) ? 'Reviewed' : 'Updated'} {formatDate(getDate(project))}
                     </p>
                   )}
                 </div>
@@ -822,14 +1123,10 @@ function RecentDecisions({ projects }) {
                 <ArrowRight
                   size={14}
                   aria-hidden="true"
-                  className="mt-1 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5"
+                  className="mt-1 shrink-0 text-zinc-400 transition-transform "
                 />
               </div>
-              {project.latest_rejection?.overall_comment && (
-                <p className={cn('mt-1 line-clamp-2 break-words text-xs text-rose-700 dark:text-rose-300')}>
-                  {project.latest_rejection.overall_comment}
-                </p>
-              )}
+              {reviewNotice(project)?.hasMessage&&<p className={cn('mt-1 line-clamp-2 break-words text-xs',muted)}>{reviewNotice(project).message}</p>}
             </Link>
           </li>
         ))}
@@ -838,286 +1135,503 @@ function RecentDecisions({ projects }) {
   );
 }
 
-function RejectedProjectCard({ project }) {
-  const title = getProjectTitle(project);
-  const feedback = project.latest_rejection;
-  const message = feedback?.overall_comment?.trim();
+function getOwnership(project) {
+  const norm = value => String(value || '').toLowerCase().trim().replace(/[\s-]+/g,'_');
+  const visibility = norm(project.visibility);
+  const mode = norm(project.ownership_mode || project.ownership);
+  if (['private','private_only','solo','personal'].includes(visibility) || ['solo','personal','individual','private'].includes(mode)) return 'personal';
+  if (['team','team_project','group','collaborative'].includes(mode) || ['team','team_only'].includes(visibility)) return 'team';
+  return '';
+}
 
-  return (
-    <Link
-      to={`/faculty/reviews/${project.id}`}
-      className={cn(
-        card,
-        cardHover,
-        'group flex min-w-0 flex-col gap-3 p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 sm:p-5',
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <span className={cn(iconBox, 'h-9 w-9 bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300')}>
-          <AlertCircle size={17} aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className={cn('break-words text-sm sm:text-base', heading)}>{title}</h3>
-          <p className={cn('mt-0.5 text-xs', muted)}>{getStudentName(project)}</p>
-        </div>
-        <StatusBadge status="rejected" />
-      </div>
-      <div className="rounded-[26px] border border-rose-200/80 border-l-4 border-l-rose-500 bg-rose-50/60 p-3 dark:border-rose-500/20 dark:border-l-rose-400 dark:bg-rose-500/10">
-        <p className="text-xs font-semibold text-rose-800 dark:text-rose-300">Rejection feedback</p>
-        <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm leading-6 text-rose-700 dark:text-rose-200">
-          {message || 'No message recorded.'}
-        </p>
-      </div>
-      <ReviewStages status="rejected" />
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-        {feedback?.created_at && <span className={muted}>{formatDate(feedback.created_at)}</span>}
-        <span className="ml-auto inline-flex items-center gap-1.5 font-semibold text-rose-700 dark:text-rose-300">
-          View review <ArrowRight size={14} aria-hidden="true" />
-        </span>
-      </div>
+function textValue(value) {
+  if (typeof value==='string') return value.trim();
+  if (typeof value==='number') return String(value);
+  if (value && typeof value==='object') return textValue(value.name||value.title||value.label||value.full_name||value.text||value.code);
+  return '';
+}
+function arrayOf(value) { return Array.isArray(value)?value:[]; }
+function textList(value) {
+  if(Array.isArray(value))return value.map(textValue).filter(Boolean);
+  if(typeof value==='string'&&value.trim()){
+    const raw=value.trim();
+    if(raw.startsWith('[')){try{const parsed=JSON.parse(raw);if(Array.isArray(parsed))return parsed.map(textValue).filter(Boolean)}catch{}}
+    return raw.split(/\n+/).map(line=>line.trim()).filter(Boolean);
+  }
+  return [];
+}
+function safeLink(value) {
+  try{const url=new URL(String(value||''));return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null}
+}
+function projectTeam(project){
+  const ownerId=project.created_by||project.owner_id||project.creator?.id||project.owner?.id||project.student?.id;
+  const roster=arrayOf(project.roster);
+  const membership=arrayOf(project.members||project.project_members||project.team_members);
+  const output=[];
+  const identity = member=>String(member.student_id||member.linked_student_id||member.student?.id||member.profile?.id||'').trim();
+  const norm=value=>String(value||'').trim().toLowerCase();
+  function add(raw,source){
+    if(!raw)return;
+    const member=typeof raw==='string'?{full_name:raw}:raw;
+    const student={...member,...member.profile,...member.student};
+    const candidate={...member,student,student_id:identity(member),source,registration_number:student.registration_number||student.registration_no,roll_number:student.roll_number||student.roll_no};
+    const index=output.findIndex(existing=>{
+      if(candidate.student_id&&existing.student_id)return candidate.student_id===existing.student_id;
+      if(candidate.registration_number&&existing.registration_number)return norm(candidate.registration_number)===norm(existing.registration_number);
+      return Boolean(candidate.roll_number&&existing.roll_number&&norm(candidate.roll_number)===norm(existing.roll_number)&&norm(candidate.student.branch||candidate.student.department)===norm(existing.student.branch||existing.student.department));
+    });
+    if(index<0)output.push(candidate);
+    else {
+      const old=output[index],merged={...old,...candidate,student:{...old.student,...Object.fromEntries(Object.entries(candidate.student).filter(([,value])=>value!==null&&value!==undefined&&value!==''))},student_id:candidate.student_id||old.student_id,source:source==='membership'?'membership':old.source};
+      output[index]=merged;
+    }
+  }
+  roster.forEach(member=>add(member,'roster'));
+  membership.forEach(member=>add(member,'membership'));
+  const ownerProfile=project.creator||project.owner||project.student;
+  const ownerExisting=ownerId&&output.find(member=>String(member.student_id)===String(ownerId));
+  if(ownerId&&!ownerExisting&&(ownerProfile||project.student_name||project.created_by_name)){
+    add({student_id:ownerId,student:{...ownerProfile,full_name:ownerProfile?.full_name||ownerProfile?.name||project.student_name||project.created_by_name},team_role:'owner'},'owner');
+  }
+  const actualLeader=output.find(member=>member.team_role==='leader'||member.role==='leader'||member.is_leader===true);
+  return output.map(member=>({...member,isOwner:Boolean(ownerId&&String(member.student_id)===String(ownerId)),isLeader:actualLeader?member===actualLeader:Boolean(ownerId&&String(member.student_id)===String(ownerId))})).sort((a,b)=>Number(b.isOwner)-Number(a.isOwner)||Number(b.isLeader)-Number(a.isLeader));
+}
+function ProjectMeta({icon:Glyph,children,tone='text-zinc-500 dark:text-zinc-400'}) {
+  return <div className="faculty-project-meta text-zinc-700 dark:text-zinc-300"><Glyph aria-hidden="true" size={15} className={tone}/><span>{children}</span></div>;
+}
+function ProjectCard({ project }) {
+  const [copied,setCopied]=useState(false);
+  useEffect(()=>{if(!copied)return;const timer=window.setTimeout(()=>setCopied(false),1800);return()=>window.clearTimeout(timer)},[copied]);
+  const projectId=project.id||project.project_id;
+  const status=reviewStatus(project);
+  const title=getProjectTitle(project);
+  const studentName=textValue(getStudentName(project));
+  const category=textValue(project.category?.name||project.category_name||project.category);
+  const projectType=textValue(project.project_type).replace(/_/g,' ');
+  const description=textValue(project.short_description||project.description);
+  const ownership=getOwnership(project);
+  const roster=projectTeam(project);
+  const rawCount=project.member_count??project.active_member_count??project.members_count;
+  const memberCount=roster.length?Math.max(roster.length,Number(rawCount)||0):rawCount;
+  const updatedAt=project.updated_at||project.submitted_at||project.created_at;
+  const href=`/faculty/reviews/${encodeURIComponent(projectId)}`;
+  const actionable=['submitted','under_review','changes_requested'].includes(status);
+  const code=textValue(project.project_code||project.code);
+  const copyCode=async()=>{if(!code)return;try{await navigator.clipboard.writeText(code);setCopied(true);toast.success('Project ID copied')}catch{toast.error('Could not copy Project ID')}};
+  return <article className={cn(card,'faculty-project-card flex min-w-0 flex-col overflow-hidden')}>
+    <Link to={href} className="faculty-project-header flex min-w-0 items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5" aria-label={`Open review for ${title}`}>
+      <div className="faculty-project-leading flex min-w-0 flex-1 items-center gap-3">
+        <span className={cn(iconBox,'faculty-project-icon h-11 w-11',ownership==='personal'?iconSurfaces.violet:ownership==='team'?iconSurfaces.amber:iconSurfaces.neutral)}><FolderKanban size={20}/></span>
+        <div className="min-w-0"><h3 className={cn('faculty-project-title break-words text-base font-bold',heading)}>{title}</h3>{code&&<p className={cn('mt-0.5 break-all font-mono text-[11px]',muted)}>{code}</p>}</div>
+      </div><ArrowUpRight aria-hidden="true" size={17} className="mt-1 text-zinc-400"/>
     </Link>
+    <div className="faculty-project-body flex flex-1 flex-col p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <StatusBadge status={status}/>
+        {ownership&&<span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',ownership==='personal'?iconSurfaces.violet:iconSurfaces.amber)}>{ownership==='personal'?<UserRound size={12}/>:<Users size={12}/>} {ownership==='personal'?'Personal project':'Team project'}</span>}
+      </div>
+      {description&&<p className={cn('mt-3 line-clamp-3 break-words text-sm leading-6',muted)}>{description}</p>}
+      <div className="faculty-project-metadata mt-3 space-y-2.5 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+        {projectType&&<ProjectMeta icon={Layers3}><span className="capitalize">{projectType}</span></ProjectMeta>}
+        {category&&category!==projectType&&<ProjectMeta icon={GraduationCap}>{category}</ProjectMeta>}
+        <ProjectMeta icon={UserRound}>{studentName||'Student details unavailable'}</ProjectMeta>
+        {memberCount!=null&&<ProjectMeta icon={Users}>{memberCount} {Number(memberCount)===1?'member':'members'}</ProjectMeta>}
+        {updatedAt&&<ProjectMeta icon={CalendarDays} tone="text-sky-600 dark:text-sky-300">{project.updated_at?'Updated':'Submitted'} {formatDate(updatedAt)}</ProjectMeta>}
+      </div>
+      <div className="mt-auto pt-1"><ProjectNotice project={project}/></div>
+    </div>
+    <div className="faculty-card-footer justify-between border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/50 sm:px-5">
+      {code&&<button type="button" onClick={copyCode} aria-label="Copy Project ID" title="Copy Project ID" className="faculty-project-copy inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 font-mono text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><Hash size={13} className="text-violet-600 dark:text-violet-300"/><span className="truncate">{copied?'Copied':code}</span>{copied?<CheckCircle2 size={13} className="text-emerald-600"/>:<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" className="text-sky-600" aria-hidden="true"><rect x="8" y="3" width="12" height="14" rx="2"/><path d="M4 7h2v12h9v2H6a2 2 0 0 1-2-2Z"/></svg>}</button>}
+      <Link to={href} className={cn(actionable?primaryButton:linkAction,'faculty-project-action ml-auto min-h-9 px-3 text-xs')}>{actionable?'Review request':status==='approved'||status==='rejected'?'View review':'Open project'}<ArrowRight size={13}/></Link>
+    </div>
+  </article>;
+}
+function RejectedProjectCard({project}) {return <ProjectCard project={project}/>;}
+
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const time = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(now);
+  const date = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(now);
+  const second = now.getSeconds();
+  const minute = now.getMinutes() + second / 60;
+  const hour = (now.getHours() % 12) + minute / 60;
+  return (
+    <div className="flex items-center gap-4">
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="h-12 w-12 shrink-0">
+        <circle cx="50" cy="50" r="47" className="fill-white stroke-zinc-200 dark:fill-zinc-900 dark:stroke-zinc-700" strokeWidth="2" />
+        {Array.from({ length: 12 }, (_, index) => (
+          <line key={index} x1="50" y1="10" x2="50" y2={index % 3 === 0 ? 16 : 13} transform={`rotate(${index * 30} 50 50)`}
+            className={index % 3 === 0 ? 'stroke-[#3D5875] dark:stroke-[#6885A5]' : 'stroke-zinc-400 dark:stroke-zinc-500'}
+            strokeWidth={index % 3 === 0 ? 2 : 1.5} strokeLinecap="round" />
+        ))}
+        <line x1="50" y1="54" x2="50" y2="29" transform={`rotate(${hour * 30} 50 50)`} className="stroke-zinc-900 dark:stroke-white" strokeWidth="4" strokeLinecap="round" />
+        <line x1="50" y1="55" x2="50" y2="19" transform={`rotate(${minute * 6} 50 50)`} className="stroke-zinc-700 dark:stroke-zinc-200" strokeWidth="2.75" strokeLinecap="round" />
+        <line x1="50" y1="60" x2="50" y2="16" transform={`rotate(${second * 6} 50 50)`} className="stroke-[#3D5875] dark:stroke-[#6885A5]" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="50" cy="50" r="3" className="fill-[#3D5875] dark:fill-[#6885A5]" />
+      </svg>
+      <div className="min-w-0">
+        <p className={cn('text-xs font-medium', muted)}>Local time</p>
+        <time dateTime={now.toISOString()} className="mt-0.5 block text-xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white">
+          {time}
+        </time>
+        <p className={cn('mt-0.5 text-xs', muted)}>{date}</p>
+      </div>
+    </div>
   );
 }
 
-function ProjectCard({ project }) {
-  const [expanded, setExpanded] = useState(false);
-  const [teamExpanded, setTeamExpanded] = useState(false);
+const TIMER_MODES = [
+  { id: 'focus', label: 'Focus', minutes: 25 },
+  { id: 'short', label: 'Short break', minutes: 5 },
+  { id: 'long', label: 'Long break', minutes: 15 },
+];
+const TIMER_PRESETS = [5, 15, 25, 45, 60];
 
-  const members = getMembers(project);
-  const technologies = getTechnologies(project);
-  const title = getProjectTitle(project);
-  const studentName = getStudentName(project);
-  const category = getCategory(project);
-  const stage = getStage(project);
-  const description = project.short_description || project.description || project.problem_statement || '';
-  const submittedDate = project.submitted_at || project.created_at || null;
-  const leader = members.find((member) => member.team_role === 'leader' || member.role === 'leader');
-  const memberCount = project.member_count ?? project.active_member_count ?? (members.length || null);
-  const statusInfo = STATUS[project.status];
+function FacultySprintTimer() {
+  const [mode, setMode] = useState('focus');
+  const [duration, setDuration] = useState(25 * 60);
+  const [remaining, setRemaining] = useState(25 * 60);
+  const [running, setRunning] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [sessionsToday, setSessionsToday] = useState(readTodayFocusCount);
+  const endAtRef = useRef(0);
+
+  const minutes = Math.floor(duration / 60);
+  const seconds = duration % 60;
+
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(() => {
+      const left = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemaining(left);
+      if (left === 0) {
+        setRunning(false);
+        setFinished(true);
+        playBeep();
+        if (mode === 'focus') {
+          setSessionsToday((prev) => {
+            const next = prev + 1;
+            try {
+              localStorage.setItem('rf-faculty-focus-sessions', JSON.stringify({ date: dayKey(new Date()), count: next }));
+            } catch { /* ignore */ }
+            return next;
+          });
+        }
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [running, mode]);
+
+  const applyDuration = useCallback((totalSeconds) => {
+    const safe = Math.min(999 * 60 + 59, Math.max(0, Math.floor(totalSeconds) || 0));
+    setDuration(safe);
+    setRemaining(safe);
+    setRunning(false);
+    setFinished(false);
+  }, []);
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode.id);
+    applyDuration(nextMode.minutes * 60);
+  };
+
+  const toggle = () => {
+    if (running) { setRunning(false); return; }
+    const start = remaining > 0 ? remaining : duration;
+    if (start <= 0) return;
+    setRemaining(start);
+    setFinished(false);
+    endAtRef.current = Date.now() + start * 1000;
+    setRunning(true);
+  };
+
+  const reset = () => {
+    setRunning(false);
+    setFinished(false);
+    setRemaining(duration);
+  };
+
+  const elapsedPercent = duration > 0 ? ((duration - remaining) / duration) * 100 : 0;
 
   return (
-    <article className={cn(card, cardHover, 'group flex min-w-0 flex-col overflow-hidden')}>
-      <Link
-        to={`/faculty/reviews/${project.id}`}
-        className="flex min-w-0 flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-500"
-        aria-label={`Open project review for ${title}`}
-      >
-        <div className={cn('flex items-center justify-between gap-2 border-b px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-3.5', insetSurface)}>
-          <span className={cn(iconBox, 'h-9 w-9', statusInfo?.iconTone)}>
-            <FolderKanban size={16} />
-          </span>
-          <ArrowUpRight
-            size={15}
-            className="shrink-0 text-zinc-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-zinc-900 dark:group-hover:text-white"
-          />
-        </div>
-
-        <div className="flex flex-1 flex-col p-3.5 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <div className="mb-1.5 flex flex-wrap items-center gap-1.5 sm:mb-2 sm:gap-2">
-                {project.project_code && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
-                    <Hash size={11} />
-                    {project.project_code}
-                  </span>
-                )}
-                {category && (
-                  <span className="hidden items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-700/70 dark:text-zinc-300 sm:inline-flex">
-                    {category}
-                  </span>
-                )}
-              </div>
-              <h3 className={cn('break-words text-sm sm:text-base', heading)}>{title}</h3>
-              <p className={cn('mt-1 text-xs sm:text-sm', muted)}>
-                Submitted by <span className="font-medium text-zinc-800 dark:text-zinc-200">{studentName}</span>
-              </p>
-            </div>
-            <StatusBadge status={project.status} />
-          </div>
-
-          {description ? (
-            <div className="hidden sm:block">
-              <p className={cn('mt-3 line-clamp-2 text-sm leading-6', muted)}>{description}</p>
-            </div>
-          ) : null}
-
-          <div className="mt-3 flex flex-wrap gap-1.5 text-xs sm:mt-4 sm:gap-2">
-            {submittedDate && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 font-medium text-zinc-700 dark:bg-zinc-700/70 dark:text-zinc-200">
-                <CalendarDays size={12} />
-                {formatDate(submittedDate)}
-              </span>
-            )}
-            {memberCount != null && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 font-medium text-zinc-700 dark:bg-zinc-700/70 dark:text-zinc-200">
-                <Users size={12} />
-                {memberCount} {Number(memberCount) === 1 ? 'member' : 'members'}
-              </span>
-            )}
-            {stage && (
-              <span className="hidden items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 font-medium text-zinc-700 dark:bg-zinc-700/70 dark:text-zinc-200 sm:inline-flex">
-                <Layers3 size={12} />
-                {stage}
-              </span>
-            )}
-          </div>
-
-          <div className="block">
-            <ReviewStages status={project.status} />
-          </div>
-
-          <div className="mt-3 space-y-0 border-t border-zinc-100 pt-1 dark:border-zinc-700/60">
-            <DetailItem
-              icon={GraduationCap}
-              label="Team leader"
-              value={leader ? getMemberName(leader) : project.team_leader_name}
-            />
-            <DetailItem icon={Layers3} label="Category" value={category} />
-            <DetailItem
-              icon={Users}
-              label="Team size"
-              value={
-                memberCount != null
-                  ? `${memberCount} active ${Number(memberCount) === 1 ? 'member' : 'members'}`
-                  : null
-              }
-            />
-            <DetailItem
-              icon={Clock3}
-              label="Revision"
-              value={project.current_revision ? `Revision ${project.current_revision}` : null}
-            />
-          </div>
-
-          {technologies.length > 0 && (
-            <div className="mt-4 hidden sm:block">
-              <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                <Code2 size={14} className="text-zinc-500" />
-                Technology stack
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {technologies.slice(0, expanded ? technologies.length : 6).map((technology, index) => (
-                  <span
-                    key={`${technology}-${index}`}
-                    className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                  >
-                    {technology}
-                  </span>
-                ))}
-                {!expanded && technologies.length > 6 && (
-                  <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-700 dark:text-zinc-300">
-                    +{technologies.length - 6} more
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="mt-5 hidden items-center justify-between border-t border-zinc-100 pt-4 text-sm dark:border-zinc-700/60 sm:flex">
-            <span className="font-medium text-zinc-700 dark:text-zinc-300">Open project review</span>
-            <ArrowRight
-              size={15}
-              className="text-zinc-400 transition group-hover:translate-x-1 group-hover:text-zinc-900 dark:group-hover:text-white"
-            />
-          </div>
-        </div>
-      </Link>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-transparent px-3.5 py-2.5 dark:border-zinc-700/60 sm:gap-3 sm:px-5 sm:py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setExpanded((value) => !value)}
-            aria-expanded={expanded}
-            className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}
-          >
-            {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            {expanded ? 'Less' : 'Details'}
-          </button>
-          {members.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setTeamExpanded((value) => !value)}
-              aria-expanded={teamExpanded}
-              className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}
-            >
-              <Users size={13} />
-              Team ({members.length})
+    <SectionCard
+      title="Review sprint timer"
+      icon={TimerIcon}
+      iconTone={iconSurfaces.violet}
+      description="Pace evaluation blocks without losing focus."
+      action={
+        <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+          {sessionsToday} today
+        </span>
+      }
+    >
+      <div className="flex flex-col items-center">
+        <div className="mb-3 flex flex-wrap justify-center gap-1.5">
+          {TIMER_MODES.map((m) => (
+            <button key={m.id} type="button" onClick={() => switchMode(m)} className={pillButton(mode === m.id)}>
+              {m.label}
             </button>
-          )}
+          ))}
         </div>
-        <Link
-          to={`/faculty/reviews/${project.id}`}
-          className={cn(primaryButton, 'min-h-9 w-full px-3.5 text-xs sm:w-auto')}
-        >
-          Review
-          <ArrowUpRight size={13} />
-        </Link>
-      </div>
 
-      {teamExpanded && members.length > 0 && (
-        <div className="border-t border-zinc-100 px-3.5 py-3 dark:border-zinc-700/60 sm:px-5 sm:py-4">
-          <div className="grid gap-2 sm:grid-cols-2">
-            {members.map((member, index) => (
-              <div
-                key={member.id || member.student_id || index}
-                className={cn('flex min-w-0 items-center gap-3 rounded-[26px] border p-3', subtleSurface)}
-              >
-                <span className={cn(iconBox, 'h-9 w-9')}>
-                  <UserRound size={15} />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                    {getMemberName(member)}
-                  </p>
-                  <p className={cn('mt-0.5 text-[10px] capitalize', muted)}>
-                    {(member.team_role || member.role || 'member').replaceAll('_', ' ')}
-                  </p>
-                </div>
-              </div>
+        <div className="relative mx-auto my-2 aspect-square w-full max-w-[176px]">
+          <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 160 160" aria-hidden="true">
+            <circle cx="80" cy="80" r="73" fill="none" strokeWidth="6" className="stroke-zinc-100 dark:stroke-zinc-800" />
+            <circle cx="80" cy="80" r="73" fill="none" strokeWidth="6" strokeLinecap="round"
+              pathLength="100" strokeDasharray="100" strokeDashoffset={100 - Math.min(100, Math.max(0, elapsedPercent))}
+              className="stroke-[#3D5875] dark:stroke-[#6885A5] transition-[stroke-dashoffset] duration-300" />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-5">
+            <span className={cn('text-xs font-medium', muted)}>{finished ? 'Time is up' : running ? 'Running' : remaining === duration ? 'Ready' : 'Paused'}</span>
+            <p role="timer" className={cn('text-3xl font-semibold tabular-nums tracking-tight text-zinc-950 dark:text-white', finished && 'animate-pulse')}>{formatTimer(remaining)}</p>
+          </div>
+        </div>
+
+        <div className="mt-3 flex w-full items-center gap-2">
+          <button type="button" onClick={toggle} className={cn(primaryButton, 'flex-1')}>
+            {running ? <Pause size={15} /> : <Play size={15} />}
+            {running ? 'Pause' : remaining < duration && remaining > 0 ? 'Resume' : 'Start'}
+          </button>
+          <button type="button" onClick={reset} className={secondaryButton} aria-label="Reset timer">
+            <RotateCcw size={15} />
+            <span>Reset</span>
+          </button>
+        </div>
+
+        <div className="mt-4 w-full border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <div className="flex flex-wrap gap-1.5">
+            {TIMER_PRESETS.map((preset) => (
+              <button key={preset} type="button" onClick={() => applyDuration(preset * 60)} className={pillButton(duration === preset * 60)}>
+                {preset}m
+              </button>
             ))}
           </div>
-        </div>
-      )}
-
-      {expanded && (
-        <div className="border-t border-zinc-100 px-3.5 py-3 dark:border-zinc-700/60 sm:px-5 sm:py-4">
-          <div className={cn('rounded-[28px] border p-3.5 sm:p-4', subtleSurface)}>
-            <div className="mb-3 flex items-center gap-2">
-              <BookOpen size={14} className="text-zinc-500" />
-              <h4 className={cn('text-xs', heading)}>Additional project information</h4>
-            </div>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <DetailItem icon={FileText} label="Project type" value={project.project_type} />
-              <DetailItem
-                icon={CalendarDays}
-                label="Submission date"
-                value={submittedDate ? formatDate(submittedDate) : null}
-              />
-              <DetailItem icon={UserRound} label="Created by" value={studentName} />
-              <DetailItem
-                icon={ClipboardCheck}
-                label="Revision"
-                value={project.current_revision ?? null}
-              />
-            </div>
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            <label className="block">
+              <span className={cn('mb-1 block text-xs', muted)}>Minutes</span>
+              <input type="number" min={0} max={999} value={minutes} disabled={running}
+                onChange={(e) => applyDuration(Number(e.target.value) * 60 + seconds)}
+                className="faculty-timer-input h-10 w-full rounded-full border border-zinc-200 bg-zinc-50 px-3 text-center text-sm font-medium tabular-nums text-zinc-950 outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white" />
+            </label>
+            <label className="block">
+              <span className={cn('mb-1 block text-xs', muted)}>Seconds</span>
+              <input type="number" min={0} max={59} value={seconds} disabled={running}
+                onChange={(e) => applyDuration(minutes * 60 + Math.min(59, Math.max(0, Number(e.target.value))))}
+                className="faculty-timer-input h-10 w-full rounded-full border border-zinc-200 bg-zinc-50 px-3 text-center text-sm font-medium tabular-nums text-zinc-950 outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white" />
+            </label>
           </div>
         </div>
-      )}
-    </article>
+      </div>
+    </SectionCard>
   );
+}
+
+function FacultyInsights({items}){
+  return <section className="hidden min-w-0 px-1 py-2 lg:block" aria-label="Workspace insights">
+    <div className="mb-4 flex items-center gap-3 px-2"><Activity size={23} className="text-sky-700 dark:text-sky-300"/><div><h2 className={cn('text-base',heading)}>Workspace insights</h2><p className={cn('mt-0.5 text-xs',muted)}>Live metrics across reviews and submission groups.</p></div></div>
+    <div className="faculty-insights">{items.map(({label,value,icon:Icon,detail,action})=>{
+      const tone=label==='Rejected'?'text-rose-600 dark:text-rose-400':label==='Approved'||label==='Published groups'||label==='Approval rate'?'text-emerald-600 dark:text-emerald-400':label==='Awaiting review'||label==='Changes requested'||label==='Draft groups'?'text-amber-600 dark:text-amber-400':'text-sky-600 dark:text-sky-400';
+      const content=<><div className={cn('flex items-center gap-2 text-xs font-medium',muted)}><Icon size={17} className={value===0||value==='—'?'text-zinc-400':tone}/><span className="min-w-0 flex-1">{label}</span>{action&&<ArrowRight size={13}/>}</div><p className={cn('mt-2 text-xl tabular-nums',heading)}>{value}</p>{detail&&<p className={cn('mt-1 text-xs',muted)}>{detail}</p>}</>;
+      return <div key={label} className="faculty-insight-cell">{action?<button type="button" onClick={action} className="faculty-insight-content">{content}</button>:<div className="faculty-insight-content">{content}</div>}</div>;
+    })}</div>
+  </section>;
 }
 
 /* ------------------------------------------------------------------ */
 /* Main                                                               */
 /* ------------------------------------------------------------------ */
 
+function getDashboardGreeting(date = new Date()) {
+  const hour = date.getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+const REVIEW_SORT_OPTIONS = [
+  { value: 'priority', label: 'Needs review first' },
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+];
+
+function ReviewSortDropdown({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState(null);
+  const [dark, setDark] = useState(false);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const optionRefs = useRef([]);
+  const initialFocus = useRef(0);
+  const id = useId();
+  const selectedIndex = Math.max(0, REVIEW_SORT_OPTIONS.findIndex(option => option.value === value));
+
+  const close = useCallback((restoreFocus = false) => {
+    setOpen(false);
+    setPosition(null);
+    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const openMenu = (index = selectedIndex) => {
+    initialFocus.current = index;
+    setDark(Boolean(triggerRef.current?.closest('.dark, [data-theme="dark"]')));
+    setOpen(true);
+  };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const leftEdge = viewport?.offsetLeft ?? 0;
+      const topEdge = viewport?.offsetTop ?? 0;
+      const viewportWidth = viewport?.width ?? document.documentElement.clientWidth;
+      const viewportHeight = viewport?.height ?? window.innerHeight;
+      const inset = 10;
+      const gap = 7;
+      if (rect.bottom < topEdge || rect.top > topEdge + viewportHeight) {
+        close();
+        return;
+      }
+      const width = Math.min(Math.max(rect.width, 222), Math.max(0, viewportWidth - 2 * inset));
+      const left = Math.max(leftEdge + inset, Math.min(rect.right - width, leftEdge + viewportWidth - width - inset));
+      const menuHeight = menuRef.current?.scrollHeight || 144;
+      const below = Math.max(0, topEdge + viewportHeight - rect.bottom - gap - inset);
+      const above = Math.max(0, rect.top - topEdge - gap - inset);
+      const flip = below < menuHeight && above > below;
+      const maxHeight = Math.max(0, flip ? above : below);
+      const height = Math.min(menuHeight, maxHeight);
+      const top = flip ? Math.max(topEdge + inset, rect.top - gap - height) : rect.bottom + gap;
+      setPosition({ left, top, width, maxHeight });
+      setDark(Boolean(trigger.closest('.dark, [data-theme="dark"]')));
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    window.visualViewport?.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('scroll', place);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+      window.visualViewport?.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('scroll', place);
+    };
+  }, [open, close]);
+
+  useEffect(() => {
+    if (open && position) optionRefs.current[initialFocus.current]?.focus({ preventScroll: true });
+  }, [open, Boolean(position)]);
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event) => {
+      if (!triggerRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) close();
+    };
+    const escape = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close(true);
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open, close]);
+
+  const select = (nextValue) => {
+    onChange(nextValue);
+    close(true);
+  };
+
+  const handleMenuKeys = (event) => {
+    const current = optionRefs.current.indexOf(document.activeElement);
+    const last = REVIEW_SORT_OPTIONS.length - 1;
+    let next;
+    if (event.key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % (last + 1);
+    else if (event.key === 'ArrowUp') next = current < 0 ? last : (current + last) % (last + 1);
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = last;
+    else if (event.key === 'Tab') { close(true); return; }
+    else return;
+    event.preventDefault();
+    optionRefs.current[next]?.focus();
+  };
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={'Sort reviews: ' + REVIEW_SORT_OPTIONS[selectedIndex].label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        data-open={open}
+        onClick={() => open ? close() : openMenu()}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (!open) openMenu();
+          }
+        }}
+        className="faculty-sort-trigger flex min-h-11 max-w-full min-w-0 grow items-center justify-between gap-2 rounded-full border border-zinc-200 bg-white px-3.5 text-sm font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 sm:grow-0"
+      >
+        <Filter size={15} className="shrink-0 text-zinc-500 dark:text-zinc-400"/>
+        <span className="min-w-0 flex-1 truncate text-left">{REVIEW_SORT_OPTIONS[selectedIndex].label}</span>
+        <ChevronDown size={15} className={cn('shrink-0 text-zinc-500 dark:text-zinc-400', open && 'rotate-180')}/>
+      </button>
+      {open && createPortal(
+        <div ref={menuRef} id={id} role="listbox" aria-label="Sort reviews" data-theme={dark ? 'dark' : 'light'}
+          className="faculty-sort-menu" style={position || { left: 0, top: 0, visibility: 'hidden', width: 222 }}
+          onKeyDown={handleMenuKeys}>
+          {REVIEW_SORT_OPTIONS.map((option, index) => (
+            <button ref={node => { optionRefs.current[index] = node; }} key={option.value} type="button" role="option"
+              tabIndex={-1} aria-selected={value === option.value} onClick={() => select(option.value)}
+              className="faculty-sort-option">
+              <span>{option.label}</span>
+              {value === option.value && <CheckCircle2 size={16} className="shrink-0" />}
+            </button>
+          ))}
+        </div>, document.body
+      )}
+    </>
+  );
+}
+
 export default function FacultyDashboard() {
-  const { user, role } = useAuth();
+  const pageRef=useRef(null);
+  useLayoutEffect(()=>{
+    window.scrollTo({top:0,behavior:'instant'});
+    for(let parent=pageRef.current?.parentElement;parent;parent=parent.parentElement){if(parent.scrollTop)parent.scrollTop=0;}
+  },[]);
+  const { user, role, profile } = useAuth();
+  const [greeting, setGreeting] = useState(() => getDashboardGreeting());
+  useEffect(() => {
+    const update = () => setGreeting(getDashboardGreeting());
+    const timer = window.setInterval(update, 60_000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+  const facultyName = String(profile?.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name || '').trim();
+
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortMode,setSortMode] = useState('priority');
+  const [visibleLimit,setVisibleLimit] = useState(6);
+  const [showAllGroups,setShowAllGroups] = useState(false);
+  useEffect(()=>setVisibleLimit(6),[search,statusFilter,sortMode]);
 
   const {
     data,
@@ -1137,6 +1651,7 @@ export default function FacultyDashboard() {
   const {
     data: groupsRes,
     isLoading: groupsLoading,
+    isFetching: groupsFetching,
     error: groupsError,
     refetch: refetchGroups,
   } = useQuery({
@@ -1168,8 +1683,15 @@ export default function FacultyDashboard() {
     onError: (err) => toast.error(err.message || 'Unable to publish group'),
   });
 
-  const projects = useMemo(() => data?.projects || [], [data]);
-  const groups = groupsRes?.groups || [];
+  const refreshing = isFetching || groupsFetching;
+
+  const projects = useMemo(()=>{
+    const list=Array.isArray(data?.projects)?data.projects:Array.isArray(data?.data?.projects)?data.data.projects:Array.isArray(data)?data:[];
+    return list.filter(Boolean).map(row=>{const project=row.project&&typeof row.project==='object'?{...row.project,...row,id:row.project.id||row.project_id||row.id}:row;return {...project,id:project.id||project.project_id,status:reviewStatus(project)};});
+  },[data]);
+  const groups = Array.isArray(groupsRes?.groups) ? groupsRes.groups : [];
+  const orderedGroups = [...groups].sort((a,b)=>(Date.parse(b.updated_at||b.created_at)||0)-(Date.parse(a.updated_at||a.created_at)||0));
+  const groupPreviews = showAllGroups ? orderedGroups : orderedGroups.slice(0,4);
 
   const submitted = projects.filter((project) => project.status === 'submitted');
   const underReview = projects.filter((project) => project.status === 'under_review');
@@ -1182,7 +1704,7 @@ export default function FacultyDashboard() {
 
   const statusBreakdown = useMemo(
     () => [
-      { key: 'submitted', label: 'Submitted', count: submitted.length },
+      { key: 'submitted', label: 'Approval requested', count: submitted.length },
       { key: 'under_review', label: 'Under review', count: underReview.length },
       { key: 'changes_requested', label: 'Changes requested', count: changesRequested.length },
       { key: 'approved', label: 'Approved', count: approved.length },
@@ -1217,8 +1739,17 @@ export default function FacultyDashboard() {
       const matchesSearch = !term || searchable.some((value) => String(value || '').toLowerCase().includes(term));
 
       return matchesStatus && matchesSearch;
+    }).sort((a,b)=>{
+      const timestamp = project=>Date.parse(project.updated_at || project.submitted_at || project.created_at || '') || 0;
+      if (sortMode==='oldest') return timestamp(a)-timestamp(b);
+      if (sortMode==='priority') {
+        const rank = {submitted:0,under_review:1,changes_requested:2,rejected:3,approved:4};
+        const order=(rank[a.status]??5)-(rank[b.status]??5);
+        if(order) return order;
+      }
+      return timestamp(b)-timestamp(a);
     });
-  }, [projects, search, statusFilter]);
+  }, [projects, search, statusFilter,sortMode]);
 
   const applyStatusFilter = (key) => {
     setStatusFilter(key);
@@ -1236,7 +1767,7 @@ export default function FacultyDashboard() {
   ];
 
   return (
-    <div className="faculty-wizard-page w-full min-w-0 space-y-3 pb-20 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className="faculty-wizard-page w-full min-w-0 space-y-3 pb-8 text-zinc-950 dark:text-white sm:space-y-4 sm:pb-10">
       <style>{fullWidthStyles}</style>
 
       {/* Desktop Breadcrumb (Same pattern as StudentGroupBreadcrumb) */}
@@ -1244,132 +1775,178 @@ export default function FacultyDashboard() {
         <FacultyWorkspaceStrip title="Dashboard" icon={Activity} />
       </div>
 
-      {/* Hero Header Card (Always renders immediately; only inner counts shimmer if loading) */}
-      <section className={cn(card, 'overflow-hidden')}>
-        <div className="space-y-4 p-4 sm:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className={cn(iconBox, 'h-11 w-11 sm:h-14 sm:w-14', pendingAction > 0 && 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300')}>
-                <GraduationCap size={22} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h1
-                  className={cn(
-                    'min-w-0 break-words text-lg leading-snug sm:text-3xl sm:leading-tight',
-                    heading,
-                  )}
-                >
-                  Faculty dashboard
-                </h1>
-                {isLoading ? (
-                  <div className="mt-2 h-4 w-56 max-w-full animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
-                ) : (
-                  <p className={cn('mt-0.5 text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
-                    {error ? (
-                      <span className="text-rose-600 dark:text-rose-400">Unable to load the review queue.</span>
-                    ) : pendingAction > 0 ? (
-                      <>
-                        <span className="font-semibold text-amber-700 dark:text-amber-300">
-                          {pendingAction} submission{pendingAction === 1 ? '' : 's'}
-                        </span>{' '}
-                        need faculty review.
-                      </>
-                    ) : (
-                      <span className="font-medium text-emerald-700 dark:text-emerald-300">
-                        Queue is clear — all reviews up to date.
-                      </span>
-                    )}
-                  </p>
-                )}
+      <section className={cn(card,'p-4 sm:px-5 sm:py-5')}>
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+            <span className={cn(iconBox,'h-12 w-12 overflow-hidden sm:h-14 sm:w-14')}>
+              {profile?.avatar_url?<img src={profile.avatar_url} alt="" className="h-full w-full rounded-full object-cover"/>:<span className="text-sm font-bold sm:text-base">{facultyName?facultyName.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase():<GraduationCap size={22}/>}</span>}
+            </span>
+            <div className="min-w-0"><h1 className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">{greeting}{facultyName?`, ${facultyName}`:''}</h1>
+              <p className={cn('mt-0.5 text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6',muted)}>{isLoading?'Loading your review queue…':error?'Unable to load the review queue.':pendingAction?`${pendingAction} submission${pendingAction===1?' needs':'s need'} faculty review.`:'Everything is on track.'}</p>
+            </div>
+          </div>
+          <div className="faculty-mobile-actions flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Link to="/faculty/groups" className={cn(secondaryButton,'flex-1 px-3 sm:flex-initial')}><Users size={15}/> Groups</Link>
+            <button type="button" onClick={()=>{refetch();refetchGroups()}} disabled={refreshing} className={cn(secondaryButton,'flex-1 px-3 sm:flex-initial')}><RefreshCw size={15} className={refreshing?'animate-spin':''}/>{refreshing?'Refreshing…':'Refresh'}</button>
+            <Link to="/faculty/groups/new" className={cn(primaryButton,'w-full sm:w-auto')}><FolderPlus size={16}/>New group</Link>
+          </div>
+        </div>
+      </section>
+      <section className={cn(card,'flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5')}>
+        <LiveClock/>
+        <div className="faculty-mobile-actions flex flex-wrap items-center gap-2">
+          <Link to="/faculty/meetings" className={secondaryButton}><CalendarDays size={15} className="text-sky-700 dark:text-sky-300"/>Meetings</Link>
+          <Link to="/faculty/meetings?tab=messages" className={secondaryButton}><MessageSquare size={15} className="text-emerald-700 dark:text-emerald-300"/>Messages</Link>
+          <Link to="/faculty/groups" className={secondaryButton}><Users size={15}/>All groups</Link>
+        </div>
+      </section>
+
+      {(error||groupsError)&&<div role="status" className={cn(card,'flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-amber-700 dark:text-amber-300')}><span className="flex items-center gap-2"><AlertCircle size={16}/> Some dashboard data could not be refreshed.</span><button type="button" disabled={refreshing} onClick={()=>{refetch();refetchGroups()}} className={linkAction}>Try again</button></div>}
+      {/* Compact horizontal review metrics */}
+      <CompactMetricStrip
+        id="statistics"
+        label="Review statistics"
+        items={[
+          {
+            title: 'Total submissions',
+            action: () => applyStatusFilter('all'),
+            value: isLoading || !data ? null : projects.length,
+            icon: FileText,
+            tone: 'sky',
+            primary: true,
+            description: data ? `${approved.length} approved · ${pendingAction} waiting` : 'Review queue summary',
+          },
+          {
+            title: 'Awaiting review',
+            action: () => applyStatusFilter('submitted'),
+            value: isLoading || !data ? null : submitted.length,
+            icon: Inbox,
+            tone: 'indigo',
+            description: 'New submissions to evaluate',
+          },
+          {
+            title: 'Under review',
+            action: () => applyStatusFilter('under_review'),
+            value: isLoading || !data ? null : underReview.length,
+            icon: Activity,
+            tone: 'amber',
+            description: 'Currently being assessed',
+          },
+          {
+            title: 'Approved',
+            action: () => applyStatusFilter('approved'),
+            value: isLoading || !data ? null : approved.length,
+            icon: CheckCircle2,
+            tone: 'emerald',
+            description: data ? `${rejected.length} rejected · ${changesRequested.length} changes requested` : undefined,
+          },
+        ]}
+      />
+
+      <div className="faculty-primary-grid">
+      {/* Review Queue (Ghost Skeleton reloads inline items instead of full-page spinner) */}
+      <section id="review-queue" className="faculty-review-queue min-w-0 scroll-mt-24">
+        <SectionCard
+          title="Project review queue"
+          icon={FolderKanban}
+          iconTone="bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+          description={data ? `${projects.length} submissions · ${pendingAction} pending review` : "Review student project submissions."}
+          action={
+            <button
+              type="button"
+              onClick={() => refetch()}
+              aria-label="Refresh project review queue"
+              disabled={isFetching}
+              className={cn(secondaryButton, 'min-h-9 px-3 text-xs sm:min-h-10 sm:text-sm')}
+            >
+              <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
+              <span className="faculty-mobile-refresh-label">{isFetching ? 'Refreshing…' : 'Refresh'}</span>
+            </button>
+          }
+          bodyClassName="p-0"
+        >
+          <div>
+            <div className="faculty-queue-toolbar space-y-3 border-b border-zinc-100 p-4 dark:border-zinc-700/60 sm:p-5">
+              <div className="faculty-queue-filters flex min-w-0 flex-wrap gap-1.5" aria-label="Filter reviews by status">
+                {[{key:'all',label:'All',count:projects.length},...statusBreakdown].map(item=>(
+                  <button key={item.key} type="button" aria-pressed={statusFilter===item.key} onClick={()=>setStatusFilter(item.key)}
+                    className={cn(linkAction,'min-h-9 whitespace-nowrap bg-white dark:bg-zinc-900',statusFilter===item.key&&'faculty-filter-selected')}>
+                    {item.key!=='all'&&<span className={cn('h-1.5 w-1.5 rounded-full',STATUS[item.key]?.dot)}/>}
+                    <span className="faculty-filter-label">{item.label}</span><span className="tabular-nums text-zinc-500 dark:text-zinc-400">{isLoading||error?'—':item.count}</span>
+                  </button>
+                ))}
               </div>
+              <div className="faculty-queue-controls flex min-w-0 flex-wrap items-center gap-2.5">
+                <div className="faculty-queue-search-wrap flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-zinc-900 focus-within:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-950/60 dark:text-white">
+                  <Search size={15} className="shrink-0 text-zinc-400"/>
+                  <input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search projects or students" aria-label="Search projects or students" className="faculty-queue-search min-h-10 w-full min-w-0 flex-1 p-0 text-base placeholder:text-zinc-500 sm:text-sm"/>
+                  {search&&<button type="button" aria-label="Clear project search" onClick={()=>setSearch('')} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-800"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>}
+                </div>
+                <ReviewSortDropdown value={sortMode} onChange={setSortMode}/>
+                {(search||statusFilter!=='all'||sortMode!=='priority')&&<button type="button" onClick={()=>{setSearch('');setStatusFilter('all');setSortMode('priority')}} className={linkAction}>Clear</button>}
+              </div>
+              {!isLoading&&!error&&<div className="flex flex-wrap items-center justify-between gap-2"><p role="status" className={cn('text-xs tabular-nums',muted)}>Showing <span className="font-semibold text-zinc-950 dark:text-white">{Math.min(visibleLimit,filteredProjects.length)}</span> of {filteredProjects.length} matching projects</p>{pendingAction>0&&<span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300"><span className="h-1.5 w-1.5 rounded-full bg-amber-500"/>{pendingAction} need attention</span>}</div>}
             </div>
 
             {isLoading ? (
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-24 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-700" />
-                <div className="h-6 w-16 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-700/60" />
-              </div>
+              <GhostQueueList />
+            ) : error ? (
+              <EmptyState
+                icon={AlertCircle}
+                title="Unable to load submissions"
+                description={error.message || 'Check your connection and try again.'}
+                action={
+                  <button type="button" onClick={() => refetch()} className={primaryButton}>
+                    Try again
+                  </button>
+                }
+              />
+            ) : filteredProjects.length === 0 ? (
+              <EmptyState
+                icon={FileText}
+                title={projects.length === 0 ? 'No submissions yet' : 'No matching projects'}
+                description={
+                  projects.length === 0
+                    ? 'Student submissions will appear here when they are ready for review.'
+                    : 'Try another search term or choose a different status.'
+                }
+                action={
+                  projects.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch('');
+                        setStatusFilter('all');
+                      }}
+                      className={secondaryButton}
+                    >
+                      Reset filters
+                    </button>
+                  ) : null
+                }
+              />
             ) : (
-              data &&
-              !error && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={pendingAction > 0 ? 'under_review' : 'approved'} />
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
-                    {projects.length} total
-                  </span>
+              <>
+                {/* Responsive Project Cards */}
+                <div className="faculty-projects grid items-stretch gap-3 bg-transparent p-2.5 sm:p-4">
+                  {filteredProjects.slice(0,visibleLimit).map((project) =>
+                    project.status === 'rejected' ? (
+                      <RejectedProjectCard key={project.id} project={project} />
+                    ) : (
+                      <ProjectCard key={project.id} project={project} />
+                    ),
+                  )}
                 </div>
-              )
+                {visibleLimit<filteredProjects.length&&<div className="flex justify-center border-t border-zinc-100 px-4 py-4 dark:border-zinc-700/60"><button type="button" className={secondaryButton} onClick={()=>setVisibleLimit(value=>value+6)}>Show more projects <ChevronDown size={15}/></button></div>}
+              </>
             )}
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 px-4 py-3 dark:border-zinc-700/60 sm:px-6">
-          <div className="flex flex-wrap gap-2">
-            <Link to="/faculty/groups" className={secondaryButton}>
-              <Users size={15} aria-hidden="true" />
-              <span>All groups</span>
-            </Link>
-            <Link to="/faculty/meetings" className={cn(secondaryButton, 'hidden sm:inline-flex')}>
-              <CalendarDays size={15} aria-hidden="true" />
-              <span>Meetings</span>
-            </Link>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                refetch();
-                refetchGroups();
-              }}
-              disabled={isFetching}
-              className={secondaryButton}
-            >
-              <RefreshCw size={15} aria-hidden="true" className={isFetching ? 'animate-spin' : ''} />
-              <span>{isFetching ? 'Refreshing…' : 'Refresh'}</span>
-            </button>
-            <Link to="/faculty/groups/new" className={primaryButton}>
-              <FolderPlus size={15} aria-hidden="true" />
-              <span>New group</span>
-            </Link>
-          </div>
-        </div>
+        </SectionCard>
       </section>
 
-
-      {/* Responsive Metrics */}
-      <section id="statistics" className="faculty-metrics grid gap-2.5 scroll-mt-24 sm:gap-4">
-        <StatCard
-          title="Total submissions"
-          value={isLoading ? '—' : data ? projects.length : '—'}
-          description={data ? `${approved.length} approved · ${pendingAction} waiting` : 'Review queue summary'}
-          icon={FileText}
-          iconTone="bg-sky-50 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
-        />
-        <StatCard
-          title="Awaiting review"
-          value={isLoading ? '—' : data ? submitted.length : '—'}
-          description="New submissions to evaluate"
-          icon={Inbox}
-          iconTone={submitted.length > 0 ? 'bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : undefined}
-        />
-        <StatCard
-          title="Under review"
-          value={isLoading ? '—' : data ? underReview.length : '—'}
-          description="Currently being assessed"
-          icon={Activity}
-          iconTone={underReview.length > 0 ? 'bg-yellow-100/80 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-300' : undefined}
-        />
-        <StatCard
-          title="Approved"
-          value={isLoading ? '—' : data ? approved.length : '—'}
-          description={`${rejected.length} rejected · ${changesRequested.length} changes`}
-          icon={CheckCircle2}
-          iconTone="bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-        />
-      </section>
-
-      {/* Approval Rate */}
-      <section className="grid min-w-0 gap-3">
+      </div>
+      <section className="faculty-overview-grid" aria-label="Review overview">
+      {/* Review analytics and quick actions — hidden on mobile. */}
         <SectionCard
           title="Approval rate"
           icon={ShieldCheck}
@@ -1415,17 +1992,13 @@ export default function FacultyDashboard() {
           )}
         </SectionCard>
 
-      </section>
-
-      {/* Status breakdown (Compact on mobile, full on desktop) + Quick actions */}
-      <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <SectionCard
           title="Status breakdown"
           icon={Layers3}
           iconTone="bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
           description="How submissions are distributed across the review pipeline."
         >
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-700/60 sm:space-y-2.5 sm:divide-y-0">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-700/60">
             {statusBreakdown.map((item) => {
               const share = projects.length ? (item.count / projects.length) * 100 : 0;
               const isDecision = item.key === 'approved' || item.key === 'rejected';
@@ -1441,13 +2014,13 @@ export default function FacultyDashboard() {
                   aria-controls="review-queue"
                   aria-pressed={selected}
                   className={cn(
-                    'group flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-full px-2.5 py-2 text-left transition hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:hover:bg-zinc-700/40 sm:border sm:border-zinc-200 sm:px-3.5 sm:dark:border-zinc-700/60',
+                    'faculty-flat-row flex min-h-11 w-full min-w-0 items-center gap-2.5 faculty-inner-card px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500',
                     cardHover,
-                    selected && 'border-zinc-400 bg-zinc-100/80 dark:border-zinc-500 dark:bg-zinc-700/60',
+                    selected && 'faculty-filter-selected',
                   )}
                 >
                   {isDecision && data ? (
-                    <ProgressRing percent={share} label={`${item.label} share`} size={36} stroke={3} />
+                    <ProgressRing percent={share} label={`${item.label} share`} size={36} stroke={3} tone={item.key==="rejected"?"rose":"emerald"} />
                   ) : (
                     <span className={cn(iconBox, 'h-9 w-9 sm:h-10 sm:w-10', statusStyle.iconTone)}>
                       <Icon size={15} aria-hidden="true" />
@@ -1476,7 +2049,7 @@ export default function FacultyDashboard() {
                   <ArrowRight
                     size={14}
                     aria-hidden="true"
-                    className="shrink-0 text-zinc-400 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                    className="shrink-0 text-zinc-400 motion-safe:transition-transform "
                   />
                 </button>
               );
@@ -1496,8 +2069,8 @@ export default function FacultyDashboard() {
                 key={to}
                 to={to}
                 className={cn(
-                  'border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/40',
-                  'group flex min-w-0 items-center gap-3 rounded-[26px] p-3.5 sm:rounded-[30px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500',
+                  'faculty-flat-row',
+                  'group flex min-w-0 items-center gap-3 faculty-inner-card p-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500',
                 )}
               >
                 <div className={cn(iconBox, 'h-9 w-9', tone)}>
@@ -1509,226 +2082,23 @@ export default function FacultyDashboard() {
                 </div>
                 <ChevronRight
                   size={16}
-                  className="shrink-0 text-zinc-400 motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+                  className="shrink-0 text-zinc-400 motion-safe:transition-transform "
                 />
               </Link>
             ))}
           </div>
         </SectionCard>
       </section>
-
-      <RecentDecisions projects={[...approved, ...rejected]} />
-
-      {/* Review Queue (Ghost Skeleton reloads inline items instead of full-page spinner) */}
-      <section id="review-queue" className="scroll-mt-24 space-y-4">
-        <SectionCard
-          title="Review queue"
-          icon={ClipboardCheck}
-          iconTone="bg-amber-100/80 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
-          description="Search submissions, filter by status, and open projects for review."
-          action={
-            <button
-              type="button"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              className={cn(secondaryButton, 'min-h-9 px-3 text-xs sm:min-h-10 sm:text-sm')}
-            >
-              <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
-              <span>{isFetching ? 'Refreshing…' : 'Refresh'}</span>
-            </button>
-          }
-          bodyClassName="p-0"
-        >
-          <div>
-            <div className="border-b border-zinc-100 p-3.5 dark:border-zinc-700/60 sm:p-5">
-              <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-                <label className="flex min-h-10 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-3.5 text-zinc-700 focus-within:border-zinc-500 focus-within:ring-0 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 sm:min-h-11 sm:px-4 lg:max-w-md">
-                  <Search size={15} aria-hidden="true" className="pointer-events-none shrink-0 text-zinc-500" />
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search projects or students..."
-                    aria-label="Search projects"
-                    className="faculty-queue-search min-h-9 min-w-0 flex-1 appearance-none bg-transparent p-0 text-sm text-inherit placeholder:text-zinc-500 dark:placeholder:text-zinc-400"
-                  />
-                </label>
-
-                <div className="flex items-center gap-2">
-                  <span className={cn('hidden items-center gap-1.5 text-xs font-medium sm:inline-flex', muted)}>
-                    <Filter size={14} />
-                    Status
-                  </span>
-                  <select
-                    value={statusFilter}
-                    onChange={(event) => setStatusFilter(event.target.value)}
-                    aria-label="Filter projects by status"
-                    className="min-h-10 flex-1 rounded-full border border-zinc-300 bg-white px-3.5 text-xs font-medium text-zinc-800 outline-none focus:border-zinc-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 sm:min-h-11 sm:min-w-44 sm:px-4 sm:text-sm"
-                  >
-                    <option value="all">All statuses</option>
-                    <option value="submitted">Submitted</option>
-                    <option value="under_review">Under review</option>
-                    <option value="changes_requested">Changes requested</option>
-                    <option value="approved">Approved</option>
-                    <option value="rejected">Rejected</option>
-                  </select>
-                  {(search || statusFilter !== 'all') && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearch('');
-                        setStatusFilter('all');
-                      }}
-                      className={cn(secondaryButton, 'min-h-10 px-3 text-xs')}
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {!isLoading && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                  <p role="status" className={cn('text-xs tabular-nums', muted)}>
-                    Showing{' '}
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">{filteredProjects.length}</span> of{' '}
-                    {projects.length}
-                  </p>
-                  <div className="hidden flex-wrap items-center gap-3 text-xs sm:flex">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                      {submitted.length} submitted
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 font-medium text-yellow-700 dark:text-yellow-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-yellow-500" />
-                      {underReview.length} reviewing
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      {approved.length} approved
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 font-medium text-rose-700 dark:text-rose-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                      {rejected.length} rejected
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {isLoading ? (
-              <GhostQueueList />
-            ) : error ? (
-              <EmptyState
-                icon={AlertCircle}
-                title="Unable to load submissions"
-                description={error.message || 'Check your connection and try again.'}
-                action={
-                  <button type="button" onClick={() => refetch()} className={primaryButton}>
-                    Try again
-                  </button>
-                }
-              />
-            ) : filteredProjects.length === 0 ? (
-              <EmptyState
-                icon={FileText}
-                title={projects.length === 0 ? 'No submissions yet' : 'No matching projects'}
-                description={
-                  projects.length === 0
-                    ? 'Student submissions will appear here when they are ready for review.'
-                    : 'Try another search term or choose a different status.'
-                }
-                action={
-                  projects.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearch('');
-                        setStatusFilter('all');
-                      }}
-                      className={secondaryButton}
-                    >
-                      Reset filters
-                    </button>
-                  ) : null
-                }
-              />
-            ) : (
-              <>
-                {/* Responsive Project Cards */}
-                <div className="faculty-projects grid items-stretch gap-3 bg-transparent p-2.5 sm:p-4">
-                  {filteredProjects.map((project) =>
-                    project.status === 'rejected' ? (
-                      <RejectedProjectCard key={project.id} project={project} />
-                    ) : (
-                      <ProjectCard key={project.id} project={project} />
-                    ),
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        </SectionCard>
-      </section>
-
-      {/* Desktop: Submission Progress */}
-      <section id="submission-overview" className="scroll-mt-24">
-        <SectionCard
-          title="Submission progress"
-          icon={TrendingUp}
-          iconTone="bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-          description="A quick summary of approved projects and current workflow."
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className={cn(iconBox, 'h-10 w-10 bg-emerald-100/80 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300')}>
-                <CheckCircle2 size={18} />
-              </span>
-              <div>
-                <h3 className={cn('text-sm', heading)}>Approved projects</h3>
-                <p className={cn('mt-1 text-xs leading-5', muted)}>
-                  Projects currently marked as approved in your review queue.
-                </p>
-              </div>
-            </div>
-
-            <p className="text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-              {approved.length}
-              <span className={cn('ml-1 text-sm font-normal', muted)}>/ {projects.length}</span>
-            </p>
-          </div>
-
-          <p className={cn('mt-3 text-xs', muted)}>{data ? `${approvalRate}% approved` : '—'}</p>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {[
-              { label: 'Submitted', icon: FileText, tone: STATUS.submitted.iconTone, value: submitted.length, color: 'text-amber-700 dark:text-amber-300' },
-              { label: 'Under review', icon: Clock3, tone: STATUS.under_review.iconTone, value: underReview.length, color: 'text-yellow-700 dark:text-yellow-300' },
-              { label: 'Changes requested', icon: AlertCircle, tone: STATUS.changes_requested.iconTone, value: changesRequested.length, color: 'text-orange-700 dark:text-orange-300' },
-            ].map((item) => {
-              const share = projects.length ? Math.round((item.value / projects.length) * 100) : 0;
-              return (
-                <div key={item.label} className={cn('rounded-[28px] border p-4 sm:rounded-[34px]', subtleSurface)}>
-                  <span className={cn(iconBox, 'mb-2 h-9 w-9', item.tone)}><item.icon size={17} /></span>
-                  <p className={cn('text-xs font-medium', muted)}>{item.label}</p>
-                  <p className={cn('mt-1 text-lg font-semibold tabular-nums', item.color)}>{item.value}</p>
-                  <p className={cn('mt-1 text-xs', muted)}>{share}% of submissions</p>
-                </div>
-              );
-            })}
-          </div>
-        </SectionCard>
-      </section>
-
       {/* Submission Groups (Ghost Skeleton reload) */}
       <section id="submission-groups" className="scroll-mt-24 space-y-3">
         <SectionCard
           title="Submission groups"
           icon={Users}
-          description="Groups available to your faculty account."
+          iconTone="bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
+          description={groupsRes ? `${groups.length} groups · ${groups.filter(group=>group.is_published===true).length} published` : 'Manage academic submission groups.'}
           action={
-            <Link to="/faculty/groups" className={cn(primaryButton, 'min-h-10 px-4')}>
-              View groups
+            <Link to="/faculty/groups" className={linkAction}>
+              View all
               <ArrowRight size={15} />
             </Link>
           }
@@ -1761,22 +2131,32 @@ export default function FacultyDashboard() {
           ) : (
             <>
               <div className="faculty-group-grid grid gap-3">
-                {groups.slice(0, 3).map((group) => {
+                {groupPreviews.map((group) => {
                   const isDraft = group.is_published === false;
+                  const isPublished = group.is_published === true;
                   const deadlineState = getDeadlineState(group.submission_deadline);
                   const DeadlineIcon = deadlineState?.icon || CalendarDays;
-                  const coordinator = group.coordinator_name || group.creator?.full_name;
+                  const coordinator = textValue(group.supervisor||group.faculty||group.supervisor_name||group.faculty_name||group.coordinator_name||group.creator);
+                  const lifecycle=statusKey(group.status||group.state);
+                  const closed=['closed','archived','cancelled','inactive'].includes(lifecycle);
+                  const expired=deadlineState?.id==='overdue';
+                  const groupLabel=isDraft?'Draft':closed?lifecycle:expired?'Expired':isPublished||lifecycle==='active'?'Active':'Status unavailable';
+                  const groupTone=isDraft?iconSurfaces.amber:closed||expired?iconSurfaces.rose:groupLabel==='Active'?iconSurfaces.sky:NEUTRAL_PILL;
+                  const groupReview=group.submission_status?{...group,status:group.submission_status,faculty_feedback:group.submission_feedback||group.submission_review_message||group.submission_message||group.faculty_feedback,resubmission_status:group.submission_resubmission_status,resubmission_feedback:group.submission_resubmission_feedback}:null;
+                  const groupMessage=textValue(group.message||group.instructions||group.faculty_message);
+                  const groupDescription=textValue(group.description||group.short_description);
+                  const groupRows=[
+                    [UserRound,'Supervisor',coordinator||'Not assigned','text-emerald-600'],
+                    [GraduationCap,'Branch',textValue(group.branch||group.department),'text-orange-600'],
+                    [BookOpen,'Semester',group.semester?String(group.semester).replace(/^(?!semester)/i,'Semester '):'','text-emerald-600'],
+                    [CalendarDays,'Session',textValue(group.session_year||group.academic_session||group.session),'text-sky-600'],
+                    [GraduationCap,'Academic year',textValue(group.academic_year),'text-violet-600'],
+                    [CalendarDays,'Deadline',deadlineState?formatDate(group.submission_deadline):'No deadline set',deadlineState?.iconColor||'text-zinc-500'],
+                    [Clock3,'Last updated',group.updated_at||group.created_at?formatDate(group.updated_at||group.created_at):'','text-zinc-500'],
+                  ].filter(([, ,value])=>value);
+                  
                   const deadline = deadlineState ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(group.submission_deadline)) : null;
-                  const meta = [
-                    { icon: GraduationCap, label: 'Academic year', value: group.academic_year, tone: 'text-violet-600 dark:text-violet-400' },
-                    { icon: CalendarDays, label: 'Session', value: group.session_year, tone: 'text-indigo-600 dark:text-indigo-400' },
-                    { icon: Layers3, label: 'Branch', value: group.branch, fallback: 'All branches', tone: 'text-sky-600 dark:text-sky-400' },
-                    { icon: BookOpen, label: 'Semester', value: group.semester ? (/semester/i.test(String(group.semester)) ? group.semester : `Semester ${group.semester}`) : null, fallback: 'All semesters', tone: 'text-indigo-600 dark:text-indigo-400' },
-                    { icon: UserRound, label: 'Coordinator', value: coordinator, fallback: 'Not assigned', tone: 'text-emerald-600 dark:text-emerald-400' },
-                    { icon: CalendarDays, label: 'Deadline', value: deadline, fallback: 'No deadline', tone: 'text-amber-600 dark:text-amber-400' },
-                    { icon: FileText, label: 'Notes', value: group.description, tone: 'text-sky-600 dark:text-sky-400' },
-                  ];
-
+                  const academic = [textValue(group.branch) || 'All branches',group.semester ? (/semester/i.test(String(group.semester)) ? group.semester : `Semester ${group.semester}`) : null,group.academic_year].filter(Boolean).join(' · ');
                   const canPublish =
                     isDraft &&
                     user &&
@@ -1784,42 +2164,39 @@ export default function FacultyDashboard() {
                   const publishing = publishGroup.isPending && publishGroup.variables === group.id;
 
                   return (
-                    <article key={group.id} className={cn(card, 'flex min-w-0 flex-col overflow-hidden')}>
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 px-3.5 py-3 dark:border-zinc-800">
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <span className={cn(iconBox, 'h-9 w-9 bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300')}><FolderKanban size={16} /></span>
-                          <h3 className={cn('min-w-0 break-words text-sm', heading)}>{group.title || group.name || 'Untitled group'}</h3>
-                        </div>
-                        <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold", isDraft ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25" : NEUTRAL_PILL)}>
-                          {isDraft ? <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> : <CheckCircle2 size={12} className="text-emerald-600" />}{isDraft ? 'Draft' : 'Published'}
-                        </span>
+                    <article key={group.id} className={cn(card,'faculty-group-card flex h-full min-w-0 flex-col p-4 sm:p-5')}>
+                      <Link to={'/faculty/groups/'+group.id} className="faculty-group-top min-w-0">
+                        <span className={cn(iconBox,'faculty-group-icon h-11 w-11',iconSurfaces.violet)}><FolderKanban size={18}/></span>
+                        <h3 className={cn('faculty-group-name min-w-0 text-base font-bold leading-snug',heading)}>{group.name||group.group_name||group.title||'Untitled group'}</h3>
+                        <span className={cn('faculty-group-status inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize',groupTone)}>{expired||closed?<AlertCircle size={12}/>:isDraft?<Clock3 size={12}/>:<CheckCircle2 size={12}/>} {groupLabel}</span>
+                      </Link>
+                      {groupDescription&&<p className={cn('mt-3 line-clamp-2 text-sm leading-6',muted)}>{groupDescription}</p>}
+                      <div className="mt-4 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
+                        {groupRows.map(([Glyph,label,value,tone])=><div key={label} className="faculty-group-row grid items-center gap-3 py-2">
+                          <span className={cn('inline-flex min-w-0 items-center gap-2 text-xs font-medium',muted)}><Glyph size={15} className={tone}/>{label}</span>
+                          <span className="min-w-0 break-words text-right text-xs font-semibold text-zinc-800 dark:text-zinc-100 sm:text-sm">{value}{label==='Deadline'&&deadlineState&&<span className={cn('block text-xs font-medium',deadlineState.iconColor)}>{deadlineState.label}</span>}</span>
+                        </div>)}
                       </div>
-                      <dl className="flex-1 divide-y divide-zinc-100 px-3 dark:divide-zinc-800">
-                        {meta.map(({ icon: MetaIcon, label, value, fallback, tone }) => (
-                          <div key={label} className="flex min-w-0 items-start justify-between gap-2 py-2.5 text-xs">
-                            <dt className={cn('flex shrink-0 items-center gap-1.5', muted)}><MetaIcon size={15} className={cn('shrink-0', value ? tone : 'text-zinc-400')} />{label}</dt>
-                            <dd className={cn('min-w-0 max-w-[60%] whitespace-pre-wrap break-words text-right', value ? heading : muted)}>{value || fallback || 'Not specified'}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50/80 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-800/40">
-                        <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold', deadlineState?.pill || NEUTRAL_PILL)}><DeadlineIcon size={12} className={deadlineState?.iconColor || 'text-zinc-400'} />{deadlineState?.label || 'No deadline'}</span>
-                        <div className="ml-auto flex flex-wrap items-center gap-2">
-                          {canPublish && <button type="button" disabled={publishGroup.isPending} onClick={() => publishGroup.mutate(group.id)} className={cn(primaryButton, 'min-h-9 px-3 text-xs sm:min-h-9 sm:text-xs')}>{publishing && <Loader2 size={14} className="animate-spin" />}{publishing ? 'Publishing…' : 'Publish'}</button>}
-                          <Link to={`/faculty/groups/${group.id}`} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300">Open group <ArrowUpRight size={14} /></Link>
-                        </div>
+                      {[[group.submission_count??group.submissions_count],[group.pending_count],[group.approved_count],[group.rejected_count]].some(([value])=>value!=null)&&<dl className="faculty-inner-card mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/40">
+                        {[['Submissions',group.submission_count??group.submissions_count,'text-zinc-700 dark:text-zinc-200'],['Pending',group.pending_count,'text-amber-700 dark:text-amber-300'],['Approved',group.approved_count,'text-emerald-700 dark:text-emerald-300'],['Rejected',group.rejected_count,'text-rose-700 dark:text-rose-300']].filter(([,value])=>value!=null).map(([label,value,tone])=><div key={label} className="flex min-w-0 flex-wrap items-center justify-between gap-1"><dt className={cn('text-xs',muted)}>{label}</dt><dd className={cn('text-sm font-semibold tabular-nums',tone)}>{value}</dd></div>)}
+                      </dl>}
+                      {groupReview&&<div className="mt-2"><div className="flex flex-wrap items-center justify-between gap-2"><span className={cn('text-xs font-medium',muted)}>Final approval</span><StatusBadge status={reviewStatus(groupReview)}/></div><ProjectNotice project={groupReview}/></div>}
+                      {groupMessage&&<p className={cn('mt-3 whitespace-pre-wrap break-words text-xs leading-5',muted)}>{groupMessage}</p>}
+                      <div className="faculty-group-actions mt-auto flex flex-wrap items-center justify-end gap-2 pt-4">
+                        {canPublish&&<button type="button" disabled={publishGroup.isPending} onClick={()=>publishGroup.mutate(group.id)} className={cn(primaryButton,'min-h-9 px-3 text-xs')}>{publishing&&<Loader2 size={14} className="animate-spin"/>}{publishing?'Publishing…':'Publish'}</button>}
+                        <Link to={'/faculty/groups/'+group.id} className={cn(secondaryButton,'min-h-9 px-3 text-xs')}>Open group <ArrowRight size={13}/></Link>
                       </div>
                     </article>
                   );
                 })}
               </div>
 
-              {groups.length > 3 && (
+              {groups.length > 4 && (
                 <div className="mt-5 flex justify-center">
-                  <Link to="/faculty/groups" className={secondaryButton}>
-                    View all {groups.length} groups
-                    <ArrowRight size={14} />
-                  </Link>
+                  <button type="button" onClick={()=>setShowAllGroups(value=>!value)} className={secondaryButton} aria-expanded={showAllGroups}>
+                    {showAllGroups ? 'Show fewer groups' : `Show all ${groups.length} groups`}
+                    {showAllGroups?<ChevronUp size={14}/>:<ChevronDown size={14}/>}
+                  </button>
                 </div>
               )}
             </>
@@ -1827,14 +2204,22 @@ export default function FacultyDashboard() {
         </SectionCard>
       </section>
 
-      {/* Footer (Desktop Only) */}
-      <footer className={cn(card, 'hidden flex-col gap-2 p-4 text-xs sm:flex sm:flex-row sm:items-center sm:justify-between', muted)}>
-        <span className="inline-flex items-center gap-2">
-          <GraduationCap size={15} className="text-zinc-500" />
-          {BRAND.name} · Faculty workspace
-        </span>
-        <span>Project review and submission management</span>
-      </footer>
+      <div className="grid min-w-0 faculty-module-grid">
+        <div className="hidden min-w-0 lg:block"><FacultySprintTimer/></div>
+        <RecentDecisions projects={[...approved,...rejected]}/>
+      </div>
+      <FacultyInsights items={[
+        {label:'Total submissions',value:data?projects.length:'—',icon:FileText,action:()=>applyStatusFilter('all')},
+        {label:'Awaiting review',value:data?submitted.length:'—',icon:Inbox,action:()=>applyStatusFilter('submitted')},
+        {label:'Under review',value:data?underReview.length:'—',icon:Clock3,action:()=>applyStatusFilter('under_review')},
+        {label:'Changes requested',value:data?changesRequested.length:'—',icon:AlertCircle,action:()=>applyStatusFilter('changes_requested')},
+        {label:'Approved',value:data?approved.length:'—',icon:CheckCircle2,action:()=>applyStatusFilter('approved')},
+        {label:'Rejected',value:data?rejected.length:'—',icon:AlertCircle,action:()=>applyStatusFilter('rejected')},
+        {label:'Approval rate',value:data?`${approvalRate}%`:'—',icon:TrendingUp,detail:data?`${approved.length} of ${projects.length} submissions`:undefined},
+        {label:'Submission groups',value:groupsRes?groups.length:'—',icon:Users},
+        {label:'Published groups',value:groupsRes?groups.filter(group=>group.is_published===true).length:'—',icon:CheckCircle2},
+        {label:'Draft groups',value:groupsRes?groups.filter(group=>group.is_published===false).length:'—',icon:FolderKanban},
+      ]}/>
     </div>
   );
 }

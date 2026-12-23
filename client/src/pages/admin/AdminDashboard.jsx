@@ -1,1724 +1,1828 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo, useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Activity,
-  AlertCircle,
-  ArrowUpRight,
-  CalendarClock,
-  CalendarDays,
-  ChartNoAxesColumn,
-  CheckCircle2,
-  ChevronRight,
-  CircleCheck,
-  ClipboardList,
-  Clock3,
-  Download,
-  FileCheck2,
-  FolderKanban,
-  FolderOpen,
-  FolderPlus,
-  GraduationCap,
-  Layers3,
-  LayoutDashboard,
-  Loader2,
-  LogOut,
-  Menu,
-  MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  Users,
-  X,
-} from 'lucide-react';
-
+import FacultyWorkspaceStrip from '../../components/layout/FacultyWorkspaceStrip';
+import { FacultyWorkspaceBoundary } from '../../components/layout/FacultyLayout';
 import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
-import { formatDate, cn } from '../../lib/utils';
-
-/* ------------------------------------------------------------------ */
-/* Design tokens (shared with Groups / Meetings / Landing pages)       */
-/* ------------------------------------------------------------------ */
-
-const card =
-  'rounded-2xl border border-neutral-200 bg-white dark:border-white/10 dark:bg-white/[0.04]';
-
-const searchInput =
-  'min-h-10 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-400 focus:ring-2 focus:ring-neutral-100 dark:border-white/10 dark:bg-neutral-950 dark:text-white dark:focus:border-white/30 dark:focus:ring-white/[0.04]';
-
-const selectClass =
-  'min-h-10 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-700 outline-none transition focus:border-neutral-400 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-300';
-
-const primaryBtn =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200';
-
-const secondaryBtn =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-neutral-300 dark:hover:bg-white/[0.05]';
-
+import { cn } from '../../lib/utils';
+function solidIcon(path, rule = 'evenodd') {
+  return function SolidIcon({
+    size = 16,
+    className,
+    ...props
+  }) {
+    return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={cn('project-glyph shrink-0', className)} {...props}>
+        <path fillRule={rule} clipRule={rule} d={path} />
+      </svg>;
+  };
+}
+const AlertCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
+const ArrowUpRight = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
+const CalendarDays = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
+const CheckCircle2 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
+const Clock3 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
+const FolderKanban = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const FolderOpen = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const GraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
+const Users = solidIcon('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
+const RefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
+const FileEdit = solidIcon('M4 2h10l5 5v3h-3V8h-4V4H6v16h3v2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm13 9 4 4-6 6-5 1 1-5Zm2-2 1-1 4 4-1 1Z');
+const Send = solidIcon('M2 3 23 12 2 21l2-7 11-2L4 10z');
+const Flag = solidIcon('M3 2h2v2h16l-3 5 3 5H5v8H3Z');
+const Layers = solidIcon('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z');
+const Lock = solidIcon('M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z');
+const List = solidIcon('M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
+const Activity = solidIcon('M3 13h3.6l2.4-6.4 4.1 10.8 4.1-10.8L21 12.5V15h-2.4l-1.5-3.2-4.1 10.2L9 12.5 7.6 16H3Z');
+const ArrowRight = solidIcon('M3 10.5h12L10 5.5l2-2L21 12l-9 8.5-2-2 5-5H3Z');
+const ChartNoAxesColumn = solidIcon('M3 19.5V12h4v7.5H3Zm7 0V4h4v15.5h-4Zm7 0V8h4v11.5h-4Z');
+const Download = solidIcon('M10.5 2h3v10l3.75-3.75 2.1 2.1L12 17.7l-7.35-7.35 2.1-2.1L10.5 12V2ZM3 18h3v2h12v-2h3v5H3Z');
+const ShieldCheck = solidIcon('M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z');
+const Layers3 = Layers;
+const styles = `
+.faculty-overview-page{container:faculty-overview / inline-size;--overview-track:#e4e4e7;--overview-card:#fff;min-width:0}
+.dark .faculty-overview-page{--overview-track:#3f3f46;--overview-card:#18181b}
+.faculty-overview-page *{box-sizing:border-box}
+.faculty-overview-page svg{flex-shrink:0}
+.faculty-overview-page :is(a,button):focus-visible{outline:2px solid #71717a;outline-offset:2px}
+.fo-hero-primary{background:#3c566e;color:#fff;border-color:#3c566e}.dark .fo-hero-primary{background:#3c566e;color:#fff;border-color:#3c566e}
+@media(max-width:767px){.fo-header-actions>.fo-hero-primary{width:100%;flex:1 1 100%}}
+.fo-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden;border-radius:26px}
+.fo-strip-cell{display:flex;align-items:center;gap:8px;min-height:58px;min-width:0;padding:12px 14px;border-bottom:1px solid #f0f0f1}
+.fo-strip-cell:nth-child(even){border-left:1px solid #f0f0f1}
+.fo-strip-cell:last-child:nth-child(odd){grid-column:1/-1}
+.fo-strip-cell:last-child,.fo-strip-cell:nth-last-child(2):nth-child(odd){border-bottom:0}
+.dark .fo-strip-cell{border-color:#27272a}
+.fo-strip-label{min-width:0;overflow-wrap:anywhere;line-height:1.25;flex:1}
+.fo-strip-value{font-weight:600;flex-shrink:0;font-variant-numeric:tabular-nums}
+.fo-charts{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.fo-panel{min-width:0;border-top:1px solid #e4e4e7;padding-top:14px}
+.dark .fo-panel{border-color:#3f3f46}
+.fo-panel-body{min-width:0;padding:12px 4px 4px}
+.fo-donut{position:relative;width:136px;max-width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex:none}
+.fo-donut-core{width:79%;aspect-ratio:1;border-radius:50%;background:var(--overview-card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fo-track{background:var(--overview-track)}
+.fo-pipeline-ring{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.fo-pipeline-ring .fo-donut{width:116px}
+.fo-activity-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,2%,12px)}
+@container faculty-overview (min-width:52rem){
+ .fo-strip{grid-template-columns:repeat(var(--metric-count),minmax(0,1fr));border-radius:9999px;padding:5px 0}
+ .fo-strip-cell{min-height:46px;border-bottom:0!important;border-left:0!important;padding:9px 15px}
+ .fo-strip-cell+.fo-strip-cell{border-left:1px solid #ededee!important}
+ .dark .fo-strip-cell+.fo-strip-cell{border-color:#3f3f46!important}
+ .fo-strip-cell:last-child:nth-child(odd){grid-column:auto}
+ .fo-charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+ .fo-charts>.fo-panel+ .fo-panel{border-left:1px solid #e4e4e7;padding-left:22px}
+ .dark .fo-charts>.fo-panel+.fo-panel{border-left-color:#3f3f46}
+}
+@media(max-width:767px){.fo-strip-cell{padding:11px 12px;min-height:54px;font-size:12px}.fo-donut{width:116px}.fo-header-actions{width:100%}.fo-header-actions>button{flex:1}.fo-panel-body{padding-inline:2px}}
+@container faculty-overview (max-width:21rem){.fo-pipeline-ring{grid-template-columns:minmax(0,1fr)}.fo-pipeline-ring .fo-donut{justify-self:center}}
+@media(prefers-reduced-motion:reduce){.faculty-overview-page *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+`;
+const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white break-words';
+const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-full';
+const muted = 'text-zinc-500 dark:text-zinc-400';
+const button = 'inline-flex min-h-11 min-w-0 max-w-full touch-manipulation items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
+const COLORS = {
+  emerald: '#10b981',
+  sky: '#0ea5e9',
+  amber: '#f59e0b',
+  rose: '#f43f5e',
+  violet: '#8b5cf6',
+  orange: '#f97316',
+  zinc: '#a1a1aa',
+  slate: '#64748b'
+};
 const TONES = {
-  blue: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
-  green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
-  red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  neutral: 'bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300',
+  zinc: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+  slate: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+  rose: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+  sky: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+  emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+  yellow: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300',
+  orange: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
+  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
+  red: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+  neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
 };
-
-
-const ICON = {
-  blue: 'text-sky-600 dark:text-sky-300',
-  violet: 'text-violet-600 dark:text-violet-300',
-  green: 'text-emerald-600 dark:text-emerald-300',
-  orange: 'text-orange-600 dark:text-orange-300',
-  red: 'text-red-600 dark:text-red-300',
-  neutral: 'text-neutral-500 dark:text-neutral-400',
+const STATUS = {
+  approved: ['Approved', 'emerald', CheckCircle2],
+  submitted: ['Approval requested', 'sky', Send],
+  under_review: ['Under review', 'sky', Clock3],
+  changes_requested: ['Changes requested', 'orange', AlertCircle],
+  rejected: ['Rejected', 'rose', AlertCircle],
+  awaiting_members: ['Awaiting members', 'orange', Users],
+  draft: ['Draft', 'zinc', FileEdit],
+  archived: ['Archived', 'zinc', FolderKanban]
 };
-
-const STATUS_TONE = {
-  draft: 'neutral',
-  awaiting_members: 'orange',
-  submitted: 'blue',
-  under_review: 'violet',
-  changes_requested: 'red',
-  approved: 'green',
-  rejected: 'red',
-  archived: 'neutral',
-};
-
-const STATUS_BAR = {
-  draft: 'bg-neutral-400',
-  awaiting_members: 'bg-amber-500',
-  submitted: 'bg-sky-500',
-  under_review: 'bg-violet-500',
-  changes_requested: 'bg-orange-500',
-  approved: 'bg-emerald-500',
-  rejected: 'bg-red-500',
-  archived: 'bg-neutral-300',
-};
-
-const STATUS_LABELS = {
-  draft: 'Draft',
-  awaiting_members: 'Awaiting members',
-  submitted: 'Submitted',
-  under_review: 'Under review',
-  changes_requested: 'Changes requested',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  archived: 'Archived',
-};
-
-const WIDTH_KEY = 'rf-admin-sidebar-width';
-const COLLAPSE_KEY = 'rf-admin-sidebar-collapsed';
-
-const SIDEBAR_ICON = 72;
-const SIDEBAR_ICON_SNAP = 140;
-const SIDEBAR_MIN_EXPANDED = 200;
-const SIDEBAR_MAX = 380;
-const SIDEBAR_DEFAULT = 248;
-
-function clampDragWidth(n) {
-  return Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_ICON, Math.round(n)));
+const ORDER = Object.keys(STATUS);
+const count = value => value == null || value === '' || !Number.isFinite(Number(value)) ? null : Math.max(0, Math.floor(Number(value)));
+const number = value => value == null ? '—' : value.toLocaleString('en-IN');
+const percent = (value, total) => value == null || total == null || total <= 0 ? null : Math.round(value / total * 100);
+const percentText = value => value == null ? '—' : value + '%';
+function normalizeStatus(status) {
+  const key = String(status || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (['accepted', 'approve', 'final_approved'].includes(key)) return 'approved';
+  if (['declined', 'denied', 'final_rejected'].includes(key)) return 'rejected';
+  if (['pending', 'approval_requested', 'pending_approval', 'awaiting_approval', 'awaiting_review'].includes(key)) return 'submitted';
+  if (key === 'in_review') return 'under_review';
+  return key || 'unknown';
 }
-
-const WORKSPACE_NAV = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard, tone: 'blue' },
-  { id: 'metrics', label: 'Department metrics', icon: Activity, tone: 'violet' },
-  { id: 'pipeline', label: 'Project pipeline', icon: ChartNoAxesColumn, tone: 'green' },
-  { id: 'reviews', label: 'Review queue', icon: ClipboardList, tone: 'orange' },
-  { id: 'groups', label: 'Submission groups', icon: FolderOpen, tone: 'violet' },
-  { id: 'recent', label: 'Recent projects', icon: FolderKanban, tone: 'blue' },
-  { id: 'actions', label: 'Quick actions', icon: Sparkles, tone: 'green' },
-];
-
-const EXPLORE_NAV = [
-  { to: '/faculty/dashboard', label: 'Faculty review queue', icon: ClipboardList, tone: 'orange' },
-  { to: '/faculty/groups', label: 'Submission groups', icon: Layers3, tone: 'violet' },
-  { to: '/faculty/meetings', label: 'Meetings & supervision', icon: CalendarDays, tone: 'blue' },
-];
-
-/* ------------------------------------------------------------------ */
-/* Helpers                                                            */
-/* ------------------------------------------------------------------ */
-
-function getStatusLabel(status) {
-  return STATUS_LABELS[status] || (status || 'Unknown').replace(/_/g, ' ');
+function dayKey(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(date);
+  const get = type => Number(parts.find(part => part.type === type)?.value);
+  return Date.UTC(get('year'), get('month') - 1, get('day'));
 }
-
-function getGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
-function getDeadlineState(deadline) {
-  if (!deadline) return null;
-
-  const date = new Date(deadline);
-  if (Number.isNaN(date.getTime())) return null;
-
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-
-  if (day < today) return { label: 'Deadline passed', tone: 'red', icon: AlertCircle };
-  if (day.getTime() === today.getTime()) return { label: 'Due today', tone: 'orange', icon: Clock3 };
-  return { label: 'Upcoming deadline', tone: 'green', icon: CircleCheck };
-}
-
-function downloadCsv(filename, rows) {
-  const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-  const csv = rows.map((row) => row.map(escape).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+function downloadCsv(rows) {
+  const escape = value => {
+    const text = String(value ?? '');
+    return '"' + (/^[=+\-@\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""') + '"';
+  };
+  const blob = new Blob([rows.map(row => row.map(escape).join(',')).join('\n')], {
+    type: 'text/csv;charset=utf-8;'
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = filename;
+  link.download = 'faculty-overview.csv';
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
-
-/* ------------------------------------------------------------------ */
-/* UI pieces                                                          */
-/* ------------------------------------------------------------------ */
-
-function IconTile({ icon: Icon, tone = 'blue', size = 'normal' }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-xl',
-        size === 'small' ? 'h-9 w-9' : 'h-11 w-11',
-        TONES[tone] || TONES.blue,
-      )}
-    >
-      <Icon size={size === 'small' ? 17 : 20} strokeWidth={1.8} />
-    </span>
-  );
+function IconTile({
+  icon: Icon,
+  tone = 'zinc',
+  small = false
+}) {
+  return <span className={cn(iconBox, 'fo-metric-icon', small ? 'h-9 w-9' : 'h-11 w-11', TONES[tone] || TONES.neutral)}><Icon size={small ? 17 : 21} aria-hidden="true" /></span>;
 }
-
-function StatusBadge({ status }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-        TONES[STATUS_TONE[status] || 'neutral'],
-      )}
-    >
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" />
-      <span className="truncate">{getStatusLabel(status)}</span>
-    </span>
-  );
+function readRows(data, key) {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.[key])) return data[key];
+  if (Array.isArray(data?.data?.[key])) return data.data[key];
+  if (Array.isArray(data?.data)) return data.data;
+  return null;
 }
-
-function SectionHeading({ icon, tone = 'neutral', title, description, action }) {
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
-        <IconTile icon={icon} tone={tone} size="small" />
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold tracking-tight text-neutral-900 dark:text-white">
-            {title}
-          </h2>
-          {description && (
-            <p className="mt-0.5 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-              {description}
-            </p>
-          )}
-        </div>
+function MetricSection({
+  title,
+  icon: Icon,
+  tone,
+  to,
+  label,
+  items,
+  extraAction
+}) {
+  return <section className="min-w-0 space-y-2">
+    <div className="flex min-w-0 items-center justify-between gap-2 px-1">
+      <h2 className={cn(heading, 'flex min-w-0 items-center gap-2 text-sm sm:text-base')}><Icon size={17} className={tone === 'emerald' ? 'text-emerald-600' : tone === 'sky' ? 'text-sky-600' : 'text-violet-600'} />{title}</h2>
+      <div className="flex flex-wrap items-center justify-end gap-1">
+        {extraAction}
+        <Link to={to} className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">{label}<ArrowRight size={13} /></Link>
       </div>
-      {action}
     </div>
-  );
+    <dl className="fo-strip border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" style={{
+      '--metric-count': items.length
+    }}>
+      {items.map(({
+        label: metric,
+        value,
+        icon: Glyph,
+        tone: t
+      }, index) => <div key={metric} className="fo-strip-cell">
+        <Glyph size={18} className={cn(value === 0 || value == null ? 'text-zinc-400' : {
+          'sky': 'text-sky-600 dark:text-sky-400',
+          'emerald': 'text-emerald-600 dark:text-emerald-400',
+          'amber': 'text-amber-600 dark:text-amber-400',
+          'rose': 'text-rose-600 dark:text-rose-400',
+          'violet': 'text-violet-600 dark:text-violet-400'
+        }[t] || 'text-zinc-500')} />
+        <dt className={cn('fo-strip-label text-sm', index === 0 ? 'font-semibold' : 'text-zinc-500 dark:text-zinc-400')}>{metric}</dt>
+        <dd className={cn('fo-strip-value text-sm', value === 0 || value == null ? muted : 'text-zinc-950 dark:text-white')}>{number(value)}</dd>
+      </div>)}
+    </dl>
+  </section>;
 }
-
-function MetricCard({ label, value, description, icon, tone }) {
-  return (
-    <div
-      className={cn(
-        card,
-        'min-w-0 p-5 transition-colors hover:border-neutral-300 dark:hover:border-white/20',
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">{label}</p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums text-neutral-900 dark:text-white">
-            {value ?? 0}
-          </p>
+function Panel({
+  title,
+  description,
+  icon: Icon,
+  tone,
+  children
+}) {
+  return <section className="fo-panel flex min-w-0 flex-col">
+    <div className="flex min-w-0 items-center gap-2.5"><IconTile icon={Icon} tone={tone} small /><div className="min-w-0"><h2 className={cn(heading, 'text-base')}>{title}</h2>{description && <p className={cn('mt-0.5 text-xs', muted)}>{description}</p>}</div></div>
+    <div className="fo-panel-body">{children}</div>
+  </section>;
+}
+function SummaryRows({
+  rows
+}) {
+  return <dl className="mt-4 divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700/60 dark:border-zinc-700/60">{rows.map(({
+      label,
+      value,
+      icon: Glyph,
+      tone
+    }) => <div key={label} className="flex min-w-0 items-center justify-between gap-3 py-2.5"><dt className="flex min-w-0 items-center gap-2 text-xs font-medium"><IconTile icon={Glyph} tone={tone} small /><span className="break-words">{label}</span></dt><dd className="shrink-0 text-sm font-semibold tabular-nums">{number(value)}</dd></div>)}</dl>;
+}
+function EmptyChart({
+  text = 'No data available'
+}) {
+  return <div className="flex min-h-28 flex-1 flex-col items-center justify-center gap-2 px-3 py-5 text-center"><ChartNoAxesColumn size={24} className="text-zinc-400" /><p className={cn('text-xs', muted)}>{text}</p></div>;
+}
+function Bar({
+  value,
+  total,
+  tone,
+  label
+}) {
+  const width = value != null && total > 0 ? Math.max(0, Math.min(100, value / total * 100)) : 0;
+  return <div className="fo-track h-2 overflow-hidden rounded-full" role="img" aria-label={label + ': ' + number(value)}><div className="h-full rounded-full" style={{
+      width: width + '%',
+      backgroundColor: COLORS[tone]
+    }} /></div>;
+}
+function Donut({
+  segments,
+  value,
+  label,
+  ariaLabel
+}) {
+  const total = segments.reduce((sum, segment) => sum + (segment.value ?? 0), 0);
+  let offset = 0;
+  const stops = segments.filter(segment => segment.value > 0).map(segment => {
+    const start = offset;
+    offset += segment.value / total * 100;
+    return COLORS[segment.tone] + ' ' + start + '% ' + offset + '%';
+  });
+  return <div className="fo-donut" role="img" aria-label={ariaLabel || label} style={{
+    background: total > 0 ? stops.length === 1 ? COLORS[segments.find(segment => segment.value > 0).tone] : 'conic-gradient(' + stops.join(', ') + ')' : 'var(--overview-track)'
+  }}><div className="fo-donut-core"><span className="text-xl font-bold tabular-nums">{value}</span><span className={cn('text-[10px] font-medium', muted)}>{label}</span></div></div>;
+}
+function Breakdown({
+  rows,
+  total
+}) {
+  if (!rows.length) return <EmptyChart text="Project status data is not available." />;
+  return <div className="space-y-3">{rows.map(({
+      key,
+      label,
+      value,
+      tone,
+      icon: Glyph = AlertCircle
+    }) => <div key={key} className="min-w-0"><div className="mb-1.5 flex items-center justify-between gap-2 text-xs"><span className="inline-flex min-w-0 items-center gap-2 font-medium"><span className={cn(iconBox, 'h-7 w-7', TONES[tone])}><Glyph size={14} /></span><span className="min-w-0 break-words">{label}</span></span><span className="shrink-0 font-semibold tabular-nums">{number(value)} <span className={cn('ml-1 font-normal', muted)}>{percentText(percent(value, total))}</span></span></div><Bar value={value} total={total} tone={tone} label={label} /></div>)}</div>;
+}
+function Legend({
+  segments
+}) {
+  return <div className="min-w-0 flex-1 space-y-2.5">{segments.map(({
+      label,
+      value,
+      tone
+    }) => <div key={label} className="flex min-w-0 items-center justify-between gap-2 text-xs"><span className="inline-flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{
+          backgroundColor: COLORS[tone]
+        }} /><span className="break-words">{label}</span></span><span className="font-semibold tabular-nums">{number(value)}</span></div>)}</div>;
+}
+function ActivityChart({
+  records
+}) {
+  const today = dayKey(new Date());
+  const days = Array.from({
+    length: 7
+  }, (_, i) => today - (6 - i) * 86400000);
+  const dated = records.map(project => dayKey(project.updated_at)).filter(day => day !== null);
+  const points = days.map(day => ({
+    day,
+    value: dated.filter(value => value === day).length
+  }));
+  const max = Math.max(1, ...points.map(point => point.value));
+  const labels = new Intl.DateTimeFormat('en-IN', {
+    weekday: 'short',
+    timeZone: 'UTC'
+  });
+  const dateLabels = new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC'
+  });
+  if (!records.length || !dated.length) return <EmptyChart text="No dated recent project records." />;
+  return <>
+    <div className="mb-3 flex items-end justify-between gap-2"><div><p className="text-2xl font-bold tabular-nums">{points.reduce((sum, p) => sum + p.value, 0)}</p><p className={cn('text-xs', muted)}>Recently updated this week</p></div><span className={cn('text-[11px]', muted)}>Latest {records.length} records</span></div>
+    <div className="fo-activity-chart" role="img" aria-label={points.map(p => labels.format(new Date(p.day)) + ': ' + p.value).join(', ')}>
+      {points.map(({
+        day,
+        value
+      }) => <div key={day} title={dateLabels.format(new Date(day)) + ': ' + value + ' updated projects'} className="flex min-w-0 flex-col items-center gap-1.5"><div className="flex h-28 w-full flex-col items-center justify-end gap-1.5"><span className="text-xs font-semibold tabular-nums">{value}</span><div className="w-full max-w-[38px] rounded-t-lg bg-sky-500/85 dark:bg-sky-400/80" style={{
+            height: Math.round(value / max * 82) + 'px'
+          }} /></div><div className="h-px w-full bg-zinc-200 dark:bg-zinc-700" /><span className={cn('text-[10px]', muted)}>{labels.format(new Date(day))}</span><span className="text-[9px] text-zinc-400">{new Date(day).getUTCDate()}</span></div>)}
+    </div>
+    <p className={cn('mt-3 text-xs leading-5', muted)}>Based on the latest project records returned by the system, not complete historical activity.</p>
+  </>;
+}
+const SearchGlyph = solidIcon('M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z');
+const ChatGlyph = solidIcon('M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-6 4v-6a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2Zm2 5v2h12V8Zm0 4v2h8v-2Z');
+const BellGlyph = solidIcon('M12 2a6 6 0 0 0-6 6v5l-3 4h18l-3-4V8a6 6 0 0 0-6-6Zm-3 17a3 3 0 0 0 6 0Z');
+const PersonGlyph = solidIcon('M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM3 21v-2c0-3.5 4-6 9-6s9 2.5 9 6v2Z');
+const Chevron = solidIcon('M5 8l7 7 7-7-1.5-1.5-5.5 5.5-5.5-5.5Z');
+const detailStyles = `
+.fo-detail{scroll-margin-top:100px;min-width:0;border-top:1px solid #e4e4e7;padding-top:20px}
+.dark .fo-detail{border-color:#3f3f46}
+.fo-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px;align-items:stretch}
+.fo-record{min-width:0;display:flex;flex-direction:column;overflow:hidden;border-radius:26px;border:1px solid #e4e4e7;background:var(--overview-card)}
+.dark .fo-record{border-color:#3f3f46}
+.fo-record-title{overflow-wrap:anywhere;word-break:normal}
+.fo-record-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:16px;border-bottom:1px solid #f0f0f1}
+.dark .fo-record-head{border-color:#27272a}
+.fo-record-body{min-width:0;flex:1;padding:16px}
+.fo-record-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#fafafa;border-top:1px solid #f0f0f1}
+.dark .fo-record-foot{background:#202024;border-color:#3f3f46}
+.fo-record-foot>a,.fo-record-foot>button{max-width:100%;white-space:normal}
+.fo-control{min-height:44px;min-width:0;max-width:100%;border:1px solid #e4e4e7;border-radius:9999px;background:#fafafa;color:inherit;padding:10px 14px;font-size:14px;color-scheme:light}
+.dark .fo-control{background:#202024;border-color:#3f3f46;color-scheme:dark}
+.fo-control:focus{outline:2px solid #94a3b8;outline-offset:1px}
+.fo-control option{background:#fff;color:#27272a}
+.dark .fo-control option{background:#27272a;color:#f4f4f5}
+.fo-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fo-search{display:flex;align-items:center;min-width:0;flex:1 1 220px;gap:8px;padding-inline:14px}
+.fo-search input{width:100%;min-width:0;outline:none;background:transparent}
+.fo-search:focus-within{outline:2px solid #94a3b8;outline-offset:1px}
+.fo-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.fo-tab{display:inline-flex;align-items:center;gap:7px;border:1px solid #e4e4e7;border-radius:9999px;min-height:39px;padding:8px 12px;font-size:12px;text-align:left}
+.dark .fo-tab{border-color:#3f3f46}
+.fo-tab[aria-pressed=true]{background:#e4e4e7;color:#18181b;border-color:#d4d4d8}
+.dark .fo-tab[aria-pressed=true]{background:#3f3f46;color:#fafafa;border-color:#52525b}
+.fo-detail-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;padding:8px 0;align-items:start}
+.fo-detail-row dd{text-align:right;overflow-wrap:anywhere}
+.fo-compact-row{border-radius:18px;padding:12px}
+.fo-compact-row+.fo-compact-row{border-top:1px solid #e4e4e7}
+.dark .fo-compact-row+.fo-compact-row{border-color:#3f3f46}
+.fo-quick-link{display:flex;align-items:center;gap:10px;border-radius:18px;padding:12px;min-width:0}
+@media(hover:hover){.fo-quick-link:hover,.fo-tab:not([aria-pressed=true]):hover{background:#f4f4f5}.dark .fo-quick-link:hover,.dark .fo-tab:not([aria-pressed=true]):hover{background:#27272a}}
+.fo-nav{display:flex;flex-wrap:wrap;gap:6px}
+.fo-nav a{border:1px solid #e4e4e7;border-radius:9999px;padding:8px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.dark .fo-nav a{border-color:#3f3f46}
+@container faculty-overview (min-width:60rem){.fo-detail-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container faculty-overview (max-width:34rem){.fo-detail-grid{grid-template-columns:minmax(0,1fr)}.fo-toolbar>select{width:100%}.fo-record-head,.fo-record-body{padding:14px}.fo-record-foot{padding:12px 14px}.fo-record-foot .fo-record-actions{width:100%;justify-content:flex-end}.fo-record-title{font-size:16px}}
+@media(max-width:767px){.fo-desktop-analytics{display:none}.fo-detail{scroll-margin-top:70px}.fo-nav{gap:5px}.fo-nav a{padding:8px 10px}.fo-record{border-radius:22px}}
+`;
+const SECTION_NAV = [{
+  id: 'overview-projects',
+  label: 'Projects',
+  icon: FolderKanban
+}, {
+  id: 'overview-groups',
+  label: 'Groups',
+  icon: FolderOpen
+}, {
+  id: 'overview-meetings',
+  label: 'Meetings',
+  icon: CalendarDays
+}, {
+  id: 'overview-messages',
+  label: 'Messages',
+  icon: ChatGlyph
+}, {
+  id: 'overview-notes',
+  label: 'Notes',
+  icon: FileEdit
+}, {
+  id: 'overview-alerts',
+  label: 'Notifications',
+  icon: BellGlyph
+}, {
+  id: 'overview-lookup',
+  label: 'Student lookup',
+  icon: SearchGlyph
+}];
+function displayValue(value) {
+  if (value == null || value === '') return null;
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (Array.isArray(value)) return value.map(displayValue).filter(Boolean).join(', ') || null;
+  return displayValue(value.full_name || value.name || value.title || value.label);
+}
+function humanize(value) {
+  const text = displayValue(value);
+  if (!text) return 'Not specified';
+  return text.replace(/[_-]+/g, ' ').replace(/^./, first => first.toUpperCase());
+}
+function formatOverviewDate(value, withTime = false) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    ...(withTime ? {
+      hour: 'numeric',
+      minute: '2-digit'
+    } : {})
+  }).format(date);
+}
+function timeLabel(value) {
+  if (!value) return null;
+  const match = String(value).match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  return match[1].padStart(2, '0') + ':' + match[2];
+}
+function searchMatch(term, fields) {
+  const query = term.trim().toLocaleLowerCase();
+  if (!query) return true;
+  const haystack = fields.map(displayValue).filter(Boolean).join(' ').toLocaleLowerCase();
+  return query.split(/\s+/).every(token => haystack.includes(token));
+}
+function timestamp(value) {
+  const n = Date.parse(value || '');
+  return Number.isFinite(n) ? n : 0;
+}
+function getName(record) {
+  return displayValue(record?.full_name || record?.name || record?.student_name) || 'Name not provided';
+}
+function sortNewest(a, b) {
+  return timestamp(b.updated_at || b.created_at) - timestamp(a.updated_at || a.created_at);
+}
+function SectionNavigation({ onOpenSection }) {
+  return <nav className="fo-nav" aria-label="Overview sections">
+      {SECTION_NAV.map(({
+      id,
+      label,
+      icon: Icon
+    }) => <a href={'#' + id} key={id} onClick={() => onOpenSection?.(id)} className="text-zinc-600 dark:text-zinc-300">
+          <Icon size={14} />
+          {label}
+        </a>)}
+    </nav>;
+}
+function DetailSection({
+  id,
+  title,
+  description,
+  icon: Icon,
+  tone = 'zinc',
+  to,
+  linkLabel = 'View all',
+  children
+}) {
+  return <section className="fo-detail space-y-4" id={id} aria-labelledby={id + '-title'}>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <IconTile icon={Icon} tone={tone} />
+          <div className="min-w-0">
+            <h2 id={id + '-title'} className={cn(heading, 'text-lg')}>{title}</h2>
+            {description && <p className={cn(muted, 'mt-0.5 text-xs sm:text-sm')}>{description}</p>}
+          </div>
         </div>
+        {to && <Link to={to} className={button}>{linkLabel}<ArrowRight size={14} /></Link>}
+      </header>
+      {children}
+    </section>;
+}
+function Badge({
+  status,
+  mapping = STATUS
+}) {
+  const key = normalizeStatus(status);
+  const [label, tone, Icon] = mapping[key] || [humanize(key), 'zinc', AlertCircle];
+  return <span className={cn('inline-flex max-w-full items-start gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', TONES[tone])}>
+      <Icon size={13} className="mt-0.5" />
+      <span className="min-w-0 break-words">{label}</span>
+    </span>;
+}
+function FieldRows({
+  fields
+}) {
+  const valid = fields.filter(field => displayValue(field.value) !== null);
+  if (!valid.length) return null;
+  return <dl className="divide-y divide-zinc-100 dark:divide-zinc-800">
+      {valid.map(({
+      label,
+      value,
+      icon: Icon = List
+    }) => <div className="fo-detail-row" key={label}>
+          <dt className={cn('flex min-w-0 items-start gap-2 text-xs', muted)}>
+            <Icon size={14} className="mt-0.5" />
+            <span className="min-w-0 break-words">{label}</span>
+          </dt>
+          <dd className="text-xs font-medium sm:text-sm">{displayValue(value)}</dd>
+        </div>)}
+    </dl>;
+}
+function RecordCard({
+  title,
+  subtitle,
+  icon,
+  tone,
+  status,
+  statement,
+  children,
+  footer
+}) {
+  return <article className="fo-record">
+      <header className="fo-record-head">
         <IconTile icon={icon} tone={tone} />
+        <div className="min-w-0">
+          <h3 className={cn(heading, 'fo-record-title text-base')}>{title}</h3>
+          {subtitle && <p className={cn(muted, 'mt-1 break-all text-xs')}>{subtitle}</p>}
+          {status && <div className="mt-2 flex flex-wrap gap-1.5">{status}</div>}
+        </div>
+      </header>
+      <div className="fo-record-body space-y-3">
+        {displayValue(statement) && <p className={cn(muted, 'line-clamp-3 break-words text-sm leading-relaxed')}>{displayValue(statement)}</p>}
+        {children}
       </div>
-      <p className="mt-3 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-        {description}
-      </p>
-    </div>
-  );
+      {footer && <footer className="fo-record-foot">{footer}</footer>}
+    </article>;
 }
-
-function EmptyState({ icon: Icon, title, description, action }) {
-  return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-200 px-5 py-10 text-center dark:border-white/10">
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400">
-        <Icon size={22} />
-      </span>
-      <p className="mt-3 text-sm font-semibold text-neutral-900 dark:text-white">{title}</p>
-      <p className="mt-1 max-w-xs text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-        {description}
-      </p>
-      {action && <div className="mt-4">{action}</div>}
-    </div>
-  );
+function RevealText({
+  label,
+  text
+}) {
+  if (!displayValue(text)) return null;
+  return <details className="rounded-2xl border border-zinc-200 px-3 py-2 dark:border-zinc-700">
+      <summary className="cursor-pointer list-none text-xs font-semibold">
+        <span className="flex items-center justify-between gap-2">{label}<Chevron size={14} /></span>
+      </summary>
+      <p className={cn(muted, 'mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed')}>{displayValue(text)}</p>
+    </details>;
 }
-
-function ProjectRow({ project, showCategory = false }) {
-  return (
-    <Link
-      to={`/faculty/reviews/${project.id}`}
-      className="group flex min-w-0 items-center gap-3 rounded-xl border border-neutral-100 p-3 transition hover:border-neutral-300 hover:bg-neutral-50/70 dark:border-white/[0.07] dark:hover:border-white/15 dark:hover:bg-white/[0.03] sm:p-3.5"
-    >
-      <IconTile icon={FolderKanban} tone="violet" size="small" />
-
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
-          {project.title}
-        </p>
-        <p className="mt-0.5 truncate text-xs text-neutral-500 dark:text-neutral-400">
-          {project.project_code || 'No project code'}
-          {showCategory && project.category?.name ? ` · ${project.category.name}` : ''}
-          {!showCategory && project.creator?.full_name ? ` · ${project.creator.full_name}` : ''}
-        </p>
-
-        {project.submitted_at && !showCategory && (
-          <p className="mt-1 flex items-center gap-1 text-[11px] text-neutral-400">
-            <CalendarDays size={11} />
-            Submitted {formatDate(project.submitted_at)}
-          </p>
-        )}
-        {showCategory && project.updated_at && (
-          <p className="mt-1 flex items-center gap-1 text-[11px] text-neutral-400">
-            <Clock3 size={11} />
-            Updated {formatDate(project.updated_at)}
-          </p>
-        )}
-      </div>
-
-      <div className="flex shrink-0 flex-col items-end gap-2">
-        <StatusBadge status={project.status} />
-        <ChevronRight
-          size={15}
-          className="text-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-neutral-900 dark:group-hover:text-white"
-        />
-      </div>
-    </Link>
-  );
-}
-
-function SidebarNavItem({ icon: Icon, label, active = false, collapsed = false, onClick, to, tone = 'neutral' }) {
-  const className = cn(
-    'group flex min-h-10 w-full items-center rounded-xl text-left text-sm font-medium transition-colors',
-    collapsed ? 'mx-auto h-10 w-10 justify-center' : 'gap-3 px-2.5 py-2',
-    active
-      ? 'bg-neutral-100 text-neutral-900 dark:bg-white/10 dark:text-white'
-      : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.05] dark:hover:text-white',
-  );
-
-  const content = (
-    <>
-      {!collapsed ? (
-        <span
-          className={cn(
-            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-            TONES[tone] || TONES.neutral,
-            active && 'ring-1 ring-neutral-200/80 dark:ring-white/15',
-          )}
-        >
-          <Icon size={15} strokeWidth={1.75} />
-        </span>
-      ) : (
-        <Icon size={18} strokeWidth={1.75} className={cn("shrink-0", ICON[tone] || ICON.neutral)} />
-      )}
-      {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
-    </>
-  );
-
-  if (to) {
+function QueryState({
+  query,
+  rows,
+  label,
+  children
+}) {
+  if (query.deferred && rows === null && !query.isFetching && !query.isError) {
     return (
-      <Link
-        to={to}
-        onClick={onClick}
-        title={collapsed ? label : undefined}
-        className={className}
-      >
-        {content}
-      </Link>
+      <div className="flex min-h-24 flex-wrap items-center justify-between gap-3 rounded-[24px] border border-zinc-200 bg-white px-4 py-4 dark:border-zinc-700/60 dark:bg-zinc-900">
+        <div className="flex min-w-0 items-center gap-3">
+          <IconTile icon={List} tone="zinc" small />
+          <p className={cn(muted, 'text-sm')}>Load {label} when needed.</p>
+        </div>
+        <button type="button" className={button} onClick={query.load}>
+          Load details <ArrowRight size={14} />
+        </button>
+      </div>
     );
   }
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-current={active ? 'true' : undefined}
-      title={collapsed ? label : undefined}
-      className={className}
-    >
-      {content}
+  if (rows === null) {
+    return <div className="flex min-h-28 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-zinc-200 p-5 text-center dark:border-zinc-700" role="status">
+        <IconTile icon={query.isLoading ? RefreshCw : AlertCircle} tone="zinc" />
+        <p className={cn(muted, 'text-sm')}>{query.isLoading ? 'Loading ' + label + '…' : label + ' unavailable.'}</p>
+        {!query.isLoading && <button type="button" className={button} onClick={() => query.refetch({ cancelRefetch: false })}>Try again</button>}
+      </div>;
+  }
+  return <>
+      {query.isError && <p className="text-xs text-amber-700 dark:text-amber-300" role="status">Could not refresh {label}. Showing the last available records.</p>}
+      {children}
+    </>;
+}
+function SearchBox({
+  value,
+  onChange,
+  placeholder
+}) {
+  return <label className="fo-control fo-search">
+      <SearchGlyph size={17} className="text-zinc-400" />
+      <input type="search" value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} aria-label={placeholder} />
+      {value && <button type="button" className="px-1 text-xs font-semibold" onClick={() => onChange('')} aria-label="Clear search">Clear</button>}
+    </label>;
+}
+function StatusFilters({
+  options,
+  value,
+  onChange,
+  rows,
+  statusOf
+}) {
+  return <div className="fo-tabs" aria-label="Filter by status">
+      {options.map(({
+      value: key,
+      label,
+      tone
+    }) => {
+      const total = key === 'all' ? rows.length : rows.filter(row => statusOf(row) === key).length;
+      return <button type="button" key={key} className="fo-tab" aria-pressed={value === key} onClick={() => onChange(key)}>
+            {tone && <span className="h-2 w-2 shrink-0 rounded-full" style={{
+          background: COLORS[tone]
+        }} />}
+            {label}
+            <span className="tabular-nums opacity-70">{total}</span>
+          </button>;
+    })}
+    </div>;
+}
+function useCollection(rows, {
+  statusOf,
+  searchFields,
+  priority,
+  initialSort = 'newest'
+}) {
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const [sort, setSort] = useState(initialSort);
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
+  const filtered = (rows || []).filter(row => (status === 'all' || statusOf(row) === status) && searchMatch(search, searchFields(row))).sort((a, b) => {
+    if (sort === 'priority' && priority) return priority(a, b) || sortNewest(a, b);
+    if (sort === 'oldest') return sortNewest(b, a);
+    return sortNewest(a, b);
+  });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const actualPage = Math.min(page, totalPages);
+  return {
+    search,
+    status,
+    sort,
+    page: actualPage,
+    totalPages,
+    filtered,
+    rows: filtered.slice((actualPage - 1) * pageSize, actualPage * pageSize),
+    setSearch: value => {
+      setSearch(value);
+      setPage(1);
+    },
+    setStatus: value => {
+      setStatus(value);
+      setPage(1);
+    },
+    setSort: value => {
+      setSort(value);
+      setPage(1);
+    },
+    setPage,
+    reset: () => {
+      setSearch('');
+      setStatus('all');
+      setSort(initialSort);
+      setPage(1);
+    }
+  };
+}
+function CollectionToolbar({
+  model,
+  rows,
+  statusOf,
+  options,
+  placeholder,
+  priorityLabel
+}) {
+  return <div className="space-y-3">
+      {options && <StatusFilters options={options} rows={rows} statusOf={statusOf} value={model.status} onChange={model.setStatus} />}
+      <div className="fo-toolbar">
+        <SearchBox placeholder={placeholder} value={model.search} onChange={model.setSearch} />
+        <select aria-label="Sort records" className="fo-control" value={model.sort} onChange={event => model.setSort(event.target.value)}>
+          {priorityLabel && <option value="priority">{priorityLabel}</option>}
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </div>
+      <p className={cn(muted, 'text-xs')} aria-live="polite">Showing {model.filtered.length} of {rows.length} records</p>
+    </div>;
+}
+function CollectionResults({
+  model,
+  render,
+  emptyText,
+  grid = true
+}) {
+  if (!model.filtered.length) return <div className="rounded-3xl border border-dashed border-zinc-200 p-8 text-center dark:border-zinc-700">
+      <IconTile icon={SearchGlyph} />
+      <p className={cn(muted, 'mt-3 text-sm')}>{model.search || model.status !== 'all' ? 'No matching records.' : emptyText}</p>
+      {(model.search || model.status !== 'all') && <button type="button" className={cn(button, 'mt-3')} onClick={model.reset}>Reset filters</button>}
+    </div>;
+  return <>
+      <div className={grid ? 'fo-detail-grid' : 'min-w-0'}>{model.rows.map(render)}</div>
+      {model.totalPages > 1 && <div className="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" className={button} disabled={model.page === 1} onClick={() => model.setPage(model.page - 1)}>Previous</button>
+          <span className={cn(muted, 'text-xs')}>Page {model.page} of {model.totalPages}</span>
+          <button type="button" className={button} disabled={model.page === model.totalPages} onClick={() => model.setPage(model.page + 1)}>Next</button>
+        </div>}
+    </>;
+}
+const allOption = {
+  value: 'all',
+  label: 'All'
+};
+const projectOptions = [allOption, ...Object.entries(STATUS).map(([value, [label, tone]]) => ({
+  value,
+  label,
+  tone
+}))];
+function projectStatus(project) {
+  return normalizeStatus(project.status);
+}
+function projectTitle(project) {
+  return project.title || project.name || 'Untitled project';
+}
+function projectOwner(project) {
+  return project.student_name || project.creator?.full_name || project.created_by_name;
+}
+function projectKind(project) {
+  const kind = String(project.project_mode || project.ownership_type || project.collaboration_type || project.visibility || '').toLowerCase();
+  if (['private', 'personal', 'solo', 'individual'].includes(kind)) return 'Personal project';
+  if (['team', 'collaborative'].includes(kind)) return 'Team project';
+  return null;
+}
+const reviewOrder = {
+  submitted: 0,
+  under_review: 1,
+  changes_requested: 2,
+  rejected: 3,
+  approved: 4
+};
+function ProjectRecord({
+  project
+}) {
+  const kind = projectKind(project);
+  const members = Array.isArray(project.members) ? project.members : Array.isArray(project.project_members) ? project.project_members : null;
+  const memberCount = count(project.member_count ?? project.active_member_count ?? members?.length);
+  const feedback = project.latest_rejection || project.latest_review || project.review;
+  const message = feedback?.overall_comment || feedback?.comment || feedback?.feedback || project.review_message || project.faculty_feedback || project.rejection_reason;
+  const status = projectStatus(project);
+  const children = <>
+      <FieldRows fields={[{
+      label: 'Category',
+      value: project.category?.name || project.category_name || project.project_type,
+      icon: Layers
+    }, {
+      label: 'Submitted by',
+      value: projectOwner(project),
+      icon: PersonGlyph
+    }, {
+      label: 'Team members',
+      value: memberCount,
+      icon: Users
+    }, {
+      label: 'Stage',
+      value: project.stage?.name || project.stage,
+      icon: Flag
+    }, {
+      label: 'Submitted',
+      value: formatOverviewDate(project.submitted_at),
+      icon: CalendarDays
+    }, {
+      label: 'Updated',
+      value: formatOverviewDate(project.updated_at),
+      icon: Clock3
+    }, {
+      label: 'Deadline',
+      value: formatOverviewDate(project.deadline),
+      icon: CalendarDays
+    }, {
+      label: 'Revision',
+      value: project.current_revision,
+      icon: FileEdit
+    }]} />
+      <RevealText label="Problem statement" text={project.problem_statement} />
+      <RevealText label="Objectives" text={project.objectives} />
+      <RevealText label="Methodology" text={project.methodology} />
+      <RevealText label="Expected outcome" text={project.expected_outcome} />
+      <RevealText label="Team details" text={members?.map(member => member.user?.full_name || member.profile?.full_name || member.full_name || member.name)} />
+      <RevealText label="Technologies" text={(project.technologies || project.project_technologies || []).map?.(item => item.technology?.name || item.name || item)} />
+      {message && <div className={cn('rounded-2xl p-3 text-xs leading-relaxed', TONES[STATUS[status]?.[1] || 'zinc'])}>
+        <p className="font-semibold">{STATUS[status]?.[0] || 'Review'} message</p>
+        <p className="mt-1 whitespace-pre-wrap break-words">{displayValue(message)}</p>
+      </div>}
+    </>;
+  return <RecordCard title={projectTitle(project)} subtitle={project.project_code} icon={FolderKanban} tone="violet" status={<><Badge status={status} />{kind && <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', TONES.violet)}>{kind}</span>}</>} statement={project.short_description || project.description || project.problem_statement} footer={<><span className={cn(muted, 'text-xs break-all')}>{project.project_code || ''}</span>{project.id && <Link className={button} to={'/faculty/reviews/' + encodeURIComponent(project.id)}>View review<ArrowRight size={14} /></Link>}</>}>
+    {children}
+  </RecordCard>;
+}
+function ProjectsOverview({
+  query
+}) {
+  const source = readRows(query.data, 'projects');
+  const rows = source?.map(item => item.project ? {
+    ...item,
+    ...item.project
+  } : item) || [];
+  const model = useCollection(rows, {
+    statusOf: projectStatus,
+    searchFields: p => [projectTitle(p), p.project_code, projectOwner(p), p.short_description, p.description, p.category?.name, p.project_type],
+    priority: (a, b) => (reviewOrder[projectStatus(a)] ?? 9) - (reviewOrder[projectStatus(b)] ?? 9),
+    initialSort: 'priority'
+  });
+  return <DetailSection id="overview-projects" title="Project review queue" description="Submitted projects, decisions and faculty feedback" icon={FolderKanban} tone="violet" to="/faculty/dashboard" linkLabel="Review workspace">
+      <QueryState query={query} rows={source} label="project reviews">
+        <CollectionToolbar model={model} rows={rows} statusOf={projectStatus} options={projectOptions.filter(o => o.value === 'all' || ['submitted', 'under_review', 'changes_requested', 'approved', 'rejected'].includes(o.value) || rows.some(r => projectStatus(r) === o.value))} placeholder="Search projects, ID or owner" priorityLabel="Needs review first" />
+        <CollectionResults model={model} emptyText="No project submissions available." render={(project, i) => <ProjectRecord key={project.id || i} project={project} />} />
+      </QueryState>
+    </DetailSection>;
+}
+const groupStates = {
+  active: ['Active', 'sky', Activity],
+  draft: ['Draft', 'zinc', FileEdit],
+  overdue: ['Overdue', 'rose', AlertCircle],
+  scheduled: ['Upcoming', 'amber', Clock3],
+  closed: ['Closed', 'zinc', Lock],
+  published: ['Published', 'emerald', CheckCircle2]
+};
+function groupStatus(group) {
+  if (group.is_published === false) return 'draft';
+  if (['closed', 'archived', 'cancelled', 'canceled', 'inactive'].includes(String(group.status || group.state || '').toLowerCase())) return 'closed';
+  const today = dayKey(new Date());
+  const end = dayKey(group.submission_deadline);
+  const start = dayKey(group.starts_at);
+  if (end !== null && end < today) return 'overdue';
+  if (start !== null && start > today) return 'scheduled';
+  return 'active';
+}
+const groupOptions = [allOption, ...Object.entries(groupStates).filter(([key]) => key !== 'published').map(([value, [label, tone]]) => ({
+  value,
+  label,
+  tone
+}))];
+function GroupRecord({
+  group,
+  onInspect,
+  selected
+}) {
+  const status = groupStatus(group);
+  return <RecordCard title={group.title || group.name || 'Untitled group'} subtitle={group.group_code || group.code} icon={FolderOpen} tone="emerald" status={<><Badge status={status} mapping={groupStates} />{status !== 'draft' && <Badge status="published" mapping={groupStates} />}</>} statement={group.description} footer={<div className="fo-record-actions flex flex-wrap items-center gap-2">
+          {group.id && <button type="button" className={button} aria-expanded={selected} onClick={() => onInspect(group.id)}>{selected ? 'Hide submissions' : 'Submissions'}<Chevron size={14} /></button>}
+          {group.id && <Link className={button} to={'/faculty/groups/' + encodeURIComponent(group.id)}>Open group<ArrowRight size={14} /></Link>}
+        </div>}>
+      <FieldRows fields={[{
+      label: 'Coordinator',
+      value: group.coordinator_name || group.creator?.full_name,
+      icon: PersonGlyph
+    }, {
+      label: 'Supervisor',
+      value: group.supervisor_name,
+      icon: PersonGlyph
+    }, {
+      label: 'Branch',
+      value: group.branch,
+      icon: GraduationCap
+    }, {
+      label: 'Semester',
+      value: group.semester,
+      icon: Layers
+    }, {
+      label: 'Session',
+      value: group.session_year || group.academic_year,
+      icon: CalendarDays
+    }, {
+      label: 'Deadline',
+      value: formatOverviewDate(group.submission_deadline),
+      icon: Flag
+    }, {
+      label: 'Submissions',
+      value: count(group.submission_count ?? group.submissions_count),
+      icon: FolderKanban
+    }]} />
+    </RecordCard>;
+}
+const submissionStates = {
+  ...STATUS,
+  submitted: ['Submitted', 'sky', Send]
+};
+function submissionStatus(submission) {
+  return normalizeStatus(submission.faculty_review?.decision || (submission.approval_requested_at ? 'under_review' : submission.status) || 'submitted');
+}
+function GroupSubmissions({
+  id,
+  group,
+  onClose
+}) {
+  const query = useQuery({
+    queryKey: ['group', id],
+    queryFn: () => api.getGroup(id),
+    enabled: Boolean(id),
+    ...OVERVIEW_CACHE,
+    staleTime: 5 * 60_000
+  });
+  const source = readRows(query.data, 'submissions') ?? readRows(query.data?.group, 'submissions');
+  const rows = source || [];
+  const model = useCollection(rows, {
+    statusOf: submissionStatus,
+    searchFields: s => [s.project_title, s.title, s.student?.full_name, s.student_name, s.status]
+  });
+  return <div className="space-y-3 rounded-3xl border border-zinc-200 p-4 dark:border-zinc-700">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className={cn(heading, 'text-sm')}>{group?.title || group?.name || 'Group'} submissions</h3>
+        <button type="button" className={button} onClick={onClose}>Close</button>
+      </div>
+      <QueryState query={query} rows={source} label="submissions">
+        <CollectionToolbar model={model} rows={rows} statusOf={submissionStatus} placeholder="Search submissions" />
+        <CollectionResults model={model} emptyText="No submissions in this group." grid={false} render={(submission, i) => <div key={submission.id || i} className="fo-compact-row flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className={cn(heading, 'break-words text-sm')}>{submission.project_title || submission.title || submission.project?.title || 'Submission'}</p>
+              <p className={cn(muted, 'mt-1 text-xs')}>{submission.student?.full_name || submission.student_name || ''}</p>
+              <RevealText label="Review feedback" text={submission.faculty_review?.feedback || submission.faculty_feedback || submission.review_feedback || submission.review_message || submission.feedback || submission.latest_review?.overall_comment} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge status={submissionStatus(submission)} mapping={submissionStates} />
+              {submission.id && <Link className={button} to={'/faculty/groups/' + encodeURIComponent(id) + '?submission=' + encodeURIComponent(submission.id)}>View submission<ArrowRight size={14} /></Link>}
+            </div>
+          </div>} />
+      </QueryState>
+    </div>;
+}
+function GroupsOverview({
+  query,
+  source
+}) {
+  const rows = source || [];
+  const [selected, setSelected] = useState(null);
+  const current = rows.find(group => group.id === selected);
+  const model = useCollection(rows, {
+    statusOf: groupStatus,
+    searchFields: g => [g.title, g.name, g.branch, g.semester, g.session_year, g.academic_year, g.coordinator_name, g.description],
+    priority: (a, b) => (dayKey(a.submission_deadline) ?? Infinity) - (dayKey(b.submission_deadline) ?? Infinity)
+  });
+  return <DetailSection id="overview-groups" title="Submission groups" description="Publication, active groups, deadlines and submitted projects" icon={FolderOpen} tone="emerald" to="/faculty/groups">
+      <QueryState query={query} rows={source} label="groups">
+        <CollectionToolbar model={model} rows={rows} statusOf={groupStatus} options={groupOptions} placeholder="Search groups, branch or coordinator" priorityLabel="Deadline first" />
+        <CollectionResults model={model} emptyText="No submission groups available." render={(group, i) => <GroupRecord key={group.id || i} group={group} selected={group.id === selected} onInspect={id => setSelected(old => old === id ? null : id)} />} />
+        {current && <GroupSubmissions key={selected} id={selected} group={current} onClose={() => setSelected(null)} />}
+      </QueryState>
+      <Link to="/faculty/groups/new" className={button}><FolderOpen size={15} />Create group<ArrowRight size={14} /></Link>
+    </DetailSection>;
+}
+const meetingStates = {
+  scheduled: ['Scheduled', 'sky', Clock3],
+  completed: ['Completed', 'emerald', CheckCircle2],
+  cancelled: ['Cancelled', 'rose', AlertCircle]
+};
+function meetingState(meeting) {
+  const status = String(meeting.status || 'unknown').toLowerCase();
+  return status === 'canceled' ? 'cancelled' : status;
+}
+const meetingOptions = [allOption, ...Object.entries(meetingStates).map(([value, [label, tone]]) => ({
+  value,
+  label,
+  tone
+}))];
+function meetingDeadline(meeting) {
+  return timestamp(meeting.meeting_date);
+}
+function meetingPriority(a, b) {
+  const today = dayKey(new Date());
+  const upcoming = m => meetingState(m) === 'scheduled' && (dayKey(m.meeting_date) ?? 0) >= today;
+  return Number(upcoming(b)) - Number(upcoming(a)) || (upcoming(a) ? meetingDeadline(a) - meetingDeadline(b) : meetingDeadline(b) - meetingDeadline(a));
+}
+function MeetingRecord({
+  meeting
+}) {
+  const participants = Array.isArray(meeting.participants) ? meeting.participants : Array.isArray(meeting.students) ? meeting.students : null;
+  const status = meetingState(meeting);
+  const starts = timeLabel(meeting.start_time);
+  const ends = timeLabel(meeting.end_time);
+  const attendance = participants?.reduce((acc, p) => {
+    const key = String(p.response_status || p.invitation_status || p.response || p.status || '').toLowerCase();
+    if (key === 'accepted') acc.accepted++;else if (key === 'declined' || key === 'rejected') acc.declined++;else if (['pending', 'invited', 'awaiting', 'awaiting_response'].includes(key)) acc.pending++;
+    return acc;
+  }, {
+    accepted: 0,
+    declined: 0,
+    pending: 0
+  });
+  return <RecordCard title={meeting.title || 'Untitled meeting'} subtitle={formatOverviewDate(meeting.meeting_date)} icon={CalendarDays} tone="sky" status={<Badge status={status} mapping={meetingStates} />} statement={meeting.description || meeting.agenda} footer={<Link className={button} to="/faculty/meetings">Meeting room<ArrowRight size={14} /></Link>}>
+      <FieldRows fields={[{
+      label: 'Date',
+      value: formatOverviewDate(meeting.meeting_date),
+      icon: CalendarDays
+    }, {
+      label: 'Time',
+      value: [starts, ends].filter(Boolean).join(' – '),
+      icon: Clock3
+    }, {
+      label: 'Mentor',
+      value: meeting.mentor_name || meeting.supervisor_name,
+      icon: PersonGlyph
+    }, {
+      label: 'Location',
+      value: meeting.location || meeting.venue,
+      icon: Flag
+    }, {
+      label: 'Meeting type',
+      value: meeting.meeting_type ? humanize(meeting.meeting_type) : null,
+      icon: Layers
+    }, {
+      label: 'Invitees',
+      value: count(meeting.participant_count ?? participants?.length),
+      icon: Users
+    }]} />
+      {attendance && attendance.accepted + attendance.declined + attendance.pending > 0 && <div className="flex flex-wrap gap-1.5 text-xs">
+          <span className={cn('rounded-full px-2.5 py-1', TONES.emerald)}>Accepted {attendance.accepted}</span>
+          <span className={cn('rounded-full px-2.5 py-1', TONES.rose)}>Declined {attendance.declined}</span>
+          <span className={cn('rounded-full px-2.5 py-1', TONES.amber)}>Awaiting {attendance.pending}</span>
+        </div>}
+      <RevealText label="Meeting instructions" text={meeting.instructions} />
+    </RecordCard>;
+}
+function MeetingsOverview({
+  query,
+  source
+}) {
+  const rows = source || [];
+  const model = useCollection(rows, {
+    statusOf: meetingState,
+    searchFields: m => [m.title, m.description, m.agenda, m.mentor_name, m.location, m.meeting_date],
+    priority: meetingPriority,
+    initialSort: 'priority'
+  });
+  return <DetailSection id="overview-meetings" title="Meetings & supervision" description="Meeting schedules, completion and invitation responses" icon={CalendarDays} tone="sky" to="/faculty/meetings" linkLabel="Meeting room">
+      <QueryState query={query} rows={source} label="meetings">
+        <CollectionToolbar model={model} rows={rows} statusOf={meetingState} options={meetingOptions} placeholder="Search meetings or mentor" priorityLabel="Upcoming first" />
+        <CollectionResults model={model} emptyText="No meetings available." render={(meeting, i) => <MeetingRecord key={meeting.id || i} meeting={meeting} />} />
+      </QueryState>
+    </DetailSection>;
+}
+const messageStates = {
+  unread: ['Unread', 'sky', ChatGlyph],
+  read: ['Read', 'zinc', CheckCircle2]
+};
+function conversationState(conversation) {
+  const unread = count(conversation.unread_count);
+  return unread === null ? 'unknown' : unread > 0 ? 'unread' : 'read';
+}
+function conversationPerson(conversation) {
+  return conversation.user || conversation.student || conversation;
+}
+function ConversationRow({
+  conversation
+}) {
+  const person = conversationPerson(conversation);
+  const state = conversationState(conversation);
+  const last = conversation.last_message;
+  return <article className="fo-compact-row">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <IconTile icon={PersonGlyph} tone={state === 'unread' ? 'sky' : 'zinc'} />
+          <div className="min-w-0">
+            <h3 className={cn(heading, 'break-words text-sm')}>{getName(person)}</h3>
+            <p className={cn(muted, 'mt-1 break-words text-xs')}>{formatOverviewDate(last?.created_at || conversation.updated_at, true) || 'No recent timestamp'}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {state !== 'unknown' && <Badge status={state} mapping={messageStates} />}
+          {count(conversation.unread_count) > 0 && <span className="text-xs font-semibold">{count(conversation.unread_count)} new</span>}
+        </div>
+      </div>
+      {last?.message && <div className="mt-2"><RevealText label="Latest message" text={last.message} /></div>}
+    </article>;
+}
+function MessagesOverview({
+  query
+}) {
+  const source = readRows(query.data, 'conversations');
+  const rows = (source || []).map(row => ({
+    ...row,
+    updated_at: row.last_message?.created_at || row.updated_at
+  }));
+  const model = useCollection(rows, {
+    statusOf: conversationState,
+    searchFields: c => [getName(conversationPerson(c)), conversationPerson(c).email],
+    priority: (a, b) => (count(b.unread_count) || 0) - (count(a.unread_count) || 0),
+    initialSort: 'priority'
+  });
+  return <DetailSection id="overview-messages" title="Messages" description="Recent conversations and unread messages" icon={ChatGlyph} tone="sky" to="/faculty/meetings?tab=messages" linkLabel="Open messages">
+      <QueryState query={query} rows={source} label="conversations">
+        <CollectionToolbar model={model} rows={rows} statusOf={conversationState} options={[allOption, {
+        value: 'unread',
+        label: 'Unread',
+        tone: 'sky'
+      }, {
+        value: 'read',
+        label: 'Read',
+        tone: 'zinc'
+      }]} placeholder="Search conversations" priorityLabel="Unread first" />
+        <CollectionResults model={model} emptyText="No conversations yet." grid={false} render={(conversation, i) => <ConversationRow key={conversation.id || conversation.user?.id || i} conversation={conversation} />} />
+      </QueryState>
+    </DetailSection>;
+}
+const noteStates = {
+  overdue: ['Follow-up overdue', 'rose', Flag],
+  due: ['Follow-up today', 'amber', Clock3],
+  upcoming: ['Upcoming follow-up', 'sky', CalendarDays],
+  none: ['No follow-up date', 'zinc', Clock3]
+};
+function noteState(note) {
+  const day = dayKey(note.follow_up_date);
+  const today = dayKey(new Date());
+  if (day === null) return 'none';
+  if (day < today) return 'overdue';
+  if (day === today) return 'due';
+  return 'upcoming';
+}
+function NoteRecord({
+  note
+}) {
+  const person = note.student || note.profile || {};
+  return <RecordCard title={note.title || getName({
+    ...person,
+    student_name: note.student_name
+  })} icon={FileEdit} tone="amber" status={<Badge status={noteState(note)} mapping={noteStates} />} footer={<Link to="/faculty/meetings?tab=notes" className={button}>Supervision notes<ArrowRight size={14} /></Link>}>
+      <FieldRows fields={[{
+      label: 'Student',
+      value: person.full_name || note.student_name,
+      icon: PersonGlyph
+    }, {
+      label: 'Meeting date',
+      value: formatOverviewDate(note.meeting_date || note.session_date),
+      icon: CalendarDays
+    }, {
+      label: 'Follow-up',
+      value: formatOverviewDate(note.follow_up_date),
+      icon: Flag
+    }, {
+      label: 'Recorded',
+      value: formatOverviewDate(note.created_at),
+      icon: Clock3
+    }]} />
+      <RevealText label="Session summary" text={note.summary} />
+      <RevealText label="Agreed next steps" text={note.next_steps || note.nextSteps} />
+    </RecordCard>;
+}
+function NotesOverview({
+  query
+}) {
+  const source = readRows(query.data, 'notes');
+  const rows = source || [];
+  const model = useCollection(rows, {
+    statusOf: noteState,
+    searchFields: n => [n.title, n.student?.full_name, n.profile?.full_name, n.student_name],
+    priority: (a, b) => (dayKey(a.follow_up_date) ?? Infinity) - (dayKey(b.follow_up_date) ?? Infinity),
+    initialSort: 'priority'
+  });
+  const options = [allOption, ...Object.entries(noteStates).map(([value, [label, tone]]) => ({
+    value,
+    label,
+    tone
+  }))];
+  return <DetailSection id="overview-notes" title="Supervision notes" description="Recorded sessions, next steps and follow-up dates" icon={FileEdit} tone="amber" to="/faculty/meetings?tab=notes" linkLabel="Open notes">
+      <QueryState query={query} rows={source} label="notes">
+        <CollectionToolbar model={model} rows={rows} statusOf={noteState} options={options} placeholder="Search notes or student" priorityLabel="Follow-up first" />
+        <CollectionResults model={model} emptyText="No supervision notes yet." render={(note, i) => <NoteRecord key={note.id || i} note={note} />} />
+      </QueryState>
+    </DetailSection>;
+}
+function alertState(alert) {
+  return alert.is_read === true ? 'read' : alert.is_read === false ? 'unread' : 'unknown';
+}
+function AlertsOverview({
+  query
+}) {
+  const source = readRows(query.data, 'notifications');
+  const rows = source || [];
+  const model = useCollection(rows, {
+    statusOf: alertState,
+    searchFields: a => [a.title, a.message, a.type],
+    priority: (a, b) => Number(alertState(b) === 'unread') - Number(alertState(a) === 'unread'),
+    initialSort: 'priority'
+  });
+  return <DetailSection id="overview-alerts" title="Notifications" description="Workspace updates and unread alerts" icon={BellGlyph} tone="amber">
+      <QueryState query={query} rows={source} label="notifications">
+        <CollectionToolbar model={model} rows={rows} statusOf={alertState} options={[allOption, {
+        value: 'unread',
+        label: 'Unread',
+        tone: 'sky'
+      }, {
+        value: 'read',
+        label: 'Read',
+        tone: 'zinc'
+      }]} placeholder="Search notifications" priorityLabel="Unread first" />
+        <CollectionResults model={model} emptyText="No notifications available." grid={false} render={(alert, i) => <article key={alert.id || i} className="fo-compact-row">
+            <div className="flex items-start gap-3">
+              <IconTile icon={BellGlyph} tone={alertState(alert) === 'unread' ? 'amber' : 'zinc'} small />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className={cn(heading, 'break-words text-sm')}>{alert.title || humanize(alert.type || 'Notification')}</h3>
+                  {alertState(alert) !== 'unknown' && <Badge status={alertState(alert)} mapping={messageStates} />}
+                </div>
+                {alert.message && <p className={cn(muted, 'mt-1 whitespace-pre-wrap break-words text-sm')}>{displayValue(alert.message)}</p>}
+                <p className={cn(muted, 'mt-1 text-xs')}>{formatOverviewDate(alert.created_at, true)}</p>
+              </div>
+            </div>
+          </article>} />
+      </QueryState>
+    </DetailSection>;
+}
+function StudentLookupOverview() {
+  const [registration, setRegistration] = useState('');
+  const [roll, setRoll] = useState('');
+  const [student, setStudent] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState('');
+  const sequence = useRef(0);
+  const normalize = value => String(value ?? '').trim().toLowerCase();
+  useEffect(() => () => {
+    sequence.current++;
+  }, []);
+  const clearResult = () => {
+    sequence.current++;
+    setStudent(null);
+    setNotice('');
+    setLoading(false);
+  };
+  const find = async event => {
+    event.preventDefault();
+    const code = registration.trim(),
+      rollCode = roll.trim();
+    if (!code || !rollCode) return;
+    const request = ++sequence.current;
+    setLoading(true);
+    setStudent(null);
+    setNotice('');
+    try {
+      const response = await api.getStudentByIdentifiers(code, rollCode);
+      if (request !== sequence.current) return;
+      const matches = ['students', 'profiles', 'results', 'users', 'items'].map(key => readRows(response, key)).find(Array.isArray) ?? [response?.student, response?.profile, response?.user, response?.data?.student, response?.data?.profile, response?.data?.user, response].filter(item => item && typeof item === 'object');
+      const match = matches.find(item => normalize(item.registration_number) === normalize(code) && normalize(item.roll_number) === normalize(rollCode));
+      setStudent(match || null);
+      if (!match) setNotice('No student matches both identifiers.');
+    } catch {
+      if (request === sequence.current) setNotice('Unable to look up the student. Please try again.');
+    } finally {
+      if (request === sequence.current) setLoading(false);
+    }
+  };
+  return <DetailSection id="overview-lookup" title="Student lookup" description="Find an individual student by registration and roll number" icon={SearchGlyph} tone="sky" to="/faculty/student-lookup" linkLabel="Full lookup">
+      <form onSubmit={find} className="space-y-3">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+            Registration number
+            <input className="fo-control" autoComplete="off" required value={registration} onChange={event => {
+            clearResult();
+            setRegistration(event.target.value);
+          }} placeholder="Enter registration number" />
+          </label>
+          <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+            Roll number
+            <input className="fo-control" autoComplete="off" required value={roll} onChange={event => {
+            clearResult();
+            setRoll(event.target.value);
+          }} placeholder="Enter roll number" />
+          </label>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className={cn(button, 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900')} type="submit" disabled={loading || !registration.trim() || !roll.trim()}>
+            <SearchGlyph size={15} />{loading ? 'Searching…' : 'Find student'}
+          </button>
+          <button type="button" className={button} onClick={() => {
+          clearResult();
+          setRegistration('');
+          setRoll('');
+        }}>Reset</button>
+        </div>
+      </form>
+      {notice && <p className={cn(muted, 'text-sm')} role="status">{notice}</p>}
+      {student && <div className="rounded-3xl border border-zinc-200 p-4 dark:border-zinc-700" aria-live="polite">
+        <div className="mb-3 flex items-center gap-3">
+          <IconTile icon={PersonGlyph} tone="sky" />
+          <h3 className={cn(heading, 'text-base')}>{getName(student)}</h3>
+        </div>
+        <FieldRows fields={[{
+        label: 'Registration',
+        value: student.registration_number,
+        icon: List
+      }, {
+        label: 'Roll number',
+        value: student.roll_number,
+        icon: List
+      }, {
+        label: 'Branch',
+        value: student.branch,
+        icon: GraduationCap
+      }, {
+        label: 'Semester',
+        value: student.semester,
+        icon: Layers
+      }, {
+        label: 'Session',
+        value: student.session_year || student.academic_year,
+        icon: CalendarDays
+      }]} />
+      </div>}
+    </DetailSection>;
+}
+function SupervisionMetrics({
+  conversationsQuery,
+  notesQuery,
+  notificationsQuery
+}) {
+  const conversations = readRows(conversationsQuery.data, 'conversations');
+  const notes = readRows(notesQuery.data, 'notes');
+  const alerts = readRows(notificationsQuery.data, 'notifications');
+  const unreadMessages = conversations && conversations.every(row => count(row.unread_count) !== null) ? conversations.reduce((sum, row) => sum + count(row.unread_count), 0) : null;
+  const unreadAlerts = alerts && alerts.every(row => typeof row.is_read === 'boolean') ? alerts.filter(row => !row.is_read).length : null;
+  return <MetricSection title="Supervision activity" icon={ChatGlyph} tone="sky" to="/faculty/meetings?tab=notes" label="Supervision" extraAction={(conversationsQuery.deferred || notesQuery.deferred) && (!conversations || !notes) ? (
+    <button type="button" className={cn(button, 'min-h-9 px-3 text-xs')} onClick={() => {
+      if (conversationsQuery.deferred) conversationsQuery.load();
+      if (notesQuery.deferred) notesQuery.load();
+    }}>
+      Load metrics
     </button>
-  );
+  ) : null} items={[{
+    label: 'Unread messages',
+    value: unreadMessages,
+    icon: ChatGlyph,
+    tone: 'sky'
+  }, {
+    label: 'Supervision notes',
+    value: notes?.length,
+    icon: FileEdit,
+    tone: 'violet'
+  }, {
+    label: 'Follow-ups today',
+    value: notes?.filter(note => noteState(note) === 'due').length,
+    icon: Clock3,
+    tone: 'amber'
+  }, {
+    label: 'Past follow-up dates',
+    value: notes?.filter(note => noteState(note) === 'overdue').length,
+    icon: Flag,
+    tone: 'rose'
+  }, {
+    label: 'Unread alerts',
+    value: unreadAlerts,
+    icon: BellGlyph,
+    tone: 'amber'
+  }]} />;
+}
+function WorkspaceLinks() {
+  const links = [{
+    title: 'Review projects',
+    to: '/faculty/dashboard',
+    icon: FolderKanban,
+    tone: 'violet'
+  }, {
+    title: 'Create a submission group',
+    to: '/faculty/groups/new',
+    icon: FolderOpen,
+    tone: 'emerald'
+  }, {
+    title: 'Manage meetings',
+    to: '/faculty/meetings',
+    icon: CalendarDays,
+    tone: 'sky'
+  }, {
+    title: 'Open conversations',
+    to: '/faculty/meetings?tab=messages',
+    icon: ChatGlyph,
+    tone: 'sky'
+  }, {
+    title: 'Record supervision notes',
+    to: '/faculty/meetings?tab=notes',
+    icon: FileEdit,
+    tone: 'amber'
+  }, {
+    title: 'Faculty profile',
+    to: '/faculty/profile',
+    icon: PersonGlyph,
+    tone: 'zinc'
+  }];
+  return <DetailSection id="overview-workspace" title="Workspace shortcuts" icon={Layers} tone="zinc">
+      <div className="grid min-w-0 gap-1 sm:grid-cols-2 lg:grid-cols-3">
+        {links.map(({
+        title,
+        to,
+        icon,
+        tone
+      }) => <Link key={to} to={to} className="fo-quick-link">
+            <IconTile icon={icon} tone={tone} small />
+            <span className="min-w-0 flex-1 break-words text-sm font-medium">{title}</span>
+            <ArrowUpRight size={15} className="text-zinc-400" />
+          </Link>)}
+      </div>
+    </DetailSection>;
+}
+// Overview is deliberately snapshot-based. Other workspace screens retain their
+// own refresh rules and mutations can still invalidate these shared keys.
+const OVERVIEW_CACHE = {
+  staleTime: 3 * 60_000,
+  gcTime: 15 * 60_000,
+  refetchOnMount: true,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  refetchInterval: false,
+  refetchIntervalInBackground: false,
+  retry: false,
+  retryOnMount: false,
+};
+
+function useDeferredOverviewQuery({ queryKey, queryFn, userId }) {
+  const [requestedFor, setRequestedFor] = useState(null);
+  const requested = Boolean(userId && requestedFor === userId);
+  const query = useQuery({
+    ...OVERVIEW_CACHE,
+    queryKey,
+    queryFn,
+    enabled: requested,
+    staleTime: 5 * 60_000,
+  });
+  return {
+    ...query,
+    deferred: !requested,
+    load: () => {
+      if (userId) setRequestedFor(userId);
+    },
+  };
 }
 
-/* ------------------------------------------------------------------ */
-/* Page                                                               */
-/* ------------------------------------------------------------------ */
+function OverviewHero({ refreshing, refresh, exportOverview, canExport, lastUpdatedAt }) {
+  return (
+    <section className="fo-hero min-w-0 overflow-hidden rounded-[28px] border border-zinc-200 bg-white dark:border-zinc-700/60 dark:bg-zinc-900">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 p-4 sm:px-5 sm:py-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+          <span className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14', TONES.sky)}>
+            <ChartNoAxesColumn size={24} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">Faculty overview</h1>
+            <p className={cn(muted, 'mt-1 text-xs leading-5 sm:text-sm')}>Projects, submission groups, meetings and supervision.</p>
+          </div>
+        </div>
+        <div className="fo-header-actions flex min-w-0 flex-wrap items-center gap-2">
+          <button type="button" className={button} disabled={!canExport} onClick={exportOverview}>
+            <Download size={15} />Export
+          </button>
+          <button type="button" className={button} disabled={refreshing} onClick={refresh}>
+            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
+            {refreshing ? 'Refreshing…' : 'Refresh'}
+          </button>
+          <Link to="/faculty/dashboard" className={cn(button, 'fo-hero-primary')}>
+            <FolderKanban size={15} />Review queue<ArrowRight size={14} />
+          </Link>
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50/60 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/30 sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link to="/faculty/groups" className={cn(muted, 'inline-flex items-center gap-1.5 text-xs font-medium')}>
+            <FolderOpen size={14} className="text-emerald-600 dark:text-emerald-400" />Submission groups
+          </Link>
+          <Link to="/faculty/meetings" className={cn(muted, 'inline-flex items-center gap-1.5 text-xs font-medium')}>
+            <CalendarDays size={14} className="text-sky-600 dark:text-sky-400" />Meeting room
+          </Link>
+        </div>
+        {lastUpdatedAt > 0 && (
+          <span className={cn(muted, 'flex items-center gap-1.5 text-[11px]')}>
+            <Clock3 size={13} />Last updated: {formatOverviewDate(lastUpdatedAt, true)}
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export default function AdminDashboard() {
-  const { profile, user, signOut } = useAuth();
-  const navigate = useNavigate();
-
-  const [forceCollapsed, setForceCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(COLLAPSE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [sidebarWidth, setSidebarWidth] = useState(() => {
-    try {
-      const stored = Number(localStorage.getItem(WIDTH_KEY));
-      if (Number.isFinite(stored) && stored >= SIDEBAR_ICON) {
-        return clampDragWidth(stored);
-      }
-    } catch {
-      /* ignore */
-    }
-    return SIDEBAR_DEFAULT;
-  });
-  const [isResizing, setIsResizing] = useState(false);
-  const dragRef = useRef({ active: false, startX: 0, startW: 0 });
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const iconOnly = forceCollapsed || sidebarWidth < SIDEBAR_ICON_SNAP;
-  const desktopWidth = forceCollapsed || iconOnly ? SIDEBAR_ICON : sidebarWidth;
-  const collapsed = iconOnly;
-  const [activeSection, setActiveSection] = useState('overview');
-  const [signingOut, setSigningOut] = useState(false);
-  const [recentSearch, setRecentSearch] = useState('');
-  const [recentStatus, setRecentStatus] = useState('all');
-
-  const { data, isLoading, error, refetch, isFetching } = useQuery({
+  const { user } = useAuth();
+  const userId = user?.id;
+  const statsQuery = useQuery({
+    ...OVERVIEW_CACHE,
     queryKey: ['admin-stats'],
     queryFn: api.getAdminStats,
+    enabled: Boolean(userId),
+    staleTime: 3 * 60_000,
   });
-
   const groupsQuery = useQuery({
-    queryKey: ['groups', user?.id],
+    ...OVERVIEW_CACHE,
+    queryKey: ['groups', userId],
     queryFn: api.listGroups,
-    enabled: Boolean(user?.id),
-    retry: 1,
+    enabled: Boolean(userId),
+    staleTime: 5 * 60_000,
   });
-
-  const stats = data?.stats;
-  const queue = stats?.review_queue || [];
-  const recent = stats?.recent_projects || [];
-  const byStatus = stats?.by_status || {};
-  const groups = groupsQuery.data?.groups || [];
-
-  const statusEntries = useMemo(
-    () => Object.entries(byStatus).sort(([, a], [, b]) => Number(b) - Number(a)),
-    [byStatus],
-  );
-
-  const statusTotal = Object.values(byStatus).reduce(
-    (sum, count) => sum + (Number(count) || 0),
-    0,
-  );
-
-  const totalProjects = Number(stats?.total_projects) || 0;
-  const approved = Number(byStatus.approved) || 0;
-  const rejected = Number(byStatus.rejected) || 0;
-  const pendingReviews = Number(stats?.awaiting_review) || 0;
-  const activeProjects = Number(stats?.active) || 0;
-  const students = Number(stats?.students) || 0;
-  const faculty = Number(stats?.faculty) || 0;
-
-  const approvalRate = totalProjects > 0 ? Math.round((approved / totalProjects) * 100) : 0;
-  const reviewedProjects = approved + rejected;
-  const reviewCompletion =
-    totalProjects > 0 ? Math.round((reviewedProjects / totalProjects) * 100) : 0;
-  const studentsPerFaculty = faculty > 0 ? (students / faculty).toFixed(1) : '–';
-
-  const publishedGroups = groups.filter((group) => group.is_published !== false).length;
-  const upcomingGroupDeadlines = groups.filter((group) => {
-    const state = getDeadlineState(group.submission_deadline);
-    return state?.label === 'Upcoming deadline' || state?.label === 'Due today';
-  }).length;
-
-  const attention = [
-    {
-      label: 'Awaiting review',
-      hint: 'Submissions waiting for a decision',
-      count: pendingReviews,
-      icon: Clock3,
-      tone: 'orange',
-    },
-    {
-      label: 'Under review',
-      hint: 'Currently being reviewed by faculty',
-      count: Number(byStatus.under_review) || 0,
-      icon: FileCheck2,
-      tone: 'violet',
-    },
-    {
-      label: 'Changes requested',
-      hint: 'Teams revising after feedback',
-      count: Number(byStatus.changes_requested) || 0,
-      icon: AlertCircle,
-      tone: 'red',
-    },
-    {
-      label: 'Awaiting members',
-      hint: 'Projects still forming their team',
-      count: Number(byStatus.awaiting_members) || 0,
-      icon: Users,
-      tone: 'blue',
-    },
-  ];
-
-  const filteredRecent = useMemo(() => {
-    const term = recentSearch.trim().toLowerCase();
-
-    return recent.filter((project) => {
-      const matchesStatus = recentStatus === 'all' || project.status === recentStatus;
-      const matchesSearch =
-        !term ||
-        [project.title, project.project_code, project.category?.name, project.creator?.full_name]
-          .filter(Boolean)
-          .some((value) => String(value).toLowerCase().includes(term));
-
-      return matchesStatus && matchesSearch;
+  const meetingsQuery = useQuery({
+    ...OVERVIEW_CACHE,
+    queryKey: ['supervision-meetings'],
+    queryFn: () => api.listSupervisionMeetings(),
+    enabled: Boolean(userId),
+    staleTime: 3 * 60_000,
+  });
+  const reviewsQuery = useDeferredOverviewQuery({
+    queryKey: ['review-queue', 'all'],
+    queryFn: () => api.getReviewQueue('all'),
+    userId,
+  });
+  const conversationsQuery = useDeferredOverviewQuery({
+    queryKey: ['supervision-conversations'],
+    queryFn: () => api.listSupervisionConversations(),
+    userId,
+  });
+  const notesQuery = useDeferredOverviewQuery({
+    queryKey: ['supervision-notes'],
+    queryFn: () => api.listSupervisionNotes(),
+    userId,
+  });
+  // FacultyLayout already owns the notification request and its polling.
+  // Observe that same cache rather than initiating another request on mount.
+  const notificationsQuery = useQuery({
+    ...OVERVIEW_CACHE,
+    queryKey: ['notifications'],
+    queryFn: () => api.listNotifications(false),
+    enabled: false,
+  });
+  const openSection = id => {
+    if (id === 'overview-projects') reviewsQuery.load();
+    if (id === 'overview-messages') conversationsQuery.load();
+    if (id === 'overview-notes') notesQuery.load();
+  };
+  const stats = statsQuery.data?.stats;
+  const groups = readRows(groupsQuery.data, 'groups');
+  const meetings = readRows(meetingsQuery.data, 'meetings');
+  const records = Array.isArray(stats?.recent_projects) ? stats.recent_projects : [];
+  const statuses = useMemo(() => {
+    const result = {};
+    Object.entries(stats?.by_status || {}).forEach(([key, value]) => {
+      const status = normalizeStatus(key),
+        valid = count(value);
+      if (valid != null) result[status] = (result[status] || 0) + valid;
     });
-  }, [recent, recentSearch, recentStatus]);
+    return result;
+  }, [stats?.by_status]);
+  const total = count(stats?.total_projects);
+  const statusAvailable = Boolean(stats?.by_status && (Object.keys(statuses).length || total === 0));
+  const sum = Object.values(statuses).reduce((a, b) => a + b, 0);
+  const statusTotal = statusAvailable ? Math.max(sum, total ?? 0) : 0;
+  const pipeline = statusAvailable ? [...ORDER, ...Object.keys(statuses).filter(key => !ORDER.includes(key))].filter(key => statuses[key] != null).map(key => ({
+    key,
+    label: STATUS[key]?.[0] || key.replace(/_/g, ' '),
+    tone: STATUS[key]?.[1] || 'zinc',
+    icon: STATUS[key]?.[2] || AlertCircle,
+    value: statuses[key]
+  })) : [];
+  if (statusAvailable && statusTotal > sum) pipeline.push({
+    key: 'unclassified',
+    label: 'Other / unclassified',
+    tone: 'zinc',
+    icon: AlertCircle,
+    value: statusTotal - sum
+  });
+  const approved = statusAvailable ? statuses.approved ?? 0 : null;
+  const rejected = statusAvailable ? statuses.rejected ?? 0 : null;
+  const pending = count(stats?.awaiting_review),
+    active = count(stats?.active);
+  const reviewed = approved == null || rejected == null ? null : approved + rejected;
+  const approvalRate = percent(approved, total),
+    reviewCompletion = percent(reviewed, total);
+  const approvalOfDecisions = percent(approved, reviewed);
 
-  const recentStatuses = useMemo(
-    () => [...new Set(recent.map((project) => project.status).filter(Boolean))],
-    [recent],
-  );
-
-  const quickActions = [
-    {
-      to: '/faculty/dashboard',
-      title: 'Review submissions',
-      description: 'Open the review queue to inspect submissions and record decisions.',
-      icon: ClipboardList,
-      tone: 'orange',
-      meta: `${pendingReviews} awaiting review`,
-    },
-    {
-      to: '/faculty/groups',
-      title: 'Submission groups',
-      description: 'Browse groups by academic year, branch and semester.',
-      icon: FolderOpen,
-      tone: 'violet',
-      meta: `${groups.length} groups`,
-    },
-    {
-      to: '/faculty/groups/new',
-      title: 'Create a group',
-      description: 'Set up a new submission group with a coordinator and deadline.',
-      icon: FolderPlus,
-      tone: 'green',
-      meta: 'New group',
-    },
-    {
-      to: '/faculty/meetings',
-      title: 'Meetings & supervision',
-      description: 'Schedule meetings, message students and record supervision notes.',
-      icon: MessageSquare,
-      tone: 'blue',
-      meta: 'Faculty workspace',
-    },
-  ];
-
-  /* ---------- effects ---------- */
-
-  const hasStats = Boolean(stats);
-
-  useEffect(() => {
-    if (!hasStats) return undefined;
-
-    const elements = WORKSPACE_NAV.map((item) => document.getElementById(item.id)).filter(Boolean);
-    if (!elements.length) return undefined;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-
-        if (visible[0]) setActiveSection(visible[0].target.id);
-      },
-      { rootMargin: '-15% 0px -65% 0px', threshold: [0, 0.25, 0.5] },
-    );
-
-    elements.forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, [hasStats]);
-
-  useEffect(() => {
-    if (!mobileOpen) return undefined;
-
-    const onKey = (event) => {
-      if (event.key === 'Escape') setMobileOpen(false);
-    };
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [mobileOpen]);
-
-  /* ---------- actions ---------- */
-
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(COLLAPSE_KEY, forceCollapsed ? '1' : '0');
-    } catch {
-      /* ignore */
-    }
-  }, [forceCollapsed]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(WIDTH_KEY, String(sidebarWidth));
-    } catch {
-      /* ignore */
-    }
-  }, [sidebarWidth]);
-
-  const onPointerMove = useCallback((event) => {
-    if (!dragRef.current.active) return;
-    const delta = event.clientX - dragRef.current.startX;
-    const next = clampDragWidth(dragRef.current.startW + delta);
-    setSidebarWidth(next);
-    if (next >= SIDEBAR_MIN_EXPANDED) setForceCollapsed(false);
-  }, []);
-
-  const stopResize = useCallback(() => {
-    if (!dragRef.current.active) return;
-    dragRef.current.active = false;
-    setIsResizing(false);
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-    setSidebarWidth((w) => {
-      if (w < SIDEBAR_ICON_SNAP) {
-        setForceCollapsed(true);
-        return SIDEBAR_ICON;
-      }
-      if (w < SIDEBAR_MIN_EXPANDED) {
-        setForceCollapsed(false);
-        return SIDEBAR_MIN_EXPANDED;
-      }
-      setForceCollapsed(false);
-      return w;
-    });
-  }, []);
-
-  useEffect(() => {
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', stopResize);
-    window.addEventListener('pointercancel', stopResize);
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', stopResize);
-      window.removeEventListener('pointercancel', stopResize);
-    };
-  }, [onPointerMove, stopResize]);
-
-  function startResize(event) {
-    event.preventDefault();
-    const startW = forceCollapsed ? SIDEBAR_ICON : sidebarWidth;
-    dragRef.current = { active: true, startX: event.clientX, startW };
-    setIsResizing(true);
-    setForceCollapsed(false);
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
-  }
-
-  function handleResizeDoubleClick() {
-    setForceCollapsed(false);
-    setSidebarWidth(SIDEBAR_DEFAULT);
-  }
-
-  function toggleCollapse() {
-    if (forceCollapsed || iconOnly) {
-      setForceCollapsed(false);
-      setSidebarWidth((w) => (w < SIDEBAR_MIN_EXPANDED ? SIDEBAR_DEFAULT : w));
-    } else {
-      setForceCollapsed(true);
-    }
-  }
-
-  const scrollToSection = (id) => {
-    setActiveSection(id);
-    setMobileOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Keep publication and overdue conventions aligned with the faculty Groups page.
+  const today = dayKey(new Date());
+  const published = groups?.filter(group => group.is_published !== false).length ?? null;
+  const draft = groups?.filter(group => group.is_published === false).length ?? null;
+  const groupActive = groups?.filter(group => {
+    const state = String(group.status || group.state || '').toLowerCase();
+    const start = dayKey(group.starts_at),
+      deadline = dayKey(group.submission_deadline);
+    return group.is_published !== false && !['closed', 'archived', 'cancelled', 'canceled', 'inactive'].includes(state) && (start == null || start <= today) && (deadline == null || deadline >= today);
+  }).length ?? null;
+  const dueToday = groups?.filter(group => dayKey(group.submission_deadline) === today).length ?? null;
+  const overdue = groups?.filter(group => {
+    const day = dayKey(group.submission_deadline);
+    return day != null && day < today;
+  }).length ?? null;
+  const upcoming = groups?.filter(group => {
+    const day = dayKey(group.submission_deadline);
+    return day != null && day > today;
+  }).length ?? null;
+  const noDeadline = groups?.filter(group => dayKey(group.submission_deadline) == null).length ?? null;
+  const meetingStatus = meeting => String(meeting.status || '').trim().toLowerCase();
+  const scheduled = meetings?.filter(meeting => meetingStatus(meeting) === 'scheduled').length ?? null;
+  const completed = meetings?.filter(meeting => meetingStatus(meeting) === 'completed').length ?? null;
+  const cancelled = meetings?.filter(meeting => ['cancelled', 'canceled'].includes(meetingStatus(meeting))).length ?? null;
+  const otherMeetings = meetings ? meetings.length - scheduled - completed - cancelled : null;
+  const nextMeetings = meetings?.filter(meeting => meetingStatus(meeting) === 'scheduled' && dayKey(meeting.meeting_date) != null && dayKey(meeting.meeting_date) >= today).length ?? null;
+  const meetingsToday = meetings?.filter(meeting => meetingStatus(meeting) === 'scheduled' && dayKey(meeting.meeting_date) === today).length ?? null;
+  const decisions = [{
+    label: 'Approved',
+    value: approved,
+    tone: 'emerald'
+  }, {
+    label: 'Rejected',
+    value: rejected,
+    tone: 'rose'
+  }];
+  const groupSegments = [{
+    label: 'Published',
+    value: published,
+    tone: 'emerald'
+  }, {
+    label: 'Drafts',
+    value: draft,
+    tone: 'amber'
+  }];
+  const meetingSegments = [{
+    label: 'Scheduled',
+    value: scheduled,
+    tone: 'sky'
+  }, {
+    label: 'Completed',
+    value: completed,
+    tone: 'emerald'
+  }, {
+    label: 'Cancelled',
+    value: cancelled,
+    tone: 'rose'
+  }, ...(otherMeetings > 0 ? [{
+    label: 'Other',
+    value: otherMeetings,
+    tone: 'zinc'
+  }] : [])];
+  const projectMetrics = [{
+    label: 'All projects',
+    value: total,
+    icon: FolderKanban,
+    tone: 'violet'
+  }, {
+    label: 'Active',
+    value: active,
+    icon: Activity,
+    tone: 'sky'
+  }, {
+    label: 'Awaiting review',
+    value: pending,
+    icon: Send,
+    tone: 'amber'
+  }, {
+    label: 'Approved',
+    value: approved,
+    icon: CheckCircle2,
+    tone: 'emerald'
+  }, {
+    label: 'Rejected',
+    value: rejected,
+    icon: AlertCircle,
+    tone: 'rose'
+  }];
+  const groupMetrics = [{
+    label: 'All groups',
+    value: groups?.length,
+    icon: FolderOpen,
+    tone: 'sky'
+  }, {
+    label: 'Published',
+    value: published,
+    icon: CheckCircle2,
+    tone: 'emerald'
+  }, {
+    label: 'Active',
+    value: groupActive,
+    icon: Activity,
+    tone: 'emerald'
+  }, {
+    label: 'Drafts',
+    value: draft,
+    icon: Clock3,
+    tone: 'zinc'
+  }, {
+    label: 'Overdue',
+    value: overdue,
+    icon: AlertCircle,
+    tone: 'rose'
+  }];
+  const meetingMetrics = [{
+    label: 'All meetings',
+    value: meetings?.length,
+    icon: CalendarDays,
+    tone: 'sky'
+  }, {
+    label: 'Scheduled',
+    value: scheduled,
+    icon: Clock3,
+    tone: 'sky'
+  }, {
+    label: 'Completed',
+    value: completed,
+    icon: CheckCircle2,
+    tone: 'emerald'
+  }, {
+    label: 'Cancelled',
+    value: cancelled,
+    icon: AlertCircle,
+    tone: 'rose'
+  }, ...(otherMeetings > 0 ? [{
+    label: 'Other',
+    value: otherMeetings,
+    icon: List,
+    tone: 'zinc'
+  }] : [])];
+  const overviewQueries = [statsQuery, groupsQuery, meetingsQuery, reviewsQuery, conversationsQuery, notesQuery, notificationsQuery];
+  const refreshing = overviewQueries.some(query => query.isFetching);
+  const lastUpdatedAt = Math.max(0, ...[statsQuery, groupsQuery, meetingsQuery].map(query => query.dataUpdatedAt || 0));
+  const refresh = () => {
+    if (!userId) return;
+    // Only update resources already requested or present in the shared cache.
+    // Never trigger unopened heavy sections as a side effect of Refresh.
+    overviewQueries.filter(query => (!query.deferred || query.data !== undefined) && !query.isFetching)
+      .forEach(query => query.refetch({ cancelRefetch: false }));
   };
-
-  const handleSignOut = async () => {
-    if (signingOut) return;
-    setSigningOut(true);
-
-    try {
-      await signOut();
-    } finally {
-      setSigningOut(false);
-      navigate('/auth');
-    }
-  };
-
-  const refreshAll = () => {
-    refetch();
-    groupsQuery.refetch();
-  };
-
-  const exportRecent = () => {
-    downloadCsv('recent-projects.csv', [
-      ['Title', 'Project code', 'Category', 'Status', 'Updated'],
-      ...filteredRecent.map((project) => [
-        project.title,
-        project.project_code || '',
-        project.category?.name || '',
-        getStatusLabel(project.status),
-        project.updated_at ? formatDate(project.updated_at) : '',
-      ]),
-    ]);
-  };
-
-  const refreshing = isFetching || groupsQuery.isFetching;
-
-  /* ---------- sidebar ---------- */
-
-  const renderSidebar = (isMobile) => {
-    const isCollapsed = !isMobile && collapsed;
-
-    return (
-      <div className="flex h-full min-h-0 flex-col">
-        <div
-          className={cn(
-            'flex shrink-0 items-center border-b border-neutral-200 dark:border-white/10',
-            isCollapsed ? 'flex-col gap-2 px-2 py-3' : 'gap-3 px-3.5 py-3.5',
-          )}
-        >
-          <Link
-            to="/admin/dashboard"
-            title={isCollapsed ? 'ResearchFlow' : undefined}
-            className={cn(
-              'flex min-w-0 items-center gap-3',
-              isCollapsed && 'justify-center',
-            )}
-            onClick={() => setMobileOpen(false)}
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-              <GraduationCap size={20} strokeWidth={1.75} />
-            </span>
-            {!isCollapsed ? (
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold tracking-tight text-neutral-900 dark:text-white">
-                  ResearchFlow
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-neutral-500 dark:text-neutral-400">
-                  Coordinator workspace
-                </span>
-              </span>
-            ) : null}
-          </Link>
-
-          {!isMobile ? (
-            <button
-              type="button"
-              onClick={toggleCollapse}
-              aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className={cn(
-                'flex shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-500 transition hover:bg-neutral-50 hover:text-neutral-800 dark:border-white/10 dark:text-neutral-400 dark:hover:bg-white/[0.05] dark:hover:text-white',
-                isCollapsed ? 'h-8 w-8' : 'h-9 w-9',
-              )}
-            >
-              {isCollapsed ? (
-                <PanelLeftOpen size={15} />
-              ) : (
-                <PanelLeftClose size={15} />
-              )}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Close sidebar"
-              className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-neutral-500 dark:border-white/10"
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
-
-        <nav className={cn('flex-1 space-y-5 overflow-y-auto overflow-x-hidden py-3', isCollapsed ? 'px-1.5' : 'px-2.5')} aria-label="Dashboard navigation">
-          <div>
-            {!isCollapsed && (
-              <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-400 dark:text-neutral-500">
-                Workspace
-              </p>
-            )}
-            <div className="space-y-1">
-              {WORKSPACE_NAV.map((item) => (
-                <SidebarNavItem
-                  key={item.id}
-                  icon={item.icon}
-                  label={item.label}
-                  tone={item.tone}
-                  active={activeSection === item.id}
-                  collapsed={isCollapsed}
-                  onClick={() => scrollToSection(item.id)}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div>
-            {!isCollapsed && (
-              <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-400 dark:text-neutral-500">
-                Explore
-              </p>
-            )}
-            <div className="space-y-1">
-              {EXPLORE_NAV.map((item) => (
-                <SidebarNavItem
-                  key={item.to}
-                  icon={item.icon}
-                  label={item.label}
-                  tone={item.tone}
-                  to={item.to}
-                  collapsed={isCollapsed}
-                  onClick={() => setMobileOpen(false)}
-                />
-              ))}
-            </div>
-          </div>
-        </nav>
-
-        <div className="shrink-0 border-t border-neutral-200/70 p-3 dark:border-white/[0.08]">
-          <div
-            className={cn(
-              'flex items-center gap-2.5 rounded-xl px-1 py-1',
-              isCollapsed && 'justify-center px-0',
-            )}
-            title={isCollapsed ? user?.email : undefined}
-          >
-            <IconTile icon={ShieldCheck} tone="neutral" size="small" />
-            {!isCollapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold">
-                  {profile?.full_name || 'Coordinator'}
-                </p>
-                <p className="mt-0.5 truncate text-[11px] text-neutral-500">
-                  {user?.email || 'Department administrator'}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            disabled={signingOut}
-            title={isCollapsed ? 'Log out' : undefined}
-            className={cn(
-              'mt-2 flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-500/10',
-              isCollapsed && 'justify-center px-0',
-            )}
-          >
-            {signingOut ? (
-              <Loader2 size={17} className="shrink-0 animate-spin" />
-            ) : (
-              <LogOut size={17} className="shrink-0" />
-            )}
-            {!isCollapsed && <span>{signingOut ? 'Logging out...' : 'Log out'}</span>}
-          </button>
-        </div>
+  const exportOverview = () => downloadCsv([['Section', 'Metric', 'Value'], ...[['Projects', projectMetrics], ['Groups', groupMetrics], ['Meetings', meetingMetrics]].flatMap(([section, items]) => items.map(item => [section, item.label, item.value])), ['Reviews', 'Approval rate', percentText(approvalRate)], ['Reviews', 'Review completion', percentText(reviewCompletion)], ['Groups', 'Due today', dueToday], ['Groups', 'Upcoming', upcoming], ['Groups', 'No deadline', noDeadline], ['Meetings', 'Today', meetingsToday], ['Meetings', 'Upcoming including today', nextMeetings], ...pipeline.map(row => ['Project status', row.label, row.value])]);
+  return <FacultyWorkspaceBoundary>
+    <div className="faculty-overview-page w-full min-w-0 space-y-5 pb-4 text-zinc-950 dark:text-white">
+      <style>{styles + detailStyles}</style>
+      <div className="hidden lg:contents"><FacultyWorkspaceStrip title="Faculty overview" icon={ChartNoAxesColumn} /></div>
+      <OverviewHero
+        refreshing={refreshing}
+        refresh={refresh}
+        exportOverview={exportOverview}
+        canExport={Boolean(stats || groups || meetings)}
+        lastUpdatedAt={lastUpdatedAt}
+      />
+      {(statsQuery.error || groupsQuery.error || meetingsQuery.error) && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-amber-200 bg-amber-50/60 px-4 py-3 text-xs text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300"><span className="flex min-w-0 items-center gap-2"><AlertCircle size={16} /> Some metrics could not be refreshed. Unavailable counts show —.</span><button type="button" className={button} disabled={refreshing} onClick={refresh}>Try again</button></div>}
+      <SectionNavigation onOpenSection={openSection} />
+      <div className="space-y-4">
+        <MetricSection title="Projects" icon={FolderKanban} tone="violet" to="/faculty/dashboard" label="Review queue" items={projectMetrics} />
+        <MetricSection title="Submission groups" icon={FolderOpen} tone="emerald" to="/faculty/groups" label="View groups" items={groupMetrics} />
+        <MetricSection title="Meetings" icon={CalendarDays} tone="sky" to="/faculty/meetings" label="Meeting room" items={meetingMetrics} />
+        <SupervisionMetrics conversationsQuery={conversationsQuery} notesQuery={notesQuery} notificationsQuery={notificationsQuery} />
       </div>
-    );
-  };
-
-  /* ---------- render ---------- */
-
-  return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50">
-      <div className="flex min-h-screen">
-        {/* Desktop sidebar */}
-        <div
-          className={cn(
-            'sticky top-0 hidden h-screen shrink-0 lg:flex',
-            isResizing && 'select-none',
-          )}
-          style={{
-            width: desktopWidth,
-            transition: isResizing
-              ? 'none'
-              : 'width 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-          }}
-        >
-          <aside
-            className="h-full min-w-0 flex-1 overflow-hidden border-r border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-950"
-            style={{
-              width: desktopWidth,
-              transition: isResizing
-                ? 'none'
-                : 'width 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-          >
-            {renderSidebar(false)}
-          </aside>
-
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize sidebar"
-            aria-valuemin={SIDEBAR_ICON}
-            aria-valuemax={SIDEBAR_MAX}
-            aria-valuenow={desktopWidth}
-            tabIndex={0}
-            onPointerDown={startResize}
-            onDoubleClick={handleResizeDoubleClick}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                setForceCollapsed(false);
-                setSidebarWidth((w) =>
-                  clampDragWidth(
-                    Math.max(SIDEBAR_ICON, (forceCollapsed ? SIDEBAR_ICON : w) - 20),
-                  ),
-                );
-              }
-              if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                setForceCollapsed(false);
-                setSidebarWidth((w) =>
-                  clampDragWidth((forceCollapsed ? SIDEBAR_ICON : w) + 20),
-                );
-              }
-            }}
-            title="Drag to resize · Double-click to reset"
-            className="group relative z-20 -ml-1.5 w-3 shrink-0 cursor-col-resize touch-none"
-          >
-            <span
-              className={cn(
-                'absolute inset-y-0 left-1/2 w-px -translate-x-1/2 transition-colors duration-150',
-                'bg-transparent group-hover:bg-neutral-300 dark:group-hover:bg-white/20',
-                isResizing && 'bg-violet-500 dark:bg-violet-400',
-              )}
-            />
-            <span
-              className={cn(
-                'absolute left-1/2 top-1/2 h-10 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-150',
-                'bg-neutral-300 opacity-0 group-hover:opacity-100 dark:bg-white/25',
-                isResizing && 'h-12 bg-violet-500 opacity-100 dark:bg-violet-400',
-              )}
-            />
-          </div>
-        </div>
-
-        {/* Mobile header + drawer */}
-        <div className="lg:hidden">
-          <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center gap-3 border-b border-neutral-200/70 bg-white/95 px-4 backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950/95">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open sidebar"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 dark:border-white/10"
-            >
-              <Menu size={19} />
-            </button>
-
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
-              <GraduationCap size={19} />
-            </span>
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">ResearchFlow</p>
-              <p className="truncate text-[11px] text-neutral-500">Coordinator workspace</p>
-            </div>
-
-            <button
-              type="button"
-              onClick={refreshAll}
-              disabled={refreshing}
-              aria-label="Refresh dashboard"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 disabled:opacity-60 dark:border-white/10"
-            >
-              <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-            </button>
-          </header>
-
-          {mobileOpen && (
-            <div className="fixed inset-0 z-50">
-              <button
-                type="button"
-                aria-label="Close sidebar overlay"
-                onClick={() => setMobileOpen(false)}
-                className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-              />
-              <aside
-                role="dialog"
-                aria-modal="true"
-                aria-label="Dashboard navigation"
-                className="absolute inset-y-0 left-0 flex w-[285px] max-w-[85vw] flex-col border-r border-neutral-200 bg-white shadow-2xl dark:border-white/10 dark:bg-neutral-950"
-              >
-                {renderSidebar(true)}
-              </aside>
-            </div>
-          )}
-        </div>
-
-        {/* Main */}
-        <main className="min-w-0 flex-1">
-          <div className="mx-auto max-w-[1600px] space-y-8 px-4 pb-10 pt-20 sm:px-6 sm:pt-24 lg:px-8 lg:pt-8 xl:px-10">
-            {/* ============ Overview ============ */}
-            <section id="overview" className="scroll-mt-6 space-y-6">
-              <nav
-                aria-label="Breadcrumb"
-                className="flex flex-wrap items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400"
-              >
-                <GraduationCap size={17} className="shrink-0" />
-                <span>Coordinator workspace</span>
-                <ChevronRight size={14} className="text-neutral-400" />
-                <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                  Department overview
-                </span>
-              </nav>
-
-              <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-                <div className="min-w-0 max-w-3xl">
-                  <p className="mb-2 text-sm text-neutral-500 dark:text-neutral-400">
-                    {getGreeting()}, {profile?.full_name?.split(' ')[0] || 'Coordinator'} ·{' '}
-                    {new Date().toLocaleDateString('en-IN', {
-                      weekday: 'long',
-                      day: 'numeric',
-                      month: 'long',
-                    })}
-                  </p>
-                  <h1 className="text-3xl font-semibold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-                    Department overview
-                  </h1>
-                  <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600 dark:text-neutral-400 sm:text-base">
-                    Monitor project progress, manage the review pipeline and track
-                    department activity from one place.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={refreshAll}
-                    disabled={refreshing}
-                    className={secondaryBtn}
-                  >
-                    <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-                    Refresh
-                  </button>
-                  <Link to="/faculty/groups/new" className={secondaryBtn}>
-                    <FolderPlus size={15} />
-                    New group
-                  </Link>
-                  <Link to="/faculty/dashboard" className={primaryBtn}>
-                    <ClipboardList size={15} />
-                    Review queue
-                    <ArrowUpRight size={14} />
-                  </Link>
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <div className={cn(card, 'flex items-center gap-3.5 p-4')}>
-                  <IconTile icon={ShieldCheck} tone="neutral" />
-                  <div className="min-w-0">
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">Signed in as</p>
-                    <p className="mt-0.5 truncate text-sm font-semibold">
-                      {profile?.full_name || 'Coordinator'}
-                    </p>
-                    <p className="truncate text-xs capitalize text-neutral-500 dark:text-neutral-400">
-                      {profile?.role || 'Administrator'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className={cn(card, 'flex items-center gap-3.5 p-4')}>
-                  <IconTile icon={Clock3} tone="orange" />
-                  <div className="min-w-0">
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">Awaiting review</p>
-                    <p className="mt-0.5 text-xl font-semibold tabular-nums">{pendingReviews}</p>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">Need attention</p>
-                  </div>
-                </div>
-
-                <div className={cn(card, 'flex items-center gap-3.5 p-4')}>
-                  <IconTile icon={CheckCircle2} tone="green" />
-                  <div className="min-w-0">
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">Approval rate</p>
-                    <p className="mt-0.5 text-xl font-semibold tabular-nums">{approvalRate}%</p>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                      {approved} approved
-                    </p>
-                  </div>
-                </div>
-
-                <div className={cn(card, 'flex items-center gap-3.5 p-4')}>
-                  <IconTile icon={FolderOpen} tone="violet" />
-                  <div className="min-w-0">
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">Submission groups</p>
-                    <p className="mt-0.5 text-xl font-semibold tabular-nums">
-                      {groupsQuery.isLoading ? '–' : groups.length}
-                    </p>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                      {publishedGroups} published
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Loading */}
-            {isLoading && (
-              <div className={cn(card, 'flex min-h-72 flex-col items-center justify-center gap-3 p-8')}>
-                <Loader2 size={25} className="animate-spin text-neutral-400" />
-                <p className="text-sm font-semibold">Loading department data</p>
-                <p className="text-xs text-neutral-500">Fetching project and review statistics...</p>
-              </div>
-            )}
-
-            {/* Error */}
-            {error && !isLoading && (
-              <div className={cn(card, 'p-6 sm:p-10')}>
-                <div className="mx-auto flex max-w-md flex-col items-center text-center">
-                  <IconTile icon={AlertCircle} tone="red" />
-                  <h2 className="mt-4 font-semibold">Could not load dashboard</h2>
-                  <p className="mt-2 break-words text-sm leading-6 text-neutral-500">
-                    {error.message || 'Something went wrong while fetching department data.'}
-                  </p>
-                  <p className="mt-2 text-xs text-neutral-500">
-                    Check your access permissions and backend connection.
-                  </p>
-                  <button type="button" onClick={() => refetch()} className={cn(primaryBtn, 'mt-5')}>
-                    <RefreshCw size={15} />
-                    Try again
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {stats && !isLoading && (
-              <>
-                {/* ============ Metrics ============ */}
-                <section id="metrics" className="scroll-mt-6 space-y-4">
-                  <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                      <h2 className="text-lg font-semibold tracking-tight">Department metrics</h2>
-                      <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                        Current totals reported by the system
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs text-neutral-400">
-                      <Activity size={13} />
-                      Updated when you refresh
-                    </span>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-                    <MetricCard
-                      label="Total projects"
-                      value={stats.total_projects}
-                      description="All projects in the department"
-                      icon={FolderKanban}
-                      tone="violet"
-                    />
-                    <MetricCard
-                      label="Active projects"
-                      value={stats.active}
-                      description="Projects currently in progress"
-                      icon={Activity}
-                      tone="blue"
-                    />
-                    <MetricCard
-                      label="Awaiting review"
-                      value={stats.awaiting_review}
-                      description="Projects needing review attention"
-                      icon={ClipboardList}
-                      tone="orange"
-                    />
-                    <MetricCard
-                      label="Approved"
-                      value={approved}
-                      description={`${approvalRate}% of all projects`}
-                      icon={CheckCircle2}
-                      tone="green"
-                    />
-                    <MetricCard
-                      label="Students"
-                      value={students}
-                      description="Registered student accounts"
-                      icon={Users}
-                      tone="blue"
-                    />
-                    <MetricCard
-                      label="Faculty"
-                      value={faculty}
-                      description={`${studentsPerFaculty} students per faculty`}
-                      icon={GraduationCap}
-                      tone="violet"
-                    />
-                  </div>
-                </section>
-
-                {/* ============ Pipeline + insights ============ */}
-                <section
-                  id="pipeline"
-                  className="grid scroll-mt-6 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
-                >
-                  <div className={cn(card, 'min-w-0 p-5 sm:p-6')}>
-                    <SectionHeading
-                      icon={ChartNoAxesColumn}
-                      tone="blue"
-                      title="Project pipeline"
-                      description="Distribution of projects across their current statuses."
-                    />
-
-                    {statusEntries.length === 0 ? (
-                      <div className="mt-5">
-                        <EmptyState
-                          icon={FolderKanban}
-                          title="No status data available"
-                          description="Status analytics will appear when project data is available."
-                        />
-                      </div>
-                    ) : (
-                      <>
-                        <div className="mt-6 flex items-end justify-between gap-3">
-                          <div>
-                            <p className="text-3xl font-semibold tabular-nums">{totalProjects}</p>
-                            <p className="mt-1 text-xs text-neutral-500">Total projects</p>
-                          </div>
-                          <p className="text-right text-xs text-neutral-500">
-                            {statusEntries.length} status categories
-                          </p>
-                        </div>
-
-                        <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
-                          {statusEntries.map(([status, count]) => (
-                            <div
-                              key={status}
-                              title={`${getStatusLabel(status)}: ${count}`}
-                              className={cn('h-full transition-all duration-300', STATUS_BAR[status] || 'bg-neutral-400')}
-                              style={{
-                                width: `${statusTotal > 0 ? (Number(count) / statusTotal) * 100 : 0}%`,
-                              }}
-                            />
-                          ))}
-                        </div>
-
-                        <div className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-                          {statusEntries.map(([status, count]) => {
-                            const percentage =
-                              statusTotal > 0 ? Math.round((Number(count) / statusTotal) * 100) : 0;
-
-                            return (
-                              <div key={status} className="min-w-0">
-                                <div className="flex items-center justify-between gap-3">
-                                  <div className="flex min-w-0 items-center gap-2">
-                                    <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', STATUS_BAR[status] || 'bg-neutral-400')} />
-                                    <span className="truncate text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                                      {getStatusLabel(status)}
-                                    </span>
-                                  </div>
-                                  <span className="shrink-0 text-sm font-semibold tabular-nums">{count}</span>
-                                </div>
-                                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
-                                  <div
-                                    className={cn('h-full rounded-full transition-all duration-300', STATUS_BAR[status] || 'bg-neutral-400')}
-                                    style={{ width: `${percentage}%` }}
-                                  />
-                                </div>
-                                <p className="mt-1.5 text-[11px] text-neutral-400">
-                                  {percentage}% of all statuses
-                                </p>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="grid min-w-0 gap-5">
-                    <div className={cn(card, 'min-w-0 p-5 sm:p-6')}>
-                      <SectionHeading
-                        icon={TrendingUp}
-                        tone="green"
-                        title="Department insights"
-                        description="A quick summary of the project portfolio."
-                      />
-
-                      <div className="mt-5 space-y-3">
-                        <div className="rounded-xl border border-neutral-200 p-4 dark:border-white/10">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="inline-flex items-center gap-2 text-sm font-medium">
-                              <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
-                              Approval share
-                            </span>
-                            <span className="text-lg font-semibold tabular-nums">{approvalRate}%</span>
-                          </div>
-                          <div className="mt-3 h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
-                            <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${approvalRate}%` }} />
-                          </div>
-                          <p className="mt-2 text-xs leading-5 text-neutral-500">
-                            {approved} approved out of {totalProjects} projects.
-                          </p>
-                        </div>
-
-                        <div className="rounded-xl border border-neutral-200 p-4 dark:border-white/10">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="inline-flex items-center gap-2 text-sm font-medium">
-                              <FileCheck2 size={16} className="text-violet-600 dark:text-violet-400" />
-                              Final decisions
-                            </span>
-                            <span className="text-lg font-semibold tabular-nums">{reviewedProjects}</span>
-                          </div>
-                          <div className="mt-3 h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
-                            <div className="h-full rounded-full bg-violet-500 transition-all" style={{ width: `${reviewCompletion}%` }} />
-                          </div>
-                          <p className="mt-2 text-xs leading-5 text-neutral-500">
-                            {approved} approved and {rejected} rejected.
-                          </p>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="rounded-xl bg-orange-50 p-4 dark:bg-orange-500/[0.08]">
-                            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-orange-700 dark:text-orange-300">
-                              <Clock3 size={14} />
-                              Pending
-                            </p>
-                            <p className="mt-2 text-2xl font-semibold tabular-nums text-orange-900 dark:text-orange-200">
-                              {pendingReviews}
-                            </p>
-                          </div>
-                          <div className="rounded-xl bg-sky-50 p-4 dark:bg-sky-500/[0.08]">
-                            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 dark:text-sky-300">
-                              <Activity size={14} />
-                              Active
-                            </p>
-                            <p className="mt-2 text-2xl font-semibold tabular-nums text-sky-900 dark:text-sky-200">
-                              {activeProjects}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                {/* ============ Review queue + attention ============ */}
-                <section
-                  id="reviews"
-                  className="grid scroll-mt-6 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
-                >
-                  <div className={cn(card, 'min-w-0 p-5 sm:p-6')}>
-                    <SectionHeading
-                      icon={ClipboardList}
-                      tone="orange"
-                      title="Review queue"
-                      description="Projects waiting for faculty or coordinator attention."
-                      action={
-                        <Link to="/faculty/dashboard" className={secondaryBtn}>
-                          Open queue
-                          <ArrowUpRight size={14} />
-                        </Link>
-                      }
-                    />
-
-                    <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-xl bg-neutral-50 p-4 dark:bg-white/[0.04]">
-                        <p className="text-xs text-neutral-500">Listed in queue</p>
-                        <p className="mt-2 text-2xl font-semibold tabular-nums">{queue.length}</p>
-                      </div>
-                      <div className="rounded-xl bg-orange-50 p-4 dark:bg-orange-500/[0.08]">
-                        <p className="text-xs text-orange-700 dark:text-orange-300">Awaiting review</p>
-                        <p className="mt-2 text-2xl font-semibold tabular-nums text-orange-900 dark:text-orange-200">
-                          {pendingReviews}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-emerald-50 p-4 dark:bg-emerald-500/[0.08]">
-                        <p className="text-xs text-emerald-700 dark:text-emerald-300">Approved</p>
-                        <p className="mt-2 text-2xl font-semibold tabular-nums text-emerald-900 dark:text-emerald-200">
-                          {approved}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 space-y-2">
-                      {queue.length === 0 ? (
-                        <EmptyState
-                          icon={CheckCircle2}
-                          title="Queue is clear"
-                          description="There are no projects in the current review queue."
-                        />
-                      ) : (
-                        queue.map((project) => <ProjectRow key={project.id} project={project} />)
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="grid min-w-0 content-start gap-5">
-                    <div className={cn(card, 'min-w-0 p-5 sm:p-6')}>
-                      <SectionHeading
-                        icon={AlertCircle}
-                        tone="red"
-                        title="Needs attention"
-                        description="Where the pipeline needs a nudge."
-                      />
-                      <div className="mt-5 space-y-2">
-                        {attention.map(({ label, hint, count, icon, tone }) => (
-                          <Link
-                            key={label}
-                            to="/faculty/dashboard"
-                            className="group flex items-center gap-3 rounded-xl border border-neutral-100 p-3 transition hover:border-neutral-300 hover:bg-neutral-50/70 dark:border-white/[0.07] dark:hover:border-white/15 dark:hover:bg-white/[0.03]"
-                          >
-                            <IconTile icon={icon} tone={tone} size="small" />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">
-                                {label}
-                              </p>
-                              <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
-                                {hint}
-                              </p>
-                            </div>
-                            <span className="text-lg font-semibold tabular-nums">{count}</span>
-                            <ChevronRight size={15} className="shrink-0 text-neutral-400 transition group-hover:translate-x-0.5" />
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className={cn(card, 'min-w-0 p-5 sm:p-6')}>
-                      <SectionHeading
-                        icon={Users}
-                        tone="blue"
-                        title="People"
-                        description="Registered accounts in the department."
-                      />
-                      <div className="mt-5 grid grid-cols-3 gap-3">
-                        <div className="rounded-xl bg-neutral-50 p-3.5 text-center dark:bg-white/[0.04]">
-                          <p className="text-xl font-semibold tabular-nums">{students}</p>
-                          <p className="mt-1 text-xs text-neutral-500">Students</p>
-                        </div>
-                        <div className="rounded-xl bg-neutral-50 p-3.5 text-center dark:bg-white/[0.04]">
-                          <p className="text-xl font-semibold tabular-nums">{faculty}</p>
-                          <p className="mt-1 text-xs text-neutral-500">Faculty</p>
-                        </div>
-                        <div className="rounded-xl bg-neutral-50 p-3.5 text-center dark:bg-white/[0.04]">
-                          <p className="text-xl font-semibold tabular-nums">{studentsPerFaculty}</p>
-                          <p className="mt-1 text-xs text-neutral-500">Per faculty</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                {/* ============ Submission groups ============ */}
-                <section id="groups" className="scroll-mt-6">
-                  <div className={cn(card, 'min-w-0 p-5 sm:p-6')}>
-                    <SectionHeading
-                      icon={FolderOpen}
-                      tone="violet"
-                      title="Submission groups"
-                      description="Cohorts organised by academic year, branch and semester."
-                      action={
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link to="/faculty/groups/new" className={secondaryBtn}>
-                            <FolderPlus size={15} />
-                            New group
-                          </Link>
-                          <Link to="/faculty/groups" className={primaryBtn}>
-                            Manage groups
-                            <ArrowUpRight size={14} />
-                          </Link>
-                        </div>
-                      }
-                    />
-
-                    <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-xl bg-neutral-50 p-4 dark:bg-white/[0.04]">
-                        <p className="text-xs text-neutral-500">Total groups</p>
-                        <p className="mt-2 text-2xl font-semibold tabular-nums">{groups.length}</p>
-                      </div>
-                      <div className="rounded-xl bg-emerald-50 p-4 dark:bg-emerald-500/[0.08]">
-                        <p className="text-xs text-emerald-700 dark:text-emerald-300">Published</p>
-                        <p className="mt-2 text-2xl font-semibold tabular-nums text-emerald-900 dark:text-emerald-200">
-                          {publishedGroups}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-sky-50 p-4 dark:bg-sky-500/[0.08]">
-                        <p className="text-xs text-sky-700 dark:text-sky-300">Upcoming deadlines</p>
-                        <p className="mt-2 text-2xl font-semibold tabular-nums text-sky-900 dark:text-sky-200">
-                          {upcomingGroupDeadlines}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4">
-                      {groupsQuery.isLoading ? (
-                        <div className="flex min-h-32 items-center justify-center gap-2 text-sm text-neutral-500">
-                          <Loader2 size={17} className="animate-spin" />
-                          Loading groups...
-                        </div>
-                      ) : groupsQuery.isError ? (
-                        <EmptyState
-                          icon={AlertCircle}
-                          title="Could not load groups"
-                          description={groupsQuery.error?.message || 'Something went wrong while fetching groups.'}
-                          action={
-                            <button type="button" onClick={() => groupsQuery.refetch()} className={secondaryBtn}>
-                              <RefreshCw size={14} />
-                              Try again
-                            </button>
-                          }
-                        />
-                      ) : groups.length === 0 ? (
-                        <EmptyState
-                          icon={FolderOpen}
-                          title="No submission groups yet"
-                          description="Create a group to organise student projects by academic year, branch and semester."
-                          action={
-                            <Link to="/faculty/groups/new" className={primaryBtn}>
-                              <FolderPlus size={15} />
-                              Create first group
-                            </Link>
-                          }
-                        />
-                      ) : (
-                        <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-                          {groups.slice(0, 6).map((group) => {
-                            const deadline = getDeadlineState(group.submission_deadline);
-                            const DeadlineIcon = deadline?.icon;
-
-                            return (
-                              <Link
-                                key={group.id}
-                                to={`/faculty/groups/${group.id}`}
-                                className="group flex min-w-0 items-start gap-3 rounded-xl border border-neutral-100 p-3.5 transition hover:border-neutral-300 hover:bg-neutral-50/70 dark:border-white/[0.07] dark:hover:border-white/15 dark:hover:bg-white/[0.03]"
-                              >
-                                <IconTile icon={FolderOpen} tone="violet" size="small" />
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
-                                    {group.title || group.name || 'Untitled group'}
-                                  </p>
-                                  <p className="mt-0.5 truncate text-xs text-neutral-500 dark:text-neutral-400">
-                                    {[group.academic_year, group.branch, group.semester && `Semester ${group.semester}`]
-                                      .filter(Boolean)
-                                      .join(' · ') || 'No details added'}
-                                  </p>
-                                  <div className="mt-2 flex flex-wrap gap-1.5">
-                                    {deadline && (
-                                      <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium', TONES[deadline.tone])}>
-                                        <DeadlineIcon size={11} />
-                                        {deadline.label}
-                                      </span>
-                                    )}
-                                    <span
-                                      className={cn(
-                                        'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium',
-                                        group.is_published === false ? TONES.neutral : TONES.green,
-                                      )}
-                                    >
-                                      {group.is_published === false ? 'Draft' : 'Published'}
-                                    </span>
-                                  </div>
-                                </div>
-                                <ChevronRight size={15} className="mt-1 shrink-0 text-neutral-400 transition group-hover:translate-x-0.5" />
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {groups.length > 6 && (
-                        <p className="mt-3 text-xs text-neutral-400">
-                          Showing 6 of {groups.length} groups.{' '}
-                          <Link to="/faculty/groups" className="font-medium text-neutral-600 hover:underline dark:text-neutral-300">
-                            View all
-                          </Link>
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </section>
-
-                {/* ============ Recent projects ============ */}
-                <section id="recent" className="scroll-mt-6">
-                  <div className={cn(card, 'min-w-0 p-5 sm:p-6')}>
-                    <SectionHeading
-                      icon={FolderKanban}
-                      tone="violet"
-                      title="Recent projects"
-                      description="Recently updated projects across the department."
-                      action={
-                        <button
-                          type="button"
-                          onClick={exportRecent}
-                          disabled={filteredRecent.length === 0}
-                          className={secondaryBtn}
-                        >
-                          <Download size={15} />
-                          Export CSV
-                        </button>
-                      }
-                    />
-
-                    <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                      <div className="relative flex-1">
-                        <Search
-                          size={16}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                        />
-                        <input
-                          type="search"
-                          value={recentSearch}
-                          onChange={(event) => setRecentSearch(event.target.value)}
-                          placeholder="Search by title, code or student..."
-                          aria-label="Search recent projects"
-                          className={searchInput}
-                        />
-                      </div>
-                      <select
-                        value={recentStatus}
-                        onChange={(event) => setRecentStatus(event.target.value)}
-                        aria-label="Filter by status"
-                        className={selectClass}
-                      >
-                        <option value="all">All statuses</option>
-                        {recentStatuses.map((status) => (
-                          <option key={status} value={status}>
-                            {getStatusLabel(status)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="mt-4 space-y-2">
-                      {recent.length === 0 ? (
-                        <EmptyState
-                          icon={FolderKanban}
-                          title="No projects yet"
-                          description="Newly created projects will appear here."
-                        />
-                      ) : filteredRecent.length === 0 ? (
-                        <EmptyState
-                          icon={Search}
-                          title="No matching projects"
-                          description="Try another search term or clear the status filter."
-                          action={
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRecentSearch('');
-                                setRecentStatus('all');
-                              }}
-                              className={secondaryBtn}
-                            >
-                              <X size={14} />
-                              Clear filters
-                            </button>
-                          }
-                        />
-                      ) : (
-                        filteredRecent.map((project) => (
-                          <ProjectRow key={project.id} project={project} showCategory />
-                        ))
-                      )}
-                    </div>
-
-                    {recent.length > 0 && (
-                      <p className="mt-3 text-xs text-neutral-400">
-                        Showing {filteredRecent.length} of {recent.length} recent projects
-                      </p>
-                    )}
-                  </div>
-                </section>
-
-                {/* ============ Quick actions ============ */}
-                <section id="actions" className="scroll-mt-6 space-y-4">
-                  <div>
-                    <h2 className="text-lg font-semibold tracking-tight">Quick actions</h2>
-                    <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                      Shortcuts to coordinator and faculty tools
-                    </p>
-                  </div>
-
-                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                    {quickActions.map(({ to, title, description, icon, tone, meta }) => (
-                      <Link
-                        key={title}
-                        to={to}
-                        className={cn(
-                          card,
-                          'group flex min-w-0 flex-col p-5 transition duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md dark:hover:border-white/20',
-                        )}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <IconTile icon={icon} tone={tone} />
-                          <ArrowUpRight
-                            size={17}
-                            className="mt-1 shrink-0 text-neutral-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-neutral-900 dark:group-hover:text-white"
-                          />
-                        </div>
-                        <h3 className="mt-4 text-base font-semibold tracking-tight">{title}</h3>
-                        <p className="mt-1.5 flex-1 text-sm leading-5 text-neutral-500 dark:text-neutral-400">
-                          {description}
-                        </p>
-                        <p className="mt-4 inline-flex items-center gap-1.5 border-t border-neutral-100 pt-3 text-xs font-medium text-neutral-600 dark:border-white/[0.07] dark:text-neutral-300">
-                          <CalendarClock size={13} className="text-neutral-400" />
-                          {meta}
-                        </p>
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-
-                <footer className="flex flex-col gap-3 border-t border-neutral-200 pt-4 text-xs text-neutral-400 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-                  <span>ResearchFlow · Department administration</span>
-                  <button
-                    type="button"
-                    onClick={refreshAll}
-                    disabled={refreshing}
-                    className="inline-flex items-center gap-1.5 self-start transition hover:text-neutral-700 disabled:opacity-50 dark:hover:text-neutral-200 sm:self-auto"
-                  >
-                    <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
-                    Refresh dashboard data
-                  </button>
-                </footer>
-              </>
-            )}
-          </div>
-        </main>
+      <div className="fo-charts fo-desktop-analytics">
+        <Panel title="Project pipeline" icon={Layers3} tone="violet">
+          {statusAvailable && <div className="fo-pipeline-ring mb-4"><Donut segments={pipeline} value={number(statusTotal)} label="projects" ariaLabel={pipeline.map(row => row.label + ': ' + row.value).join(', ') || 'No projects'} /><div className="min-w-0"><p className="text-sm font-semibold">Status distribution</p><p className={cn('mt-1 text-xs', muted)}>Share of projects by status</p><div className="fo-track mt-3 flex h-2 overflow-hidden rounded-full">{pipeline.filter(row => row.value > 0).map(row => <div key={row.key} title={row.label + ': ' + row.value} style={{
+                  width: row.value / statusTotal * 100 + '%',
+                  backgroundColor: COLORS[row.tone]
+                }} />)}</div></div></div>}
+          <Breakdown rows={pipeline} total={statusTotal} />
+        </Panel>
+        <Panel title="Review performance" icon={ShieldCheck} tone="emerald">
+          {statusAvailable ? <><div className="flex flex-wrap items-center gap-4"><Donut segments={decisions} value={percentText(approvalOfDecisions)} label="of decisions" ariaLabel={number(approved) + ' approved, ' + number(rejected) + ' rejected'} /><Legend segments={decisions} /></div><div className="mt-4 space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-700/60">
+            <div><div className="mb-2 flex justify-between gap-2 text-xs"><span>Approved / all projects</span><strong>{percentText(approvalRate)}</strong></div><Bar value={approved} total={total} tone="emerald" label="Approved projects" /></div>
+            <div><div className="mb-2 flex justify-between gap-2 text-xs"><span>Review completion</span><strong>{percentText(reviewCompletion)}</strong></div><Bar value={reviewed} total={total} tone="sky" label="Reviewed projects" /></div>
+            <div className="flex items-center justify-between gap-2 text-sm"><span className="flex items-center gap-2"><Clock3 size={15} className="text-amber-500" />Awaiting review</span><strong>{number(pending)}</strong></div>
+          </div></> : <EmptyChart text="Review performance is not available." />}
+        </Panel>
       </div>
+      <div className="fo-charts fo-desktop-analytics">
+        <Panel title="Group activity" icon={FolderOpen} tone="emerald">
+          {groups === null ? <EmptyChart text={groupsQuery.isLoading ? 'Loading groups…' : 'Group data unavailable.'} /> : <>
+            <div className="flex flex-wrap items-center gap-4"><Donut segments={groupSegments} value={number(groups.length)} label="groups" ariaLabel={number(published) + ' published, ' + number(draft) + ' drafts'} /><Legend segments={groupSegments} /></div>
+            <SummaryRows rows={[{
+              label: 'Active groups',
+              value: groupActive,
+              icon: Activity,
+              tone: 'emerald'
+            }, {
+              label: 'Due today',
+              value: dueToday,
+              icon: CalendarDays,
+              tone: 'amber'
+            }, {
+              label: 'Upcoming deadlines',
+              value: upcoming,
+              icon: Clock3,
+              tone: 'sky'
+            }, {
+              label: 'Overdue',
+              value: overdue,
+              icon: AlertCircle,
+              tone: 'rose'
+            }, {
+              label: 'No deadline',
+              value: noDeadline,
+              icon: Flag,
+              tone: 'zinc'
+            }]} />
+          </>}
+        </Panel>
+        <Panel title="Meeting activity" icon={CalendarDays} tone="sky">
+          {meetings === null ? <EmptyChart text={meetingsQuery.isLoading ? 'Loading meetings…' : 'Meeting data unavailable.'} /> : <>
+            <div className="flex flex-wrap items-center gap-4"><Donut segments={meetingSegments} value={number(meetings.length)} label="meetings" ariaLabel={meetingSegments.map(row => row.label + ': ' + row.value).join(', ')} /><Legend segments={meetingSegments} /></div>
+            <SummaryRows rows={[{
+              label: 'Meetings today',
+              value: meetingsToday,
+              icon: CalendarDays,
+              tone: 'sky'
+            }, {
+              label: 'Upcoming (including today)',
+              value: nextMeetings,
+              icon: Clock3,
+              tone: 'amber'
+            }, {
+              label: 'Completed',
+              value: completed,
+              icon: CheckCircle2,
+              tone: 'emerald'
+            }, {
+              label: 'Cancelled',
+              value: cancelled,
+              icon: AlertCircle,
+              tone: 'rose'
+            }]} />
+          </>}
+        </Panel>
+      </div>
+      <div className="fo-desktop-analytics"><Panel title="Recent project activity" description="Last 7 days" icon={ChartNoAxesColumn} tone="sky"><ActivityChart records={records} /></Panel></div>
+      <ProjectsOverview query={reviewsQuery} />
+      <GroupsOverview query={groupsQuery} source={groups} />
+      <MeetingsOverview query={meetingsQuery} source={meetings} />
+      <MessagesOverview query={conversationsQuery} />
+      <NotesOverview query={notesQuery} />
+      <AlertsOverview query={notificationsQuery} />
+      <StudentLookupOverview />
+      <WorkspaceLinks />
     </div>
-  );
+  </FacultyWorkspaceBoundary>;
 }
