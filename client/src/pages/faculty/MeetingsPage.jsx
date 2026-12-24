@@ -53,6 +53,63 @@ import FacultyWorkspaceStrip from '../../components/layout/FacultyWorkspaceStrip
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 
+function solidIcon(path, rule = 'evenodd') {
+  return function SolidIcon({ size = 16, className, ...props }) {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+        className={cn('project-glyph shrink-0', className)}
+        {...props}
+      >
+        <path fillRule={rule} clipRule={rule} d={path} />
+      </svg>
+    );
+  };
+}
+
+const ProjectPlus = solidIcon('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z');
+const ProjectHash = solidIcon('M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
+const ProjectFolderKanban = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const ProjectLoader2 = solidIcon('M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z');
+const ProjectArrowUpRight = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
+const ProjectCopy = solidIcon('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
+const ProjectCheck = solidIcon('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
+const ProjectClock3 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
+const ProjectCheckCircle2 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
+const ProjectAlertCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
+const ProjectAlertTriangle = solidIcon('M10.27 3.75a2 2 0 0 1 3.46 0l8 14a2 2 0 0 1-1.73 3H4a2 2 0 0 1-1.73-3l8-14ZM12 8.25a1.1 1.1 0 0 0-1.1 1.1v3.9a1.1 1.1 0 0 0 2.2 0v-3.9a1.1 1.1 0 0 0-1.1-1.1Zm0 7.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z');
+const ProjectFileEdit = solidIcon('M4 2h10l5 5v3h-3V8h-4V4H6v16h3v2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm13 9 4 4-6 6-5 1 1-5Zm2-2 1-1 4 4-1 1Z');
+const ProjectSend = solidIcon('M2 3 23 12 2 21l2-7 11-2L4 10z');
+const ProjectUsers = solidIcon('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
+const ProjectLayers = solidIcon('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z');
+const ProjectSearch = solidIcon('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z');
+const ProjectFilter = solidIcon('M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z');
+const ProjectCalendarDays = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
+const ProjectGraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
+const ProjectFolderOpen = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const ProjectX = solidIcon('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
+const ProjectChevronRight = solidIcon('M8 3l9 9-9 9-2-2 7-7-7-7Z');
+const ProjectChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
+const ProjectBriefcaseBusiness = solidIcon('M9 2h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2Zm0 2v2h6V4ZM4 12v2h7v2h2v-2h7v-2Z');
+const ProjectEdit3 = solidIcon('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z');
+const ProjectTrash2 = solidIcon('M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z');
+const ProjectRefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
+const ProjectLayoutGrid = solidIcon('M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
+const ProjectList = solidIcon('M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
+const ProjectLock = solidIcon('M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z');
+const ProjectFlag = solidIcon('M3 2h2v2h16l-3 5 3 5H5v8H3Z');
+
+
+const ProjectMessage = solidIcon('M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm2 5a1 1 0 0 0 0 2h10a1 1 0 0 0 0-2Zm0 4a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2Z');
+const ProjectNote = solidIcon('M8 2h8l1 3h3a2 2 0 0 1 2 2v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a2 2 0 0 1 2-2h3l1-3Zm1.5 3-.5 2h6l-.5-2ZM6 11v2h12v-2Zm0 5v2h9v-2Z');
+const ProjectPerson = solidIcon('M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10ZM3 21v-2a9 7 0 0 1 18 0v2Z');
+const ProjectVideo = solidIcon('M3 5h12a2 2 0 0 1 2 2v3l5-4v12l-5-4v3a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z');
+const ProjectCancel = solidIcon('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8.4 7l3.6 3.6L15.6 7 17 8.4 13.4 12l3.6 3.6-1.4 1.4-3.6-3.6L8.4 17 7 15.6l3.6-3.6L7 8.4Z');
+
 /* ---------- Workspace Styles ---------- */
 
 const fullWidthStyles = `
@@ -86,27 +143,170 @@ const fullWidthStyles = `
   @container faculty-page (min-width: 760px) {.faculty-hero-layout {flex-direction:row;align-items:center;justify-content:space-between;} .faculty-hero-actions {width:auto;flex-shrink:0;grid-template-columns:130px 180px;}}
   .faculty-overview {display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   @container faculty-page (min-width: 700px) {.faculty-overview {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}}
-  .faculty-meeting-footer {display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:space-between;}
-  .faculty-meeting-actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto;max-width:100%;}
-  .faculty-meeting-footer button, .faculty-meeting-footer > span, .faculty-meeting-actions > .meeting-complete > span {display:inline-flex !important;flex-direction:row !important;align-items:center !important;justify-content:center !important;gap:5px;min-height:34px;height:34px;width:auto;white-space:nowrap;padding-block:0 !important;}
-  .faculty-meeting-footer svg {flex-shrink:0;position:static !important;margin:0 !important;}
-  .faculty-meeting-footer button > span, .faculty-meeting-footer .meeting-complete > span > span {position:static !important;flex:0 1 auto;margin:0 !important;line-height:1.2;}
-  .faculty-meeting-footer .meeting-complete {display:inline-flex;align-items:center;}
-  .faculty-meeting-footer > button:first-child {align-self:center;}
   .faculty-search-toolbar {display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
   .faculty-search-field {flex:1 1 150px;min-width:0;}
   .faculty-search-controls {display:flex;align-items:center;justify-content:flex-end;gap:8px; margin-left:auto;}
   @container faculty-page (max-width: 480px) {.faculty-search-field {flex-basis:100%;} .faculty-search-controls {width:100%;} }
 
-  .faculty-meeting-footer button {padding-inline:9px;}
-
-  .faculty-meeting-tabs {display:flex;overflow-x:auto;scrollbar-width:thin;gap:6px;}
-  .faculty-meeting-tabs > button {flex:1 0 auto;min-width:110px;}
   .faculty-meeting-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
   @container faculty-page (min-width: 620px) { .faculty-meeting-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @container faculty-page (min-width: 900px) { .faculty-meeting-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   .faculty-wizard-page *, .faculty-meeting-scroll { scrollbar-width:thin; scrollbar-color:#a1a1aa transparent; }
   .faculty-meeting-scroll { overscroll-behavior:contain; }
+  .faculty-overview {display:none;gap:0;border-radius:999px;padding:7px 0;align-items:stretch;}
+  @container faculty-page (min-width: 700px) {.faculty-overview {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}}
+  .faculty-overview > button {min-width:0;padding:10px 16px;border-inline-end:1px solid #e4e4e7;}
+  .faculty-overview > button:last-child {border-inline-end:0;}
+  .dark .faculty-overview > button {border-color:#3f3f46;}
+  .faculty-meeting-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:7px 10px;overflow:visible;border-radius:999px;}
+  .faculty-meeting-tabs > button {min-width:0;min-height:42px;position:relative;border:0;border-radius:0;background:transparent;box-shadow:none;white-space:nowrap;}
+  .faculty-meeting-tabs > button + button {border-inline-start:1px solid #e4e4e7;}
+  .dark .faculty-meeting-tabs > button + button {border-inline-start-color:#3f3f46;}
+  .faculty-meeting-tabs > button:not(:focus-visible) {outline:none!important;box-shadow:none!important;}
+  .faculty-meeting-tabs > button[data-section="meetings"][aria-selected="true"] {color:#0369a1;}
+  .faculty-meeting-tabs > button[data-section="messages"][aria-selected="true"] {color:#6d28d9;}
+  .faculty-meeting-tabs > button[data-section="notes"][aria-selected="true"] {color:#a16207;}
+  .dark .faculty-meeting-tabs > button[data-section="meetings"][aria-selected="true"] {color:#7dd3fc;}
+  .dark .faculty-meeting-tabs > button[data-section="messages"][aria-selected="true"] {color:#c4b5fd;}
+  .dark .faculty-meeting-tabs > button[data-section="notes"][aria-selected="true"] {color:#fcd34d;}
+  .faculty-meeting-modal .meeting-form-section {border-radius:32px;}
+  .faculty-meeting-tabs .section-long {display:none;}
+  @container faculty-page (min-width: 560px) {.faculty-meeting-tabs .section-long {display:inline;}.faculty-meeting-tabs .section-short {display:none;}}
+  .faculty-meeting-grid > article {height:100%;container:meeting-card / inline-size;}
+  .faculty-meeting-footer {display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;}
+  .faculty-meeting-footer > button, .faculty-meeting-footer > .meeting-state, .faculty-meeting-actions > button {display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;height:36px;min-height:36px;white-space:nowrap;padding:0 8px;font-size:11px;min-width:0;}
+  .faculty-meeting-footer .meeting-id {flex:1 1 0;min-width:0;justify-content:center;}
+  .faculty-meeting-footer .meeting-id .meeting-id-text {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .faculty-meeting-actions {display:flex;align-items:center;flex:0 0 auto;gap:5px;min-width:0;}
+  .faculty-meeting-actions > button, .faculty-meeting-actions > .meeting-state {flex:0 0 auto;}
+  .faculty-meeting-footer svg {flex-shrink:0;margin:0;}
+  .faculty-meeting-actions > .meeting-state {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:36px;height:36px;padding:0 8px;font-size:11px;white-space:nowrap;border-radius:999px;}
+  @container meeting-card (max-width:410px) {
+    .faculty-meeting-footer {padding-inline:10px;gap:5px;}
+    .faculty-meeting-actions {gap:4px;}
+    .faculty-meeting-footer > button, .faculty-meeting-actions > button, .faculty-meeting-actions > .meeting-state {padding-inline:6px;}
+    .faculty-meeting-actions .meeting-edit, .faculty-meeting-actions .meeting-delete {width:34px;padding:0;}
+    .faculty-meeting-actions .meeting-edit .meeting-action-label, .faculty-meeting-actions .meeting-delete .meeting-action-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+  }
+  @container meeting-card (max-width:315px) {
+    .faculty-meeting-footer {gap:4px;padding-inline:8px;}
+    .faculty-meeting-footer .meeting-id {font-size:10px;}
+    .faculty-meeting-footer .meeting-id > svg:first-child {display:none;}
+    .faculty-meeting-actions .meeting-complete, .faculty-meeting-actions .meeting-state {width:34px;padding:0;}
+    .faculty-meeting-actions .meeting-complete .meeting-action-label,.faculty-meeting-actions .meeting-state .meeting-action-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+  }
+  .faculty-meeting-modal {container:meeting-modal / inline-size;}
+  .faculty-meeting-modal .meeting-detail-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
+  @container meeting-modal (min-width:660px){.faculty-meeting-modal .meeting-detail-grid {grid-template-columns:repeat(2,minmax(0,1fr));}}
+  .meeting-responses {min-width:0;}
+  .meeting-response-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #e4e4e7;border-radius:999px;overflow:hidden;padding-block:6px;}
+  .dark .meeting-response-strip {border-color:#3f3f46;}
+  .meeting-response-segment {display:flex;align-items:center;gap:7px;min-width:0;padding:9px 13px;}
+  .meeting-response-segment + .meeting-response-segment {border-inline-start:1px solid #e4e4e7;}
+  .dark .meeting-response-segment + .meeting-response-segment {border-inline-start-color:#3f3f46;}
+  .meeting-response-label {display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;}
+  .meeting-response-label > svg {flex-shrink:0;}
+  .meeting-response-count {margin-inline-start:auto;flex-shrink:0;white-space:nowrap;}
+  .meeting-source-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .meeting-source-stat {display:flex;justify-content:center;align-items:center;gap:5px;min-width:0;white-space:nowrap;}
+  .meeting-source-stat > svg {flex-shrink:0;}
+  .meeting-source-long {display:none;}
+  .meeting-roster-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:12px 6px;align-items:start;}
+  .meeting-avatar-profile {display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center;padding:7px 3px;}
+  .meeting-avatar-profile > .profile-circle {position:relative;display:grid;place-items:center;width:66px;height:66px;border-radius:50%;border:1px solid #e4e4e7;padding:4px;}
+  .dark .meeting-avatar-profile > .profile-circle {border-color:#3f3f46;}
+  .meeting-avatar-profile > .profile-circle > div {width:100%;height:100%;font-size:16px;}
+  .meeting-avatar-profile .profile-name {width:100%;overflow-wrap:anywhere;line-height:1.3;font-size:12px;}
+  .meeting-avatar-profile .profile-reg {overflow-wrap:anywhere;font-size:11px;line-height:1.2;}
+  .meeting-avatar-profile .profile-remove {position:absolute;right:-3px;top:-3px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid #e4e4e7;}
+  .meeting-count-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #e4e4e7;border-radius:24px;overflow:hidden;}
+  .dark .meeting-count-strip {border-color:#3f3f46;}
+  .meeting-count-cell {display:flex;align-items:center;gap:5px;min-width:0;padding:10px 8px;font-size:11px;}
+  .meeting-count-cell > svg {flex-shrink:0;}
+  .meeting-count-cell > span:last-child {margin-inline-start:auto;}
+  @container meeting-modal (max-width:420px) { .meeting-count-cell {padding:9px 6px;gap:4px;} .meeting-count-cell > svg {display:none;} }
+  .meeting-count-cell:nth-child(3n+2),.meeting-count-cell:nth-child(3n+3) {border-inline-start:1px solid #e4e4e7;}
+  .meeting-count-cell:nth-child(n+4) {border-top:1px solid #e4e4e7;}
+  .dark .meeting-count-cell {border-color:#3f3f46;}
+  @container meeting-modal (min-width:660px) {
+    .meeting-count-strip {grid-template-columns:repeat(6,minmax(0,1fr));border-radius:999px;}
+    .meeting-count-cell {padding:11px 9px;}
+    .meeting-count-cell:nth-child(n+4) {border-top:0;}
+    .meeting-count-cell:not(:first-child) {border-inline-start:1px solid #e4e4e7;}
+    .dark .meeting-count-cell:not(:first-child) {border-color:#3f3f46;}
+  }
+  .meeting-participant {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0;border-radius:28px;}
+  .meeting-participant-badge {justify-self:end;max-width:100%;min-width:0;}
+  .meeting-detail-actions {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;width:100%;padding-top:12px;}
+  .meeting-detail-actions > button {display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:42px;white-space:nowrap;padding:0 7px;font-size:12px;}
+  .meeting-detail-actions > button svg {flex-shrink:0;}
+  @container meeting-modal (min-width:660px) {
+    .meeting-roster-grid {grid-template-columns:repeat(auto-fill,minmax(112px,1fr));}
+    .meeting-source-long {display:inline;}.meeting-source-short {display:none;}
+    .meeting-source-stat {justify-content:flex-start;padding-inline:10px;}
+    .meeting-detail-actions {max-width:640px;margin-inline-start:auto;}
+  }
+  @container meeting-modal (max-width:480px) {
+    .meeting-responses {padding:12px!important;}
+    .meeting-response-segment {padding:8px 7px;gap:4px;font-size:11px;}
+    .meeting-response-label {gap:4px;}
+    .meeting-response-label > svg {width:12px;height:12px;}
+    .meeting-response-count {font-size:12px;}
+    .meeting-source-stat {font-size:10px;gap:3px;}
+    .meeting-source-stat svg {width:11px;height:11px;}
+    .meeting-detail-actions {gap:5px;}
+    .meeting-detail-actions > button {padding:0 5px;gap:3px;font-size:11px;}
+    .meeting-detail-actions > button svg {width:13px;height:13px;}
+    .meeting-detail-actions[data-count="5"] > button svg {display:none;}
+    .meeting-participant {gap:8px;padding:11px;}
+  }
+  @container meeting-modal (max-width:350px) {
+    .meeting-response-segment {flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 3px;}
+    .meeting-response-count {margin-inline-start:0;}
+    .meeting-source-stat {gap:2px;font-size:10px;}
+    .meeting-source-stat svg {display:none;}
+    .meeting-detail-actions {gap:4px;}
+    .meeting-detail-actions > button {font-size:10px;padding-inline:2px;}
+    .meeting-detail-actions > button svg {display:none;}
+    .meeting-participant {column-gap:6px;padding:9px;}
+    .meeting-participant-badge > span {font-size:10px;padding-inline:6px;}
+    .meeting-participant-badge svg {width:10px;height:10px;}
+  }
+  .faculty-meeting-modal .meeting-form-section {min-width:0;border-radius:32px;padding:16px;border:1px solid #e4e4e7;background:#fff;}
+  .dark .faculty-meeting-modal .meeting-form-section {background:#18181b;border-color:#3f3f46;}
+  .faculty-meeting-modal .meeting-form-section > legend {font-size:14px;padding:0 9px;}
+  .faculty-meeting-modal .meeting-form-section input:not([type="checkbox"]),.faculty-meeting-modal .meeting-form-section select {border-radius:18px;}
+  .faculty-meeting-modal .meeting-form-section textarea {border-radius:20px;}
+  .faculty-meeting-modal :is(button,a,input,textarea,select):focus-visible {outline:2px solid #71717a;outline-offset:2px;}
+  .faculty-search-field input::-webkit-search-cancel-button, .faculty-participant-search::-webkit-search-cancel-button {display:none;}
+  .faculty-meeting-modal .faculty-icon-field input:focus-visible,.faculty-meeting-modal .faculty-icon-field textarea:focus-visible,.faculty-meeting-modal .faculty-icon-field select:focus-visible {outline:2px solid #71717a;outline-offset:1px;}
+
+  .faculty-chat {display:grid;grid-template-columns:minmax(0,1fr);min-height:440px;}
+  .faculty-chat-sidebar {min-width:0;display:flex;flex-direction:column;}
+  .faculty-chat-thread {min-width:0;display:none;flex-direction:column;min-height:440px;}
+  .faculty-chat[data-thread='true'] .faculty-chat-sidebar {display:none;}
+  .faculty-chat[data-thread='true'] .faculty-chat-thread {display:flex;}
+  .faculty-chat-body {height:clamp(260px,48dvh,530px);flex:0 0 auto;min-height:0;overflow-y:auto;}
+  .faculty-chat-list {max-height:clamp(240px,42dvh,530px);overflow-y:auto;}
+  .faculty-notes-grid {display:grid;gap:12px;grid-template-columns:minmax(0,1fr);}
+  @container faculty-page (min-width: 680px) {
+    .faculty-chat {grid-template-columns:minmax(230px,30%) minmax(0,1fr);}
+    .faculty-chat[data-thread='true'] .faculty-chat-sidebar {display:flex;}
+    .faculty-chat .faculty-chat-thread {display:flex;}
+    .faculty-chat[data-thread='false'] .faculty-chat-thread {justify-content:center;}
+    .faculty-chat-sidebar {border-inline-end:1px solid #e4e4e7;}
+    .dark .faculty-chat-sidebar {border-color:#27272a;}
+    .faculty-chat-back {display:none !important;}
+    .faculty-notes-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+  @container faculty-page (min-width: 1050px) {.faculty-notes-grid {grid-template-columns:repeat(3,minmax(0,1fr));}}
+  @container faculty-page (max-width: 380px) {
+    .faculty-meeting-tabs {padding:5px;gap:3px;}
+    .faculty-meeting-tabs > button {gap:4px;font-size:11px;}
+    .faculty-hero-actions {grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);}
+    .faculty-meeting-actions {gap:4px;}
+    .faculty-meeting-actions button, .faculty-meeting-actions .meeting-complete > span {font-size:11px;}
+  }
   .faculty-wizard-page :is(button, a, input, select, textarea):focus-visible {
     outline: 2px solid #71717a;
     outline-offset: 2px;
@@ -117,7 +317,7 @@ const muted = 'text-zinc-500 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
 
 const card =
-  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[34px]';
+  'min-w-0 rounded-[36px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[40px]';
 
 // Opaque surfaces (no transparency) so sticky headers never show content underneath.
 const insetSurface =
@@ -174,21 +374,36 @@ const TABS = [
     id: 'meetings',
     label: 'Meetings',
     mobileLabel: 'Meetings',
-    icon: CalendarDays,
+    icon: ProjectCalendarDays,
+    title: 'Meetings',
+    description: 'Schedule sessions, manage invitations and review meeting details.',
+    tone: 'blue',
+    action: 'Schedule meeting',
+    mobileAction: 'Schedule',
     accent: 'text-sky-600 dark:text-sky-400',
   },
   {
     id: 'messages',
     label: 'Messages',
     mobileLabel: 'Messages',
-    icon: MessageSquare,
+    icon: ProjectMessage,
+    title: 'Messages',
+    description: 'Connect with students and manage private conversations.',
+    tone: 'violet',
+    action: 'Find student',
+    mobileAction: 'Find student',
     accent: 'text-indigo-600 dark:text-indigo-400',
   },
   {
     id: 'notes',
     label: 'Supervision notes',
     mobileLabel: 'Supervision',
-    icon: ClipboardList,
+    icon: ProjectNote,
+    title: 'Supervision notes',
+    description: 'Record discussions, next steps and follow-up dates.',
+    tone: 'orange',
+    action: 'Add note',
+    mobileAction: 'Add note',
     accent: 'text-amber-600 dark:text-amber-400',
   },
 ];
@@ -208,15 +423,15 @@ const NEUTRAL_PILL =
 
 const STATUS_STYLES = {
   scheduled: {
-    pill: NEUTRAL_PILL,
-    dot: 'bg-zinc-500 dark:bg-zinc-400',
+    pill: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
+    dot: 'bg-sky-500',
   },
   completed: {
-    pill: NEUTRAL_PILL,
+    pill: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
     dot: 'bg-emerald-600 dark:bg-emerald-400',
   },
   accepted: {
-    pill: NEUTRAL_PILL,
+    pill: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
     dot: 'bg-emerald-600 dark:bg-emerald-400',
   },
   cancelled: {
@@ -236,12 +451,35 @@ const STATUS_STYLES = {
 /* ---------- Helpers ---------- */
 
 function getErrorMessage(error) {
-  return (
-    error?.response?.data?.error?.message ||
-    error?.message ||
-    'Something went wrong. Please try again.'
-  );
+  if (typeof navigator !== 'undefined' && navigator.onLine === false)
+    return 'You are offline. Reconnect to the internet and try again.';
+  const raw = error?.response?.data?.error?.message || error?.message || '';
+  if (/failed to fetch|network error|err_connection_refused|networkerror|load failed|econnrefused/i.test(String(raw)))
+    return 'Could not reach the server. Check your connection and start the ResearchFlow API if running locally.';
+  return typeof raw === 'string' && raw.trim() ? raw : 'Something went wrong. Please try again.';
 }
+
+function useOnlineStatus() {
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false);
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine !== false);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    sync();
+    return () => {window.removeEventListener('online', sync);window.removeEventListener('offline', sync);};
+  }, []);
+  return online;
+}
+
+function useDebouncedText(value, delay = 400) {
+  const [debounced, setDebounced] = useState(() => String(value || '').trim());
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(String(value || '').trim()), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
 
 function toArray(data, key) {
   if (Array.isArray(data)) return data;
@@ -347,6 +585,21 @@ function isAdminUser(person) {
   );
 }
 
+function registrationKey(value) {
+  return String(value ?? '').trim().toLowerCase();
+}
+
+function manualMeetingParticipants(meeting) {
+  return Array.isArray(meeting?.manual_participants) ? meeting.manual_participants.filter(p => p && p.full_name && p.registration_number && p.branch) : [];
+}
+
+function isInviteStudent(person) {
+  return !isAdminUser(person) && !(
+    String(person?.full_name || person?.name || '').trim().toLowerCase() === 'admin' &&
+    !person?.registration_number && !person?.roll_number
+  );
+}
+
 function getAvatarUrl(person) {
   const keys = [
     'avatar_url',
@@ -415,12 +668,12 @@ function MeetingsGhostGrid() {
             <GhostBlock className="h-3.5 w-full rounded-lg" />
             <GhostBlock className="h-3.5 w-full rounded-lg" />
           </div>
-          <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <div className="mt-4 grid gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
             <GhostBlock className="h-7 w-28" />
-            <div className="flex gap-2">
-              <GhostBlock className="h-8 w-20" />
-              <GhostBlock className="h-8 w-16" />
-              <GhostBlock className="h-8 w-16" />
+            <div className="flex min-w-0 gap-2">
+              <GhostBlock className="h-8 flex-1" />
+              <GhostBlock className="h-8 flex-1" />
+              <GhostBlock className="h-8 flex-1" />
             </div>
           </div>
         </div>
@@ -480,7 +733,7 @@ function NotesGhostGrid() {
     <div
       aria-busy="true"
       aria-label="Loading supervision notes"
-      className="grid gap-3.5 sm:gap-4 md:grid-cols-2"
+      className="faculty-notes-grid"
     >
       {Array.from({ length: 4 }).map((_, idx) => (
         <div key={idx} className={cn(card, 'overflow-hidden')}>
@@ -515,22 +768,18 @@ function NotesGhostGrid() {
 
 function IconTile({ icon: Icon, tone = 'neutral', size = 'normal' }) {
   const tones = {
-    blue: 'bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-200/70 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/20',
-    violet:
-      'bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20',
-    green:
-      'bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20',
-    orange:
-      'bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
-    red: 'bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/20',
-    neutral:
-      'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700/80',
+    blue: 'text-sky-600 dark:text-sky-400',
+    violet: 'text-violet-600 dark:text-violet-400',
+    green: 'text-emerald-600 dark:text-emerald-400',
+    orange: 'text-amber-600 dark:text-amber-400',
+    red: 'text-rose-600 dark:text-rose-400',
+    neutral: 'text-zinc-600 dark:text-zinc-300',
   };
 
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full',
+        'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800',
         size === 'small'
           ? 'h-9 w-9'
           : size === 'lg'
@@ -580,6 +829,34 @@ function Avatar({ name, src, size = 'md' }) {
   );
 }
 
+const PROFILE_PAGE_SIZE = 12;
+
+function FacultyParticipantProfile({person, status, source, onRemove, removeDisabled}) {
+  const name = person?.full_name || person?.name || 'Student';
+  const registration = person?.registration_number || 'Not specified';
+  const colors = {accepted:'text-emerald-600 dark:text-emerald-400',pending:'text-amber-600 dark:text-amber-400',declined:'text-rose-600 dark:text-rose-400',added:'text-violet-600 dark:text-violet-400'};
+  const labels = {accepted:'Accepted',pending:'Awaiting',declined:'Declined',added:'Added',selected:'Selected',invited:'Invited'};
+  return <article className="meeting-avatar-profile" title={source || undefined}>
+    <div className="profile-circle">
+      <Avatar name={name} src={getAvatarUrl(person)} size="lg"/>
+      {onRemove && <button type="button" disabled={removeDisabled} onClick={onRemove} aria-label={'Remove '+name} className="profile-remove bg-white text-rose-600 dark:bg-zinc-800 dark:border-zinc-600"><ProjectX size={12}/></button>}
+    </div>
+    <p className={cn('profile-name',heading)}>{name}</p>
+    <p className={cn('profile-reg tabular-nums',muted)}><span aria-hidden="true" className="font-semibold text-violet-600 dark:text-violet-400"># </span>{registration}</p>
+    {status && <span className={cn('inline-flex items-center gap-1 text-[10px] font-medium',colors[status] || muted)}><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"/>{labels[status] || status}</span>}
+  </article>;
+}
+
+function ProfilePager({page,count,onChange}) {
+  const pages=Math.max(1,Math.ceil(count/PROFILE_PAGE_SIZE));
+  if(pages<=1)return null;
+  return <nav aria-label="Participant pages" className="flex items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+    <button type="button" disabled={page<=1} onClick={()=>onChange(page-1)} className={smallBtn}><ArrowLeft size={13}/> Previous</button>
+    <span className={cn('text-xs tabular-nums',muted)}>{page} / {pages}</span>
+    <button type="button" disabled={page>=pages} onClick={()=>onChange(page+1)} className={smallBtn}>Next <ProjectChevronRight size={13}/></button>
+  </nav>;
+}
+
 function StatusBadge({ status }) {
   const normalized = String(status || 'scheduled').toLowerCase();
   const style = STATUS_STYLES[normalized] || STATUS_STYLES.scheduled;
@@ -594,7 +871,7 @@ function StatusBadge({ status }) {
       )}
     >
       {isDone ? (
-        <CheckCircle2
+        <ProjectCheckCircle2
           size={12}
           aria-hidden="true"
           className="shrink-0 text-emerald-600 dark:text-emerald-400"
@@ -663,213 +940,56 @@ function EmptyState({
 
 /* ---------- Anchored Popovers (Delete + Complete share one positioning hook) ---------- */
 
-function useAnchoredPanel(anchor, onCancel) {
-  const panelRef = useRef(null);
-  const cancelRef = useRef(null);
-
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (!panel || !anchor) return;
-
-    function positionPanel() {
-      const rect = anchor.getBoundingClientRect();
-      const width = Math.min(272, document.documentElement.clientWidth - 16);
-      panel.style.width = `${width}px`;
-      const left = Math.max(
-        8,
-        Math.min(
-          rect.right - width,
-          document.documentElement.clientWidth - width - 8,
-        ),
-      );
-      const above = rect.top - panel.offsetHeight - 8;
-      const preferredTop = above >= 8 ? above : rect.bottom + 8;
-      const top = Math.max(
-        8,
-        Math.min(preferredTop, window.innerHeight - panel.offsetHeight - 8),
-      );
-      panel.style.left = `${left}px`;
-      panel.style.top = `${top}px`;
-    }
-
-    positionPanel();
-    const observer = new ResizeObserver(positionPanel);
-    observer.observe(panel);
-    window.addEventListener('resize', positionPanel);
-    window.addEventListener('scroll', positionPanel, true);
-    cancelRef.current?.focus({ preventScroll: true });
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', positionPanel);
-      window.removeEventListener('scroll', positionPanel, true);
-      if (anchor.isConnected && !anchor.disabled)
-        anchor.focus({ preventScroll: true });
-    };
-  }, [anchor]);
-
-  useEffect(() => {
-    function handleOutside(event) {
-      if (
-        !panelRef.current?.contains(event.target) &&
-        !anchor?.contains(event.target)
-      )
-        onCancel();
-    }
-
-    function handleEscape(event) {
-      if (event.key === 'Escape') onCancel();
-    }
-
-    document.addEventListener('pointerdown', handleOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('pointerdown', handleOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [anchor, onCancel]);
-
-  // Escape inside the popover must not also close the modal behind it.
-  function handlePanelKeys(event) {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      onCancel();
-    }
-  }
-
-  return { panelRef, cancelRef, handlePanelKeys };
-}
-
-const popoverClass =
-  'fixed z-[100] max-h-[calc(100dvh_-_1rem)] overflow-y-auto faculty-meeting-scroll rounded-[20px] border border-zinc-200 bg-white p-3.5 text-zinc-950 shadow-xl dark:border-zinc-700 dark:bg-zinc-800 dark:text-white';
-
-function DeleteConfirmation({
-  anchor,
-  title,
-  pending,
-  error,
-  onCancel,
-  onConfirm,
-}) {
-  const { panelRef, cancelRef, handlePanelKeys } = useAnchoredPanel(
-    anchor,
-    onCancel,
-  );
-
-  return createPortal(
-    <div
-      ref={panelRef}
-      role="dialog"
-      aria-label="Delete meeting confirmation"
-      aria-busy={pending}
-      onKeyDown={handlePanelKeys}
-      className={popoverClass}
-    >
-      <p className="text-sm font-semibold">Delete meeting?</p>
-      <p className={cn('mt-1 break-words text-xs', muted)}>
-        {title || 'This meeting'}
-      </p>
-      {error && (
-        <p
-          role="alert"
-          className="mt-2 break-words text-xs text-rose-700 dark:text-rose-300"
-        >
-          {error}
-        </p>
-      )}
-      <div className="mt-3 flex justify-end gap-2">
-        <button
-          ref={cancelRef}
-          type="button"
-          onClick={onCancel}
-          disabled={pending}
-          className={cn(secondaryBtn, 'min-h-9 px-3.5 text-xs')}
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={pending}
-          className={cn(primaryBtn, 'min-h-9 px-3.5 text-xs')}
-        >
-          {pending ? 'Deleting…' : 'Delete'}
-        </button>
+function DeleteConfirmation({ title, pending, error, onCancel, onConfirm }) {
+  return (
+    <Modal centered closeDisabled={pending} id="delete-meeting-confirmation" icon={ProjectTrash2} tone="red"
+      title="Delete meeting?" subtitle="This action removes the meeting and cannot be undone." onClose={onCancel}>
+      <div className="space-y-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 p-3 dark:border-zinc-700">
+          <IconTile icon={ProjectCalendarDays} tone="red" size="small" />
+          <p className={cn('min-w-0 break-words text-sm', heading)}>{title || 'Meeting'}</p>
+        </div>
+        <InlineAlert message={error} />
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={onCancel} disabled={pending} className={secondaryBtn}>Cancel</button>
+          <button type="button" onClick={onConfirm} disabled={pending} className={cn(buttonBase,'border-rose-600 bg-rose-600 text-white dark:bg-rose-600 dark:text-white')}>
+            {pending ? <Loader2 size={15} className="animate-spin" /> : <ProjectTrash2 size={15}/>}
+            {pending ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
 
-function CompleteConfirmation({
-  anchor,
-  title,
-  pending,
-  error,
-  onCancel,
-  onConfirm,
-}) {
-  const { panelRef, cancelRef, handlePanelKeys } = useAnchoredPanel(
-    anchor,
-    onCancel,
-  );
+function CompleteConfirmation({ title, pending, error, onCancel, onConfirm }) {
   const [note, setNote] = useState('');
-
-  return createPortal(
-    <div
-      ref={panelRef}
-      role="dialog"
-      aria-label="Complete meeting confirmation"
-      aria-busy={pending}
-      onKeyDown={handlePanelKeys}
-      className={popoverClass}
-    >
-      <p className="text-sm font-semibold">Complete meeting?</p>
-      <p className={cn('mt-1 break-words text-xs', muted)}>
-        {title || 'This meeting'}
-      </p>
-      <textarea
-        rows={2}
-        maxLength={1000}
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-        placeholder="Add a note (optional)"
-        aria-label="Completion note (optional)"
-        disabled={pending}
-        className={cn(
-          textareaInput,
-          'mt-2.5 min-h-16 resize-none rounded-2xl px-3 py-2 text-xs',
-        )}
-      />
-      {error && (
-        <p
-          role="alert"
-          className="mt-2 break-words text-xs text-rose-700 dark:text-rose-300"
-        >
-          {error}
-        </p>
-      )}
-      <div className="mt-3 flex justify-end gap-2">
-        <button
-          ref={cancelRef}
-          type="button"
-          onClick={onCancel}
-          disabled={pending}
-          className={cn(secondaryBtn, 'min-h-9 px-3.5 text-xs')}
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={() => onConfirm(note)}
-          disabled={pending}
-          className={cn(successBtn, 'min-h-9 px-3.5 text-xs')}
-        >
-          {pending ? 'Completing…' : 'Complete'}
-        </button>
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Modal centered closeDisabled={pending} id="complete-meeting-confirmation" icon={ProjectCheckCircle2} tone="green"
+      title="Complete meeting" subtitle="Mark this session as completed." onClose={onCancel}>
+      <form className="space-y-4" onSubmit={event => {event.preventDefault(); if (!pending) onConfirm(note);}}>
+        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-zinc-200 p-3 dark:border-zinc-700">
+          <IconTile icon={ProjectCalendarDays} tone="blue" size="small" />
+          <p className={cn('min-w-0 flex-1 break-words text-sm', heading)}>{title || 'Meeting'}</p>
+          <StatusBadge status="scheduled"/>
+        </div>
+        <div className="min-w-0">
+          <label htmlFor="meeting-completion-note" className={labelClass}>Completion note <span className={muted}>(optional)</span></label>
+          <textarea id="meeting-completion-note" rows={3} maxLength={1000} value={note}
+            onChange={event => setNote(event.target.value)} disabled={pending} placeholder="Add meeting outcome or next steps…" 
+            className={cn(textareaInput,'min-h-24 resize-y rounded-[20px]')}/>
+          <p className={cn('mt-1 text-right text-xs tabular-nums',muted)}>{note.length}/1000</p>
+        </div>
+        <InlineAlert message={error} />
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={onCancel} disabled={pending} className={secondaryBtn}>Cancel</button>
+          <button type="submit" disabled={pending} className={successBtn}>
+            {pending ? <Loader2 size={15} className="animate-spin"/> : <ProjectCheckCircle2 size={15}/>}
+            {pending ? 'Completing…' : 'Complete'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -885,6 +1005,10 @@ function Modal({
   id,
   wide = false,
   compactTop = false,
+  centered = false,
+  elevated = false,
+  inactive = false,
+  closeDisabled = false,
 }) {
   const dialog = useRef(null);
   const closeButton = useRef(null);
@@ -892,6 +1016,14 @@ function Modal({
   useLayoutEffect(() => {
     const body = document.body;
     const root = document.documentElement;
+    const focusedBefore = document.activeElement;
+    if (body.style.position === 'fixed' && root.style.overflow === 'hidden') {
+      return () => {
+        if (focusedBefore instanceof HTMLElement && focusedBefore.isConnected) {
+          requestAnimationFrame(() => {if (focusedBefore.isConnected) focusedBefore.focus({ preventScroll: true });});
+        }
+      };
+    }
     const scrollY = window.scrollY;
     const originalBody = {
       position: body.style.position,
@@ -926,11 +1058,17 @@ function Modal({
     closeButton.current?.focus({ preventScroll: true });
   }, [id]);
 
+  useLayoutEffect(() => {
+    if (dialog.current) dialog.current.inert = inactive;
+  }, [inactive]);
+
   function handleDialogKeys(event) {
+    if (inactive) return;
     if (event.key === 'Escape') {
       event.stopPropagation();
-      onClose();
+      if (!closeDisabled) onClose();
     } else if (event.key === 'Tab') {
+      event.stopPropagation();
       const items = [
         ...(dialog.current?.querySelectorAll(
           'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary',
@@ -953,34 +1091,36 @@ function Modal({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[100] flex justify-center bg-zinc-950/60 backdrop-blur-[2px]',
-        compactTop
+        'fixed inset-0 flex justify-center bg-zinc-950/45 backdrop-blur-[3px]',
+        centered ? 'z-[120] items-center p-4' : elevated ? 'z-[120]' : 'z-[100]',
+        centered ? '' : compactTop
           ? 'items-start p-3 pt-14 sm:p-4 sm:pt-16'
           : 'items-end p-0 sm:items-center sm:p-4',
       )}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !closeDisabled) onClose();
       }}
     >
       <div
         ref={dialog}
         onKeyDown={handleDialogKeys}
         role="dialog"
-        aria-modal="true"
+        aria-modal={inactive ? undefined : true}
+        aria-hidden={inactive || undefined}
         aria-labelledby={id}
         className={cn(
-          'w-full overscroll-contain overflow-y-auto faculty-meeting-scroll border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900',
-          compactTop
+          'faculty-meeting-modal w-full overscroll-contain overflow-y-auto faculty-meeting-scroll border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900',
+          centered ? 'max-h-[90dvh] max-w-md rounded-[32px]' : compactTop
             ? 'max-h-[82dvh] max-w-md rounded-[28px]'
             : cn(
-                'max-h-[92dvh] rounded-t-[30px] sm:rounded-[28px]',
+                'max-h-[92dvh] rounded-t-[36px] sm:rounded-[36px]',
                 wide ? 'max-w-5xl' : 'max-w-2xl',
               ),
         )}
       >
         <div
           className={cn(
-            'sticky top-0 z-10 flex items-start justify-between gap-2.5 border-b',
+            'sticky top-0 z-10 flex items-center justify-between gap-2.5 border-b',
             compactTop ? 'px-4 py-3' : 'p-4 sm:p-5',
             insetSurface,
           )}
@@ -1007,6 +1147,7 @@ function Modal({
             type="button"
             ref={closeButton}
             onClick={onClose}
+            disabled={closeDisabled}
             aria-label="Close dialog"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition  dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200 "
           >
@@ -1034,7 +1175,7 @@ function IconFieldControl({ icon: Icon, tone, value, children, multiline = false
 }
 
 function Field({ label, htmlFor, children, className }) {
-  const [FieldIcon, tone] = /search/i.test(label) ? [Search, 'text-sky-600 dark:text-sky-400'] : /date/i.test(label) ? [CalendarDays, 'text-sky-600 dark:text-sky-400'] : /time/i.test(label) ? [Clock3, 'text-amber-600 dark:text-amber-400'] : /branch|semester|student/i.test(label) ? [Users, 'text-emerald-600 dark:text-emerald-400'] : /link/i.test(label) ? [Link2, 'text-sky-600 dark:text-sky-400'] : /location/i.test(label) ? [MapPin, 'text-rose-600 dark:text-rose-400'] : /format/i.test(label) ? [Video, 'text-emerald-600 dark:text-emerald-400'] : /agenda|summary|steps/i.test(label) ? [ClipboardList, 'text-amber-600 dark:text-amber-400'] : /status/i.test(label) ? [CircleCheck, 'text-emerald-600 dark:text-emerald-400'] : /id/i.test(label) ? [Hash, 'text-violet-600 dark:text-violet-400'] : [FileText, 'text-violet-600 dark:text-violet-400'];
+  const [FieldIcon, tone] = /search/i.test(label) ? [ProjectSearch, 'text-sky-600 dark:text-sky-400'] : /date/i.test(label) ? [ProjectCalendarDays, 'text-sky-600 dark:text-sky-400'] : /time/i.test(label) ? [ProjectClock3, 'text-amber-600 dark:text-amber-400'] : /branch|semester|student/i.test(label) ? [ProjectUsers, 'text-emerald-600 dark:text-emerald-400'] : /link/i.test(label) ? [Link2, 'text-sky-600 dark:text-sky-400'] : /location/i.test(label) ? [MapPin, 'text-rose-600 dark:text-rose-400'] : /format/i.test(label) ? [ProjectVideo, 'text-emerald-600 dark:text-emerald-400'] : /agenda|summary|steps/i.test(label) ? [ProjectNote, 'text-amber-600 dark:text-amber-400'] : /status/i.test(label) ? [ProjectCheckCircle2, 'text-emerald-600 dark:text-emerald-400'] : /id/i.test(label) ? [ProjectHash, 'text-violet-600 dark:text-violet-400'] : [ProjectNote, 'text-violet-600 dark:text-violet-400'];
   return (
     <div className={cn('min-w-0', className)}>
       <label htmlFor={htmlFor} className={labelClass}>{label}</label>
@@ -1068,7 +1209,9 @@ function RoundedSelect({ id, value, onChange, children, className }) {
 function StudentResults({ query, students, onPick, isPicked }) {
   return (
     <div className="mt-2 max-h-44 overflow-y-auto faculty-meeting-scroll rounded-3xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-      {query.isFetching ? (
+      {query.isPaused && !query.data ? (
+        <p className={cn('p-3 text-xs', muted)}>Connection unavailable. Reconnect to load students.</p>
+      ) : query.isFetching && !query.data ? (
         <div className="space-y-2 p-3">
           <GhostBlock className="h-9 w-full rounded-full" />
           <GhostBlock className="h-9 w-full rounded-full" />
@@ -1084,14 +1227,15 @@ function StudentResults({ query, students, onPick, isPicked }) {
       ) : (
         students.map((student) => {
           const studentId = student.id || student.student_id;
+          const selected = Boolean(isPicked?.(studentId));
 
           return (
             <button
               type="button"
               key={studentId}
-              disabled={!studentId || isPicked?.(studentId)}
+              disabled={!studentId || selected}
               onClick={() => onPick({ ...student, id: studentId })}
-              className="flex w-full items-center gap-3 border-b border-zinc-100 px-3.5 py-2.5 text-left last:border-0  disabled:opacity-40 dark:border-zinc-800 "
+              className="flex w-full items-center gap-3 border-b border-zinc-100 px-3.5 py-3 text-left last:border-0 enabled:hover:bg-zinc-50 dark:border-zinc-800 dark:enabled:hover:bg-zinc-800/60"
             >
               <Avatar
                 name={student.full_name || student.name}
@@ -1103,16 +1247,13 @@ function StudentResults({ query, students, onPick, isPicked }) {
                   {student.full_name || student.name || 'Student'}
                 </p>
                 <p className={cn('truncate text-xs', muted)}>
-                  {student.registration_number ||
-                    student.roll_number ||
-                    student.email ||
-                    ''}
+                  {[student.registration_number, student.roll_number].filter(Boolean).join(' · ') || student.email || ''}
                   {(student.branch || student.department) &&
                     ` · ${student.branch || student.department}`}
                   {student.semester && ` · Sem ${student.semester}`}
                 </p>
               </div>
-              <Plus size={15} className="text-zinc-900 dark:text-zinc-100" />
+              {selected ? <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"><ProjectCheckCircle2 size={14}/> Selected</span> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 dark:border-zinc-700"><ProjectPlus size={15}/></span>}
             </button>
           );
         })
@@ -1217,6 +1358,7 @@ function MeetingForm({
   requestError,
   meeting,
 }) {
+  const { user } = useAuth();
   const today = new Date().toLocaleDateString('en-CA');
   const initialMeetingCode = useMemo(
     () => (meeting ? getMeetingDisplayCode(meeting) : generateMeetingCode()),
@@ -1265,138 +1407,56 @@ function MeetingForm({
       })
       .filter((student) => Boolean(student) && !isAdminUser(student));
   });
+  const [manualParticipants, setManualParticipants] = useState(() => manualMeetingParticipants(meeting));
+  const [manualDraft, setManualDraft] = useState({full_name:'', registration_number:'', branch:''});
+  const [manualOpen, setManualOpen] = useState(false);
+  const [selectedPage,setSelectedPage] = useState(1);
+  const [manualError, setManualError] = useState('');
+  const existingIds = useMemo(() => new Set((meeting?.participants || meeting?.students || []).map(p => p.student_id || p.student?.id || p.profile?.id || p.id).filter(Boolean)), [meeting]);
+  const selectedProfiles = [
+    ...selectedStudents.map(person=>({key:'registered:'+person.id,person,status:existingIds.has(person.id)?'invited':'selected',onRemove:existingIds.has(person.id)?null:()=>removeStudent(person.id)})),
+    ...manualParticipants.map(person=>({key:'manual:'+registrationKey(person.registration_number),person,status:'added',onRemove:()=>setManualParticipants(current=>current.filter(p=>registrationKey(p.registration_number)!==registrationKey(person.registration_number)))}))
+  ];
+  const selectedCurrentPage = Math.min(selectedPage,Math.max(1,Math.ceil(selectedProfiles.length/PROFILE_PAGE_SIZE)));
   const [codeCopied, setCodeCopied] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Fetch full student roster from database
+  // A single cached roster supplies branches, semesters and local search.
+  // /supervision/eligible-students returns the invitation roster in one response.
   const studentsQuery = useQuery({
-    queryKey: ['supervision-invite-roster'],
-    queryFn: api.listSupervisionInviteStudents,
-    staleTime: 15000,
-    retry: 1,
-  });
-
-  // Fetch all branches & departments directly from database endpoints if available
-  const dbBranchesQuery = useQuery({
-    queryKey: ['supervision-all-db-branches'],
-    queryFn: async () => {
-      const results = [];
-      const loaders = [
-        api.listBranches,
-        api.getBranches,
-        api.listDepartments,
-        api.getDepartments,
-        api.listAcademicBranches,
-        api.listAllBranches,
-        api.fetchBranches,
-        api.listStudentBranches,
-        api.listAcademicDepartments,
-      ].filter((fn) => typeof fn === 'function');
-
-      if (typeof api.get === 'function') {
-        for (const path of ['/branches', '/departments', '/academic/branches']) {
-          loaders.push(() => api.get(path));
-        }
-      }
-
-      await Promise.all(
-        loaders.map(async (fn) => {
-          try {
-            const res = await fn();
-            results.push(res?.data ?? res);
-          } catch {
-            // ignore optional endpoints
-          }
-        }),
-      );
-      return results;
-    },
-    staleTime: 60000,
+    queryKey: ['supervision-invite-roster', user?.id],
+    queryFn: () => api.listSupervisionInviteStudents(),
+    enabled: Boolean(user?.id),
+    staleTime: 300_000,
+    gcTime: 900_000,
     retry: false,
-  });
-
-  // Teacher can invite ANY branch, so also ask the backend for the chosen branch / semester.
-  const branchStudentsQuery = useQuery({
-    queryKey: ['supervision-invite-roster', branch, semester],
-    queryFn: () => api.listSupervisionInviteStudents({ branch, semester }),
-    enabled: Boolean(branch || semester),
-    staleTime: 15000,
-    retry: 1,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const roster = useMemo(() => {
-    const raw = [
-      ...toArray(studentsQuery.data, 'students'),
-      ...toArray(branchStudentsQuery.data, 'students'),
-    ];
     const byId = new Map();
-    for (const student of raw) {
+    for (const student of toArray(studentsQuery.data, 'students')) {
       const id = student.id || student.student_id;
-      if (!id || isAdminUser(student) || byId.has(id)) continue;
-      byId.set(id, { ...student, id });
+      if (id && isInviteStudent(student)) byId.set(id, {...student, id});
     }
     return [...byId.values()];
-  }, [studentsQuery.data, branchStudentsQuery.data]);
+  }, [studentsQuery.data]);
 
-  // Combine every branch / department from database endpoints, metadata, and full student roster
   const branches = useMemo(() => {
     const collected = new Set();
-
-    // 1. From dedicated branch/department database API responses
-    if (Array.isArray(dbBranchesQuery.data)) {
-      for (const payload of dbBranchesQuery.data) {
-        const list = [
-          ...toArray(payload, 'branches'),
-          ...toArray(payload, 'departments'),
-        ];
-        for (const item of list) {
-          const val =
-            typeof item === 'string'
-              ? item
-              : item?.name ||
-                item?.branch ||
-                item?.branch_name ||
-                item?.department ||
-                item?.department_name ||
-                item?.code ||
-                '';
-          if (String(val).trim()) collected.add(String(val).trim());
-        }
-      }
-    }
-
-    // 2. If invite roster response includes a top-level branches/departments array
-    const metaBranches = [
+    const metadata = [
       ...toArray(studentsQuery.data?.branches, 'branches'),
       ...toArray(studentsQuery.data?.departments, 'departments'),
     ];
-    for (const item of metaBranches) {
-      const val =
-        typeof item === 'string'
-          ? item
-          : item?.name || item?.branch || item?.department || '';
-      if (String(val).trim()) collected.add(String(val).trim());
+    for (const item of metadata) {
+      const name = typeof item === 'string' ? item : item?.name || item?.branch || item?.department || item?.branch_name;
+      if (name && String(name).trim()) collected.add(String(name).trim());
     }
-
-    // 3. From all students in the database roster
-    for (const student of roster) {
-      for (const b of extractStudentBranches(student)) {
-        collected.add(b);
-      }
-    }
-
-    // 4. Preserve existing meeting branch if editing
-    if (meeting?.target_branch && String(meeting.target_branch).trim()) {
-      collected.add(String(meeting.target_branch).trim());
-    }
-
-    return [...collected].sort((a, b) => a.localeCompare(b));
-  }, [
-    dbBranchesQuery.data,
-    studentsQuery.data,
-    roster,
-    meeting?.target_branch,
-  ]);
+    for (const student of roster) for (const branchName of extractStudentBranches(student)) collected.add(branchName);
+    if (meeting?.target_branch) collected.add(String(meeting.target_branch).trim());
+    return [...collected].sort((a,b) => a.localeCompare(b));
+  }, [studentsQuery.data, roster, meeting?.target_branch]);
 
   const students = useMemo(
     () =>
@@ -1428,32 +1488,45 @@ function MeetingForm({
     setSemester(nextSemester);
   }
 
-  // New meeting: auto-select everyone matching the chosen branch / semester
-  // (runs again when that branch's students finish loading).
-  useEffect(() => {
-    if (meeting || !branch) return;
-    const matching = roster.filter(
-      (student) =>
-        branchMatches(student, branch) &&
-        (!semester || String(student.semester ?? '').trim() === semester),
-    );
-    if (matching.length > 0) setSelectedStudents(matching);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branch, semester, roster.length, meeting]);
-
+  // Filters only narrow the list. Invitations always require an explicit selection.
   function selectStudents(candidates) {
-    setSelectedStudents((current) => [
-      ...new Map(
-        [...current, ...candidates].map((student) => [student.id, student]),
-      ).values(),
-    ]);
-    setFormError('');
+    const registrations = new Set(manualParticipants.map(p => registrationKey(p.registration_number)));
+    const allowed = candidates.filter(p => !registrations.has(registrationKey(p.registration_number)));
+    setSelectedStudents(current => [...new Map([...current, ...allowed].map(p => [p.id,p])).values()]);
+    setFormError(allowed.length === candidates.length ? '' : 'Remove the matching manual participant before inviting their account.');
   }
 
   function removeStudent(studentId) {
-    setSelectedStudents((current) =>
-      current.filter((student) => student.id !== studentId),
-    );
+    if (existingIds.has(studentId)) return;
+    setSelectedStudents(current => current.filter(p => p.id !== studentId));
+  }
+
+  function addManualParticipant() {
+    const person = Object.fromEntries(Object.entries(manualDraft).map(([key,value])=>[key,value.trim()]));
+    const reg = registrationKey(person.registration_number);
+    if (!person.full_name || !reg || !person.branch) {
+      setManualError('Enter name, registration number and branch.');
+      return;
+    }
+    if (manualParticipants.length >= 100) {
+      setManualError('A meeting can contain up to 100 manual participants.');
+      return;
+    }
+    if (manualParticipants.some(p => registrationKey(p.registration_number) === reg)) {
+      setManualError('This registration number is already in the manual list.');
+      return;
+    }
+    const account = [...selectedStudents, ...roster].find(p => registrationKey(p.registration_number) === reg);
+    if (account) {
+      setManualError(picked.has(account.id) ? 'This student is already selected.' : 'A ResearchFlow account matches this registration number. Select it from the results to notify the student.');
+      setStudentSearch(person.registration_number);
+      if (!picked.has(account.id)) {setBranch('');setSemester('');}
+      return;
+    }
+    setManualParticipants(current => [...current,person]);
+    setManualDraft({full_name:'',registration_number:'',branch:''});
+    setManualError('');
+    setFormError('');
   }
 
   async function copyCode() {
@@ -1475,8 +1548,13 @@ function MeetingForm({
       return;
     }
 
-    if (!meeting && !selectedStudents.length) {
-      setFormError('Select a branch or add at least one student to invite.');
+    if (Object.values(manualDraft).some(value => value.trim())) {
+      setManualOpen(true);
+      setFormError('Add or clear the unfinished manual participant before saving.');
+      return;
+    }
+    if (!meeting && !selectedStudents.length && !manualParticipants.length) {
+      setFormError('Select an existing student or add a manual participant.');
       return;
     }
 
@@ -1522,9 +1600,8 @@ function MeetingForm({
           return [[`${field.inputKey}s`, names]];
         }),
       ),
-      ...(selectedStudents.length > 0 && {
-        student_ids: selectedStudents.map((student) => student.id),
-      }),
+      student_ids: selectedStudents.filter(student => !existingIds.has(student.id)).map(student => student.id),
+      manual_participants: manualParticipants,
       meeting_date: form.meetingDate,
       start_time: form.startTime,
       end_time: form.endTime,
@@ -1543,7 +1620,7 @@ function MeetingForm({
     <Modal
       id="schedule-meeting-title"
       wide
-      icon={CalendarDays}
+      icon={ProjectCalendarDays}
       tone="blue"
       title={meeting ? 'Edit meeting' : 'Schedule a meeting'}
       subtitle={
@@ -1551,9 +1628,12 @@ function MeetingForm({
           ? 'Update schedule, branch invitations, or meeting details.'
           : 'Set the agenda, share the Meeting ID, and notify branch students.'
       }
-      onClose={loading ? () => {} : onClose}
+      onClose={onClose}
+      closeDisabled={loading}
     >
       <form onSubmit={submit} className="space-y-5">
+        <section className="meeting-form-section space-y-3.5">
+          <h3 className={cn('flex items-center gap-2.5 text-sm',heading)}><IconTile icon={ProjectNote} tone="violet" size="small"/> Meeting details</h3>
         <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
           <Field label="Meeting title" htmlFor="meeting-title">
             <input
@@ -1576,7 +1656,7 @@ function MeetingForm({
               )}
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                <Hash size={13} />
+                <ProjectHash size={13} />
                 {form.meetingCode}
               </span>
               <button
@@ -1591,94 +1671,14 @@ function MeetingForm({
                     className="text-emerald-600 dark:text-emerald-400"
                   />
                 ) : (
-                  <Copy size={14} />
+                  <ProjectCopy size={14} />
                 )}
               </button>
             </div>
           </div>
         </div>
 
-        <fieldset
-          className={cn(
-            'space-y-3 rounded-[24px] border p-3.5 sm:p-4',
-            subtleSurface,
-          )}
-        >
-          <legend className={cn('px-1.5 text-sm', heading)}>
-            Supervision team
-          </legend>
-          <p className={cn('text-xs leading-5', muted)}>
-            Type the names you want students to see in Meeting Details.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {meetingTeamFields.map(({ inputKey, label, placeholder }) => (
-              <fieldset
-                key={inputKey}
-                className={cn(card, 'min-w-0 space-y-2 rounded-[28px] p-3.5')}
-              >
-                <legend className={labelClass}>{label}</legend>
-                {teamNames[inputKey].map((name, index) => (
-                  <div
-                    key={index}
-                    className="flex min-w-0 items-center gap-2"
-                  >
-                    <IconFieldControl icon={UserRound} tone="text-violet-600 dark:text-violet-400" value={name}>
-                    <input
-                      type="text"
-                      className={cn(input, 'mt-0')}
-                      value={name}
-                      placeholder={placeholder}
-                      maxLength={120}
-                      aria-label={`${label} ${index + 1}`}
-                      onChange={(event) => {
-                        const next = event.target.value;
-                        setTeamNames((current) => ({
-                          ...current,
-                          [inputKey]: current[inputKey].map(
-                            (item, position) =>
-                              position === index ? next : item,
-                          ),
-                        }));
-                      }}
-                    />
-                    </IconFieldControl>
-                    {teamNames[inputKey].length > 1 && (
-                      <button
-                        type="button"
-                        className={cn(secondaryBtn, 'w-10 shrink-0 px-0')}
-                        aria-label={`Remove ${label} ${index + 1}`}
-                        onClick={() =>
-                          setTeamNames((current) => ({
-                            ...current,
-                            [inputKey]: current[inputKey].filter(
-                              (_, position) => position !== index,
-                            ),
-                          }))
-                        }
-                      >
-                        <X size={15} aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  className={cn(secondaryBtn, 'min-h-8 w-full text-xs')}
-                  onClick={() =>
-                    setTeamNames((current) => ({
-                      ...current,
-                      [inputKey]: [...current[inputKey], ''],
-                    }))
-                  }
-                >
-                  <Plus size={14} aria-hidden="true" /> Add name
-                </button>
-              </fieldset>
-            ))}
-          </div>
-        </fieldset>
-
-        <Field label="Agenda" htmlFor="meeting-agenda">
+          <Field label="Agenda" htmlFor="meeting-agenda">
           <textarea
             id="meeting-agenda"
             rows={3}
@@ -1689,170 +1689,14 @@ function MeetingForm({
             maxLength={5000}
           />
         </Field>
-
-        {/* Branch & Semester Student Selection */}
+        </section>
         <fieldset
           className={cn(
-            'space-y-3 rounded-[24px] border p-3.5 sm:p-4',
-            subtleSurface,
+            'meeting-form-section space-y-3.5',
           )}
         >
-          <legend className={cn('px-1.5 text-sm', heading)}>
-            Branch, semester &amp; student notifications
-          </legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Select branch" htmlFor="meeting-branch">
-              <RoundedSelect
-                id="meeting-branch"
-                value={branch}
-                onChange={(event) => handleBranchChange(event.target.value)}
-              >
-                <option value="">All branches</option>
-                {branches.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </RoundedSelect>
-            </Field>
-
-            <Field label="Select semester" htmlFor="meeting-semester">
-              <RoundedSelect
-                id="meeting-semester"
-                value={semester}
-                onChange={(event) => handleSemesterChange(event.target.value)}
-              >
-                <option value="">All semesters</option>
-                {ALL_SEMESTERS.map((value) => (
-                  <option key={value} value={value}>
-                    Semester {value}
-                  </option>
-                ))}
-              </RoundedSelect>
-            </Field>
-          </div>
-
-          {branch && (
-            <div className="flex items-center gap-2 rounded-full border border-sky-200/80 bg-sky-50/70 px-4 py-2 text-xs text-sky-800 dark:border-sky-400/20 dark:bg-sky-500/10 dark:text-sky-300">
-              <Bell size={14} className="shrink-0" />
-              <span>
-                Meeting notification will be sent to selected{' '}
-                <strong>{branch}</strong>
-                {semester ? ` (Semester ${semester})` : ''} students.
-              </span>
-            </div>
-          )}
-
-          <Field
-            label="Search by name, branch or registration number"
-            htmlFor="meeting-students"
-          >
-            <input
-              id="meeting-students"
-              type="search"
-              className={input}
-              value={studentSearch}
-              onChange={(event) => setStudentSearch(event.target.value)}
-              placeholder="Search student name or registration number"
-            />
-          </Field>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p
-              className="text-xs font-semibold text-zinc-700 dark:text-zinc-200"
-              role="status"
-            >
-              {studentsQuery.isPending
-                ? 'Loading students…'
-                : `${students.length} matches · ${selectedStudents.length} selected`}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={smallBtn}
-                disabled={loading || !selectedStudents.length}
-                onClick={() => setSelectedStudents([])}
-              >
-                Clear selected
-              </button>
-              <button
-                type="button"
-                className={smallBtn}
-                disabled={
-                  loading ||
-                  !students.length ||
-                  allSelected ||
-                  studentsQuery.isError
-                }
-                onClick={() => selectStudents(students)}
-              >
-                {allSelected
-                  ? 'All matches selected'
-                  : `Select all ${students.length} matches`}
-              </button>
-            </div>
-          </div>
-
-          <StudentResults
-            query={studentsQuery}
-            students={students.slice(0, 50)}
-            onPick={(student) => selectStudents([student])}
-            isPicked={(id) => picked.has(id)}
-          />
-
-          {students.length > 50 && (
-            <p className={cn('text-xs', muted)}>
-              Showing 50 results. Click &ldquo;Select all&rdquo; to include all{' '}
-              {students.length} matching students.
-            </p>
-          )}
-
-          {selectedStudents.length > 0 && (
-            <details className="rounded-3xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
-              <summary className="cursor-pointer text-xs font-semibold sm:text-sm">
-                Selected students to notify ({selectedStudents.length})
-              </summary>
-              <ul className="mt-2 max-h-40 divide-y divide-zinc-100 overflow-y-auto faculty-meeting-scroll dark:divide-zinc-800">
-                {selectedStudents.map((student) => (
-                  <li
-                    key={student.id}
-                    className="flex items-center justify-between gap-2 py-1.5 text-xs"
-                  >
-                    <span className="min-w-0 break-words">
-                      {student.full_name ||
-                        student.registration_number ||
-                        'Student'}
-                      {student.branch || student.department
-                        ? ` (${student.branch || student.department})`
-                        : ''}
-                    </span>
-                    <button
-                      type="button"
-                      className="shrink-0 rounded-full p-1.5  "
-                      onClick={() => removeStudent(student.id)}
-                      aria-label={`Remove ${student.full_name || 'student'}`}
-                    >
-                      <X
-                        size={14}
-                        aria-hidden="true"
-                        className="text-rose-500"
-                      />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </fieldset>
-
-        <fieldset
-          className={cn(
-            'min-w-0 space-y-3 rounded-[24px] border p-3.5 sm:p-4',
-            subtleSurface,
-          )}
-        >
-          <legend className={cn('px-1.5 text-sm', heading)}>
-            Meeting schedule
+          <legend className={cn('flex items-center gap-2', heading)}>
+            <ProjectCalendarDays size={16} className="text-sky-600 dark:text-sky-400"/> Meeting schedule
           </legend>
           <div className="grid min-w-0 gap-3 min-[460px]:grid-cols-2 md:grid-cols-3">
             <Field label="Date" htmlFor="meeting-date" className="min-w-0">
@@ -1968,9 +1812,250 @@ function MeetingForm({
           )}
         </fieldset>
 
+        <fieldset
+          className={cn(
+            'meeting-form-section space-y-3.5',
+          )}
+        >
+          <legend className={cn('flex items-center gap-2', heading)}>
+            <ProjectUsers size={16} className="text-violet-600 dark:text-violet-400"/> Supervision team
+          </legend>
+          <p className={cn('text-xs leading-5', muted)}>
+            Type the names you want students to see in Meeting Details.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {meetingTeamFields.map(({ inputKey, label, placeholder }) => (
+              <fieldset
+                key={inputKey}
+                className="min-w-0 space-y-2 rounded-[24px] border border-zinc-200 p-3 dark:border-zinc-700"
+              >
+                <legend className={labelClass}>{label}</legend>
+                {teamNames[inputKey].map((name, index) => (
+                  <div
+                    key={index}
+                    className="flex min-w-0 items-center gap-2"
+                  >
+                    <IconFieldControl icon={ProjectPerson} tone="text-violet-600 dark:text-violet-400" value={name}>
+                    <input
+                      type="text"
+                      className={cn(input, 'mt-0')}
+                      value={name}
+                      placeholder={placeholder}
+                      maxLength={120}
+                      aria-label={`${label} ${index + 1}`}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setTeamNames((current) => ({
+                          ...current,
+                          [inputKey]: current[inputKey].map(
+                            (item, position) =>
+                              position === index ? next : item,
+                          ),
+                        }));
+                      }}
+                    />
+                    </IconFieldControl>
+                    {teamNames[inputKey].length > 1 && (
+                      <button
+                        type="button"
+                        className={cn(secondaryBtn, 'w-10 shrink-0 px-0')}
+                        aria-label={`Remove ${label} ${index + 1}`}
+                        onClick={() =>
+                          setTeamNames((current) => ({
+                            ...current,
+                            [inputKey]: current[inputKey].filter(
+                              (_, position) => position !== index,
+                            ),
+                          }))
+                        }
+                      >
+                        <X size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className={cn(secondaryBtn, 'min-h-8 w-full text-xs')}
+                  onClick={() =>
+                    setTeamNames((current) => ({
+                      ...current,
+                      [inputKey]: [...current[inputKey], ''],
+                    }))
+                  }
+                >
+                  <ProjectPlus size={14} aria-hidden="true" /> Add name
+                </button>
+              </fieldset>
+            ))}
+          </div>
+        </fieldset>
+
+        {/* Branch & Semester Student Selection */}
+        <fieldset
+          className={cn(
+            'meeting-form-section space-y-3.5',
+          )}
+        >
+          <legend className={cn('flex items-center gap-2', heading)}>
+            <ProjectUsers size={16} className="text-emerald-600 dark:text-emerald-400"/> Meeting participants
+          </legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Select branch" htmlFor="meeting-branch">
+              <RoundedSelect
+                id="meeting-branch"
+                value={branch}
+                onChange={(event) => handleBranchChange(event.target.value)}
+              >
+                <option value="">All branches</option>
+                {branches.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </RoundedSelect>
+            </Field>
+
+            <Field label="Select semester" htmlFor="meeting-semester">
+              <RoundedSelect
+                id="meeting-semester"
+                value={semester}
+                onChange={(event) => handleSemesterChange(event.target.value)}
+              >
+                <option value="">All semesters</option>
+                {ALL_SEMESTERS.map((value) => (
+                  <option key={value} value={value}>
+                    Semester {value}
+                  </option>
+                ))}
+              </RoundedSelect>
+            </Field>
+          </div>
+
+          {branch && (
+            <div className="flex items-center gap-2 rounded-full border border-sky-200/80 bg-sky-50/70 px-4 py-2 text-xs text-sky-800 dark:border-sky-400/20 dark:bg-sky-500/10 dark:text-sky-300">
+              <Bell size={14} className="shrink-0" />
+              <span>
+                Meeting notification will be sent to selected{' '}
+                <strong>{branch}</strong>
+                {semester ? ` (Semester ${semester})` : ''} students.
+              </span>
+            </div>
+          )}
+
+          <Field
+            label="Search by name, branch or registration number"
+            htmlFor="meeting-students"
+          >
+            <input
+              id="meeting-students"
+              type="search"
+              className={input}
+              value={studentSearch}
+              onChange={(event) => setStudentSearch(event.target.value)}
+              placeholder="Search student name or registration number"
+            />
+          </Field>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p
+              className="text-xs font-semibold text-zinc-700 dark:text-zinc-200"
+              role="status"
+            >
+              {studentsQuery.isPending
+                ? 'Loading students…'
+                : `${students.length} matches · ${selectedStudents.length} selected`}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={smallBtn}
+                disabled={loading || !selectedStudents.some(p => !existingIds.has(p.id))}
+                onClick={() => setSelectedStudents(current => current.filter(p => existingIds.has(p.id)))}
+              >
+                {meeting ? 'Clear new selections' : 'Clear selected'}
+              </button>
+              <button
+                type="button"
+                className={smallBtn}
+                disabled={
+                  loading ||
+                  !students.length ||
+                  allSelected ||
+                  studentsQuery.isError
+                }
+                onClick={() => selectStudents(students)}
+              >
+                {allSelected
+                  ? 'All matches selected'
+                  : `Select all ${students.length} matches`}
+              </button>
+            </div>
+          </div>
+
+          {studentsQuery.isError && <button type="button" onClick={() => studentsQuery.refetch()} disabled={studentsQuery.isFetching} className={smallBtn}><ProjectRefreshCw size={14}/> Retry students</button>}
+          <StudentResults
+            query={studentsQuery}
+            students={students.slice(0, 50)}
+            onPick={(student) => selectStudents([student])}
+            isPicked={(id) => picked.has(id)}
+          />
+
+          {students.length > 50 && (
+            <p className={cn('text-xs', muted)}>
+              Showing 50 results. Click &ldquo;Select all&rdquo; to include all{' '}
+              {students.length} matching students.
+            </p>
+          )}
+
+          <div className="rounded-[26px] border border-zinc-200 bg-zinc-50/60 p-3.5 dark:border-zinc-700 dark:bg-zinc-800/30">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <IconTile icon={ProjectUsers} tone="violet" size="small"/>
+                <div className="min-w-0">
+                  <p className={cn('text-sm',heading)}>Student not on ResearchFlow?</p>
+                  <p className={cn('text-xs',muted)}>Add name, registration number and branch.</p>
+                </div>
+              </div>
+              <button type="button" disabled={loading} aria-expanded={manualOpen} onClick={()=>setManualOpen(v=>!v)} className={secondaryBtn}>{manualOpen ? <ProjectChevronDown size={14}/> : <ProjectPlus size={14}/>} {manualOpen?'Hide form':'Add manually'}</button>
+            </div>
+            {manualOpen && <div className="mt-3 space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[
+                  ['full_name','Student name','Full name',120],
+                  ['registration_number','Registration number','Registration no.',60],
+                  ['branch','Branch','e.g. CSE',120]
+                ].map(([key,label,placeholder,max])=><Field key={key} label={label} htmlFor={'manual-'+key}>
+                  <input id={'manual-'+key} className={input} value={manualDraft[key]} maxLength={max} placeholder={placeholder} list={key==='branch'?'manual-branch-options':undefined} onChange={e=>{setManualDraft(p=>({...p,[key]:e.target.value}));setManualError('');}}/>
+                </Field>)}
+                <datalist id="manual-branch-options">{branches.map(name=><option key={name} value={name}/>)}</datalist>
+              </div>
+              <InlineAlert message={manualError}/>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className={cn('text-xs',muted)}>Enter the student details.</p>
+                <div className="flex gap-2">
+                  <button type="button" className={secondaryBtn} onClick={()=>{setManualDraft({full_name:'',registration_number:'',branch:''});setManualError('');}}>Clear</button>
+                  <button type="button" disabled={loading} className={primaryBtn} onClick={addManualParticipant}><ProjectPlus size={14}/> Add participant</button>
+                </div>
+              </div>
+            </div>}
+          </div>
+
+          {(selectedStudents.length > 0 || manualParticipants.length > 0) && <section className="space-y-2.5 rounded-[26px] border border-zinc-200 p-3.5 dark:border-zinc-700">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className={cn('text-sm',heading)}>Selected participants ({selectedStudents.length + manualParticipants.length})</h3>
+              <span className={cn('text-xs',muted)}>{selectedStudents.length} selected · {manualParticipants.length} added</span>
+            </div>
+            <div className="meeting-roster-grid">
+              {selectedProfiles.slice((selectedCurrentPage-1)*PROFILE_PAGE_SIZE,selectedCurrentPage*PROFILE_PAGE_SIZE).map(({key,...profile})=><FacultyParticipantProfile key={key} {...profile} removeDisabled={loading}/>)}
+            </div>
+            <ProfilePager page={selectedCurrentPage} count={selectedProfiles.length} onChange={setSelectedPage}/>
+          </section>}
+        </fieldset>
+
         <InlineAlert message={formError || requestError} />
 
-        <div className="flex flex-col-reverse gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800 sm:flex-row sm:justify-end">
+        <div className="grid grid-cols-[1fr_1.4fr] gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800 sm:flex sm:justify-end">
           <button
             type="button"
             onClick={onClose}
@@ -1987,7 +2072,7 @@ function MeetingForm({
             {loading ? (
               <Loader2 size={15} className="animate-spin" />
             ) : (
-              <CalendarDays size={15} />
+              <ProjectCalendarDays size={15} />
             )}
             {loading
               ? meeting
@@ -2039,7 +2124,7 @@ function MessageComposer({ onSend, loading, disabled = false }) {
         {loading ? (
           <Loader2 size={16} className="animate-spin" />
         ) : (
-          <Send size={16} />
+          <ProjectSend size={16} />
         )}
       </button>
     </form>
@@ -2055,7 +2140,10 @@ function NoteForm({
   note,
   meeting,
   requestError,
+  nested = false,
 }) {
+  const { user } = useAuth();
+  const online = useOnlineStatus();
   const [form, setForm] = useState({
     studentId: note?.student_id || '',
     meetingId: meeting?.id || note?.meeting_id || '',
@@ -2067,13 +2155,28 @@ function NoteForm({
 
   const [studentSearch, setStudentSearch] = useState('');
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const studentSearchRef = useRef(null);
+  const debouncedStudentSearch = useDebouncedText(studentSearch);
+  const meetingStudents = useMemo(() => {
+    const byId = new Map();
+    const people = meeting?.participants || meeting?.students || [];
+    for (const item of Array.isArray(people) ? people : []) {
+      const profile = item.student || item.profile || item;
+      const id = item.student_id || profile.id;
+      if (id && !isAdminUser(profile)) byId.set(id, {...profile, id});
+    }
+    return [...byId.values()];
+  }, [meeting]);
 
   const studentsQuery = useQuery({
-    queryKey: ['note-student-search', studentSearch],
-    queryFn: () => api.searchStudents(studentSearch),
-    enabled: studentSearch.trim().length >= 2,
-    staleTime: 10000,
-    retry: 1,
+    queryKey: ['faculty-student-search', user?.id, debouncedStudentSearch],
+    queryFn: () => api.searchStudents(debouncedStudentSearch),
+    enabled: Boolean(user?.id && !note && !selectedStudent && debouncedStudentSearch.length >= 2 && debouncedStudentSearch === studentSearch.trim()),
+    staleTime: 300_000,
+    gcTime: 600_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const students = toArray(studentsQuery.data, 'students').filter(
@@ -2086,7 +2189,7 @@ function NoteForm({
 
   function submit(event) {
     event.preventDefault();
-    if (loading || (!note && !form.studentId) || !form.summary.trim())
+    if (!online || loading || (!note && !form.studentId) || !form.summary.trim())
       return;
 
     onSubmit({
@@ -2102,13 +2205,17 @@ function NoteForm({
   return (
     <Modal
       id="add-note-title"
-      icon={FileText}
+      icon={ProjectNote}
       tone="orange"
       title={note ? 'Edit supervision note' : 'Add supervision note'}
       subtitle="Record discussion outcomes and the next steps."
-      onClose={loading ? () => {} : onClose}
+      elevated={nested}
+      closeDisabled={loading}
+      onClose={onClose}
     >
       <form onSubmit={submit} className="space-y-4">
+        <section className="meeting-form-section space-y-3">
+          <div className="flex items-center gap-2.5"><IconTile icon={ProjectPerson} tone="violet" size="small"/><h3 className={cn('text-sm', heading)}>Student information</h3></div>
         {note ? (
           <p className={cn('text-sm font-medium', muted)}>
             {note.student?.full_name || note.student_name || 'Student note'}
@@ -2148,20 +2255,29 @@ function NoteForm({
               Find student <span className="text-rose-500">*</span>
             </label>
             <div className="relative mt-1.5">
-              <Search
+              <ProjectSearch
                 size={15}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
               />
               <input
                 id="note-student"
                 className={searchInput}
+                ref={studentSearchRef}
                 value={studentSearch}
                 onChange={(event) => setStudentSearch(event.target.value)}
                 placeholder="Search student name or registration number"
               />
             </div>
 
-            {studentSearch.trim().length >= 2 && (
+            {!studentSearch.trim() && meetingStudents.length > 0 && (
+              <div className="mt-2 space-y-1.5">
+                <p className={cn('text-xs', muted)}>Meeting participants</p>
+                <StudentResults query={{isPending:false,isFetching:false,isError:false}} students={meetingStudents}
+                  onPick={student=>{setSelectedStudent(student);update('studentId', student.id || student.student_id);setStudentSearch('');}} />
+              </div>
+            )}
+            {studentSearch.trim().length >= 2 && debouncedStudentSearch !== studentSearch.trim() && <p className={cn('px-3 py-2 text-xs', muted)}>Searching…</p>}
+            {studentSearch.trim().length >= 2 && debouncedStudentSearch === studentSearch.trim() && (
               <StudentResults
                 query={studentsQuery}
                 students={students}
@@ -2175,13 +2291,16 @@ function NoteForm({
           </div>
         )}
 
+        </section>
+        <section className="meeting-form-section space-y-3">
+          <div className="flex items-center gap-2.5"><IconTile icon={ProjectCalendarDays} tone="blue" size="small"/><h3 className={cn('text-sm', heading)}>Linked work</h3></div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Meeting ID (optional)" htmlFor="note-meeting">
             <input
               id="note-meeting"
               className={input}
               readOnly={Boolean(meeting)}
-              value={form.meetingId}
+              value={meeting ? getMeetingDisplayCode(meeting) : form.meetingId}
               onChange={(event) => update('meetingId', event.target.value)}
               placeholder="Meeting UUID"
             />
@@ -2198,6 +2317,9 @@ function NoteForm({
           </Field>
         </div>
 
+        </section>
+        <section className="meeting-form-section space-y-3">
+          <div className="flex items-center gap-2.5"><IconTile icon={ProjectNote} tone="orange" size="small"/><h3 className={cn('text-sm', heading)}>Discussion &amp; follow-up</h3></div>
         <Field label="Discussion summary" htmlFor="note-summary">
           <textarea
             id="note-summary"
@@ -2235,9 +2357,10 @@ function NoteForm({
           />
         </Field>
 
-        <InlineAlert message={requestError} />
+        </section>
+        <InlineAlert message={!online ? 'You are offline. Your note is still here; reconnect before saving.' : requestError} />
 
-        <div className="flex flex-col-reverse gap-2 border-t border-zinc-100 pt-3.5 dark:border-zinc-800 sm:flex-row sm:justify-end">
+        <div className="grid grid-cols-[1fr_1.4fr] gap-2 border-t border-zinc-100 pt-3.5 dark:border-zinc-800 sm:flex sm:justify-end">
           <button
             type="button"
             onClick={onClose}
@@ -2249,14 +2372,14 @@ function NoteForm({
           <button
             type="submit"
             disabled={
-              loading || (!note && !form.studentId) || !form.summary.trim()
+              !online || loading || (!note && !form.studentId) || !form.summary.trim()
             }
             className={cn(primaryBtn, 'px-5')}
           >
             {loading ? (
               <Loader2 size={15} className="animate-spin" />
             ) : (
-              <CheckCircle2 size={15} />
+              <ProjectCheckCircle2 size={15} />
             )}
             {loading ? 'Saving note...' : 'Save supervision note'}
           </button>
@@ -2268,60 +2391,9 @@ function NoteForm({
 
 /* ---------- Meeting Card ---------- */
 
-function solidIcon(path, rule = 'evenodd') {
-  return function SolidIcon({ size = 16, className, ...props }) {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-        className={cn('project-glyph shrink-0', className)}
-        {...props}
-      >
-        <path fillRule={rule} clipRule={rule} d={path} />
-      </svg>
-    );
-  };
-}
-
-const ProjectPlus = solidIcon('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z');
-const ProjectHash = solidIcon('M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
-const ProjectFolderKanban = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
-const ProjectLoader2 = solidIcon('M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z');
-const ProjectArrowUpRight = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
-const ProjectCopy = solidIcon('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
-const ProjectCheck = solidIcon('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
-const ProjectClock3 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
-const ProjectCheckCircle2 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
-const ProjectAlertCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
-const ProjectAlertTriangle = solidIcon('M10.27 3.75a2 2 0 0 1 3.46 0l8 14a2 2 0 0 1-1.73 3H4a2 2 0 0 1-1.73-3l8-14ZM12 8.25a1.1 1.1 0 0 0-1.1 1.1v3.9a1.1 1.1 0 0 0 2.2 0v-3.9a1.1 1.1 0 0 0-1.1-1.1Zm0 7.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z');
-const ProjectFileEdit = solidIcon('M4 2h10l5 5v3h-3V8h-4V4H6v16h3v2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm13 9 4 4-6 6-5 1 1-5Zm2-2 1-1 4 4-1 1Z');
-const ProjectSend = solidIcon('M2 3 23 12 2 21l2-7 11-2L4 10z');
-const ProjectUsers = solidIcon('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
-const ProjectLayers = solidIcon('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z');
-const ProjectSearch = solidIcon('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z');
-const ProjectFilter = solidIcon('M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z');
-const ProjectCalendarDays = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
-const ProjectGraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
-const ProjectFolderOpen = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
-const ProjectX = solidIcon('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
-const ProjectChevronRight = solidIcon('M8 3l9 9-9 9-2-2 7-7-7-7Z');
-const ProjectChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
-const ProjectBriefcaseBusiness = solidIcon('M9 2h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2Zm0 2v2h6V4ZM4 12v2h7v2h2v-2h7v-2Z');
-const ProjectEdit3 = solidIcon('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z');
-const ProjectTrash2 = solidIcon('M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z');
-const ProjectRefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
-const ProjectLayoutGrid = solidIcon('M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
-const ProjectList = solidIcon('M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
-const ProjectLock = solidIcon('M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z');
-const ProjectFlag = solidIcon('M3 2h2v2h16l-3 5 3 5H5v8H3Z');
-
-
 function MeetingInfoRow({ icon: Icon, label, value, tone = "text-sky-600 dark:text-sky-400", action }) {
   const present = value != null && String(value).trim() && !/^(not specified|not added|unassigned|name unavailable|location unavailable|—|-)$/i.test(String(value).trim());
-  return <div className="flex min-w-0 items-start justify-between gap-3 border-b border-zinc-100 py-2.5 last:border-0 dark:border-zinc-800"><span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400"><Icon size={15} className={cn("shrink-0", present ? tone : "text-zinc-400")} />{label}</span><span className={cn("min-w-0 break-words text-right text-xs font-semibold sm:text-sm", present ? "text-zinc-900 dark:text-zinc-100" : muted)}>{present ? value : "Not specified"}{action}</span></div>;
+  return <div className="flex min-w-0 items-start justify-between gap-3 border-b border-zinc-100 py-2.5 last:border-0 dark:border-zinc-800"><span className="flex shrink-0 max-w-[48%] items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400"><Icon size={15} className={cn("shrink-0", present ? tone : "text-zinc-400")} />{label}</span><span className={cn("min-w-0 break-words text-right text-xs font-semibold sm:text-sm", present ? "text-zinc-900 dark:text-zinc-100" : muted)}>{present ? value : "Not specified"}{action}</span></div>;
 }
 
 function MeetingCard({
@@ -2355,13 +2427,6 @@ function MeetingCard({
     ? meeting.meeting_link
     : null;
 
-  const completedPill = (
-    <span className="inline-flex min-h-9 justify-center items-center gap-1 rounded-full border border-emerald-200/90 bg-emerald-50/80 px-2.5 text-xs font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
-      <CheckCircle2 size={12} aria-hidden="true" />
-      <span>Completed</span>
-    </span>
-  );
-
   async function handleCopyMeetingId(event) {
     event.preventDefault();
     event.stopPropagation();
@@ -2384,7 +2449,7 @@ function MeetingCard({
       {/* Top Header Row */}
       <div className="flex items-start justify-between gap-2 border-b border-zinc-100 px-3.5 py-3 dark:border-zinc-800 sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
-          <IconTile icon={CalendarDays} tone={tone} size="small" />
+          <IconTile icon={ProjectCalendarDays} tone={tone} size="small" />
           <h3
             onClick={() => onOpen(meeting)}
             className={cn(
@@ -2396,7 +2461,7 @@ function MeetingCard({
           </h3>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 max-w-[50%]">
           <StatusBadge status={status} />
           <button
             type="button"
@@ -2404,7 +2469,7 @@ function MeetingCard({
             aria-label="Open meeting details"
             className="inline-flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition    "
           >
-            <ArrowUpRight size={15} />
+            <ProjectArrowUpRight size={15} />
           </button>
         </div>
       </div>
@@ -2414,11 +2479,15 @@ function MeetingCard({
         onClick={() => onOpen(meeting)}
         className="cursor-pointer divide-y divide-zinc-100 px-4 dark:divide-zinc-800 sm:px-4"
       >
+        {(Array.isArray(meeting.participants) || Array.isArray(meeting.manual_participants)) && <div className="flex items-center justify-between gap-2 py-2 text-xs sm:text-[13px]">
+          <span className={cn('inline-flex items-center gap-2 font-medium',muted)}><ProjectUsers size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400"/> Participants</span>
+          <span className="text-right font-semibold">{(meeting.participants?.length || 0)+manualMeetingParticipants(meeting).length}{manualMeetingParticipants(meeting).length>0 && <span className={cn('ml-1 text-[11px] font-normal',muted)}>({manualMeetingParticipants(meeting).length} manual)</span>}</span>
+        </div>}
         <div className="flex items-center justify-between gap-2 py-2 text-xs sm:text-[13px]">
           <span
             className={cn('inline-flex items-center gap-2 font-medium', muted)}
           >
-            <UserRound size={15} strokeWidth={2.5} className={cn("shrink-0", mentorDisplay !== 'Not specified' ? "text-violet-600 dark:text-violet-400" : "text-zinc-400")} />
+            <ProjectPerson size={15} strokeWidth={2.5} className={cn("shrink-0", mentorDisplay !== 'Not specified' ? "text-violet-600 dark:text-violet-400" : "text-zinc-400")} />
             Mentor
           </span>
           <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
@@ -2430,7 +2499,7 @@ function MeetingCard({
           <span
             className={cn('inline-flex items-center gap-2 font-medium', muted)}
           >
-            <CalendarDays size={15} strokeWidth={2.5} className={cn("shrink-0", meeting.meeting_date ? "text-sky-600 dark:text-sky-400" : "text-zinc-400")} />
+            <ProjectCalendarDays size={15} strokeWidth={2.5} className={cn("shrink-0", meeting.meeting_date ? "text-sky-600 dark:text-sky-400" : "text-zinc-400")} />
             Date
           </span>
           <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
@@ -2442,7 +2511,7 @@ function MeetingCard({
           <span
             className={cn('inline-flex items-center gap-2 font-medium', muted)}
           >
-            <Clock3 size={15} strokeWidth={2.5} className={cn("shrink-0", meeting.start_time ? "text-amber-600 dark:text-amber-400" : "text-zinc-400")} />
+            <ProjectClock3 size={15} strokeWidth={2.5} className={cn("shrink-0", meeting.start_time ? "text-amber-600 dark:text-amber-400" : "text-zinc-400")} />
             Time
           </span>
           <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
@@ -2458,7 +2527,7 @@ function MeetingCard({
             {isInPerson ? (
               <MapPin size={15} strokeWidth={2.5} className={cn("shrink-0", meeting.location ? "text-emerald-600 dark:text-emerald-400" : "text-zinc-400")} />
             ) : (
-              <Video size={15} strokeWidth={2.5} className={cn("shrink-0", meeting.meeting_mode ? "text-indigo-600 dark:text-indigo-400" : "text-zinc-400")} />
+              <ProjectVideo size={15} strokeWidth={2.5} className={cn("shrink-0", meeting.meeting_mode ? "text-indigo-600 dark:text-indigo-400" : "text-zinc-400")} />
             )}
             Format
           </span>
@@ -2507,7 +2576,7 @@ function MeetingCard({
                 muted,
               )}
             >
-              <Users size={15} strokeWidth={2.5} className={cn("shrink-0", meeting.target_branch ? "text-emerald-600 dark:text-emerald-400" : "text-zinc-400")} />
+              <ProjectUsers size={15} strokeWidth={2.5} className={cn("shrink-0", meeting.target_branch ? "text-emerald-600 dark:text-emerald-400" : "text-zinc-400")} />
               Branch
             </span>
             <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
@@ -2525,15 +2594,16 @@ function MeetingCard({
         <button
           type="button"
           onClick={handleCopyMeetingId}
-          title="Copy Meeting ID"
-          className="inline-flex self-start max-w-full justify-center items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-50 px-2.5 py-1 font-mono text-[10px] font-semibold text-zinc-700 transition  dark:bg-zinc-800 dark:text-zinc-200  sm:text-xs"
+          title={`Copy Meeting ID: ${meetingCode}`}
+          aria-label={`Copy Meeting ID ${meetingCode}`}
+          className="meeting-id inline-flex self-start max-w-full justify-center items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-50 px-2.5 py-1 font-mono text-[10px] font-semibold text-zinc-700 transition  dark:bg-zinc-800 dark:text-zinc-200  sm:text-xs"
         >
-          <Hash size={12} className="text-indigo-600 dark:text-indigo-400" />
-          <span className="truncate">{meetingCode}</span>
+          <ProjectHash size={12} className="text-indigo-600 dark:text-indigo-400" />
+          <span className="meeting-id-text">{meetingCode}</span>
           {copiedId ? (
-            <Check size={12} className="text-emerald-600 dark:text-emerald-400" />
+            <ProjectCheck size={12} className="text-emerald-600 dark:text-emerald-400" />
           ) : (
-            <Copy size={12} className="text-sky-600 dark:text-sky-400" />
+            <ProjectCopy size={12} className="text-sky-600 dark:text-sky-400" />
           )}
         </button>
 
@@ -2544,11 +2614,13 @@ function MeetingCard({
           >
             
 
-            {isCompleted && <div className="meeting-complete">{completedPill}</div>}
+            
             {status === 'scheduled' && (
               <button
                 type="button"
                 aria-haspopup="dialog"
+                aria-label="Complete meeting"
+                title="Complete meeting"
                 onClick={(event) => {
                   event.preventDefault();
                   event.stopPropagation();
@@ -2556,44 +2628,50 @@ function MeetingCard({
                 }}
                 className="meeting-complete inline-flex min-h-9 justify-center items-center gap-1 rounded-full border border-emerald-200/90 bg-emerald-50/80 px-2.5 text-xs font-semibold text-emerald-700 transition  dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 "
               >
-                <CheckCircle2 size={12} />
-                <span>Complete</span>
+                <ProjectCheckCircle2 size={12} />
+                <span className="meeting-action-label">Complete</span>
               </button>
             )}
+            {status === "completed" && <span className="meeting-state border border-emerald-200 bg-emerald-50 font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300" title="Completed"><ProjectCheckCircle2 size={13}/><span className="meeting-action-label">Completed</span></span>}
+            {status === "cancelled" && <span className="meeting-state border border-rose-200 bg-rose-50 font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300" title="Cancelled"><ProjectCancel size={13}/><span className="meeting-action-label">Cancelled</span></span>}
 
             <button
               type="button"
+              title="Edit meeting"
+              aria-label="Edit meeting"
               onClick={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
                 onEdit(meeting);
               }}
-              className="meeting-edit inline-flex min-h-9 justify-center items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 transition  dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 "
+              className="meeting-edit inline-flex rounded-full border border-violet-200 bg-violet-50 font-semibold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300"
             >
-              <Pencil
+              <ProjectEdit3
                 size={12}
                 className="text-indigo-600 dark:text-indigo-400"
               />
-              <span>Edit</span>
+              <span className="meeting-action-label">Edit</span>
             </button>
 
             <button
               type="button"
               disabled={isDeleting}
+              title="Delete meeting"
+              aria-label="Delete meeting"
               aria-haspopup="dialog"
               onClick={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
                 onDelete(meeting, event.currentTarget);
               }}
-              className="meeting-delete inline-flex min-h-9 justify-center items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 transition  disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 "
+              className="meeting-delete inline-flex rounded-full border border-rose-200 bg-rose-50 font-semibold text-rose-700 disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300"
             >
-              <Trash2 size={12} className="text-rose-500" />
-              <span>Delete</span>
+              <ProjectTrash2 size={12} className="text-rose-500" />
+              <span className="meeting-action-label">Delete</span>
             </button>
           </div>
         )}
-        {!canManage && isCompleted && completedPill}
+
       </div>
     </article>
   );
@@ -2609,27 +2687,31 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [linkMessage, setLinkMessage] = useState('');
   const [studentFilter, setStudentFilter] = useState('');
-  const [studentsExpanded, setStudentsExpanded] = useState(false);
+  const [rosterPage, setRosterPage] = useState(1);
 
   const detailQuery = useQuery({
-    queryKey: ['supervision-meeting', meeting.id],
+    queryKey: ['supervision-meeting', meeting.id, user?.id],
     queryFn: () => api.getSupervisionMeeting(meeting.id),
-    enabled: Boolean(meeting.id),
-    placeholderData: keepPreviousData,
-    retry: 1,
-    refetchInterval: meetingRefreshInterval,
+    enabled: Boolean(user?.id && meeting.id),
+    staleTime: 120_000,
+    retry: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
     refetchOnWindowFocus: false,
   });
 
   const detail = detailQuery.data?.meeting || detailQuery.data || meeting;
-  const participants = (detail.participants || detail.students || []).filter(
+  const participants = toArray(detail.participants || detail.students || [], 'participants').filter(
     (participant) =>
       !isAdminUser(participant.student || participant.profile || participant),
   );
+  const manualParticipants = manualMeetingParticipants(detail);
+
   const isInPerson = detail.meeting_mode === 'in_person';
   const meetingCode = getMeetingDisplayCode(detail);
 
   const noteMutation = useMutation({
+    retry: false,
     mutationFn: (payload) => api.createSupervisionNote(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['supervision-notes'] });
@@ -2638,6 +2720,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
   });
 
   const statusMutation = useMutation({
+    retry: false,
     mutationFn: (payload) =>
       api.updateSupervisionMeeting(meeting.id, payload),
     onSuccess: async () => {
@@ -2654,6 +2737,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
   });
 
   const deleteMeeting = useMutation({
+    retry: false,
     mutationFn: () => api.deleteSupervisionMeeting(meeting.id),
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -2670,19 +2754,33 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
   const canAddNote =
     canManage || (Boolean(user) && detail.supervisor_id === user.id);
   const searchTerm = studentFilter.trim().toLowerCase();
-  const roster = participants.filter((participant) => { const student = participant.student || participant.profile || participant; return [student?.full_name, student?.name, student?.registration_number].some((value) =>
-      String(value ?? '')
-        .toLowerCase()
-        .includes(searchTerm),
-    );
+  const responseOf = p => String(p.response || 'pending').trim().toLowerCase();
+  const sourceOf = p => String(p.join_source || '').trim().toLowerCase();
+  const acceptedCount = participants.filter(p=>responseOf(p)==='accepted').length;
+  const declinedCount = participants.filter(p=>['declined','rejected'].includes(responseOf(p))).length;
+  const pendingCount = participants.length-acceptedCount-declinedCount;
+  const invitedCount = participants.filter(p=>sourceOf(p)==='invited').length;
+  const registeredRegs = new Set(participants.map(p=>registrationKey((p.student || p.profile || p).registration_number)).filter(Boolean));
+  const seenManual = new Set();
+  const uniqueManual = manualParticipants.filter(p=>{
+    const reg=registrationKey(p.registration_number);
+    if(!reg || registeredRegs.has(reg) || seenManual.has(reg))return false;
+    seenManual.add(reg);return true;
   });
-  const acceptedCount = participants.filter(
-    ({ response }) => response === 'accepted',
-  ).length;
-  const declinedCount = participants.filter(
-    ({ response }) => response === 'declined',
-  ).length;
-  const pendingCount = participants.length - acceptedCount - declinedCount;
+  const profiles = [
+    ...participants.map(p=>({
+      key:'registered:'+(p.student_id || p.student?.id || p.profile?.id || p.id),
+      person:p.student || p.profile || p,
+      status:responseOf(p)==='accepted'?'accepted':['declined','rejected'].includes(responseOf(p))?'declined':'pending',
+      source:sourceOf(p)==='code'?'Joined by ID':sourceOf(p)==='invited'?'Invited by faculty':undefined
+    })),
+    ...uniqueManual.map(person=>({key:'added:'+registrationKey(person.registration_number),person,status:'added',source:'Added by faculty'}))
+  ];
+  const filteredProfiles=profiles.filter(({person})=>[person.full_name,person.name,person.registration_number,person.roll_number,person.branch].some(v=>String(v??'').toLowerCase().includes(searchTerm))).sort((a,b)=>String(a.person.full_name||a.person.name||'').localeCompare(String(b.person.full_name||b.person.name||'')));
+  const currentRosterPage=Math.min(rosterPage,Math.max(1,Math.ceil(filteredProfiles.length/PROFILE_PAGE_SIZE)));
+  const shownProfiles=filteredProfiles.slice((currentRosterPage-1)*PROFILE_PAGE_SIZE,currentRosterPage*PROFILE_PAGE_SIZE);
+  const isScheduled = String(detail.status || 'scheduled').toLowerCase() === 'scheduled';
+  const actionCount = 1 + (canManage ? 2 + (isScheduled ? 1 : 0) : 0) + (canAddNote ? 1 : 0);
   const meetingLink = /^https?:\/\//i.test(detail.meeting_link || '')
     ? detail.meeting_link
     : null;
@@ -2723,35 +2821,21 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
     },
   ];
 
-  if (noteOpen) {
-    return (
-      <NoteForm
-        meeting={detail}
-        onClose={() => {
-          noteMutation.reset();
-          setNoteOpen(false);
-        }}
-        loading={noteMutation.isPending}
-        requestError={
-          noteMutation.isError ? getErrorMessage(noteMutation.error) : null
-        }
-        onSubmit={noteMutation.mutate}
-      />
-    );
-  }
-
   return (
     <Modal
       id="meeting-details-title"
-      icon={CalendarDays}
+      icon={ProjectCalendarDays}
       tone="blue"
       title={detail.title || 'Meeting details'}
       wide
       subtitle="Meeting information, ID and student responses."
+      inactive={noteOpen || Boolean(completeTarget) || Boolean(deleteTarget)}
       onClose={onClose}
     >
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-3.5">
+        {detailQuery.isPending && !detailQuery.data && <div role="status" className="flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300"><Loader2 size={15} className="animate-spin"/> Loading complete meeting details…</div>}
+        {detailQuery.isError && <InlineAlert message={getErrorMessage(detailQuery.error)} />}
+        <div className={cn(card, 'flex flex-wrap items-center justify-between gap-3 p-3.5')}>
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={detail.status || 'scheduled'} />
             <button
@@ -2759,9 +2843,9 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
               onClick={() => copyText(meetingCode, 'Meeting ID copied.')}
               className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3.5 py-1.5 font-mono text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"
             >
-              <Hash size={12} className="text-indigo-600 dark:text-indigo-400" />
+              <ProjectHash size={12} className="text-indigo-600 dark:text-indigo-400" />
               {meetingCode}
-              <Copy size={12} className="text-sky-600 dark:text-sky-400" />
+              <ProjectCopy size={12} className="text-sky-600 dark:text-sky-400" />
             </button>
           </div>
 
@@ -2771,7 +2855,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
             disabled={detailQuery.isFetching}
             onClick={() => detailQuery.refetch()}
           >
-            <RefreshCw
+            <ProjectRefreshCw
               size={13}
               className={detailQuery.isFetching ? 'animate-spin' : ''}
               aria-hidden="true"
@@ -2782,9 +2866,9 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
           </button>
         </div>
 
-        <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+        <div className="meeting-detail-grid">
           <section className={cn(card, 'p-4')}>
-            <h3 className={cn('mb-2 flex items-center gap-2 text-sm', heading)}><ProjectCalendarDays size={17} className="text-sky-600"/> Meeting information</h3>
+            <h3 className={cn('mb-2 flex items-center gap-2 text-sm', heading)}><IconTile icon={ProjectCalendarDays} tone="blue" size="small"/> Meeting information</h3>
             <MeetingInfoRow icon={ProjectHash} label="Meeting ID" value={meetingCode} tone="text-violet-600 dark:text-violet-400" action={<button type="button" aria-label="Copy meeting ID" onClick={() => copyText(meetingCode, 'Meeting ID copied.')} className="ml-2 inline-flex text-sky-600"><ProjectCopy size={13}/></button>}/>
             <MeetingInfoRow icon={ProjectCalendarDays} label="Date" value={detail.meeting_date ? formatDate(detail.meeting_date) : null}/>
             <MeetingInfoRow icon={ProjectClock3} label="Time" value={detail.start_time ? [formatTime(detail.start_time), detail.end_time && formatTime(detail.end_time)].filter(Boolean).join(' – ') : null} tone="text-amber-600 dark:text-amber-400"/>
@@ -2793,13 +2877,13 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
             <MeetingInfoRow icon={ProjectGraduationCap} label="Semester" value={detail.target_semester}/>
           </section>
           <section className={cn(card, 'p-4')}>
-            <h3 className={cn('mb-2 flex items-center gap-2 text-sm', heading)}><ProjectUsers size={17} className="text-violet-600"/> Meeting faculty</h3>
-            <MeetingInfoRow icon={UserRound} label="Organizer" value={detail.host_name} tone="text-violet-600 dark:text-violet-400"/>
+            <h3 className={cn('mb-2 flex items-center gap-2 text-sm', heading)}><IconTile icon={ProjectUsers} tone="violet" size="small"/> Meeting faculty</h3>
+            <MeetingInfoRow icon={ProjectPerson} label="Organizer" value={detail.host_name} tone="text-violet-600 dark:text-violet-400"/>
             {meetingTeamFields.map(field => <MeetingInfoRow key={field.key} icon={ProjectUsers} label={field.label} value={roleNames(detail, field).join(', ') || (field.key === 'supervisor_id' && !detail[field.key] ? detail.host_name : null)} tone="text-emerald-600 dark:text-emerald-400"/>)}
           </section>
         </div>
-        <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-          <section className={cn(card, 'overflow-hidden rounded-[28px]')}>
+        <div className="meeting-detail-grid">
+          <section className={cn(card, 'overflow-hidden')}>
             <h3
               className={cn(
                 insetSurface,
@@ -2807,7 +2891,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
                 heading,
               )}
             >
-              <FileText
+              <ProjectNote
                 size={15}
                 aria-hidden="true"
                 className={detail.agenda ? "text-amber-600 dark:text-amber-400" : "text-zinc-400"}
@@ -2823,7 +2907,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
               {detail.agenda || 'No agenda added.'}
             </p>
           </section>
-          <section className={cn(card, 'overflow-hidden rounded-[28px]')}>
+          <section className={cn(card, 'overflow-hidden')}>
             <h3
               className={cn(
                 insetSurface,
@@ -2838,7 +2922,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
                   className="text-sky-600 dark:text-sky-400"
                 />
               ) : (
-                <Video
+                <ProjectVideo
                   size={15}
                   aria-hidden="true"
                   className="text-emerald-600 dark:text-emerald-400"
@@ -2862,7 +2946,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
                       className={primaryBtn}
                     >
                       Join online{' '}
-                      <ArrowUpRight size={14} aria-hidden="true" />
+                      <ProjectArrowUpRight size={14} aria-hidden="true" />
                     </a>
                   )}
                   <button
@@ -2885,176 +2969,86 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
           </section>
         </div>
 
-        {/* Student responses */}
-        <section className={cn(card, 'space-y-3.5 rounded-[28px] p-4')}>
-          <h3 className={cn('text-sm', heading)}>
-            Student responses ({participants.length})
-          </h3>
-          <p className={cn("text-xs", muted)}>{participants.filter(p => p.join_source === "code").length} joined by ID · {participants.filter(p => p.join_source === "invited").length} invited by faculty · {participants.filter(p => !["code", "invited"].includes(p.join_source)).length} source unknown</p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {[
-              {
-                label: 'Accepted',
-                count: acceptedCount,
-                colorClass: 'text-emerald-600 dark:text-emerald-400',
-                dotClass: 'bg-emerald-500',
-              },
-              {
-                label: 'Awaiting',
-                count: pendingCount,
-                colorClass: 'text-amber-600 dark:text-amber-400',
-                dotClass: 'bg-amber-500',
-              },
-              {
-                label: 'Declined',
-                count: declinedCount,
-                colorClass: 'text-rose-600 dark:text-rose-400',
-                dotClass: 'bg-rose-500',
-              },
-            ].map(({ label, count, colorClass, dotClass }) => (
-              <div
-                key={label}
-                className={cn(
-                  'flex min-w-0 items-center justify-between gap-2 rounded-full border px-3.5 py-2.5 text-xs',
-                  pillSurface,
-                )}
-              >
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className={cn('h-2 w-2 shrink-0 rounded-full', dotClass)}
-                  />
-                  <span className={cn('truncate font-medium', muted)}>
-                    {label}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    'shrink-0 text-sm font-bold tabular-nums sm:text-base',
-                    colorClass,
-                  )}
-                >
-                  {count}
-                </span>
+        {String(detail.status || '').toLowerCase() === 'completed' && (
+          <section className={cn(card, 'p-4')}>
+            <div className="flex items-center gap-3">
+              <IconTile icon={ProjectCheckCircle2} tone="green" size="small" />
+              <div className="min-w-0 flex-1">
+                <h3 className={cn('text-sm', heading)}>Meeting completed</h3>
+                {detail.completed_at && <p className={cn('text-xs', muted)}>{formatDate(detail.completed_at)}</p>}
               </div>
-            ))}
-          </div>
-          {participants.length > 0 && (
-            <input
-              type="search"
-              aria-label="Search meeting participants"
-              value={studentFilter}
-              onChange={(event) => setStudentFilter(event.target.value)}
-              placeholder="Search by name or registration number"
-              className={input}
-            />
-          )}
-          {roster.length === 0 ? (
-            <p className={cn('text-xs', muted)}>
-              {participants.length
-                ? 'No matching students.'
-                : 'No participant details are available.'}
-            </p>
-          ) : (
-            <div className="grid gap-2.5 md:grid-cols-2">
-              {(studentsExpanded || studentFilter.trim() ? roster : roster.slice(0, 4)).map((participant) => {
-                const student =
-                  participant.student ||
-                  participant.profile ||
-                  participant;
-
-                return (
-                  <div
-                    key={participant.student_id || student.id}
-                    className={cn(
-                      'min-w-0 rounded-[26px] border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900',
-                    )}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <Avatar name={student.full_name || student.name} src={getAvatarUrl(student) || getAvatarUrl(participant)} />
-                      <div className="min-w-0 flex-1">
-                        <p className={cn('break-words text-sm', heading)}>{student.full_name || student.name || 'Student'}</p>
-                        <p className="mt-1 flex items-center gap-1.5 break-all text-xs text-zinc-500 dark:text-zinc-400">
-                          <ProjectHash size={12} className={cn('shrink-0', student.registration_number ? 'text-violet-600 dark:text-violet-400' : 'text-zinc-400')} />
-                          {student.registration_number || 'Not specified'}
-                        </p>
-                        <span className={cn('mt-2 inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold', participant.join_source === 'code' ? 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300' : 'border-zinc-200 text-zinc-500 dark:border-zinc-700 dark:text-zinc-400')}>
-                          {participant.join_source === 'code' ? <ProjectHash size={11} className="shrink-0" /> : null}
-                          {participant.join_source === 'code' ? 'Joined by ID' : participant.join_source === 'invited' ? 'Invited by faculty' : 'Source not recorded'}
-                        </span>
-                      </div>
-                      <div className="shrink-0"><StatusBadge status={participant.response || 'pending'} /></div>
-                    </div>
-                  </div>
-                );
-              })}
+              <StatusBadge status="completed" />
             </div>
-          )}
-          {!studentFilter.trim() && roster.length > 4 && (
-            <button type="button" aria-expanded={studentsExpanded} onClick={() => setStudentsExpanded(value => !value)} className={cn(secondaryBtn, 'w-full justify-center')}>
-              {studentsExpanded ? 'Show less' : `Show all ${roster.length} students`}
-              <ChevronDown size={15} className={studentsExpanded ? 'rotate-180' : ''} />
-            </button>
-          )}
+            {detail.completion_note && <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+              <p className={cn('text-xs font-medium', muted)}>Completion note</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-800 dark:text-zinc-200">{detail.completion_note}</p>
+            </div>}
+          </section>
+        )}
+
+        <section className={cn(card,'meeting-responses space-y-3 p-4')} aria-labelledby="student-response-heading">
+          <div className="flex items-center gap-2.5"><IconTile icon={ProjectUsers} tone="green" size="small"/><h3 id="student-response-heading" className={cn('text-sm sm:text-base',heading)}>Meeting participants</h3></div>
+          <div className="meeting-count-strip bg-white dark:bg-zinc-900" aria-label="Participant summary">
+            {[
+              ['Total',profiles.length,ProjectUsers,'text-zinc-700 dark:text-zinc-200'],
+              ['Invited',invitedCount,ProjectUsers,'text-sky-600 dark:text-sky-400'],
+              ['Added',uniqueManual.length,ProjectPlus,'text-violet-600 dark:text-violet-400'],
+              ['Accepted',acceptedCount,ProjectCheckCircle2,'text-emerald-600 dark:text-emerald-400'],
+              ['Awaiting',pendingCount,ProjectClock3,'text-amber-600 dark:text-amber-400'],
+              ['Declined',declinedCount,ProjectCancel,'text-rose-600 dark:text-rose-400']
+            ].map(([label,count,Icon,color])=><div key={label} className="meeting-count-cell"><Icon size={13} className={color}/><span className={muted}>{label}</span><span className={cn('font-semibold tabular-nums',color)}>{count}</span></div>)}
+          </div>
+          {profiles.length>0 && <div className="relative min-w-0">
+            <ProjectSearch size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"/>
+            <input type="search" aria-label="Search meeting participants" value={studentFilter} onChange={event=>{setStudentFilter(event.target.value);setRosterPage(1);}} placeholder="Search name or registration no." className={cn(control,'faculty-participant-search min-h-10 pl-10 pr-10 text-xs sm:text-sm')}/>
+            {studentFilter && <button type="button" aria-label="Clear participant search" onClick={()=>{setStudentFilter('');setRosterPage(1);}} className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-zinc-500"><ProjectX size={13}/></button>}
+          </div>}
+          {shownProfiles.length?<>
+            <div className="meeting-roster-grid">
+              {shownProfiles.map(({key,...profile})=><FacultyParticipantProfile key={key} {...profile}/>)}
+            </div>
+            <ProfilePager page={currentRosterPage} count={filteredProfiles.length} onChange={setRosterPage}/>
+          </>:<p className={cn('py-5 text-center text-xs',muted)}>{profiles.length?'No matching students.':detailQuery.isPending?'Loading participants…':'No participants available.'}</p>}
         </section>
 
-        <div className="flex flex-wrap justify-end gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-          <button type="button" onClick={onClose} className={secondaryBtn}>
-            Close
-          </button>
-          {canManage && detail.status === 'scheduled' && (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              disabled={statusMutation.isPending}
-              onClick={(event) => {
-                statusMutation.reset();
-                setCompleteTarget(event.currentTarget);
-              }}
-              className={successBtn}
-            >
-              <CheckCircle2 size={14} aria-hidden="true" /> Complete
-            </button>
-          )}
-          {canManage && (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              disabled={deleteMeeting.isPending}
-              onClick={(event) => {
-                deleteMeeting.reset();
-                setDeleteTarget({
-                  anchor: event.currentTarget,
-                  title: detail.title,
-                });
-              }}
-              className={dangerBtn}
-            >
-              <Trash2 size={14} aria-hidden="true" /> Delete
-            </button>
-          )}
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onRequestEdit(detail);
-              }}
-              className={secondaryBtn}
-            >
-              <Pencil size={14} aria-hidden="true" /> Edit
-            </button>
-          )}
-          {canAddNote && (
-            <button
-              type="button"
-              onClick={() => setNoteOpen(true)}
-              className={primaryBtn}
-            >
-              <FileText size={14} aria-hidden="true" /> Add note
-            </button>
-          )}
-        </div>
+        <footer className="border-t border-zinc-100 dark:border-zinc-800">
+          <div data-count={actionCount} className="meeting-detail-actions" aria-label="Meeting actions">
+            <button type="button" onClick={onClose} className={secondaryBtn}><ProjectX size={14} aria-hidden="true"/><span>Close</span></button>
+            {canManage && isScheduled && (
+              <button type="button" aria-haspopup="dialog" disabled={statusMutation.isPending}
+                onClick={event=>{statusMutation.reset();setCompleteTarget(event.currentTarget);}} className={successBtn}>
+                <ProjectCheckCircle2 size={14} aria-hidden="true"/><span>Complete</span>
+              </button>
+            )}
+            {canManage && (
+              <button type="button" onClick={()=>{onClose();onRequestEdit(detail);}} className={secondaryBtn}>
+                <ProjectEdit3 size={14} className="text-violet-600 dark:text-violet-400"/><span>Edit</span>
+              </button>
+            )}
+            {canManage && (
+              <button type="button" aria-haspopup="dialog" disabled={deleteMeeting.isPending}
+                onClick={event=>{deleteMeeting.reset();setDeleteTarget({anchor:event.currentTarget,title:detail.title});}}
+                className={dangerBtn}>
+                <ProjectTrash2 size={14} aria-hidden="true"/><span>Delete</span>
+              </button>
+            )}
+            {canAddNote && (
+              <button type="button" onClick={()=>{noteMutation.reset();setNoteOpen(true);}} className={primaryBtn}>
+                <ProjectNote size={14} aria-hidden="true"/><span>Add note</span>
+              </button>
+            )}
+          </div>
+        </footer>
       </div>
+
+      {noteOpen && canAddNote && (
+        <NoteForm nested meeting={detail}
+          onClose={() => {if (!noteMutation.isPending) {noteMutation.reset();setNoteOpen(false);}}}
+          loading={noteMutation.isPending}
+          requestError={noteMutation.isError ? getErrorMessage(noteMutation.error) : null}
+          onSubmit={noteMutation.mutate}
+        />
+      )}
 
       {completeTarget && canManage && (
         <CompleteConfirmation
@@ -3117,13 +3111,16 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
   const [mutationError, setMutationError] = useState('');
 
   const meetingsQuery = useQuery({
-    queryKey: ['supervision-meetings'],
+    queryKey: ['supervision-meetings', user?.id],
     queryFn: () => api.listSupervisionMeetings(),
+    enabled: Boolean(user?.id),
     placeholderData: keepPreviousData,
-    staleTime: 15000,
-    refetchInterval: meetingRefreshInterval,
+    staleTime: 300_000,
+    gcTime: 900_000,
+    refetchInterval: false,
     refetchOnWindowFocus: false,
-    retry: 1,
+    retry: false,
+    refetchOnReconnect: false,
   });
 
   const meetings = toArray(meetingsQuery.data, 'meetings');
@@ -3146,6 +3143,7 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
   }, [meetings]);
 
   const createMutation = useMutation({
+    retry: false,
     mutationFn: (payload) => api.createSupervisionMeeting(payload),
     onSuccess: (result) => {
       queryClient.invalidateQueries({
@@ -3167,28 +3165,34 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
   });
 
   const editMutation = useMutation({
+    retry: false,
     mutationFn: ({ id, payload }) =>
       api.updateSupervisionMeeting(id, payload),
-    onSuccess: async () => {
+    onSuccess: async (result, {id, payload}) => {
+      queryClient.setQueryData(['supervision-meetings', user?.id], previous => {
+        const list = toArray(previous, 'meetings');
+        if (!list.length || !payload.status) return previous;
+        const next = list.map(item => item.id === id ? {...item, status: payload.status, ...(payload.completion_note ? {completion_note: payload.completion_note} : {})} : item);
+        return Array.isArray(previous) ? next : {...previous, meetings: next};
+      });
       await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ['supervision-faculty-options'],
-        }),
+        queryClient.invalidateQueries({queryKey:['supervision-meeting',id,user?.id],refetchType:'none'}),
         queryClient.invalidateQueries({
           queryKey: ['supervision-meetings'],
         }),
       ]);
       setEditingMeeting(null);
       setCompletingMeeting(null);
-      setMutationError('');
+      setMutationError(result?.notification_warning ? 'Meeting saved, but invitation notifications could not be sent.' : '');
     },
   });
 
   const deleteMutation = useMutation({
+    retry: false,
     mutationFn: (id) => api.deleteSupervisionMeeting(id),
     onSuccess: async (_, id) => {
       await queryClient.cancelQueries({ queryKey: ['supervision-meetings'] });
-      queryClient.setQueryData(['supervision-meetings'], (previous) => {
+      queryClient.setQueryData(['supervision-meetings', user?.id], (previous) => {
         const list = toArray(previous, 'meetings');
         if (!list.length) return previous;
         const nextList = list.filter((m) => m.id !== id);
@@ -3265,75 +3269,40 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
         onDismiss={() => setMutationError('')}
       />
 
-      <h2 className={cn("hidden md:block text-sm px-1", heading)}>Meeting overview</h2>
-      <div className="faculty-overview">
+      <div className={cn(card, 'faculty-overview')} aria-label="Meeting status overview">
         {[
-          {
-            id: 'all',
-            label: 'All meetings',
-            value: stats.all,
-            icon: CalendarDays,
-            tone: 'neutral',
-          },
-          {
-            id: 'scheduled',
-            label: 'Scheduled',
-            value: stats.scheduled,
-            icon: CircleCheck,
-            tone: 'blue',
-          },
-          {
-            id: 'completed',
-            label: 'Completed',
-            value: stats.completed,
-            icon: CheckCircle2,
-            tone: 'green',
-          },
-          {
-            id: 'cancelled',
-            label: 'Cancelled',
-            value: stats.cancelled,
-            icon: XCircle,
-            tone: 'red',
-          },
-        ].map((stat) => {
-          const active = filter === stat.id;
-          return (
-            <button
-              key={stat.id}
-              type="button"
-              onClick={() => setFilter(stat.id)}
-              className={cn(
-                card,
-                'flex min-w-0 items-center justify-between gap-2 p-3 sm:p-4 text-left',
-                active
-                  ? 'border-zinc-400 dark:border-zinc-500'
-                  : '',
-              )}
-            >
-              <div>
-                <p className={cn('text-xs font-medium', muted)}>{stat.label}</p>
-                <p className={cn('mt-1 text-xl sm:text-2xl tabular-nums', heading)}>
-                  {stat.value}
-                </p>
-              </div>
-              <IconTile icon={stat.icon} tone={stat.tone} />
-            </button>
-          );
-        })}
+          { id: 'all', label: 'All meetings', icon: ProjectCalendarDays, color: 'text-sky-600 dark:text-sky-400' },
+          { id: 'scheduled', label: 'Scheduled', icon: ProjectClock3, color: 'text-sky-600 dark:text-sky-400' },
+          { id: 'completed', label: 'Completed', icon: ProjectCheckCircle2, color: 'text-emerald-600 dark:text-emerald-400' },
+          { id: 'cancelled', label: 'Cancelled', icon: ProjectCancel, color: 'text-rose-600 dark:text-rose-400' },
+        ].map(({id, label, icon: Icon, color}) => (
+          <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
+            className="flex min-w-0 items-center gap-2 text-left text-sm">
+            <Icon size={17} className={cn('shrink-0', stats[id] ? color : 'text-zinc-400')} />
+            <span className={cn('truncate', filter === id ? heading : muted)}>{label}</span>
+            <span className={cn('ml-auto shrink-0 tabular-nums', heading)}>{showGhost || meetingsQuery.isError && !meetingsQuery.data ? '—' : stats[id]}</span>
+          </button>
+        ))}
       </div>
 
       {/* Responsive Search & Filter Bar */}
-      <section className={cn(card, 'p-3 sm:p-4')}>
+      <section className={cn(card, 'p-3.5 sm:p-4')}>
+        <div className="mb-3 flex items-center justify-between gap-2 px-1">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <IconTile icon={ProjectCalendarDays} tone="blue" size="small" />
+            <div className="min-w-0"><h2 className={cn('text-sm sm:text-base', heading)}>Your meetings</h2>
+            <p className={cn('text-xs', muted)}>{showGhost ? 'Loading meetings…' : meetingsQuery.isError && !meetingsQuery.data ? 'Unavailable' : `${filteredMeetings.length} meeting${filteredMeetings.length === 1 ? '' : 's'}`}</p></div>
+          </div>
+        </div>
         <div className="faculty-search-toolbar">
           <div ref={meetingSearchRef} className="faculty-search-field relative">
-            <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <ProjectSearch size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
             <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search meetings..." aria-label="Search meetings" className={cn(control,'w-full min-h-10 pl-10 pr-10')} />
             {search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500"><X size={15}/></button>}
           </div>
           <div className="faculty-search-controls">
             {filter !== 'all' && <button type="button" onClick={() => {setFilter('all');setFilterOpen(false);}} className={cn(secondaryBtn,'h-10 whitespace-nowrap px-3')}><X size={14} className="shrink-0"/> Clear filters</button>}
-            <button type="button" aria-expanded={filterOpen} onClick={() => setFilterOpen(v => !v)} className={cn(secondaryBtn, 'h-10 shrink-0 whitespace-nowrap px-3')}><Filter size={15}/> Filter <ChevronDown size={14} className={filterOpen ? 'rotate-180' : ''}/></button>
+            <button type="button" aria-expanded={filterOpen} onClick={() => setFilterOpen(v => !v)} className={cn(secondaryBtn, 'h-10 shrink-0 whitespace-nowrap px-3')}><ProjectFilter size={15}/> Filter <ChevronDown size={14} className={filterOpen ? 'rotate-180' : ''}/></button>
           </div>
         </div>
         {filterOpen && <div className="mt-3 grid grid-cols-2 gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800 sm:flex sm:flex-wrap">
@@ -3347,11 +3316,11 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
                   className={cn(
                     'inline-flex items-center justify-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold',
                     active
-                      ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
+                      ? 'border border-[#3D5875] bg-white text-[#3D5875] dark:border-[#9ab6d2] dark:bg-zinc-900 dark:text-[#9ab6d2]'
                       : 'border border-zinc-200 bg-white text-zinc-600  dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 ',
                   )}
                 >
-                  {item.id === 'all' ? <CalendarDays size={14}/> : item.id === 'scheduled' ? <CalendarClock size={14}/> : item.id === 'completed' ? <CheckCircle2 size={14}/> : <XCircle size={14}/>} {item.label}
+                  {item.id === 'all' ? <ProjectCalendarDays size={14} className="text-violet-600 dark:text-violet-400"/> : item.id === 'scheduled' ? <ProjectCalendarDays size={14} className="text-sky-600 dark:text-sky-400"/> : item.id === 'completed' ? <ProjectCheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400"/> : <ProjectCancel size={14} className="text-rose-600 dark:text-rose-400"/>} {item.label}
                 </button>
               );
             })}
@@ -3375,7 +3344,7 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
                 onClick={() => meetingsQuery.refetch()}
                 className={primaryBtn}
               >
-                <RefreshCw size={14} />
+                <ProjectRefreshCw size={14} />
                 Try again
               </button>
             }
@@ -3412,7 +3381,7 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
                   onClick={() => setCreateOpen(true)}
                   className={primaryBtn}
                 >
-                  <Plus size={14} />
+                  <ProjectPlus size={14} />
                   Schedule first meeting
                 </button>
               )
@@ -3541,21 +3510,36 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
 
 /* ---------- Messages Tab ---------- */
 
-function MessagesTab() {
+function MessagesTab({ searchRequest }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [search, setSearch] = useState('');
   const [studentSearch, setStudentSearch] = useState('');
   const [sendError, setSendError] = useState('');
+  const debouncedStudentSearch = useDebouncedText(studentSearch);
+  const studentSearchRef = useRef(null);
+  const threadRef = useRef(null);
+
+  useEffect(() => {
+    if (!searchRequest) return;
+    setSelectedStudent(null);
+    const frame = requestAnimationFrame(() => studentSearchRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [searchRequest]);
+
 
   const conversationsQuery = useQuery({
-    queryKey: ['supervision-conversations'],
+    queryKey: ['supervision-conversations', user?.id],
     queryFn: () => api.listSupervisionConversations(),
     placeholderData: keepPreviousData,
-    staleTime: 10000,
-    refetchInterval: 60_000,
-    retry: 1,
+    enabled: Boolean(user?.id),
+    staleTime: 120_000,
+    refetchInterval: query => selectedStudent || query.state.status === 'error' ? false : 120_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+    retry: false,
+    refetchOnReconnect: false,
   });
 
   const conversations = toArray(
@@ -3580,17 +3564,22 @@ function MessagesTab() {
       return (
         !query ||
         name.toLowerCase().includes(query) ||
-        email.toLowerCase().includes(query)
+        email.toLowerCase().includes(query) ||
+        String(student.registration_number || '').toLowerCase().includes(query) ||
+        String(student.roll_number || '').toLowerCase().includes(query)
       );
     });
   }, [conversations, search]);
 
   const studentsQuery = useQuery({
-    queryKey: ['message-student-search', studentSearch],
-    queryFn: () => api.searchStudents(studentSearch),
-    enabled: studentSearch.trim().length >= 2,
-    staleTime: 10000,
-    retry: 1,
+    queryKey: ['faculty-student-search', user?.id, debouncedStudentSearch],
+    queryFn: () => api.searchStudents(debouncedStudentSearch),
+    enabled: Boolean(user?.id && debouncedStudentSearch.length >= 2 && debouncedStudentSearch === studentSearch.trim()),
+    staleTime: 300_000,
+    gcTime: 600_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+    refetchOnReconnect: false,
   });
 
   const students = toArray(studentsQuery.data, 'students').filter(
@@ -3598,18 +3587,26 @@ function MessagesTab() {
   );
 
   const messagesQuery = useQuery({
-    queryKey: ['supervision-messages', selectedStudent?.id],
+    queryKey: ['supervision-messages', selectedStudent?.id, user?.id],
     queryFn: () => api.listSupervisionMessages(selectedStudent.id),
-    enabled: Boolean(selectedStudent?.id),
-    placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
-    retry: 1,
+    enabled: Boolean(user?.id && selectedStudent?.id),
+    staleTime: 60_000,
+    refetchInterval: query => query.state.status === 'error' ? false : 120_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+    retry: false,
+    refetchOnReconnect: false,
   });
 
   const messages = toArray(messagesQuery.data, 'messages');
   const showMessagesGhost = messagesQuery.isPending && !messagesQuery.data;
+  const lastMessageId = messages[messages.length - 1]?.id;
+  useEffect(() => {
+    if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight;
+  }, [selectedStudent?.id, lastMessageId]);
 
   const sendMutation = useMutation({
+    retry: false,
     mutationFn: (payload) => api.sendSupervisionMessage(payload),
     onSuccess: (_, { recipient_id }) => {
       queryClient.invalidateQueries({
@@ -3624,29 +3621,25 @@ function MessagesTab() {
   });
 
   const selectedId = selectedStudent?.id;
-  const hasUnread = messages.some(
-    (message) => message.sender_id === selectedId && !message.read_at,
-  );
+  const unreadSignature = messages.filter(message => message.sender_id === selectedId && !message.read_at)
+    .map(message => message.id).filter(Boolean).sort().join(',');
+  const lastReadAttemptRef = useRef('');
   useEffect(() => {
-    if (!selectedId || !hasUnread) return;
+    if (!selectedId || !unreadSignature || !user?.id) return;
+    const signature = `${user.id}:${selectedId}:${unreadSignature}`;
+    if (lastReadAttemptRef.current === signature) return;
+    lastReadAttemptRef.current = signature;
     let active = true;
-    api
-      .markSupervisionMessagesRead(selectedId)
+    api.markSupervisionMessagesRead(selectedId)
       .then(() => {
         if (active) {
-          queryClient.invalidateQueries({
-            queryKey: ['supervision-conversations'],
-          });
-          queryClient.invalidateQueries({
-            queryKey: ['supervision-messages', selectedId],
-          });
+          queryClient.invalidateQueries({queryKey: ['supervision-conversations', user.id]});
+          queryClient.invalidateQueries({queryKey: ['supervision-messages', selectedId, user.id]});
         }
       })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [selectedId, hasUnread, queryClient]);
+      .catch(() => { /* Keep messages readable even if read receipts cannot be saved. */ });
+    return () => { active = false; };
+  }, [selectedId, unreadSignature, user?.id, queryClient]);
 
   function chooseStudent(student) {
     const id = student.id || student.student_id;
@@ -3663,26 +3656,19 @@ function MessagesTab() {
 
   return (
     <div className={cn(card, 'min-h-[480px] overflow-hidden')}>
-      <div className="grid min-h-[480px] grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)]">
-        <aside
-          className={cn(
-            'border-b border-zinc-200/80 dark:border-zinc-800 md:border-b-0 md:border-r',
-            selectedStudent && 'hidden md:block',
-          )}
-        >
-          <div className={cn(insetSurface, 'border-b p-3.5')}>
+      <div className="faculty-chat" data-thread={Boolean(selectedStudent)}>
+        <aside className="faculty-chat-sidebar">
+          <div className="border-b border-zinc-100 p-4 dark:border-zinc-800">
             <div className="flex items-center gap-2.5">
-              <IconTile icon={MessageSquare} tone="violet" size="small" />
+              <IconTile icon={ProjectMessage} tone="violet" size="small" />
               <div>
                 <h2 className={cn('text-sm', heading)}>Student messages</h2>
-                <p className={cn('text-xs', muted)}>
-                  Private student conversations
-                </p>
+                <p className={cn('text-xs', muted)}>{showConversationsGhost ? "Loading…" : `${conversations.length} conversation${conversations.length === 1 ? "" : "s"}`}</p>
               </div>
             </div>
 
             <div className="relative mt-3">
-              <Search
+              <ProjectSearch
                 size={15}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
               />
@@ -3698,20 +3684,22 @@ function MessagesTab() {
 
           <div className="p-2.5">
             <div className="relative">
-              <Search
+              <ProjectSearch
                 size={15}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
               />
               <input
                 className={searchInput}
+                ref={studentSearchRef}
                 value={studentSearch}
                 onChange={(event) => setStudentSearch(event.target.value)}
-                placeholder="Find a student to message"
+                placeholder="Name, registration or roll no."
                 aria-label="Find a student to message"
               />
             </div>
 
-            {studentSearch.trim().length >= 2 && (
+            {studentSearch.trim().length >= 2 && debouncedStudentSearch !== studentSearch.trim() && <p className={cn('px-3 py-2 text-xs',muted)}>Searching…</p>}
+            {studentSearch.trim().length >= 2 && debouncedStudentSearch === studentSearch.trim() && (
               <StudentResults
                 query={studentsQuery}
                 students={students}
@@ -3720,7 +3708,7 @@ function MessagesTab() {
             )}
           </div>
 
-          <div className="max-h-[min(55dvh,480px)] space-y-1 overflow-y-auto faculty-meeting-scroll px-2.5 pb-3">
+          <div className="faculty-chat-list faculty-meeting-scroll px-3 pb-3">
             {showConversationsGhost ? (
               <ConversationsGhostList />
             ) : conversationsQuery.isError && conversations.length === 0 ? (
@@ -3744,19 +3732,15 @@ function MessagesTab() {
                     type="button"
                     key={id}
                     onClick={() => chooseStudent({ ...student, id })}
-                    className={cn(
-                      'flex w-full items-center gap-2.5 rounded-full p-2.5 text-left transition',
-                      selectedStudent?.id === id
-                        ? 'bg-zinc-200/80 dark:bg-zinc-800'
-                        : ' ',
-                    )}
+                    aria-current={selectedStudent?.id === id ? 'true' : undefined}
+                    className="flex w-full items-center gap-2.5 border-b border-zinc-100 p-2.5 text-left last:border-0 dark:border-zinc-800"
                   >
                     <Avatar
                       name={student.full_name || student.name}
                       src={getAvatarUrl(student)}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">
+                      <p className={cn('truncate text-sm font-semibold', selectedStudent?.id === id ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-900 dark:text-white')}>
                         {student.full_name || student.name || 'Student'}
                       </p>
                       <p className={cn('mt-0.5 truncate text-xs', muted)}>
@@ -3779,12 +3763,7 @@ function MessagesTab() {
           </div>
         </aside>
 
-        <section
-          className={cn(
-            'flex min-h-[480px] min-w-0 flex-col',
-            !selectedStudent && 'hidden md:flex',
-          )}
-        >
+        <section className="faculty-chat-thread">
           {selectedStudent ? (
             <>
               <div
@@ -3796,7 +3775,7 @@ function MessagesTab() {
                 <button
                   type="button"
                   onClick={() => setSelectedStudent(null)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600  dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200  md:hidden"
+                  className="faculty-chat-back flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200"
                   aria-label="Back to conversations"
                 >
                   <ArrowLeft size={15} />
@@ -3818,7 +3797,7 @@ function MessagesTab() {
                 </div>
               </div>
 
-              <div className="flex-1 space-y-3 overflow-y-auto faculty-meeting-scroll bg-zinc-50/60 p-4 dark:bg-zinc-950/40">
+              <div ref={threadRef} className="faculty-chat-body faculty-meeting-scroll flex-1 space-y-3 bg-zinc-50/60 p-3 dark:bg-zinc-950/40 sm:p-4">
                 {showMessagesGhost ? (
                   <MessagesGhostThread />
                 ) : messagesQuery.isError && messages.length === 0 ? (
@@ -3827,7 +3806,7 @@ function MessagesTab() {
                   />
                 ) : messages.length === 0 ? (
                   <EmptyState
-                    icon={MessageSquare}
+                    icon={ProjectMessage}
                     tone="violet"
                     title="Start the conversation"
                     description="Send a message to discuss project progress, feedback or supervision."
@@ -3899,7 +3878,7 @@ function MessagesTab() {
             </>
           ) : (
             <EmptyState
-              icon={MessageSquare}
+              icon={ProjectMessage}
               tone="violet"
               title="Your messages"
               description="Select a student conversation or search for a student to start messaging."
@@ -3913,21 +3892,23 @@ function MessagesTab() {
 
 /* ---------- Notes Tab ---------- */
 
-function NotesTab() {
+function NotesTab({ createOpen, setCreateOpen }) {
   const { user, role } = useAuth();
   const queryClient = useQueryClient();
-  const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [editingNote, setEditingNote] = useState(null);
 
   const notesQuery = useQuery({
-    queryKey: ['supervision-notes'],
+    queryKey: ['supervision-notes', user?.id],
     queryFn: () => api.listSupervisionNotes(),
+    enabled: Boolean(user?.id),
     placeholderData: keepPreviousData,
-    staleTime: 15000,
-    refetchInterval: meetingRefreshInterval,
+    staleTime: 300_000,
+    gcTime: 900_000,
+    refetchInterval: false,
     refetchOnWindowFocus: false,
-    retry: 1,
+    retry: false,
+    refetchOnReconnect: false,
   });
 
   const notes = toArray(notesQuery.data, 'notes');
@@ -3943,6 +3924,8 @@ function NotesTab() {
       return (
         !query ||
         studentName.toLowerCase().includes(query) ||
+        String(student.registration_number || '').toLowerCase().includes(query) ||
+        String(student.roll_number || '').toLowerCase().includes(query) ||
         String(note.summary || '')
           .toLowerCase()
           .includes(query) ||
@@ -3950,10 +3933,11 @@ function NotesTab() {
           .toLowerCase()
           .includes(query)
       );
-    });
+    }).sort((a,b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
   }, [notes, search]);
 
   const saveMutation = useMutation({
+    retry: false,
     mutationFn: (payload) =>
       editingNote
         ? api.updateSupervisionNote(editingNote.id, payload)
@@ -3968,9 +3952,14 @@ function NotesTab() {
   return (
     <div className="space-y-3.5 sm:space-y-4">
       <section className={cn(card, 'p-3.5 sm:p-4')}>
+        <div className="mb-3 flex items-center gap-2.5">
+          <IconTile icon={ProjectNote} tone="orange" size="small" />
+          <div className="min-w-0"><h2 className={cn('text-sm sm:text-base', heading)}>Supervision history</h2>
+          <p className={cn('text-xs', muted)}>{showGhost ? 'Loading notes…' : notesQuery.isError && !notesQuery.data ? 'Unavailable' : `${filteredNotes.length} note${filteredNotes.length === 1 ? '' : 's'}`}</p></div>
+        </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <div className="relative min-w-0 flex-1 sm:max-w-lg">
-            <Search
+            <ProjectSearch
               size={15}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"
             />
@@ -3979,22 +3968,12 @@ function NotesTab() {
               className={searchInput}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search student or note content..."
+              placeholder="Search notes or student ID..."
               aria-label="Search supervision notes"
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              saveMutation.reset();
-              setCreateOpen(true);
-            }}
-            className={primaryBtn}
-          >
-            <Plus size={14} />
-            Add note
-          </button>
+          {search && <button type="button" onClick={() => setSearch('')} className={secondaryBtn}><ProjectX size={13}/> Clear</button>}
         </div>
       </section>
 
@@ -4013,7 +3992,7 @@ function NotesTab() {
                 onClick={() => notesQuery.refetch()}
                 className={primaryBtn}
               >
-                <RefreshCw size={14} />
+                <ProjectRefreshCw size={14} />
                 Try again
               </button>
             }
@@ -4051,7 +4030,7 @@ function NotesTab() {
                   }}
                   className={primaryBtn}
                 >
-                  <Plus size={14} />
+                  <ProjectPlus size={14} />
                   Add first note
                 </button>
               )
@@ -4059,7 +4038,7 @@ function NotesTab() {
           />
         </div>
       ) : (
-        <div className="grid gap-3.5 sm:gap-4 md:grid-cols-2">
+        <div className="faculty-notes-grid">
           {filteredNotes.map((note) => {
             const student = note.student || note.profile || {};
             const name =
@@ -4077,7 +4056,7 @@ function NotesTab() {
                 <div
                   className={cn(
                     'flex items-center justify-between gap-2 border-b px-4 py-3 sm:px-5',
-                    insetSurface,
+                    'border-zinc-100 dark:border-zinc-800',
                   )}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -4091,26 +4070,28 @@ function NotesTab() {
                         {name}
                       </h3>
                       <p className={cn('text-[11px]', muted)}>
-                        {formatDate(note.created_at)}
+                        {student.registration_number || student.roll_number || formatDate(note.created_at)}
                       </p>
                     </div>
                   </div>
                   {note.follow_up_date && (
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25">
-                      <CalendarClock size={11} />
+                      <ProjectCalendarDays size={11} />
                       {formatDate(note.follow_up_date)}
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-1 flex-col space-y-2.5 p-4 sm:p-5">
+                <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+                  <MeetingInfoRow icon={ProjectCalendarDays} label="Recorded on" value={note.created_at ? formatDate(note.created_at) : ''} />
+                  {student.registration_number && student.roll_number && <MeetingInfoRow icon={ProjectHash} label="Roll number" value={student.roll_number} tone="text-violet-600 dark:text-violet-400" />}
                   <div
                     className={cn(
                       'flex min-w-0 items-start gap-2.5 rounded-3xl border p-3.5 text-sm',
                       subtleSurface,
                     )}
                   >
-                    <FileText
+                    <ProjectNote
                       size={14}
                       className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
                     />
@@ -4124,7 +4105,7 @@ function NotesTab() {
                         Discussion summary
                       </p>
                       <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-zinc-800 dark:text-zinc-200 sm:text-sm">
-                        {note.summary}
+                        {note.summary || 'Not provided'}
                       </p>
                     </div>
                   </div>
@@ -4136,7 +4117,7 @@ function NotesTab() {
                         subtleSurface,
                       )}
                     >
-                      <CheckCircle2
+                      <ProjectCheckCircle2
                         size={14}
                         className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
                       />
@@ -4167,7 +4148,7 @@ function NotesTab() {
                         }}
                         className={smallBtn}
                       >
-                        <Pencil size={12} aria-hidden="true" /> Edit note
+                        <ProjectEdit3 size={12} aria-hidden="true" /> Edit note
                       </button>
                     </div>
                   )}
@@ -4202,9 +4183,13 @@ function NotesTab() {
 /* ---------- Main Page ---------- */
 
 export default function MeetingsPage() {
+  const { user } = useAuth();
+  const online = useOnlineStatus();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [createMeetingOpen, setCreateMeetingOpen] = useState(false);
+  const [createNoteOpen, setCreateNoteOpen] = useState(false);
+  const [messageSearchRequest, setMessageSearchRequest] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const panelRef = useRef(null);
 
@@ -4217,6 +4202,7 @@ export default function MeetingsPage() {
   }, []);
 
   const setActiveTab = (id, scrollToPanel = false) => {
+    if (id !== activeTab) { setCreateMeetingOpen(false); setCreateNoteOpen(false); setMessageSearchRequest(0); }
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -4237,32 +4223,24 @@ export default function MeetingsPage() {
   };
 
   async function handleTopRefresh() {
-    if (isRefreshing) return;
+    if (isRefreshing || !online) return;
     setIsRefreshing(true);
     try {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['supervision-meetings'] }),
-        queryClient.invalidateQueries({
-          queryKey: ['supervision-conversations'],
-        }),
-        queryClient.invalidateQueries({ queryKey: ['supervision-notes'] }),
-        queryClient.invalidateQueries({
-          queryKey: ['supervision-invite-roster'],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ['supervision-all-db-branches'],
-        }),
-      ]);
+      const keys = activeTab === 'meetings'
+        ? ['supervision-meetings', 'supervision-meeting']
+        : activeTab === 'messages'
+          ? ['supervision-conversations', 'supervision-messages']
+          : ['supervision-notes'];
+      await Promise.all(keys.map(key => queryClient.invalidateQueries({ queryKey: [key], refetchType: 'active' })));
     } finally {
-      setTimeout(() => setIsRefreshing(false), 500);
+      setIsRefreshing(false);
     }
   }
 
-  function handleScheduleClick() {
-    if (activeTab !== 'meetings') {
-      setActiveTab('meetings');
-    }
-    setCreateMeetingOpen(true);
+  function handlePrimaryAction() {
+    if (activeTab === 'meetings') setCreateMeetingOpen(true);
+    else if (activeTab === 'notes') setCreateNoteOpen(true);
+    else setMessageSearchRequest(n => n + 1);
   }
 
   const handleTabKeys = (event, index) => {
@@ -4286,7 +4264,7 @@ export default function MeetingsPage() {
       <div className="hidden lg:contents">
         <FacultyWorkspaceStrip
           title="Meetings & supervision"
-          icon={CalendarDays}
+          icon={ProjectCalendarDays}
         />
       </div>
 
@@ -4295,7 +4273,7 @@ export default function MeetingsPage() {
         <div className="p-4 sm:p-5">
           <div className="faculty-hero-layout">
             <div className="flex min-w-0 items-center gap-3">
-              <IconTile icon={CalendarDays} tone="blue" size="lg" />
+              <IconTile icon={active.icon} tone={active.tone} size="lg" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1
@@ -4304,14 +4282,11 @@ export default function MeetingsPage() {
                       heading,
                     )}
                   >
-                    Meetings &amp; supervision
+                    {active.title}
                   </h1>
-                  <span className="hidden items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 sm:inline-flex">
-                    {active.label}
-                  </span>
                 </div>
-                <p className={cn('mt-0.5 hidden text-sm leading-5 sm:block', muted)}>
-                  Manage meetings, student messages and follow-ups.
+                <p className={cn('mt-1 text-xs leading-5 sm:text-sm', muted)}>
+                  {active.description}
                 </p>
               </div>
             </div>
@@ -4320,10 +4295,10 @@ export default function MeetingsPage() {
               <button
                 type="button"
                 onClick={handleTopRefresh}
-                disabled={isRefreshing}
+                disabled={isRefreshing || !online}
                 className={cn(secondaryBtn, heroBtn)}
               >
-                <RefreshCw
+                <ProjectRefreshCw
                   size={15}
                   className={isRefreshing ? 'animate-spin' : ''}
                 />
@@ -4332,12 +4307,12 @@ export default function MeetingsPage() {
 
               <button
                 type="button"
-                onClick={handleScheduleClick}
+                onClick={handlePrimaryAction}
                 className={cn(primaryBtn, heroBtn)}
               >
-                <Plus size={15} />
-                <span className="sm:hidden">Schedule</span>
-                <span className="hidden sm:inline">Schedule meeting</span>
+                {activeTab === 'messages' ? <ProjectSearch size={15} /> : <ProjectPlus size={15} />}
+                <span className="sm:hidden">{active.mobileAction}</span>
+                <span className="hidden sm:inline">{active.action}</span>
               </button>
             </div>
           </div>
@@ -4348,10 +4323,7 @@ export default function MeetingsPage() {
       <div
         role="tablist"
         aria-label="Meetings sections"
-        className={cn(
-          card,
-          'faculty-meeting-tabs p-1.5',
-        )}
+        className={cn(card, "faculty-meeting-tabs")}
       >
         {TABS.map(({ id, label, mobileLabel, icon: Icon, accent }, index) => {
           const isSelected = activeTab === id;
@@ -4364,12 +4336,13 @@ export default function MeetingsPage() {
               tabIndex={isSelected ? 0 : -1}
               onKeyDown={(event) => handleTabKeys(event, index)}
               aria-selected={isSelected}
+              data-section={id}
               key={id}
               onClick={() => setActiveTab(id, false)}
               className={cn(
-                'inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold leading-none transition sm:min-h-10 sm:gap-2 sm:px-4 sm:text-sm',
+                'inline-flex min-w-0 items-center justify-center gap-1.5 px-2 py-2 text-xs font-medium leading-tight sm:gap-2 sm:text-sm',
                 isSelected
-                  ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
+                  ? 'font-semibold text-zinc-950 dark:text-white'
                   : 'text-zinc-600  dark:text-zinc-300 ',
               )}
             >
@@ -4377,20 +4350,25 @@ export default function MeetingsPage() {
                 size={13}
                 className={cn(
                   'shrink-0 sm:h-4 sm:w-4',
-                  isSelected ? 'text-zinc-900 dark:text-white' : accent,
+                  accent,
                 )}
               />
-              <span className="truncate sm:hidden">{mobileLabel}</span>
-              <span className="hidden truncate sm:inline">{label}</span>
+              <span className="section-short truncate">{mobileLabel}</span>
+              <span className="section-long truncate">{label}</span>
             </button>
           );
         })}
       </div>
 
+      {!online && <div role="status" className={cn(card,'flex items-center gap-3 px-4 py-3 text-sm text-amber-700 dark:text-amber-300')}>
+        <IconTile icon={AlertCircle} tone="orange" size="small"/>
+        <div className="min-w-0"><p className="font-semibold">You are offline</p><p className={cn('text-xs',muted)}>Previously loaded data stays visible. Reconnect before refreshing or saving changes.</p></div>
+      </div>}
+
       {/* Active Section Panel */}
       <div
         ref={panelRef}
-        key={activeTab}
+        key={`${user?.id || "anonymous"}:${activeTab}`}
         id="faculty-meetings-panel"
         role="tabpanel"
         aria-labelledby={`faculty-meetings-tab-${active?.id}`}
@@ -4402,8 +4380,8 @@ export default function MeetingsPage() {
             setCreateOpen={setCreateMeetingOpen}
           />
         )}
-        {activeTab === 'messages' && <MessagesTab />}
-        {activeTab === 'notes' && <NotesTab />}
+        {activeTab === 'messages' && <MessagesTab searchRequest={messageSearchRequest} />}
+        {activeTab === 'notes' && <NotesTab createOpen={createNoteOpen} setCreateOpen={setCreateNoteOpen} />}
       </div>
     </div>
   );

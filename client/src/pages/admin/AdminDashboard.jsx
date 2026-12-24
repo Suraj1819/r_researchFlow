@@ -3,9 +3,38 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import FacultyWorkspaceStrip from '../../components/layout/FacultyWorkspaceStrip';
 import { FacultyWorkspaceBoundary } from '../../components/layout/FacultyLayout';
-import { api } from '../../lib/api';
+import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../features/auth/AuthContext';
 import { cn } from '../../lib/utils';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+const scopeKey = (userId, resource, ...rest) => ['faculty-workspace-v2', userId, resource, ...rest];
+
+async function fetchWorkspace(userId, resource, { signal, body } = {}) {
+  if (!userId) throw new Error('Sign in to access your workspace.');
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error || !session?.access_token || session.user?.id !== userId) {
+    throw new Error('Your faculty session has changed. Sign in again.');
+  }
+  const response = await fetch(API_BASE + '/faculty-workspace/' + resource, {
+    method: body ? 'POST' : 'GET',
+    signal,
+    cache: 'no-store',
+    headers: {
+      Authorization: 'Bearer ' + session.access_token,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const err = new Error(payload?.error?.message || 'Unable to load your faculty workspace.');
+    err.status = response.status;
+    throw err;
+  }
+  if (payload?.faculty_id !== userId) throw new Error('Faculty workspace identity mismatch.');
+  return payload;
+}
+
 function solidIcon(path, rule = 'evenodd') {
   return function SolidIcon({
     size = 16,
@@ -45,7 +74,7 @@ const styles = `
 .faculty-overview-page *{box-sizing:border-box}
 .faculty-overview-page svg{flex-shrink:0}
 .faculty-overview-page :is(a,button):focus-visible{outline:2px solid #71717a;outline-offset:2px}
-.fo-hero-primary{background:#3c566e;color:#fff;border-color:#3c566e}.dark .fo-hero-primary{background:#3c566e;color:#fff;border-color:#3c566e}
+.fo-hero{border-radius:32px}.fo-hero-primary{background:#3c566e;color:#fff;border-color:#3c566e}.dark .fo-hero-primary{background:#3c566e;color:#fff;border-color:#3c566e}
 @media(max-width:767px){.fo-header-actions>.fo-hero-primary{width:100%;flex:1 1 100%}}
 .fo-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden;border-radius:26px}
 .fo-strip-cell{display:flex;align-items:center;gap:8px;min-height:58px;min-width:0;padding:12px 14px;border-bottom:1px solid #f0f0f1}
@@ -78,6 +107,37 @@ const styles = `
 @media(max-width:767px){.fo-strip-cell{padding:11px 12px;min-height:54px;font-size:12px}.fo-donut{width:116px}.fo-header-actions{width:100%}.fo-header-actions>button{flex:1}.fo-panel-body{padding-inline:2px}}
 @container faculty-overview (max-width:21rem){.fo-pipeline-ring{grid-template-columns:minmax(0,1fr)}.fo-pipeline-ring .fo-donut{justify-self:center}}
 @media(prefers-reduced-motion:reduce){.faculty-overview-page *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+`;
+const polishedStyles = `
+.faculty-overview-page{--fo-line:#e4e4e7;--fo-skeleton:#e9e9ec;--fo-shimmer:rgba(255,255,255,.72);--fo-soft:#fafafa}
+.dark .faculty-overview-page{--fo-line:#3f3f46;--fo-skeleton:#303036;--fo-shimmer:rgba(255,255,255,.08);--fo-soft:#202024}
+.fo-hero,.fo-panel,.fo-detail,.fo-record{box-shadow:0 1px 2px rgba(24,24,27,.035)}
+.fo-charts{align-items:stretch;gap:14px}
+.fo-panel,.fo-charts>.fo-panel+.fo-panel{border:1px solid var(--fo-line);border-radius:28px;padding:18px;background:var(--overview-card);min-width:0}
+.fo-panel-body{padding:16px 0 0;flex:1}
+.fo-detail{padding:16px;border:1px solid var(--fo-line);border-radius:28px;background:var(--overview-card)}
+.fo-detail>.fo-detail-grid{gap:12px}
+.fo-record{border-radius:22px}
+.fo-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;padding:2px 1px 3px;overscroll-behavior-x:contain}
+.fo-nav::-webkit-scrollbar{display:none}
+.fo-nav a{flex:none;white-space:nowrap;background:var(--overview-card);min-height:40px}
+.fo-loading-track{height:3px;overflow:hidden;background:var(--fo-skeleton)}
+.fo-loading-track::after{content:"";display:block;height:100%;width:40%;background:#3c566e;border-radius:999px;animation:fo-progress 1.35s ease-in-out infinite}
+.dark .fo-loading-track::after{background:#89b4d3}
+.fo-spinner{animation:fo-spin .8s linear infinite}
+.fo-skeleton{display:block;background:var(--fo-skeleton);border-radius:999px;position:relative;overflow:hidden;flex-shrink:0}
+.fo-skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--fo-shimmer),transparent);animation:fo-shimmer 1.5s ease-in-out infinite}
+@keyframes fo-spin{to{transform:rotate(360deg)}}
+@keyframes fo-progress{0%{transform:translateX(-105%)}100%{transform:translateX(360%)}}
+@keyframes fo-shimmer{100%{transform:translateX(100%)}}
+@media(max-width:767px){
+.fo-detail{border-radius:24px;padding:14px}.fo-panel{border-radius:24px}
+.fo-header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fo-header-actions>.fo-hero-primary{grid-column:1/-1}
+.fo-strip-cell{min-width:0}.fo-strip-label{font-size:12px}
+.fo-skeleton-extra{display:none}
+}
+@media(prefers-reduced-motion:reduce){.fo-loading-track::after,.fo-skeleton::after,.fo-spinner{animation:none!important}.fo-loading-track::after{width:100%;opacity:.65}}
 `;
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white break-words';
 const iconBox = 'inline-flex shrink-0 items-center justify-center rounded-full';
@@ -172,6 +232,36 @@ function readRows(data, key) {
   if (Array.isArray(data?.data)) return data.data;
   return null;
 }
+function LoadingSpinner({ size = 16 }) {
+  return <span aria-hidden="true" className="fo-spinner inline-block shrink-0 rounded-full border-2 border-current border-r-transparent" style={{ width: size, height: size }} />;
+}
+function SkeletonLine({ width = '100%', height = 12, circle = false }) {
+  return <span aria-hidden="true" className="fo-skeleton max-w-full" style={{ width, height, borderRadius: circle ? '50%' : undefined }} />;
+}
+function LoadingRecord({ label = 'details', compact = false }) {
+  return <div role="status" aria-live="polite" aria-busy="true" className="space-y-3">
+    <div className="flex items-center gap-2 px-1 text-xs font-medium text-slate-600 dark:text-slate-300"><LoadingSpinner />Loading {label}…</div>
+    <div className={compact ? 'grid gap-3' : 'fo-detail-grid'}>
+      {Array.from({ length: compact ? 1 : 2 }, (_, i) => <div key={i} aria-hidden="true" className={cn('fo-record', i > 0 && 'fo-skeleton-extra')}>
+        <div className="fo-record-head items-center"><SkeletonLine width={40} height={40} circle /><div className="min-w-0 space-y-2"><SkeletonLine width="66%" height={14}/><SkeletonLine width="38%" height={10}/></div></div>
+        <div className="fo-record-body space-y-4">
+          {[0,1,2].map(n => <div key={n} className="flex items-center justify-between gap-4"><SkeletonLine width="34%"/><SkeletonLine width="42%"/></div>)}
+          <SkeletonLine height={8}/>
+        </div>
+        <div className="fo-record-foot"><SkeletonLine width="100%" height={34}/></div>
+      </div>)}
+    </div>
+  </div>;
+}
+function AnalyticsSkeleton() {
+  return <div className="fo-desktop-analytics" aria-hidden="true"><div className="fo-charts">
+    {['Project pipeline','Assigned project outcomes','Group activity','Meeting activity'].map(title => <section className="fo-panel" key={title}>
+      <div className="flex items-center gap-3"><SkeletonLine width={36} height={36} circle/><h2 className={cn(heading,'text-sm')}>{title}</h2></div>
+      <div className="mt-5 flex items-center gap-5"><SkeletonLine width={102} height={102} circle/><div className="min-w-0 flex-1 space-y-3"><SkeletonLine width="82%"/><SkeletonLine width="64%"/><SkeletonLine width="100%" height={8}/></div></div>
+      <div className="mt-6 space-y-4">{[0,1,2].map(i=><div key={i} className="flex justify-between gap-5"><SkeletonLine width="48%"/><SkeletonLine width="18%"/></div>)}</div>
+    </section>)}
+  </div></div>;
+}
 function MetricSection({
   title,
   icon: Icon,
@@ -179,7 +269,8 @@ function MetricSection({
   to,
   label,
   items,
-  extraAction
+  extraAction,
+  loading = false
 }) {
   return <section className="min-w-0 space-y-2">
     <div className="flex min-w-0 items-center justify-between gap-2 px-1">
@@ -189,7 +280,7 @@ function MetricSection({
         <Link to={to} className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">{label}<ArrowRight size={13} /></Link>
       </div>
     </div>
-    <dl className="fo-strip border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" style={{
+    <dl aria-busy={loading} className="fo-strip border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" style={{
       '--metric-count': items.length
     }}>
       {items.map(({
@@ -206,7 +297,7 @@ function MetricSection({
           'violet': 'text-violet-600 dark:text-violet-400'
         }[t] || 'text-zinc-500')} />
         <dt className={cn('fo-strip-label text-sm', index === 0 ? 'font-semibold' : 'text-zinc-500 dark:text-zinc-400')}>{metric}</dt>
-        <dd className={cn('fo-strip-value text-sm', value === 0 || value == null ? muted : 'text-zinc-950 dark:text-white')}>{number(value)}</dd>
+        <dd className={cn('fo-strip-value text-sm', value === 0 || value == null ? muted : 'text-zinc-950 dark:text-white')}>{loading && value == null ? <SkeletonLine width={24} height={13}/> : number(value)}</dd>
       </div>)}
     </dl>
   </section>;
@@ -298,10 +389,10 @@ function ActivityChart({
   const days = Array.from({
     length: 7
   }, (_, i) => today - (6 - i) * 86400000);
-  const dated = records.map(project => dayKey(project.updated_at)).filter(day => day !== null);
+  const dated = records.map(project => ({day:dayKey(project.updated_at), value:count(project.count) ?? 1})).filter(point => point.day !== null);
   const points = days.map(day => ({
     day,
-    value: dated.filter(value => value === day).length
+    value: dated.filter(point => point.day === day).reduce((sum, point) => sum + point.value, 0)
   }));
   const max = Math.max(1, ...points.map(point => point.value));
   const labels = new Intl.DateTimeFormat('en-IN', {
@@ -315,7 +406,7 @@ function ActivityChart({
   });
   if (!records.length || !dated.length) return <EmptyChart text="No dated recent project records." />;
   return <>
-    <div className="mb-3 flex items-end justify-between gap-2"><div><p className="text-2xl font-bold tabular-nums">{points.reduce((sum, p) => sum + p.value, 0)}</p><p className={cn('text-xs', muted)}>Recently updated this week</p></div><span className={cn('text-[11px]', muted)}>Latest {records.length} records</span></div>
+    <div className="mb-3 flex items-end justify-between gap-2"><div><p className="text-2xl font-bold tabular-nums">{points.reduce((sum, p) => sum + p.value, 0)}</p><p className={cn('text-xs', muted)}>Recently updated this week</p></div><span className={cn('text-[11px]', muted)}>Scoped daily totals</span></div>
     <div className="fo-activity-chart" role="img" aria-label={points.map(p => labels.format(new Date(p.day)) + ': ' + p.value).join(', ')}>
       {points.map(({
         day,
@@ -324,7 +415,7 @@ function ActivityChart({
             height: Math.round(value / max * 82) + 'px'
           }} /></div><div className="h-px w-full bg-zinc-200 dark:bg-zinc-700" /><span className={cn('text-[10px]', muted)}>{labels.format(new Date(day))}</span><span className="text-[9px] text-zinc-400">{new Date(day).getUTCDate()}</span></div>)}
     </div>
-    <p className={cn('mt-3 text-xs leading-5', muted)}>Based on the latest project records returned by the system, not complete historical activity.</p>
+    <p className={cn('mt-3 text-xs leading-5', muted)}>Counts the latest update date of your assigned projects, not every historical edit.</p>
   </>;
 }
 const SearchGlyph = solidIcon('M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z');
@@ -574,14 +665,16 @@ function QueryState({
       </div>
     );
   }
+  if (rows === null && query.isFetching) return <LoadingRecord label={label}/>;
   if (rows === null) {
     return <div className="flex min-h-28 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-zinc-200 p-5 text-center dark:border-zinc-700" role="status">
         <IconTile icon={query.isLoading ? RefreshCw : AlertCircle} tone="zinc" />
-        <p className={cn(muted, 'text-sm')}>{query.isLoading ? 'Loading ' + label + '…' : label + ' unavailable.'}</p>
+        <p className={cn(muted, 'text-sm')}>{query.error?.status === 404 ? 'Workspace API route unavailable. Check the backend.' : label + ' unavailable.'}</p>
         {!query.isLoading && <button type="button" className={button} onClick={() => query.refetch({ cancelRefetch: false })}>Try again</button>}
       </div>;
   }
   return <>
+      {query.isFetching && <div role="status" className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"><LoadingSpinner size={13}/>Refreshing {label}…</div>}
       {query.isError && <p className="text-xs text-amber-700 dark:text-amber-300" role="status">Could not refresh {label}. Showing the last available records.</p>}
       {children}
     </>;
@@ -728,7 +821,7 @@ function projectOwner(project) {
   return project.student_name || project.creator?.full_name || project.created_by_name;
 }
 function projectKind(project) {
-  const kind = String(project.project_mode || project.ownership_type || project.collaboration_type || project.visibility || '').toLowerCase();
+  const kind = String(project.ownership_mode || project.project_mode || project.ownership_type || project.collaboration_type || project.visibility || '').toLowerCase();
   if (['private', 'personal', 'solo', 'individual'].includes(kind)) return 'Personal project';
   if (['team', 'collaborative'].includes(kind)) return 'Team project';
   return null;
@@ -776,7 +869,7 @@ function ProjectRecord({
       icon: Clock3
     }, {
       label: 'Deadline',
-      value: formatOverviewDate(project.deadline),
+      value: formatOverviewDate(project.deadline || project.target_end_date),
       icon: CalendarDays
     }, {
       label: 'Revision',
@@ -794,7 +887,7 @@ function ProjectRecord({
         <p className="mt-1 whitespace-pre-wrap break-words">{displayValue(message)}</p>
       </div>}
     </>;
-  return <RecordCard title={projectTitle(project)} subtitle={project.project_code} icon={FolderKanban} tone="violet" status={<><Badge status={status} />{kind && <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', TONES.violet)}>{kind}</span>}</>} statement={project.short_description || project.description || project.problem_statement} footer={<><span className={cn(muted, 'text-xs break-all')}>{project.project_code || ''}</span>{project.id && <Link className={button} to={'/faculty/reviews/' + encodeURIComponent(project.id)}>View review<ArrowRight size={14} /></Link>}</>}>
+  return <RecordCard title={projectTitle(project)} subtitle={project.project_code} icon={FolderKanban} tone="violet" status={<><Badge status={status} />{kind && <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', TONES[kind === 'Team project' ? 'amber' : 'violet'])}>{kind}</span>}</>} statement={project.short_description || project.description || project.problem_statement} footer={<><span className={cn(muted, 'text-xs break-all')}>{project.project_code || ''}</span>{project.id && <Link className={button} to={'/faculty/reviews/' + encodeURIComponent(project.id)}>View review<ArrowRight size={14} /></Link>}</>}>
     {children}
   </RecordCard>;
 }
@@ -812,7 +905,7 @@ function ProjectsOverview({
     priority: (a, b) => (reviewOrder[projectStatus(a)] ?? 9) - (reviewOrder[projectStatus(b)] ?? 9),
     initialSort: 'priority'
   });
-  return <DetailSection id="overview-projects" title="Project review queue" description="Submitted projects, decisions and faculty feedback" icon={FolderKanban} tone="violet" to="/faculty/dashboard" linkLabel="Review workspace">
+  return <DetailSection id="overview-projects" title="Assigned project review queue" description="Projects submitted specifically to your faculty account" icon={FolderKanban} tone="violet" to="/faculty/dashboard" linkLabel="Review workspace">
       <QueryState query={query} rows={source} label="project reviews">
         <CollectionToolbar model={model} rows={rows} statusOf={projectStatus} options={projectOptions.filter(o => o.value === 'all' || ['submitted', 'under_review', 'changes_requested', 'approved', 'rejected'].includes(o.value) || rows.some(r => projectStatus(r) === o.value))} placeholder="Search projects, ID or owner" priorityLabel="Needs review first" />
         <CollectionResults model={model} emptyText="No project submissions available." render={(project, i) => <ProjectRecord key={project.id || i} project={project} />} />
@@ -893,16 +986,17 @@ function submissionStatus(submission) {
 function GroupSubmissions({
   id,
   group,
+  userId,
   onClose
 }) {
   const query = useQuery({
-    queryKey: ['group', id],
-    queryFn: () => api.getGroup(id),
-    enabled: Boolean(id),
+    queryKey: scopeKey(userId, 'group', id),
+    queryFn: ({ signal }) => fetchWorkspace(userId, 'groups/' + encodeURIComponent(id), { signal }),
+    enabled: Boolean(id && userId && group?.created_by === userId),
     ...OVERVIEW_CACHE,
-    staleTime: 5 * 60_000
+    staleTime: 15 * 60_000
   });
-  const source = readRows(query.data, 'submissions') ?? readRows(query.data?.group, 'submissions');
+  const source = query.data?.faculty_id === userId && ![401,403,404].includes(query.error?.status) ? readRows(query.data, 'submissions') : null;
   const rows = source || [];
   const model = useCollection(rows, {
     statusOf: submissionStatus,
@@ -931,7 +1025,8 @@ function GroupSubmissions({
 }
 function GroupsOverview({
   query,
-  source
+  source,
+  userId
 }) {
   const rows = source || [];
   const [selected, setSelected] = useState(null);
@@ -941,11 +1036,11 @@ function GroupsOverview({
     searchFields: g => [g.title, g.name, g.branch, g.semester, g.session_year, g.academic_year, g.coordinator_name, g.description],
     priority: (a, b) => (dayKey(a.submission_deadline) ?? Infinity) - (dayKey(b.submission_deadline) ?? Infinity)
   });
-  return <DetailSection id="overview-groups" title="Submission groups" description="Publication, active groups, deadlines and submitted projects" icon={FolderOpen} tone="emerald" to="/faculty/groups">
+  return <DetailSection id="overview-groups" title="My submission groups" description="Groups created by your faculty account" icon={FolderOpen} tone="emerald" to="/faculty/groups">
       <QueryState query={query} rows={source} label="groups">
         <CollectionToolbar model={model} rows={rows} statusOf={groupStatus} options={groupOptions} placeholder="Search groups, branch or coordinator" priorityLabel="Deadline first" />
         <CollectionResults model={model} emptyText="No submission groups available." render={(group, i) => <GroupRecord key={group.id || i} group={group} selected={group.id === selected} onInspect={id => setSelected(old => old === id ? null : id)} />} />
-        {current && <GroupSubmissions key={selected} id={selected} group={current} onClose={() => setSelected(null)} />}
+        {current && <GroupSubmissions key={selected} id={selected} group={current} userId={userId} onClose={() => setSelected(null)} />}
       </QueryState>
       <Link to="/faculty/groups/new" className={button}><FolderOpen size={15} />Create group<ArrowRight size={14} /></Link>
     </DetailSection>;
@@ -1007,7 +1102,7 @@ function MeetingRecord({
       icon: Flag
     }, {
       label: 'Meeting type',
-      value: meeting.meeting_type ? humanize(meeting.meeting_type) : null,
+      value: (meeting.meeting_mode || meeting.meeting_type) ? humanize(meeting.meeting_mode || meeting.meeting_type) : null,
       icon: Layers
     }, {
       label: 'Invitees',
@@ -1033,7 +1128,7 @@ function MeetingsOverview({
     priority: meetingPriority,
     initialSort: 'priority'
   });
-  return <DetailSection id="overview-meetings" title="Meetings & supervision" description="Meeting schedules, completion and invitation responses" icon={CalendarDays} tone="sky" to="/faculty/meetings" linkLabel="Meeting room">
+  return <DetailSection id="overview-meetings" title="My meetings & supervision" description="Meetings created by your faculty account and invitation responses" icon={CalendarDays} tone="sky" to="/faculty/meetings" linkLabel="Meeting room">
       <QueryState query={query} rows={source} label="meetings">
         <CollectionToolbar model={model} rows={rows} statusOf={meetingState} options={meetingOptions} placeholder="Search meetings or mentor" priorityLabel="Upcoming first" />
         <CollectionResults model={model} emptyText="No meetings available." render={(meeting, i) => <MeetingRecord key={meeting.id || i} meeting={meeting} />} />
@@ -1162,7 +1257,7 @@ function NotesOverview({
     label,
     tone
   }))];
-  return <DetailSection id="overview-notes" title="Supervision notes" description="Recorded sessions, next steps and follow-up dates" icon={FileEdit} tone="amber" to="/faculty/meetings?tab=notes" linkLabel="Open notes">
+  return <DetailSection id="overview-notes" title="My supervision notes" description="Your recorded sessions, next steps and follow-up dates" icon={FileEdit} tone="amber" to="/faculty/meetings?tab=notes" linkLabel="Open notes">
       <QueryState query={query} rows={source} label="notes">
         <CollectionToolbar model={model} rows={rows} statusOf={noteState} options={options} placeholder="Search notes or student" priorityLabel="Follow-up first" />
         <CollectionResults model={model} emptyText="No supervision notes yet." render={(note, i) => <NoteRecord key={note.id || i} note={note} />} />
@@ -1210,7 +1305,7 @@ function AlertsOverview({
       </QueryState>
     </DetailSection>;
 }
-function StudentLookupOverview() {
+function StudentLookupOverview({ userId }) {
   const [registration, setRegistration] = useState('');
   const [roll, setRoll] = useState('');
   const [student, setStudent] = useState(null);
@@ -1237,19 +1332,19 @@ function StudentLookupOverview() {
     setStudent(null);
     setNotice('');
     try {
-      const response = await api.getStudentByIdentifiers(code, rollCode);
+      const response = await fetchWorkspace(userId, 'student-lookup', { body: { registrationNumber: code, rollNumber: rollCode } });
       if (request !== sequence.current) return;
       const matches = ['students', 'profiles', 'results', 'users', 'items'].map(key => readRows(response, key)).find(Array.isArray) ?? [response?.student, response?.profile, response?.user, response?.data?.student, response?.data?.profile, response?.data?.user, response].filter(item => item && typeof item === 'object');
       const match = matches.find(item => normalize(item.registration_number) === normalize(code) && normalize(item.roll_number) === normalize(rollCode));
       setStudent(match || null);
-      if (!match) setNotice('No student matches both identifiers.');
+      if (!match) setNotice('No matching student associated with your workspace.');
     } catch {
       if (request === sequence.current) setNotice('Unable to look up the student. Please try again.');
     } finally {
       if (request === sequence.current) setLoading(false);
     }
   };
-  return <DetailSection id="overview-lookup" title="Student lookup" description="Find an individual student by registration and roll number" icon={SearchGlyph} tone="sky" to="/faculty/student-lookup" linkLabel="Full lookup">
+  return <DetailSection id="overview-lookup" title="Student lookup" description="Find a student associated with your assigned projects, groups or supervision." icon={SearchGlyph} tone="sky">
       <form onSubmit={find} className="space-y-3">
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
@@ -1269,7 +1364,7 @@ function StudentLookupOverview() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className={cn(button, 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900')} type="submit" disabled={loading || !registration.trim() || !roll.trim()}>
-            <SearchGlyph size={15} />{loading ? 'Searching…' : 'Find student'}
+            {loading ? <LoadingSpinner size={15}/> : <SearchGlyph size={15} />}{loading ? 'Searching…' : 'Find student'}
           </button>
           <button type="button" className={button} onClick={() => {
           clearResult();
@@ -1278,6 +1373,7 @@ function StudentLookupOverview() {
         }}>Reset</button>
         </div>
       </form>
+      {loading && <LoadingRecord label="student profile" compact/>}
       {notice && <p className={cn(muted, 'text-sm')} role="status">{notice}</p>}
       {student && <div className="rounded-3xl border border-zinc-200 p-4 dark:border-zinc-700" aria-live="polite">
         <div className="mb-3 flex items-center gap-3">
@@ -1318,10 +1414,11 @@ function SupervisionMetrics({
   const alerts = readRows(notificationsQuery.data, 'notifications');
   const unreadMessages = conversations && conversations.every(row => count(row.unread_count) !== null) ? conversations.reduce((sum, row) => sum + count(row.unread_count), 0) : null;
   const unreadAlerts = alerts && alerts.every(row => typeof row.is_read === 'boolean') ? alerts.filter(row => !row.is_read).length : null;
-  return <MetricSection title="Supervision activity" icon={ChatGlyph} tone="sky" to="/faculty/meetings?tab=notes" label="Supervision" extraAction={(conversationsQuery.deferred || notesQuery.deferred) && (!conversations || !notes) ? (
+  return <MetricSection title="Supervision activity" icon={ChatGlyph} tone="sky" to="/faculty/meetings?tab=notes" label="Supervision" loading={conversationsQuery.isFetching || notesQuery.isFetching || notificationsQuery.isFetching} extraAction={(conversationsQuery.deferred || notesQuery.deferred || notificationsQuery.deferred) ? (
     <button type="button" className={cn(button, 'min-h-9 px-3 text-xs')} onClick={() => {
       if (conversationsQuery.deferred) conversationsQuery.load();
       if (notesQuery.deferred) notesQuery.load();
+      if (notificationsQuery.deferred) notificationsQuery.load();
     }}>
       Load metrics
     </button>
@@ -1402,8 +1499,9 @@ function WorkspaceLinks() {
 // Overview is deliberately snapshot-based. Other workspace screens retain their
 // own refresh rules and mutations can still invalidate these shared keys.
 const OVERVIEW_CACHE = {
-  staleTime: 3 * 60_000,
-  gcTime: 15 * 60_000,
+  placeholderData: undefined,
+  staleTime: 15 * 60_000,
+  gcTime: 30 * 60_000,
   refetchOnMount: true,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
@@ -1421,10 +1519,12 @@ function useDeferredOverviewQuery({ queryKey, queryFn, userId }) {
     queryKey,
     queryFn,
     enabled: requested,
-    staleTime: 5 * 60_000,
+    staleTime: 15 * 60_000,
+    placeholderData: undefined,
   });
   return {
     ...query,
+    data: query.data?.faculty_id === userId && ![401, 403].includes(query.error?.status) ? query.data : undefined,
     deferred: !requested,
     load: () => {
       if (userId) setRequestedFor(userId);
@@ -1432,7 +1532,7 @@ function useDeferredOverviewQuery({ queryKey, queryFn, userId }) {
   };
 }
 
-function OverviewHero({ refreshing, refresh, exportOverview, canExport, lastUpdatedAt }) {
+function OverviewHero({ refreshing, initialLoading, refresh, exportOverview, canExport, lastUpdatedAt, facultyName }) {
   return (
     <section className="fo-hero min-w-0 overflow-hidden rounded-[28px] border border-zinc-200 bg-white dark:border-zinc-700/60 dark:bg-zinc-900">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 p-4 sm:px-5 sm:py-5">
@@ -1442,7 +1542,7 @@ function OverviewHero({ refreshing, refresh, exportOverview, canExport, lastUpda
           </span>
           <div className="min-w-0">
             <h1 className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">Faculty overview</h1>
-            <p className={cn(muted, 'mt-1 text-xs leading-5 sm:text-sm')}>Projects, submission groups, meetings and supervision.</p>
+            <p className={cn(muted, 'mt-1 text-xs leading-5 sm:text-sm')}>Your assigned projects, submission groups, meetings and supervision.</p>
           </div>
         </div>
         <div className="fo-header-actions flex min-w-0 flex-wrap items-center gap-2">
@@ -1450,8 +1550,8 @@ function OverviewHero({ refreshing, refresh, exportOverview, canExport, lastUpda
             <Download size={15} />Export
           </button>
           <button type="button" className={button} disabled={refreshing} onClick={refresh}>
-            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-            {refreshing ? 'Refreshing…' : 'Refresh'}
+            {refreshing ? <LoadingSpinner size={15}/> : <RefreshCw size={15}/>}
+            {initialLoading ? 'Loading…' : refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
           <Link to="/faculty/dashboard" className={cn(button, 'fo-hero-primary')}>
             <FolderKanban size={15} />Review queue<ArrowRight size={14} />
@@ -1460,6 +1560,7 @@ function OverviewHero({ refreshing, refresh, exportOverview, canExport, lastUpda
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50/60 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/30 sm:px-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400"><ShieldCheck size={15}/> {facultyName ? facultyName + ' · My workspace' : 'My workspace'}</span>
           <Link to="/faculty/groups" className={cn(muted, 'inline-flex items-center gap-1.5 text-xs font-medium')}>
             <FolderOpen size={14} className="text-emerald-600 dark:text-emerald-400" />Submission groups
           </Link>
@@ -1473,65 +1574,68 @@ function OverviewHero({ refreshing, refresh, exportOverview, canExport, lastUpda
           </span>
         )}
       </div>
+      {refreshing && <><div className="fo-loading-track" aria-hidden="true"/><span role="status" className="sr-only">{initialLoading ? 'Loading faculty workspace' : 'Refreshing faculty workspace'}</span></>}
     </section>
   );
 }
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const userId = user?.id;
+  if (authLoading && !userId) return <FacultyWorkspaceBoundary><div className="faculty-overview-page"><style>{styles + detailStyles + polishedStyles}</style><div className="rounded-[28px] border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900"><LoadingRecord label="faculty workspace" compact/></div></div></FacultyWorkspaceBoundary>;
+  if (!userId) return <FacultyWorkspaceBoundary><div className="rounded-3xl border p-6 text-sm">Sign in to load your faculty workspace.</div></FacultyWorkspaceBoundary>;
+  return <FacultyOverview key={userId} userId={userId} profile={profile} />;
+}
+
+function FacultyOverview({ userId, profile }) {
   const statsQuery = useQuery({
     ...OVERVIEW_CACHE,
-    queryKey: ['admin-stats'],
-    queryFn: api.getAdminStats,
+    queryKey: scopeKey(userId, 'summary'),
+    queryFn: ({ signal }) => fetchWorkspace(userId, 'summary', { signal }),
     enabled: Boolean(userId),
-    staleTime: 3 * 60_000,
-  });
-  const groupsQuery = useQuery({
-    ...OVERVIEW_CACHE,
-    queryKey: ['groups', userId],
-    queryFn: api.listGroups,
-    enabled: Boolean(userId),
-    staleTime: 5 * 60_000,
-  });
-  const meetingsQuery = useQuery({
-    ...OVERVIEW_CACHE,
-    queryKey: ['supervision-meetings'],
-    queryFn: () => api.listSupervisionMeetings(),
-    enabled: Boolean(userId),
-    staleTime: 3 * 60_000,
   });
   const reviewsQuery = useDeferredOverviewQuery({
-    queryKey: ['review-queue', 'all'],
-    queryFn: () => api.getReviewQueue('all'),
+    queryKey: scopeKey(userId, 'projects'),
+    queryFn: ({ signal }) => fetchWorkspace(userId, 'projects', { signal }),
+    userId,
+  });
+  const groupsQuery = useDeferredOverviewQuery({
+    queryKey: scopeKey(userId, 'groups'),
+    queryFn: ({ signal }) => fetchWorkspace(userId, 'groups', { signal }),
+    userId,
+  });
+  const meetingsQuery = useDeferredOverviewQuery({
+    queryKey: scopeKey(userId, 'meetings'),
+    queryFn: ({ signal }) => fetchWorkspace(userId, 'meetings', { signal }),
     userId,
   });
   const conversationsQuery = useDeferredOverviewQuery({
-    queryKey: ['supervision-conversations'],
-    queryFn: () => api.listSupervisionConversations(),
+    queryKey: scopeKey(userId, 'conversations'),
+    queryFn: ({ signal }) => fetchWorkspace(userId, 'conversations', { signal }),
     userId,
   });
   const notesQuery = useDeferredOverviewQuery({
-    queryKey: ['supervision-notes'],
-    queryFn: () => api.listSupervisionNotes(),
+    queryKey: scopeKey(userId, 'notes'),
+    queryFn: ({ signal }) => fetchWorkspace(userId, 'notes', { signal }),
     userId,
   });
-  // FacultyLayout already owns the notification request and its polling.
-  // Observe that same cache rather than initiating another request on mount.
-  const notificationsQuery = useQuery({
-    ...OVERVIEW_CACHE,
-    queryKey: ['notifications'],
-    queryFn: () => api.listNotifications(false),
-    enabled: false,
+  const notificationsQuery = useDeferredOverviewQuery({
+    queryKey: scopeKey(userId, 'notifications'),
+    queryFn: ({ signal }) => fetchWorkspace(userId, 'notifications', { signal }),
+    userId,
   });
   const openSection = id => {
     if (id === 'overview-projects') reviewsQuery.load();
+    if (id === 'overview-groups') groupsQuery.load();
+    if (id === 'overview-meetings') meetingsQuery.load();
     if (id === 'overview-messages') conversationsQuery.load();
     if (id === 'overview-notes') notesQuery.load();
+    if (id === 'overview-alerts') notificationsQuery.load();
   };
-  const stats = statsQuery.data?.stats;
-  const groups = readRows(groupsQuery.data, 'groups');
-  const meetings = readRows(meetingsQuery.data, 'meetings');
+  const summary = statsQuery.data?.faculty_id === userId && ![401,403].includes(statsQuery.error?.status) ? statsQuery.data : null;
+  const stats = summary?.stats;
+  const groups = summary?.groups ?? null;
+  const meetings = summary?.meetings ?? null;
   const records = Array.isArray(stats?.recent_projects) ? stats.recent_projects : [];
   const statuses = useMemo(() => {
     const result = {};
@@ -1569,33 +1673,20 @@ export default function AdminDashboard() {
     reviewCompletion = percent(reviewed, total);
   const approvalOfDecisions = percent(approved, reviewed);
 
-  // Keep publication and overdue conventions aligned with the faculty Groups page.
-  const today = dayKey(new Date());
-  const published = groups?.filter(group => group.is_published !== false).length ?? null;
-  const draft = groups?.filter(group => group.is_published === false).length ?? null;
-  const groupActive = groups?.filter(group => {
-    const state = String(group.status || group.state || '').toLowerCase();
-    const start = dayKey(group.starts_at),
-      deadline = dayKey(group.submission_deadline);
-    return group.is_published !== false && !['closed', 'archived', 'cancelled', 'canceled', 'inactive'].includes(state) && (start == null || start <= today) && (deadline == null || deadline >= today);
-  }).length ?? null;
-  const dueToday = groups?.filter(group => dayKey(group.submission_deadline) === today).length ?? null;
-  const overdue = groups?.filter(group => {
-    const day = dayKey(group.submission_deadline);
-    return day != null && day < today;
-  }).length ?? null;
-  const upcoming = groups?.filter(group => {
-    const day = dayKey(group.submission_deadline);
-    return day != null && day > today;
-  }).length ?? null;
-  const noDeadline = groups?.filter(group => dayKey(group.submission_deadline) == null).length ?? null;
-  const meetingStatus = meeting => String(meeting.status || '').trim().toLowerCase();
-  const scheduled = meetings?.filter(meeting => meetingStatus(meeting) === 'scheduled').length ?? null;
-  const completed = meetings?.filter(meeting => meetingStatus(meeting) === 'completed').length ?? null;
-  const cancelled = meetings?.filter(meeting => ['cancelled', 'canceled'].includes(meetingStatus(meeting))).length ?? null;
-  const otherMeetings = meetings ? meetings.length - scheduled - completed - cancelled : null;
-  const nextMeetings = meetings?.filter(meeting => meetingStatus(meeting) === 'scheduled' && dayKey(meeting.meeting_date) != null && dayKey(meeting.meeting_date) >= today).length ?? null;
-  const meetingsToday = meetings?.filter(meeting => meetingStatus(meeting) === 'scheduled' && dayKey(meeting.meeting_date) === today).length ?? null;
+  // Aggregate counts are scoped and computed server-side; no record lists in summary.
+  const published = count(groups?.published);
+  const draft = count(groups?.drafts);
+  const groupActive = count(groups?.active);
+  const dueToday = count(groups?.due_today);
+  const overdue = count(groups?.overdue);
+  const upcoming = count(groups?.upcoming);
+  const noDeadline = count(groups?.no_deadline);
+  const scheduled = count(meetings?.scheduled);
+  const completed = count(meetings?.completed);
+  const cancelled = count(meetings?.cancelled);
+  const otherMeetings = count(meetings?.other);
+  const nextMeetings = count(meetings?.upcoming);
+  const meetingsToday = count(meetings?.today);
   const decisions = [{
     label: 'Approved',
     value: approved,
@@ -1632,7 +1723,7 @@ export default function AdminDashboard() {
     tone: 'zinc'
   }] : [])];
   const projectMetrics = [{
-    label: 'All projects',
+    label: 'Assigned projects',
     value: total,
     icon: FolderKanban,
     tone: 'violet'
@@ -1658,8 +1749,8 @@ export default function AdminDashboard() {
     tone: 'rose'
   }];
   const groupMetrics = [{
-    label: 'All groups',
-    value: groups?.length,
+    label: 'My groups',
+    value: groups?.total,
     icon: FolderOpen,
     tone: 'sky'
   }, {
@@ -1684,8 +1775,8 @@ export default function AdminDashboard() {
     tone: 'rose'
   }];
   const meetingMetrics = [{
-    label: 'All meetings',
-    value: meetings?.length,
+    label: 'My meetings',
+    value: meetings?.total,
     icon: CalendarDays,
     tone: 'sky'
   }, {
@@ -1709,9 +1800,10 @@ export default function AdminDashboard() {
     icon: List,
     tone: 'zinc'
   }] : [])];
-  const overviewQueries = [statsQuery, groupsQuery, meetingsQuery, reviewsQuery, conversationsQuery, notesQuery, notificationsQuery];
+  const overviewQueries = [statsQuery, reviewsQuery, groupsQuery, meetingsQuery, conversationsQuery, notesQuery, notificationsQuery];
   const refreshing = overviewQueries.some(query => query.isFetching);
-  const lastUpdatedAt = Math.max(0, ...[statsQuery, groupsQuery, meetingsQuery].map(query => query.dataUpdatedAt || 0));
+  const initialLoading = !summary && statsQuery.isFetching;
+  const lastUpdatedAt = statsQuery.dataUpdatedAt || 0;
   const refresh = () => {
     if (!userId) return;
     // Only update resources already requested or present in the shared cache.
@@ -1722,23 +1814,26 @@ export default function AdminDashboard() {
   const exportOverview = () => downloadCsv([['Section', 'Metric', 'Value'], ...[['Projects', projectMetrics], ['Groups', groupMetrics], ['Meetings', meetingMetrics]].flatMap(([section, items]) => items.map(item => [section, item.label, item.value])), ['Reviews', 'Approval rate', percentText(approvalRate)], ['Reviews', 'Review completion', percentText(reviewCompletion)], ['Groups', 'Due today', dueToday], ['Groups', 'Upcoming', upcoming], ['Groups', 'No deadline', noDeadline], ['Meetings', 'Today', meetingsToday], ['Meetings', 'Upcoming including today', nextMeetings], ...pipeline.map(row => ['Project status', row.label, row.value])]);
   return <FacultyWorkspaceBoundary>
     <div className="faculty-overview-page w-full min-w-0 space-y-5 pb-4 text-zinc-950 dark:text-white">
-      <style>{styles + detailStyles}</style>
+      <style>{styles + detailStyles + polishedStyles}</style>
       <div className="hidden lg:contents"><FacultyWorkspaceStrip title="Faculty overview" icon={ChartNoAxesColumn} /></div>
       <OverviewHero
         refreshing={refreshing}
+        initialLoading={initialLoading}
         refresh={refresh}
         exportOverview={exportOverview}
         canExport={Boolean(stats || groups || meetings)}
         lastUpdatedAt={lastUpdatedAt}
+        facultyName={profile?.id === userId ? profile.full_name : undefined}
       />
-      {(statsQuery.error || groupsQuery.error || meetingsQuery.error) && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-amber-200 bg-amber-50/60 px-4 py-3 text-xs text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300"><span className="flex min-w-0 items-center gap-2"><AlertCircle size={16} /> Some metrics could not be refreshed. Unavailable counts show —.</span><button type="button" className={button} disabled={refreshing} onClick={refresh}>Try again</button></div>}
+      {statsQuery.error && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-amber-200 bg-amber-50/60 p-4 text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300"><div className="flex min-w-0 flex-1 items-start gap-3"><IconTile icon={AlertCircle} tone="amber" small/><div className="min-w-0"><p className="text-sm font-semibold">{statsQuery.error.status === 404 ? 'Workspace API not available' : 'Could not load workspace metrics'}</p><p className="mt-1 text-xs leading-relaxed">{statsQuery.error.status === 404 ? 'Register the faculty-workspace route and restart your backend.' : summary ? 'Showing the last available metrics.' : 'Check your connection and try again.'}</p></div></div><button type="button" className={button} disabled={refreshing} onClick={refresh}>{refreshing ? <LoadingSpinner size={14}/> : <RefreshCw size={14}/>}Try again</button></div>}
       <SectionNavigation onOpenSection={openSection} />
       <div className="space-y-4">
-        <MetricSection title="Projects" icon={FolderKanban} tone="violet" to="/faculty/dashboard" label="Review queue" items={projectMetrics} />
-        <MetricSection title="Submission groups" icon={FolderOpen} tone="emerald" to="/faculty/groups" label="View groups" items={groupMetrics} />
-        <MetricSection title="Meetings" icon={CalendarDays} tone="sky" to="/faculty/meetings" label="Meeting room" items={meetingMetrics} />
+        <MetricSection title="Assigned projects" icon={FolderKanban} tone="violet" to="/faculty/dashboard" label="Review queue" items={projectMetrics} loading={initialLoading} />
+        <MetricSection title="Submission groups" icon={FolderOpen} tone="emerald" to="/faculty/groups" label="View groups" items={groupMetrics} loading={initialLoading} />
+        <MetricSection title="Meetings" icon={CalendarDays} tone="sky" to="/faculty/meetings" label="Meeting room" items={meetingMetrics} loading={initialLoading} />
         <SupervisionMetrics conversationsQuery={conversationsQuery} notesQuery={notesQuery} notificationsQuery={notificationsQuery} />
       </div>
+      {initialLoading ? <AnalyticsSkeleton/> : <>
       <div className="fo-charts fo-desktop-analytics">
         <Panel title="Project pipeline" icon={Layers3} tone="violet">
           {statusAvailable && <div className="fo-pipeline-ring mb-4"><Donut segments={pipeline} value={number(statusTotal)} label="projects" ariaLabel={pipeline.map(row => row.label + ': ' + row.value).join(', ') || 'No projects'} /><div className="min-w-0"><p className="text-sm font-semibold">Status distribution</p><p className={cn('mt-1 text-xs', muted)}>Share of projects by status</p><div className="fo-track mt-3 flex h-2 overflow-hidden rounded-full">{pipeline.filter(row => row.value > 0).map(row => <div key={row.key} title={row.label + ': ' + row.value} style={{
@@ -1747,18 +1842,18 @@ export default function AdminDashboard() {
                 }} />)}</div></div></div>}
           <Breakdown rows={pipeline} total={statusTotal} />
         </Panel>
-        <Panel title="Review performance" icon={ShieldCheck} tone="emerald">
+        <Panel title="Assigned project outcomes" icon={ShieldCheck} tone="emerald">
           {statusAvailable ? <><div className="flex flex-wrap items-center gap-4"><Donut segments={decisions} value={percentText(approvalOfDecisions)} label="of decisions" ariaLabel={number(approved) + ' approved, ' + number(rejected) + ' rejected'} /><Legend segments={decisions} /></div><div className="mt-4 space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-700/60">
             <div><div className="mb-2 flex justify-between gap-2 text-xs"><span>Approved / all projects</span><strong>{percentText(approvalRate)}</strong></div><Bar value={approved} total={total} tone="emerald" label="Approved projects" /></div>
             <div><div className="mb-2 flex justify-between gap-2 text-xs"><span>Review completion</span><strong>{percentText(reviewCompletion)}</strong></div><Bar value={reviewed} total={total} tone="sky" label="Reviewed projects" /></div>
             <div className="flex items-center justify-between gap-2 text-sm"><span className="flex items-center gap-2"><Clock3 size={15} className="text-amber-500" />Awaiting review</span><strong>{number(pending)}</strong></div>
-          </div></> : <EmptyChart text="Review performance is not available." />}
+          </div></> : <EmptyChart text="Assigned project outcomes are not available." />}
         </Panel>
       </div>
       <div className="fo-charts fo-desktop-analytics">
         <Panel title="Group activity" icon={FolderOpen} tone="emerald">
-          {groups === null ? <EmptyChart text={groupsQuery.isLoading ? 'Loading groups…' : 'Group data unavailable.'} /> : <>
-            <div className="flex flex-wrap items-center gap-4"><Donut segments={groupSegments} value={number(groups.length)} label="groups" ariaLabel={number(published) + ' published, ' + number(draft) + ' drafts'} /><Legend segments={groupSegments} /></div>
+          {groups === null ? <EmptyChart text={statsQuery.isLoading ? 'Loading groups…' : 'Group data unavailable.'} /> : <>
+            <div className="flex flex-wrap items-center gap-4"><Donut segments={groupSegments} value={number(groups.total)} label="groups" ariaLabel={number(published) + ' published, ' + number(draft) + ' drafts'} /><Legend segments={groupSegments} /></div>
             <SummaryRows rows={[{
               label: 'Active groups',
               value: groupActive,
@@ -1788,8 +1883,8 @@ export default function AdminDashboard() {
           </>}
         </Panel>
         <Panel title="Meeting activity" icon={CalendarDays} tone="sky">
-          {meetings === null ? <EmptyChart text={meetingsQuery.isLoading ? 'Loading meetings…' : 'Meeting data unavailable.'} /> : <>
-            <div className="flex flex-wrap items-center gap-4"><Donut segments={meetingSegments} value={number(meetings.length)} label="meetings" ariaLabel={meetingSegments.map(row => row.label + ': ' + row.value).join(', ')} /><Legend segments={meetingSegments} /></div>
+          {meetings === null ? <EmptyChart text={statsQuery.isLoading ? 'Loading meetings…' : 'Meeting data unavailable.'} /> : <>
+            <div className="flex flex-wrap items-center gap-4"><Donut segments={meetingSegments} value={number(meetings.total)} label="meetings" ariaLabel={meetingSegments.map(row => row.label + ': ' + row.value).join(', ')} /><Legend segments={meetingSegments} /></div>
             <SummaryRows rows={[{
               label: 'Meetings today',
               value: meetingsToday,
@@ -1815,13 +1910,14 @@ export default function AdminDashboard() {
         </Panel>
       </div>
       <div className="fo-desktop-analytics"><Panel title="Recent project activity" description="Last 7 days" icon={ChartNoAxesColumn} tone="sky"><ActivityChart records={records} /></Panel></div>
+      </>}
       <ProjectsOverview query={reviewsQuery} />
-      <GroupsOverview query={groupsQuery} source={groups} />
-      <MeetingsOverview query={meetingsQuery} source={meetings} />
+      <GroupsOverview query={groupsQuery} source={readRows(groupsQuery.data, 'groups')} userId={userId} />
+      <MeetingsOverview query={meetingsQuery} source={readRows(meetingsQuery.data, 'meetings')} />
       <MessagesOverview query={conversationsQuery} />
       <NotesOverview query={notesQuery} />
       <AlertsOverview query={notificationsQuery} />
-      <StudentLookupOverview />
+      <StudentLookupOverview userId={userId} />
       <WorkspaceLinks />
     </div>
   </FacultyWorkspaceBoundary>;

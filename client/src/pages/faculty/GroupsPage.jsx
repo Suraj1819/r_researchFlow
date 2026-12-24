@@ -13,39 +13,50 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import {
-  AlertCircle,
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  CalendarClock,
-  CalendarDays,
-  CheckCircle2,
-  ChevronDown,
-  CircleAlert,
-  CircleCheck,
-  Clock3,
-  FileText,
-  Flag,
-  FolderOpen,
-  FolderPlus,
-  GraduationCap,
-  Layers3,
-  Loader2,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  Trash2,
-  UserRound,
-  X,
-} from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import FacultyWorkspaceStrip from '../../components/layout/FacultyWorkspaceStrip';
 import { supabase } from '../../lib/supabase';
 import { api } from '../../lib/api';
 import { formatDate, cn } from '../../lib/utils';
+
+function solidIcon(path, rule = 'evenodd') {
+  return function SolidIcon({
+    size = 16,
+    className,
+    strokeWidth: _strokeWidth, ...props
+  }) {
+    return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={cn('project-glyph shrink-0', className)} {...props}>
+        <path fillRule={rule} clipRule={rule} d={path} />
+      </svg>;
+  };
+}
+const AlertCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
+const ArrowRight = solidIcon('M3 10.5h12L10 5.5l2-2L21 12l-9 8.5-2-2 5-5H3Z');
+const ArrowUpRight = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
+const CalendarDays = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
+const CheckCircle2 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
+const Clock3 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
+const FolderOpen = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const GraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
+const RefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
+const Flag = solidIcon('M3 2h2v2h16l-3 5 3 5H5v8H3Z');
+const Layers = solidIcon('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z');
+const FolderPlus = solidIcon('M5 3.5h4.5L12 6h7a2.5 2.5 0 0 1 2.5 2.5V18a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 18V6A2.5 2.5 0 0 1 5 3.5ZM11 9.5h2v3.5h3.5v2H13v3.5h-2V15H7.5v-2H11V9.5Z');
+const CalendarClock = solidIcon('M5 3h2V1.5h2V3h6V1.5h2V3h2a2 2 0 0 1 2 2v6.3a7 7 0 0 0-2-1.2V7H5v12h5.1c.3.8.7 1.4 1.2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm12.5 8.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Zm-.8 1.6h1.6v3.6l2 1.3-.8 1.3-2.8-1.8v-4.4Z');
+const FileText = solidIcon('M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 2v5h5l-5-5ZM8 12v2h8v-2H8Zm0 4v2h8v-2H8Z');
+const BookOpen = solidIcon('M3 3.5c3.3-.7 6.1.2 8 2.1V21c-2-1.7-4.9-2.4-8-1.6V3.5Zm10 2.1c1.9-1.9 4.7-2.8 8-2.1v15.9c-3.1-.8-6-.1-8 1.6V5.6Z');
+const UserRound = solidIcon('M12 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm0 11c-4.4 0-8 2.5-8 6V21h16v-1.5c0-3.5-3.6-6-8-6Z');
+const Pencil = solidIcon('M16.7 2.6a1.8 1.8 0 0 1 2.5 0l2.2 2.2a1.8 1.8 0 0 1 0 2.5l-2 2-4.7-4.7 2-2Zm-3.4 3.4 4.7 4.7-9.9 9.9L2 22l1.4-6.1L13.3 6Z');
+const Plus = solidIcon('M10.7 3h2.6v7.7H21v2.6h-7.7V21h-2.6v-7.7H3v-2.6h7.7V3Z');
+const Trash2 = solidIcon('M8 2h8l1 2h4v2H3V4h4l1-2ZM5 8h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 8Zm4 2v8h2v-8H9Zm4 0v8h2v-8h-2Z');
+const Search = solidIcon('M10.5 2.5a8 8 0 1 0 4.8 14.4l4.5 4.5 1.8-1.8-4.5-4.5a8 8 0 0 0-6.6-12.6Zm0 2.6a5.4 5.4 0 1 1 0 10.8 5.4 5.4 0 0 1 0-10.8Z');
+const SlidersHorizontal = solidIcon('M3 5h4V3h2v6H7V7H3V5Zm8 0h10v2H11V5ZM3 11h10V9h2v6h-2v-2H3v-2Zm14 0h4v2h-4v-2ZM3 17h3v-2h2v6H6v-2H3v-2Zm10 0h8v2H10v-2h3Z');
+const X = solidIcon('M5 3.5 12 10.5 19 3.5 20.5 5 13.5 12 20.5 19 19 20.5 12 13.5 5 20.5 3.5 19 10.5 12 3.5 5 5 3.5Z');
+const ChevronDown = solidIcon('M4.5 8.5 12 16l7.5-7.5 1.8 1.8L12 19.6l-9.3-9.3 1.8-1.8Z');
+const CircleAlert = AlertCircle;
+const CircleCheck = CheckCircle2;
+const Layers3 = Layers;
 
 /* ---------- Workspace Styles (Exact Match with MeetingsPage) ---------- */
 
@@ -82,6 +93,30 @@ const fullWidthStyles = `
     .faculty-group-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   }
+  .faculty-wizard-page { --group-line:#e4e4e7; --group-surface:#fff; --group-skeleton:#e8e8eb; --group-glow:rgba(255,255,255,.72); }
+  .dark .faculty-wizard-page { --group-line:#3f3f46; --group-surface:#18181b; --group-skeleton:#303036; --group-glow:rgba(255,255,255,.08); }
+  .faculty-wizard-page svg { flex-shrink:0; }
+  .faculty-wizard-page .group-rounded-surface { border-radius:36px; }
+  @media(min-width:640px) { .faculty-wizard-page .group-rounded-surface { border-radius:40px; } }
+  .faculty-wizard-page .faculty-group-stats { border-radius:999px; }
+  .faculty-group-stats > button { min-height:44px; flex:1 0 155px; }
+  .faculty-group-stats > button + button { border-left:1px solid var(--group-line); }
+  .group-hero-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .group-card-actions { display:grid; grid-template-columns:1.15fr 1fr 1fr; gap:6px; }
+  .group-card-actions > :is(a,button) { min-width:0; min-height:40px; padding-inline:5px; white-space:nowrap; }
+  .group-detail-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); align-items:start; gap:10px; }
+  .group-detail-row > span { min-width:0; overflow-wrap:anywhere; }
+  .group-ghost { position:relative; overflow:hidden; background:var(--group-skeleton); }
+  .group-ghost::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,var(--group-glow),transparent); transform:translateX(-100%); animation:group-shimmer 1.55s ease-in-out infinite; }
+  .group-loading-track { height:3px; overflow:hidden; background:var(--group-skeleton); }
+  .group-loading-track::after { content:""; display:block; width:40%; height:100%; background:#3d5875; border-radius:99px; animation:group-progress 1.35s ease-in-out infinite; }
+  .dark .group-loading-track::after { background:#8eb8d7; }
+  @keyframes group-shimmer { to { transform:translateX(100%); } }
+  @keyframes group-progress { from { transform:translateX(-100%); } to { transform:translateX(360%); } }
+  @container faculty-page (min-width:56rem) { .faculty-group-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @container faculty-page (max-width:40rem) { .faculty-group-stats { display:none; } }
+  @media(max-width:639px) { .group-hero-actions { width:100%; } .group-card-actions > :is(a,button) { font-size:12px; } .group-ghost-card:nth-child(n+3) { display:none; } }
+  @media(prefers-reduced-motion:reduce) { .group-ghost::after,.group-loading-track::after,.faculty-wizard-page .animate-spin { animation:none!important; } .group-loading-track::after { width:100%; } }
   .faculty-wizard-page :is(button, a, input, select, textarea):focus-visible {
     outline: 2px solid #71717a;
     outline-offset: 2px;
@@ -92,7 +127,7 @@ const muted = 'text-zinc-500 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
 
 const card =
-  'min-w-0 rounded-[28px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[34px]';
+  'group-rounded-surface min-w-0 rounded-[36px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[40px]';
 
 const insetSurface =
   'border-zinc-200/80 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800';
@@ -104,11 +139,11 @@ const pillSurface =
   'border-zinc-200/90 bg-zinc-50 dark:border-zinc-700/70 dark:bg-zinc-800/60';
 
 const control =
-  'min-h-11 w-full rounded-full border border-zinc-200/90 bg-zinc-50 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-white/10 dark:[color-scheme:dark]';
+  'min-h-11 w-full rounded-[16px] border border-zinc-200/90 bg-zinc-50 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-0 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-0 dark:[color-scheme:dark]';
 
 const input = cn(control, 'mt-1.5 px-4 py-2.5');
 const textareaInput =
-  'mt-1.5 min-h-24 w-full rounded-3xl border border-zinc-200/90 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-white/10 dark:[color-scheme:dark]';
+  'mt-1.5 min-h-24 w-full rounded-[18px] border border-zinc-200/90 bg-zinc-50 px-4 py-3 text-sm text-zinc-900 transition placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-0 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-950 dark:focus:ring-0 dark:[color-scheme:dark]';
 const searchInput = cn(
   control,
   'min-h-9 rounded-full pl-9 pr-4 text-xs sm:min-h-11 sm:pl-10 sm:text-sm',
@@ -245,7 +280,7 @@ function GhostBlock({ className }) {
     <div
       aria-hidden="true"
       className={cn(
-        'animate-pulse rounded-full bg-zinc-200/80 dark:bg-zinc-800',
+        'group-ghost rounded-full',
         className,
       )}
     />
@@ -256,18 +291,19 @@ function GroupsGhostGrid() {
   return (
     <div
       aria-busy="true"
+      role="status"
       aria-label="Loading submission groups"
       className="faculty-group-grid grid gap-4"
     >
       {Array.from({ length: 6 }).map((_, idx) => (
         <div
           key={idx}
-          className={cn(card, 'flex flex-col overflow-hidden p-4 sm:p-5')}
+          className={cn(card, 'group-ghost-card flex flex-col overflow-hidden p-4 sm:p-5')}
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
               <GhostBlock className="h-9 w-9" />
-              <GhostBlock className="h-4 w-36 rounded-lg" />
+              <GhostBlock className="h-4 w-24 max-w-full rounded-lg" />
             </div>
             <GhostBlock className="h-6 w-20" />
           </div>
@@ -294,22 +330,18 @@ function GroupsGhostGrid() {
 
 function IconTile({ icon: Icon, tone = 'neutral', size = 'normal' }) {
   const tones = {
-    blue: 'bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-200/70 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/20',
-    violet:
-      'bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/20',
-    green:
-      'bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/20',
-    orange:
-      'bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
-    red: 'bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/20',
-    neutral:
-      'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700/80',
+    blue:'text-sky-600 dark:text-sky-400',
+    violet:'text-violet-600 dark:text-violet-400',
+    green:'text-emerald-600 dark:text-emerald-400',
+    orange:'text-amber-600 dark:text-amber-400',
+    red:'text-rose-600 dark:text-rose-400',
+    neutral:'text-zinc-500 dark:text-zinc-400',
   };
 
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full',
+        'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800',
         size === 'small'
           ? 'h-9 w-9'
           : size === 'lg'
@@ -333,7 +365,7 @@ function GroupStatusBadge({ isPublished }) {
       className={cn(
         'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none sm:text-xs',
         isPublished
-          ? NEUTRAL_PILL
+          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300'
           : 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
       )}
     >
@@ -389,7 +421,7 @@ function InlineAlert({ message, onDismiss }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2.5 rounded-full border border-rose-200 bg-rose-50/90 px-4 py-2.5 text-xs text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/10 dark:text-rose-300 sm:text-sm"
+      className="flex items-start gap-2.5 rounded-[30px] border border-rose-200 bg-rose-50/90 px-4 py-2.5 text-xs text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/10 dark:text-rose-300 sm:text-sm"
     >
       <AlertCircle
         size={16}
@@ -443,7 +475,7 @@ function Field({ label, htmlFor, children, className }) {
   return (
     <div className={className}>
       <label htmlFor={htmlFor} className={cn(labelClass, 'flex items-center gap-2')}>
-        <Icon size={16} className={filled ? 'text-sky-600 dark:text-sky-400' : 'text-zinc-400 dark:text-zinc-500'} />
+        <Icon size={16} className={filled ? (['academic-year','group-semester','group-title','group-description'].includes(htmlFor) ? detailColors.violet : htmlFor === 'coordinator-name' ? detailColors.green : htmlFor === 'submission-deadline' ? detailColors.orange : detailColors.blue) : 'text-zinc-400 dark:text-zinc-500'} />
         {label}
       </label>
       {children}
@@ -559,7 +591,7 @@ function useAnchoredPanel(anchor, onCancel) {
 }
 
 const popoverClass =
-  'fixed z-[100] max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-[26px] border border-zinc-200 bg-white p-3.5 text-zinc-950 shadow-xl dark:border-zinc-700 dark:bg-zinc-800 dark:text-white';
+  'fixed z-[100] max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-[34px] border border-zinc-200 bg-white p-3.5 text-zinc-950 shadow-xl dark:border-zinc-700 dark:bg-zinc-800 dark:text-white';
 
 function DeleteConfirmation({
   anchor,
@@ -583,7 +615,7 @@ function DeleteConfirmation({
       onKeyDown={handlePanelKeys}
       className={popoverClass}
     >
-      <p className="text-sm font-semibold">Delete group?</p>
+      <div className="flex items-center gap-2"><IconTile icon={Trash2} tone="red" size="small"/><p className="text-sm font-semibold">Delete group?</p></div>
       <p className={cn('mt-1 break-words text-xs', muted)}>
         {title || 'This group'}
       </p>
@@ -609,9 +641,9 @@ function DeleteConfirmation({
           type="button"
           onClick={onConfirm}
           disabled={pending}
-          className={cn(primaryBtn, 'min-h-9 px-3.5 text-xs')}
+          className={cn(dangerBtn, 'min-h-9 px-3.5 text-xs')}
         >
-          {pending ? 'Deleting…' : 'Delete'}
+          {pending ? <Loader2 size={14} className="animate-spin"/> : <Trash2 size={14}/>} {pending ? 'Deleting…' : 'Delete'}
         </button>
       </div>
     </div>,
@@ -709,7 +741,7 @@ function Modal({
         aria-modal="true"
         aria-labelledby={id}
         className={cn(
-          'max-h-[92dvh] w-full overscroll-contain overflow-y-auto rounded-t-[28px] border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:rounded-[34px]',
+          'max-h-[92dvh] w-full overscroll-contain overflow-y-auto rounded-t-[36px] border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:rounded-[40px]',
           wide ? 'max-w-3xl' : 'max-w-2xl',
         )}
       >
@@ -763,109 +795,47 @@ const detailColors = {
 function hasDetail(value) {
   return value != null && String(value).trim() !== '';
 }
-function DetailRow({ icon: Icon, label, value, fallback = 'Not specified', tone = 'blue' }) {
+function DetailRow({ icon: Icon, label, value, fallback = 'Not specified', tone = 'blue', note = false }) {
   const filled = hasDetail(value);
-  return <div className="flex items-start justify-between gap-3 py-3 text-xs sm:text-[13px]">
-    <span className={cn('flex shrink-0 items-center gap-2 font-medium', muted)}><Icon size={16} className={cn('shrink-0', filled ? detailColors[tone] : 'text-zinc-400 dark:text-zinc-500')} />{label}</span>
-    <span className={cn('min-w-0 break-words text-right', filled ? 'font-semibold text-zinc-900 dark:text-zinc-100' : muted)}>{filled ? value : fallback}</span>
+  return <div className="group-detail-row py-2.5 text-xs sm:text-[13px]">
+    <span className={cn('flex items-start gap-2 font-medium', muted)}><Icon size={15} className={cn('mt-0.5 shrink-0', filled ? detailColors[tone] : 'text-zinc-400 dark:text-zinc-500')} /><span>{label}</span></span>
+    <span title={note && filled ? String(value) : undefined} className={cn('min-w-0 text-right leading-5', note && 'line-clamp-2', filled ? 'font-medium text-zinc-900 dark:text-zinc-100' : muted)}>{filled ? value : fallback}</span>
   </div>;
 }
 
 function GroupCard({ group, onEdit, onDelete, isDeleting }) {
   const title = group.title || group.name || 'Untitled group';
-  const coordinator =
-    group.coordinator_name || group.creator?.full_name || 'Not assigned';
   const isPublished = group.is_published !== false;
   const deadlineState = getDeadlineState(group.submission_deadline);
-
-  const tone =
-    deadlineState?.id === 'overdue'
-      ? 'red'
-      : isPublished
-        ? 'violet'
-        : 'orange';
-
+  const href = `/faculty/groups/${group.id}`;
   return (
-    <article
-      className={cn(
-        card,
-        'flex min-w-0 flex-col justify-between overflow-hidden',
-      )}
-    >
-      {/* Top Header Row */}
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-800 sm:px-5">
-        <Link
-          to={`/faculty/groups/${group.id}`}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
-        >
-          <IconTile icon={FolderOpen} tone={tone} size="small" />
-          <h3 className={cn('break-words text-base font-bold', heading)}>
-            {title}
-          </h3>
+    <article className={cn(card, 'flex min-w-0 flex-col overflow-hidden')}>
+      <div className="flex min-w-0 items-start gap-3 border-b border-zinc-100 px-4 py-4 dark:border-zinc-800">
+        <IconTile icon={FolderOpen} tone="violet" />
+        <Link to={href} className="min-w-0 flex-1 text-left">
+          <h3 className={cn('break-words text-base leading-snug', heading)}>{title}</h3>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5"><GroupStatusBadge isPublished={isPublished}/></div>
         </Link>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <GroupStatusBadge isPublished={isPublished} />
-          <Link
-            to={`/faculty/groups/${group.id}`}
-            aria-label={`Open ${title}`}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"
-          >
-            <ArrowUpRight size={15} />
-          </Link>
-        </div>
+        <Link to={href} aria-label={`Open ${title}`} className={cn(secondaryBtn,'h-9 w-9 shrink-0 min-h-9 px-0 sm:px-0')}><ArrowUpRight size={14}/></Link>
       </div>
-
-      <Link to={`/faculty/groups/${group.id}`} className="block flex-1 divide-y divide-zinc-100 px-4 dark:divide-zinc-800 sm:px-5">
-        <DetailRow icon={GraduationCap} label="Academic year" value={group.academic_year} tone="violet" />
-        <DetailRow icon={CalendarDays} label="Session year" value={group.session_year} tone="blue" />
-        <DetailRow icon={Layers3} label="Branch" value={group.branch} fallback="All branches" tone="blue" />
-        <DetailRow icon={BookOpen} label="Semester" value={group.semester ? `Semester ${group.semester}` : ''} fallback="All semesters" tone="violet" />
-        <DetailRow icon={UserRound} label="Coordinator" value={group.coordinator_name || group.creator?.full_name} fallback="Not assigned" tone="green" />
-        <DetailRow icon={CalendarClock} label="Starts on" value={group.starts_at ? formatDate(group.starts_at) : ''} tone="blue" />
-        <DetailRow icon={Flag} label="Deadline" value={group.submission_deadline ? formatDate(group.submission_deadline) : ''} fallback="No deadline" tone={deadlineState?.id === 'overdue' ? 'red' : 'orange'} />
-        <DetailRow icon={FileText} label="Notes" value={group.description} tone="violet" />
+      <Link to={href} className="block min-w-0 flex-1 divide-y divide-zinc-100 px-4 dark:divide-zinc-800">
+        <DetailRow icon={GraduationCap} label="Academic year" value={group.academic_year} tone="violet"/>
+        <DetailRow icon={CalendarDays} label="Session" value={group.session_year} tone="blue"/>
+        <DetailRow icon={Layers3} label="Branch" value={group.branch} fallback="All branches" tone="blue"/>
+        <DetailRow icon={BookOpen} label="Semester" value={group.semester ? `Semester ${group.semester}` : ''} fallback="All semesters" tone="violet"/>
+        <DetailRow icon={UserRound} label="Coordinator" value={group.coordinator_name || group.creator?.full_name} fallback="Not assigned" tone="green"/>
+        <DetailRow icon={CalendarClock} label="Starts on" value={group.starts_at ? formatDate(group.starts_at) : ''} tone="blue"/>
+        <DetailRow icon={Flag} label="Deadline" value={group.submission_deadline ? formatDate(group.submission_deadline) : ''} fallback="No deadline" tone={deadlineState?.id === 'overdue' ? 'red' : 'orange'}/>
+        <DetailRow icon={FileText} label="Notes" value={group.description} tone="violet" note/>
       </Link>
-
-      {/* Footer: Deadline Pill + Open details, Edit & anchored Delete */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/40 sm:px-5">
-        <DeadlinePill deadline={group.submission_deadline} />
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Link
-            to={`/faculty/groups/${group.id}`}
-            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-sky-200/90 bg-sky-50/80 px-3 text-xs font-semibold text-sky-700 transition hover:bg-sky-100/90 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/25"
-          >
-            <span>Details</span>
-            <ArrowUpRight size={12} />
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => onEdit(group)}
-            aria-label={`Edit ${title}`}
-            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
-          >
-            <Pencil
-              size={12}
-              className="text-indigo-600 dark:text-indigo-400"
-            />
-            <span>Edit</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isDeleting}
-            aria-haspopup="dialog"
-            onClick={(event) => onDelete(group, event.currentTarget)}
-            aria-label={`Delete ${title}`}
-            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
-          >
-            <Trash2 size={12} className="text-rose-500" />
-            <span>{isDeleting ? 'Deleting…' : 'Delete'}</span>
-          </button>
+      <footer className="space-y-3 border-t border-zinc-100 px-4 pb-4 pt-3 dark:border-zinc-800">
+        <div className="flex items-center justify-between gap-2"><span className={cn('text-[11px] font-medium',muted)}>Deadline status</span><DeadlinePill deadline={group.submission_deadline}/></div>
+        <div className="group-card-actions">
+          <Link to={href} className={primaryBtn}><span>Open</span><ArrowRight size={13}/></Link>
+          <button type="button" onClick={()=>onEdit(group)} aria-label={`Edit ${title}`} className={secondaryBtn}><Pencil size={13} className="text-violet-600 dark:text-violet-400"/><span>Edit</span></button>
+          <button type="button" disabled={isDeleting} aria-haspopup="dialog" onClick={e=>onDelete(group,e.currentTarget)} aria-label={`Delete ${title}`} className={secondaryBtn}>{isDeleting ? <Loader2 size={13} className="animate-spin"/> : <Trash2 size={13} className="text-rose-500"/>}<span>{isDeleting ? 'Deleting…':'Delete'}</span></button>
         </div>
-      </div>
+      </footer>
     </article>
   );
 }
@@ -1101,7 +1071,7 @@ export default function GroupsPage() {
                     Submission groups
                   </h1>
                   <span className="hidden items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 sm:inline-flex">
-                    {groups.length} total
+                    {showGhost ? <GhostBlock className="h-3 w-12"/> : error && !data ? "Unavailable" : groups.length + " total"}
                   </span>
                 </div>
                 <p
@@ -1113,7 +1083,7 @@ export default function GroupsPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:shrink-0">
+            <div className="group-hero-actions sm:shrink-0">
               <button
                 type="button"
                 onClick={() => refetch()}
@@ -1124,7 +1094,7 @@ export default function GroupsPage() {
                   size={15}
                   className={isFetching ? 'animate-spin' : ''}
                 />
-                <span>{isFetching ? 'Refreshing…' : 'Refresh'}</span>
+                <span>{showGhost ? 'Loading…' : isFetching ? 'Refreshing…' : 'Refresh'}</span>
               </button>
 
               <Link to="/faculty/groups/new" className={cn(primaryBtn, heroBtn)}>
@@ -1137,7 +1107,7 @@ export default function GroupsPage() {
           {(stats.overdue > 0 || stats.dueToday > 0) && (
             <div
               className={cn(
-                'flex flex-col gap-2.5 rounded-[26px] border p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4',
+                'flex flex-col gap-2.5 rounded-[34px] border p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4',
                 subtleSurface,
               )}
             >
@@ -1173,7 +1143,7 @@ export default function GroupsPage() {
       />
 
       {/* Compact overview: one horizontal surface with divided sections */}
-      <div className={cn(card, "faculty-group-stats divide-x divide-zinc-100 py-3 dark:divide-zinc-800 sm:py-4")}>
+      <div aria-busy={showGhost} className={cn(card, "faculty-group-stats py-1.5")}>
         {[
           {
             id: 'all',
@@ -1222,7 +1192,7 @@ export default function GroupsPage() {
               </span>
               <span className="flex items-center gap-3">
                 {active && <span className="hidden text-[10px] font-medium text-zinc-500 dark:text-zinc-400 xl:inline">Selected</span>}
-                <span className={cn('text-sm font-semibold tabular-nums', stat.value ? heading : muted)}>{stat.value}</span>
+                <span className={cn('text-sm font-semibold tabular-nums', stat.value ? heading : muted)}>{showGhost ? <GhostBlock className="h-3.5 w-6"/> : error && !data ? '—' : stat.value}</span>
               </span>
             </button>
           );
@@ -1230,7 +1200,7 @@ export default function GroupsPage() {
       </div>
 
       {/* Responsive Search, Status Pills & Collapsible Filter Bar */}
-      <section id="group-filters" className={cn(card, 'p-3 sm:p-4')}>
+      <section id="group-filters" className={cn(card, 'p-4 sm:p-5')}>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-lg">
             <div className="relative min-w-0 flex-1">
@@ -1242,20 +1212,19 @@ export default function GroupsPage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search title, branch, coordinator..."
+                placeholder="Search groups..."
                 aria-label="Search submission groups"
                 className={searchInput}
               />
             </div>
 
+            {hasFilters && <button type="button" onClick={clearFilters} aria-label="Clear filters" title="Clear filters" className={cn(secondaryBtn,'min-h-9 shrink-0 px-2.5 sm:min-h-11')}><X size={14}/><span className="hidden sm:inline">Clear</span></button>}
             <button
               type="button"
               onClick={() => setShowFilters((prev) => !prev)}
               aria-expanded={showFilters}
               className={cn(
-                showFilters || advancedFilterCount > 0
-                  ? primaryBtn
-                  : secondaryBtn,
+                secondaryBtn,
                 'min-h-9 shrink-0 px-3 text-xs sm:min-h-11 sm:px-4',
               )}
             >
@@ -1269,7 +1238,7 @@ export default function GroupsPage() {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="hidden flex-wrap items-center gap-1.5 lg:flex">
             {STATUS_FILTERS.map((item) => {
               const active = statusFilter === item.id;
               return (
@@ -1277,10 +1246,11 @@ export default function GroupsPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setStatusFilter(item.id)}
+                  aria-pressed={active}
                   className={cn(
                     'rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition-colors sm:text-xs',
                     active
-                      ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
+                      ? 'border border-zinc-400 bg-white text-zinc-950 dark:border-zinc-500 dark:bg-zinc-900 dark:text-white'
                       : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100/80 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700',
                   )}
                 >
@@ -1289,21 +1259,14 @@ export default function GroupsPage() {
               );
             })}
 
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                aria-label="Clear filters"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
-              >
-                <X size={13} />
-              </button>
-            )}
           </div>
         </div>
 
         {showFilters && (
           <div className="mt-3 grid gap-2.5 border-t border-zinc-100 pt-3 dark:border-zinc-800 sm:grid-cols-2">
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:hidden">
+              {STATUS_FILTERS.map(item=><button key={item.id} type="button" aria-pressed={statusFilter===item.id} onClick={()=>setStatusFilter(item.id)} className={cn(smallBtn,statusFilter===item.id && 'border-zinc-400 text-zinc-950 dark:border-zinc-500 dark:text-white')}>{item.label}</button>)}
+            </div>
             <RoundedSelect
               withMargin={false}
               value={yearFilter}
@@ -1336,7 +1299,9 @@ export default function GroupsPage() {
       </section>
 
       {/* Groups Grid */}
-      <section id="group-list" className="scroll-mt-20">
+      <section id="group-list" className="scroll-mt-20 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1"><h2 className={cn(heading,'flex items-center gap-2 text-sm sm:text-base')}><FolderOpen size={17} className="text-violet-600 dark:text-violet-400"/>All groups</h2><span aria-live="polite" className={cn('text-xs tabular-nums',muted)}>{showGhost ? 'Loading…' : error && !data ? 'Unavailable' : `Showing ${filteredGroups.length} of ${groups.length}`}</span></div>
+        {error && data && <InlineAlert message="Could not refresh groups. Showing the last available records."/>}
         {showGhost ? (
           <GroupsGhostGrid />
         ) : error && groups.length === 0 ? (
@@ -1460,7 +1425,7 @@ export default function GroupsPage() {
 
             <fieldset
               className={cn(
-                'space-y-3 rounded-[28px] border p-3.5 sm:p-4',
+                'space-y-3 rounded-[34px] border p-3.5 sm:p-4',
                 subtleSurface,
               )}
             >
@@ -1600,7 +1565,7 @@ export default function GroupsPage() {
 
             <label
               className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-[28px] border p-3.5 transition hover:border-zinc-300 dark:hover:border-zinc-600',
+                'flex cursor-pointer items-start gap-3 rounded-[34px] border p-3.5 transition hover:border-zinc-300 dark:hover:border-zinc-600',
                 subtleSurface,
               )}
             >

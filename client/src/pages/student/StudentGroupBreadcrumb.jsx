@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 const BRAND = {
@@ -46,7 +46,7 @@ const breadcrumbStyles = `
     position: relative;
   }
 
-  .rf-sliding-pill {
+  .rf-crumb-pill {
     position: absolute;
     top: 0;
     left: 0;
@@ -60,28 +60,20 @@ const breadcrumbStyles = `
       opacity 160ms ease;
   }
 
-  .rf-sliding-pill--hover {
+  .rf-crumb-pill--hover {
     z-index: 0;
-    background: rgba(244, 244, 245, 0.96);
+    background: #f4f4f5;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   }
-  :is(.dark .rf-sliding-pill--hover) {
-    background: rgba(39, 39, 42, 0.9);
+  :is(.dark .rf-crumb-pill--hover) {
+    background: #27272a;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
   }
 
-  .rf-sliding-pill--active {
-    z-index: 0;
-    background: rgba(238, 242, 255, 0.96);
-    box-shadow: inset 0 0 0 1px rgba(199, 210, 254, 0.8);
-  }
-  :is(.dark .rf-sliding-pill--active) {
-    background: rgba(99, 102, 241, 0.16);
-    box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.24);
-  }
+
 
   @media (prefers-reduced-motion: reduce) {
-    .rf-sliding-pill {
+    .rf-crumb-pill {
       transition: none;
     }
   }
@@ -97,12 +89,12 @@ function OriginalBrandIcon({ size = 36 }) {
       aria-label={`${BRAND.name} logo`}
       className="h-full w-full"
     >
-      <rect width="48" height="48" rx="24" fill="#4f46e5" />
+      <rect width="48" height="48" rx="24" fill="#000000" />
       <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
       <path
         d="m11 24 13 6.5L37 24"
         fill="none"
-        stroke="#c7d2fe"
+        stroke="#e4e4e7"
         strokeWidth="2.7"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -110,7 +102,7 @@ function OriginalBrandIcon({ size = 36 }) {
       <path
         d="m11 30.5 13 6.5 13-6.5"
         fill="none"
-        stroke="#a5b4fc"
+        stroke="#a1a1aa"
         strokeWidth="2.7"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -130,7 +122,7 @@ function BrandLogo({ src = BRAND.logoUrl, className = '' }) {
 
   return (
     <div
-      className={`relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-600 ring-1 ring-indigo-500/15 sm:h-9 sm:w-9 dark:ring-white/10 ${className}`}
+      className={`relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-black ring-1 ring-zinc-500/15 sm:h-9 sm:w-9 dark:ring-white/10 ${className}`}
     >
       {showImage ? (
         <img
@@ -344,10 +336,12 @@ function formatSegmentLabel(segment, isLast, customCurrentLabel) {
   if (isLast && typeof customCurrentLabel === 'string' && customCurrentLabel.trim()) {
     return customCurrentLabel.trim();
   }
-  const clean = decodeURIComponent(segment).trim();
+  let clean;
+  try { clean = decodeURIComponent(segment).trim(); }
+  catch { clean = segment.trim(); }
   const lower = clean.toLowerCase();
   if (ROUTE_LABEL_MAP[lower]) return ROUTE_LABEL_MAP[lower];
-  if (/^[a-f\d]{16,}$/i.test(clean) || /^\d+$/.test(clean)) {
+  if (/^[a-f\d-]{16,}$/i.test(clean) || /^\d+$/.test(clean)) {
     return isLast ? 'Details' : `#${clean.slice(0, 6)}`;
   }
   return clean
@@ -438,10 +432,10 @@ function resolveSymmetricIcon(item) {
 }
 
 const crumb =
-  'relative z-10 inline-flex h-9 shrink-0 touch-manipulation items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold leading-none transition-colors duration-150 motion-safe:active:scale-95 sm:text-[13.5px]';
-const current = 'cursor-default select-none text-indigo-700 dark:text-indigo-200';
+  'relative z-10 inline-flex h-9 shrink-0 touch-manipulation items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold leading-none transition-colors duration-150 sm:text-[13.5px]';
+const current = 'cursor-default select-none bg-zinc-900 text-white dark:bg-zinc-200 dark:text-zinc-900';
 const crumbLink =
-  'text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-300 dark:hover:text-white';
+  'text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-300 dark:hover:text-white';
 
 const EMPTY_BOX = { x: 0, y: 0, width: 0, height: 0, visible: false };
 
@@ -454,7 +448,6 @@ export default function StudentGroupBreadcrumb({
   const trackRef = useRef(null);
   const itemRefs = useRef(new Map());
   const [historyTrail, setHistoryTrail] = useState(() => readStoredTrail());
-  const [activeBox, setActiveBox] = useState(EMPTY_BOX);
   const [hoverBox, setHoverBox] = useState(EMPTY_BOX);
 
   const hierarchyNodes = useMemo(
@@ -516,38 +509,12 @@ export default function StudentGroupBreadcrumb({
     };
   }, []);
 
-  const syncActivePill = useCallback(() => {
-    const currentEl = itemRefs.current.get('current');
-    const box = measureElement(currentEl);
-    setActiveBox(box || EMPTY_BOX);
-  }, [measureElement]);
-
-  useLayoutEffect(() => {
-    syncActivePill();
-    const frame = window.requestAnimationFrame(syncActivePill);
-    return () => window.cancelAnimationFrame(frame);
-  }, [syncActivePill, resolvedTrail, location.pathname]);
-
   useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-
-    const handleResize = () => {
-      syncActivePill();
-    };
-    window.addEventListener('resize', handleResize);
-
-    let observer;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(handleResize);
-      observer.observe(track);
-    }
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      observer?.disconnect();
-    };
-  }, [syncActivePill]);
+    const reset = () => setHoverBox(EMPTY_BOX);
+    reset();
+    window.addEventListener('resize', reset);
+    return () => window.removeEventListener('resize', reset);
+  }, [location.pathname]);
 
   // Hover pill only moves across previous/clickable items, never on the current page crumb
   const handlePreviousEnter = (key) => {
@@ -563,12 +530,12 @@ export default function StudentGroupBreadcrumb({
   return (
     <>
       <style>{breadcrumbStyles}</style>
-      <header className="student-breadcrumb sticky top-[4.25rem] z-30 flex min-h-12 w-full min-w-0 items-center gap-2.5 overflow-visible rounded-full border border-zinc-200 bg-white px-2.5 py-1 shadow-2xs transition-all duration-200 sm:min-h-14 sm:gap-3 sm:px-4 lg:top-2.5 dark:border-zinc-800 dark:bg-[#0e0e11]">
+      <header className="student-breadcrumb sticky top-[4.25rem] z-30 hidden lg:flex min-h-12 w-full min-w-0 items-center gap-2.5 overflow-visible rounded-full border border-zinc-200 bg-white px-2.5 py-1 shadow-2xs sm:min-h-14 sm:gap-3 sm:px-4 lg:top-2.5 dark:border-zinc-800 dark:bg-zinc-950">
         <Link
           to="/app/dashboard"
           aria-label={BRAND.name}
           title={BRAND.name}
-          className="shrink-0 touch-manipulation rounded-full transition-transform motion-safe:active:scale-95"
+          className="shrink-0 touch-manipulation rounded-full"
         >
           <BrandLogo />
         </Link>
@@ -588,24 +555,12 @@ export default function StudentGroupBreadcrumb({
           <ol
             ref={trackRef}
             onMouseLeave={handleTrackLeave}
-            className="rf-crumb-track flex w-max min-w-full items-center gap-1 py-0.5 text-zinc-600 dark:text-zinc-300"
+            className="rf-crumb-track isolate flex w-max min-w-full items-center gap-1 py-0.5 text-zinc-600 dark:text-zinc-300"
           >
-            {/* Subtle highlight pill on current page crumb */}
-            <span
-              aria-hidden="true"
-              className="rf-sliding-pill rf-sliding-pill--active"
-              style={{
-                width: `${activeBox.width}px`,
-                height: `${activeBox.height}px`,
-                opacity: activeBox.visible ? 1 : 0,
-                transform: `translate3d(${activeBox.x}px, ${activeBox.y}px, 0)`,
-              }}
-            />
-
             {/* Smooth sliding hover pill ONLY on previous/clickable links */}
             <span
               aria-hidden="true"
-              className="rf-sliding-pill rf-sliding-pill--hover"
+              className="rf-crumb-pill rf-crumb-pill--hover"
               style={{
                 width: `${hoverBox.width}px`,
                 height: `${hoverBox.height}px`,
@@ -623,12 +578,13 @@ export default function StudentGroupBreadcrumb({
                 onMouseEnter={() => handlePreviousEnter('workspace')}
                 onFocus={() => handlePreviousEnter('workspace')}
                 onBlur={handleTrackLeave}
+                onClick={handleTrackLeave}
                 to="/app/dashboard"
                 className={`${crumb} ${crumbLink} group`}
               >
                 <SolidOverviewIcon
                   size={15}
-                  className="shrink-0 text-zinc-500 transition-colors group-hover:text-indigo-600 dark:text-zinc-400 dark:group-hover:text-indigo-400"
+                  className="shrink-0 text-zinc-500 transition-colors group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
                 />
                 <span>Workspace</span>
               </Link>
@@ -650,17 +606,14 @@ export default function StudentGroupBreadcrumb({
                   />
                   {isLast || !item.to ? (
                     <span
-                      ref={(node) => {
-                        if (node) itemRefs.current.set('current', node);
-                        else itemRefs.current.delete('current');
-                      }}
+                      onMouseEnter={handleTrackLeave}
                       aria-current={isLast ? 'page' : undefined}
                       className={`${crumb} ${current}`}
                     >
                       {Icon && (
                         <Icon
                           size={15}
-                          className="shrink-0 text-indigo-600 dark:text-indigo-400"
+                          className="shrink-0 text-current"
                         />
                       )}
                       <span title={item.label}>{item.label}</span>
@@ -674,13 +627,14 @@ export default function StudentGroupBreadcrumb({
                       onMouseEnter={() => handlePreviousEnter(key)}
                       onFocus={() => handlePreviousEnter(key)}
                       onBlur={handleTrackLeave}
+                      onClick={handleTrackLeave}
                       to={item.to}
                       className={`${crumb} ${crumbLink} group`}
                     >
                       {Icon && (
                         <Icon
                           size={15}
-                          className="shrink-0 text-zinc-500 transition-colors group-hover:text-indigo-600 dark:text-zinc-400 dark:group-hover:text-indigo-400"
+                          className="shrink-0 text-zinc-500 transition-colors group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
                         />
                       )}
                       <span>{item.label}</span>

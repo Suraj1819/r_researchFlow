@@ -50,6 +50,67 @@ function queryString(params = {}) {
   return searchParams.toString();
 }
 
+function normalizeStringArray(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => (typeof item === 'string' ? item : item?.name || item?.title || ''))
+      .map((item) => String(item).trim())
+      .filter(Boolean);
+  }
+  if (typeof value === 'string') {
+    return value
+      .split(/[,\n]/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function normalizeIdeaDifficulty(value) {
+  const raw = String(value || 'medium').toLowerCase().trim();
+  if (raw === 'easy' || raw.includes('beginner')) return 'easy';
+  if (raw === 'medium' || raw === 'intermediate') return 'medium';
+  if (raw === 'hard' || raw.includes('expert')) return 'hard';
+  if (raw === 'advanced') return 'advanced';
+  return 'medium';
+}
+
+function sanitizeIdeaPayload(raw = {}) {
+  const title = String(raw.title || raw.name || '').trim();
+  const payload = {
+    title,
+    difficulty: normalizeIdeaDifficulty(raw.difficulty),
+    is_published: raw.is_published !== undefined ? Boolean(raw.is_published) : true,
+  };
+
+  const problemStatement = String(raw.problem_statement || '').trim();
+  if (problemStatement) payload.problem_statement = problemStatement;
+
+  const description = String(raw.description || '').trim();
+  if (description) payload.description = description;
+
+  const expectedOutcome = String(raw.expected_outcome || '').trim();
+  if (expectedOutcome) payload.expected_outcome = expectedOutcome;
+
+  const estimatedDuration = String(raw.estimated_duration || '').trim();
+  if (estimatedDuration) payload.estimated_duration = estimatedDuration;
+
+  const features = normalizeStringArray(raw.suggested_features ?? raw.features);
+  if (features.length > 0) payload.suggested_features = features;
+
+  const technologies = normalizeStringArray(
+    raw.recommended_technologies ?? raw.technologies ?? raw.tech_stack
+  );
+  if (technologies.length > 0) payload.recommended_technologies = technologies;
+
+  const categoryId = raw.category_id || raw.categoryId;
+  if (typeof categoryId === 'string' && categoryId.trim()) {
+    payload.category_id = categoryId.trim();
+  }
+
+  return payload;
+}
+
 function getErrorMessage(body, fallback) {
   return (
     body?.error?.message ||
@@ -67,7 +128,7 @@ function createApiError(body, status, fallback) {
     typeof body?.error === 'object'
       ? body.error?.code
       : body?.code;
-  err.fieldErrors = body?.error?.fieldErrors;
+  err.fieldErrors = body?.error?.fieldErrors || body?.details || body?.errors;
   err.response = body;
 
   return err;
@@ -133,6 +194,7 @@ async function executeRequest(path, options, token) {
       status: response.status,
       code: err.code,
       message: err.message,
+      fieldErrors: err.fieldErrors,
     });
 
     throw err;
@@ -285,17 +347,6 @@ function normalizeProjectStatus(status) {
     .replace(/[\s-]+/g, '_');
 }
 
-/**
- * Resubmit a project for faculty review after changes_requested OR rejected.
- *
- * Preferred route: POST /reviews/:id/resubmit  (both statuses)
- * Fallbacks (if backend returns INVALID_STATE):
- *   1) POST /projects/:id/resubmit
- *   2) POST /projects/:id/submit with { resubmit: true, faculty_ids }
- *
- * Backend should accept both `changes_requested` and `rejected` on the
- * reviews resubmit route and move status back to `submitted` / `under_review`.
- */
 async function resubmitProjectForReview(projectId, { status, facultyIds = [] } = {}) {
   const s = normalizeProjectStatus(status);
   const id = encodeURIComponent(projectId);
@@ -308,12 +359,7 @@ async function resubmitProjectForReview(projectId, { status, facultyIds = [] } =
     s === 'not_approved' ||
     s === 'disapproved';
 
-  if (!isResubmittable && s && s !== 'draft' && s !== 'awaiting_members') {
-    // Still try resubmit routes for unknown post-review statuses
-  }
-
   if (isResubmittable || !s) {
-    // 1) Canonical review resubmit (changes_requested + rejected)
     try {
       return await request(`/reviews/${id}/resubmit`, {
         method: 'POST',
@@ -324,20 +370,17 @@ async function resubmitProjectForReview(projectId, { status, facultyIds = [] } =
         }),
       });
     } catch (err) {
-      // Some backends reject a body on this route — retry with empty POST
       if (err?.status === 400 || err?.status === 415 || err?.code === 'INVALID_STATE') {
         try {
           return await request(`/reviews/${id}/resubmit`, { method: 'POST' });
         } catch (err2) {
           if (err2?.code !== 'INVALID_STATE' && err2?.status !== 400) throw err2;
-          // continue to fallbacks
         }
       } else {
         throw err;
       }
     }
 
-    // 2) Project-level resubmit route (if implemented)
     try {
       return await request(`/projects/${id}/resubmit`, {
         method: 'POST',
@@ -352,7 +395,6 @@ async function resubmitProjectForReview(projectId, { status, facultyIds = [] } =
       }
     }
 
-    // 3) Submit with explicit resubmit flag + faculty ids
     try {
       return await request(`/projects/${id}/submit`, {
         method: 'POST',
@@ -378,7 +420,6 @@ async function resubmitProjectForReview(projectId, { status, facultyIds = [] } =
     }
   }
 
-  // Draft / first-time submit
   return request(`/projects/${id}/submit`, {
     method: 'POST',
     body: jsonBody({ faculty_ids: ids }),
@@ -705,10 +746,6 @@ export const api = {
       body: jsonBody(data),
     }),
 
-  /**
-   * Resubmit after faculty decision.
-   * Backend should accept both `changes_requested` and `rejected`.
-   */
   resubmitProject: (projectId) =>
     request(`/reviews/${encodeURIComponent(projectId)}/resubmit`, {
       method: 'POST',
@@ -723,7 +760,10 @@ export const api = {
   getIdea: (id) => request(`/ideas/${encodeURIComponent(id)}`),
 
   createIdea: (data) =>
-    request('/ideas', { method: 'POST', body: jsonBody(data) }),
+    request('/ideas', { method: 'POST', body: jsonBody(sanitizeIdeaPayload(data)) }),
+
+  deleteIdea: (id) =>
+    request(`/ideas/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   useIdea: (id) =>
     request(`/ideas/${encodeURIComponent(id)}/use`, { method: 'POST' }),

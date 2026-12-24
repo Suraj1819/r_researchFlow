@@ -14,6 +14,7 @@ import reviewsRouter from './reviews.js';
 import ideasRouter from './ideas.js';
 import adminRouter from './admin.js';
 import supervisionRouter from './supervision.js';
+import facultyWorkspaceRouter from './facultyWorkspace.js';
 
 const router = Router();
 
@@ -45,5 +46,8 @@ router.use('/admin', adminRouter);
 
 // Meetings & Supervision
 router.use('/supervision', supervisionRouter);
+
+// Faculty Workspace
+router.use('/faculty-workspace', facultyWorkspaceRouter);
 
 export default router;

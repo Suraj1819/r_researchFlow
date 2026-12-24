@@ -8,6 +8,24 @@ import { useTheme } from '../../lib/ThemeContext';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 
+export function WorkspaceLoading() {
+  return (
+    <div role="status" aria-live="polite" className="fixed inset-0 z-[9999] flex min-h-[100dvh] w-full items-center justify-center bg-white px-5 dark:bg-[#09090b]">
+      <div className="flex flex-col items-center text-center">
+        <div className="grid h-16 w-16 place-items-center rounded-full bg-black text-white dark:bg-white dark:text-black">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" fill="currentColor" />
+            <path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+        <div aria-hidden="true" className="mt-6 h-6 w-6 animate-spin rounded-full border-2 border-zinc-200 border-t-zinc-950 dark:border-zinc-800 dark:border-t-white" />
+        <h2 className="mt-5 text-sm font-semibold text-zinc-950 dark:text-white">Research Flow Workspace</h2>
+        <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">Preparing your workspace...</p>
+      </div>
+    </div>
+  );
+}
+
 const BRAND = {
   name: 'Research Flow',
   tagline: 'Research & Project Workspace',
@@ -15,65 +33,28 @@ const BRAND = {
 };
 
 /* -------------------------------------------------------
-   Original Stacked Layers Brand Icon + Image Container
+   Brand Icon + Image Container (no border/ring)
 ------------------------------------------------------- */
 
 function OriginalBrandIcon({ size = 38 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label={`${BRAND.name} logo`}
-      className="h-full w-full"
-    >
-      <rect width="48" height="48" rx="24" fill="#27272a" />
+    <svg width={size} height={size} viewBox="0 0 48 48" role="img" aria-label={`${BRAND.name} logo`} className="h-full w-full">
+      <rect width="48" height="48" rx="24" fill="#000" />
       <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path
-        d="m11 24 13 6.5L37 24"
-        fill="none"
-        stroke="#d4d4d8"
-        strokeWidth="2.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="m11 30.5 13 6.5 13-6.5"
-        fill="none"
-        stroke="#a1a1aa"
-        strokeWidth="2.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#e4e4e7" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a1a1aa" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function BrandLogo({ size = 38, src = BRAND.logoUrl, className }) {
   const [imgFailed, setImgFailed] = useState(false);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [src]);
-
+  useEffect(() => setImgFailed(false), [src]);
   const showImage = Boolean(src) && !imgFailed;
-
   return (
-    <div
-      style={{ width: size, height: size }}
-      className={cn(
-        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 shadow-sm ring-2 ring-zinc-500/15 dark:ring-white/10',
-        className,
-      )}
-    >
+    <div style={{ width: size, height: size }} className={cn('relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-black', className)}>
       {showImage ? (
-        <img
-          src={src}
-          alt={BRAND.name}
-          onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover"
-        />
+        <img src={src} alt={BRAND.name} onError={() => setImgFailed(true)} className="h-full w-full object-cover" />
       ) : (
         <OriginalBrandIcon size={size} />
       )}
@@ -82,7 +63,7 @@ function BrandLogo({ size = 38, src = BRAND.logoUrl, className }) {
 }
 
 /* -------------------------------------------------------
-   Redesigned Professional 100% Solid-Filled Icons
+   Solid Icons
 ------------------------------------------------------- */
 
 function SolidOverviewIcon({ size = 20, className }) {
@@ -92,31 +73,20 @@ function SolidOverviewIcon({ size = 20, className }) {
     </svg>
   );
 }
-
 function SolidProjectsIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z"
-      />
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" />
     </svg>
   );
 }
-
 function SolidProjectNewIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm7 6.25a1 1 0 0 1 1 1v1.75h1.75a1 1 0 1 1 0 2H13v1.75a1 1 0 1 1-2 0V14.5H9.25a1 1 0 1 1 0-2H11v-1.75a1 1 0 0 1 1-1Z"
-      />
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm7 6.25a1 1 0 0 1 1 1v1.75h1.75a1 1 0 1 1 0 2H13v1.75a1 1 0 1 1-2 0V14.5H9.25a1 1 0 1 1 0-2H11v-1.75a1 1 0 0 1 1-1Z" />
     </svg>
   );
 }
-
 function SolidGroupsIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -124,19 +94,13 @@ function SolidGroupsIcon({ size = 20, className }) {
     </svg>
   );
 }
-
 function SolidKeyIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M14.75 2.75a6.5 6.5 0 0 0-6.1 8.74l-5.54 5.54a1.3 1.3 0 0 0-.36.91V20c0 .72.58 1.3 1.3 1.3h2.45a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.2a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.16c.34 0 .67-.14.91-.38l.54-.54a6.5 6.5 0 1 0 1.84-12.63Zm1.65 4.4a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3Z"
-      />
+      <path fillRule="evenodd" clipRule="evenodd" d="M14.75 2.75a6.5 6.5 0 0 0-6.1 8.74l-5.54 5.54a1.3 1.3 0 0 0-.36.91V20c0 .72.58 1.3 1.3 1.3h2.45a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.2a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.16c.34 0 .67-.14.91-.38l.54-.54a6.5 6.5 0 1 0 1.84-12.63Zm1.65 4.4a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3Z" />
     </svg>
   );
 }
-
 function SolidIdeasIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -144,19 +108,13 @@ function SolidIdeasIcon({ size = 20, className }) {
     </svg>
   );
 }
-
 function SolidTasksIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z"
-      />
+      <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" />
     </svg>
   );
 }
-
 function SolidVideoIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -164,7 +122,6 @@ function SolidVideoIcon({ size = 20, className }) {
     </svg>
   );
 }
-
 function SolidMailIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -172,7 +129,6 @@ function SolidMailIcon({ size = 20, className }) {
     </svg>
   );
 }
-
 function SolidBellIcon({ size = 21, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -180,31 +136,27 @@ function SolidBellIcon({ size = 21, className }) {
     </svg>
   );
 }
-
 function SolidProfileIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 6.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Zm-5.4 10.6a7.72 7.72 0 0 0 10.8 0 6.2 6.2 0 0 0-10.8 0Z"
-      />
+      <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 6.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Zm-5.4 10.6a7.72 7.72 0 0 0 10.8 0 6.2 6.2 0 0 0-10.8 0Z" />
     </svg>
   );
 }
-
 function SolidSettingsIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M10.25 2.4a1.85 1.85 0 0 1 3.5 0l.37 1.14c.28.1.55.21.81.34l1.08-.55a1.85 1.85 0 0 1 2.46.8l.88 1.52a1.85 1.85 0 0 1-.54 2.54l-.98.7c.03.29.05.59.05.89s-.02.6-.05.89l.98.7a1.85 1.85 0 0 1 .54 2.54l-.88 1.52a1.85 1.85 0 0 1-2.46.8l-1.08-.55c-.26.13-.53.24-.81.34l-.37 1.14a1.85 1.85 0 0 1-3.5 0l-.37-1.14a7.3 7.3 0 0 1-.81-.34l-1.08.55a1.85 1.85 0 0 1-2.46-.8l-.88-1.52a1.85 1.85 0 0 1 .54-2.54l.98-.7A7.2 7.2 0 0 1 6.12 12c0-.3.02-.6.05-.89l-.98-.7a1.85 1.85 0 0 1-.54-2.54l.88-1.52a1.85 1.85 0 0 1 2.46-.8l1.08.55c.26-.13.53-.24.81-.34l.37-1.14ZM12 8.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z"
-      />
+      <path fillRule="evenodd" clipRule="evenodd" d="M10.25 2.4a1.85 1.85 0 0 1 3.5 0l.37 1.14c.28.1.55.21.81.34l1.08-.55a1.85 1.85 0 0 1 2.46.8l.88 1.52a1.85 1.85 0 0 1-.54 2.54l-.98.7c.03.29.05.59.05.89s-.02.6-.05.89l.98.7a1.85 1.85 0 0 1 .54 2.54l-.88 1.52a1.85 1.85 0 0 1-2.46.8l-1.08-.55c-.26.13-.53.24-.81.34l-.37 1.14a1.85 1.85 0 0 1-3.5 0l-.37-1.14a7.3 7.3 0 0 1-.81-.34l-1.08.55a1.85 1.85 0 0 1-2.46-.8l-.88-1.52a1.85 1.85 0 0 1 .54-2.54l.98-.7A7.2 7.2 0 0 1 6.12 12c0-.3.02-.6.05-.89l-.98-.7a1.85 1.85 0 0 1-.54-2.54l.88-1.52a1.85 1.85 0 0 1 2.46-.8l1.08.55c.26-.13.53-.24.81-.34l.37-1.14ZM12 8.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z" />
     </svg>
   );
 }
-
+function SolidCreditCardIcon({ size = 20, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M2.25 6.75A2.75 2.75 0 0 1 5 4h14a2.75 2.75 0 0 1 2.75 2.75v10.5A2.75 2.75 0 0 1 19 20H5a2.75 2.75 0 0 1-2.75-2.75V6.75Zm2.5-.55a.55.55 0 0 0-.55.55V7.5h15.6v-.75a.55.55 0 0 0-.55-.55H4.75ZM4.2 9.7v1.55h15.6V9.7H4.2Zm2.3 4.05a1.1 1.1 0 0 0 0 2.2h4.5a1.1 1.1 0 1 0 0-2.2H6.5Z" />
+    </svg>
+  );
+}
 function SolidSunIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -212,7 +164,6 @@ function SolidSunIcon({ size = 20, className }) {
     </svg>
   );
 }
-
 function SolidMoonIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -220,7 +171,6 @@ function SolidMoonIcon({ size = 20, className }) {
     </svg>
   );
 }
-
 function SolidLogoutIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -228,28 +178,14 @@ function SolidLogoutIcon({ size = 20, className }) {
     </svg>
   );
 }
-
 function SolidSpinnerIcon({ size = 18, className }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={cn('animate-spin', className)}
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={cn('animate-spin', className)}>
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3.2" />
-      <path
-        d="M21 12a9 9 0 0 0-9-9"
-        stroke="currentColor"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-      />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
     </svg>
   );
 }
-
 function SolidMenuIcon({ size = 20, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -259,7 +195,6 @@ function SolidMenuIcon({ size = 20, className }) {
     </svg>
   );
 }
-
 function SolidCloseIcon({ size = 19, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
@@ -267,39 +202,31 @@ function SolidCloseIcon({ size = 19, className }) {
     </svg>
   );
 }
-
 function SolidSidebarCollapseIcon({ size = 18, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M5 3.5A2.5 2.5 0 0 0 2.5 6v12A2.5 2.5 0 0 0 5 20.5h14a2.5 2.5 0 0 0 2.5-2.5V6A2.5 2.5 0 0 0 19 3.5H5ZM9 6v12h10a.5.5 0 0 0 .5-.5v-11A.5.5 0 0 0 19 6H9Zm6.78 3.47a.85.85 0 0 1 0 1.2L14.45 12l1.33 1.33a.85.85 0 1 1-1.2 1.2l-1.93-1.93a.85.85 0 0 1 0-1.2l1.93-1.93a.85.85 0 0 1 1.2 0Z"
-      />
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.5 2.5 0 0 0 2.5 6v12A2.5 2.5 0 0 0 5 20.5h14a2.5 2.5 0 0 0 2.5-2.5V6A2.5 2.5 0 0 0 19 3.5H5ZM9 6v12h10a.5.5 0 0 0 .5-.5v-11A.5.5 0 0 0 19 6H9Zm6.78 3.47a.85.85 0 0 1 0 1.2L14.45 12l1.33 1.33a.85.85 0 1 1-1.2 1.2l-1.93-1.93a.85.85 0 0 1 0-1.2l1.93-1.93a.85.85 0 0 1 1.2 0Z" />
     </svg>
   );
 }
-
 function SolidSidebarExpandIcon({ size = 18, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M5 3.5A2.5 2.5 0 0 0 2.5 6v12A2.5 2.5 0 0 0 5 20.5h14a2.5 2.5 0 0 0 2.5-2.5V6A2.5 2.5 0 0 0 19 3.5H5ZM9 6v12h10a.5.5 0 0 0 .5-.5v-11A.5.5 0 0 0 19 6H9Zm3.47 3.47a.85.85 0 0 1 1.2 0l1.93 1.93a.85.85 0 0 1 0 1.2l-1.93 1.93a.85.85 0 1 1-1.2-1.2L13.8 12l-1.33-1.33a.85.85 0 0 1 0-1.2Z"
-      />
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.5 2.5 0 0 0 2.5 6v12A2.5 2.5 0 0 0 5 20.5h14a2.5 2.5 0 0 0 2.5-2.5V6A2.5 2.5 0 0 0 19 3.5H5ZM9 6v12h10a.5.5 0 0 0 .5-.5v-11A.5.5 0 0 0 19 6H9Zm3.47 3.47a.85.85 0 0 1 1.2 0l1.93 1.93a.85.85 0 0 1 0 1.2l-1.93 1.93a.85.85 0 1 1-1.2-1.2L13.8 12l-1.33-1.33a.85.85 0 0 1 0-1.2Z" />
     </svg>
   );
 }
-
 function SolidSearchIcon({ size = 19, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z"
-      />
+      <path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" />
+    </svg>
+  );
+}
+function SolidChevronRightIcon({ size = 15, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M9.47 6.22a.75.75 0 0 1 1.06 0l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06L14.19 12 9.47 7.28a.75.75 0 0 1 0-1.06Z" />
     </svg>
   );
 }
@@ -314,99 +241,138 @@ const PRIMARY_NAV = [
   { to: '/app/groups', label: 'My Groups', icon: SolidGroupsIcon, keywords: 'team squad members' },
   { to: '/app/tasks', label: 'My Tasks', icon: SolidTasksIcon, keywords: 'todos deadlines assignments' },
 ];
-
 const SECONDARY_NAV = [
   { to: '/app/ideas', label: 'Ideas Library', icon: SolidIdeasIcon, keywords: 'topics research inspiration' },
   { to: '/app/meetings', label: 'Meeting Room', icon: SolidVideoIcon, keywords: 'call video conference' },
   { to: '/app/invitations', label: 'Invitations', icon: SolidMailIcon, keywords: 'invites requests join' },
   { to: '/app/notifications', label: 'Notifications', icon: SolidBellIcon, keywords: 'alerts updates activity' },
 ];
-
 const QUICK_NAV = [
   { to: '/app/projects/new', label: 'New Project', icon: SolidProjectNewIcon, keywords: 'create add project' },
   { to: '/app/projects/join', label: 'Join by ID', icon: SolidKeyIcon, keywords: 'code invite token' },
 ];
-
 const ACCOUNT_NAV = [
   { to: '/app/profile', label: 'Profile', icon: SolidProfileIcon, keywords: 'student details bio links' },
+  { to: '/app/billing', label: 'Billing', icon: SolidCreditCardIcon, keywords: 'plan subscription payment invoices' },
   { to: '/app/settings', label: 'Settings', icon: SolidSettingsIcon, keywords: 'account preferences' },
 ];
-
 const MOBILE_BOTTOM_TABS = [
   { to: '/app/dashboard', label: 'Overview', icon: SolidOverviewIcon, end: true },
   { to: '/app/projects', label: 'Projects', icon: SolidProjectsIcon, end: true },
   { to: '/app/tasks', label: 'Tasks', icon: SolidTasksIcon, end: false },
   { to: '/app/profile', label: 'Profile', icon: SolidProfileIcon, end: false },
 ];
-
 const ALL_NAV_ITEMS = [...PRIMARY_NAV, ...SECONDARY_NAV, ...QUICK_NAV, ...ACCOUNT_NAV];
 
 const WIDTH_KEY = 'rf-sidebar-width';
 const COLLAPSE_KEY = 'rf-sidebar-collapsed';
-
-const SIDEBAR_ICON = 74;
+const SIDEBAR_ICON = 76;
 const SIDEBAR_ICON_SNAP = 140;
-const SIDEBAR_MIN_EXPANDED = 216;
+const SIDEBAR_MIN_EXPANDED = 224;
 const SIDEBAR_MAX = 350;
-const SIDEBAR_DEFAULT = 260;
-
-const scrollbarClass = 'rf-scrollbar overflow-y-auto overflow-x-hidden';
-
+const SIDEBAR_DEFAULT = 264;
 function clampDragWidth(n) {
   return Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_ICON, Math.round(n)));
 }
 
 /* -------------------------------------------------------
-   Clean SaaS Navigation Group (Rounded Pills + Larger Icons)
+   Sliding Pill Styles
 ------------------------------------------------------- */
 
-function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
+/* -------------------------------------------------------
+   NavSection
+------------------------------------------------------- */
+
+function SidebarHoverNavigation({ children, className, label = "Workspace navigation" }) {
+  const navRef = useRef(null);
+  const targetRef = useRef(null);
+  const location = useLocation();
+  const [pill, setPill] = useState({ x: 0, y: 0, width: 0, height: 0, visible: false });
+  const hide = useCallback(() => {
+    targetRef.current = null;
+    setPill(prev => ({ ...prev, visible: false }));
+  }, []);
+  const measure = useCallback((target) => {
+    const nav = navRef.current;
+    if (!nav || !target || !nav.contains(target) || target.classList.contains('rf-nav-selected') || target.disabled) {
+      hide();
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const base = nav.getBoundingClientRect();
+    targetRef.current = target;
+    setPill({ x: rect.left - base.left - nav.clientLeft + nav.scrollLeft,
+      y: rect.top - base.top - nav.clientTop + nav.scrollTop,
+      width: rect.width, height: rect.height, visible: true });
+  }, [hide]);
+  useLayoutEffect(() => { hide(); }, [location.pathname, hide]);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (targetRef.current) measure(targetRef.current);
+    });
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [measure]);
   return (
-    <div className={cn('mb-5', iconOnly && 'mb-3.5')}>
+    <nav ref={navRef} aria-label={label}
+      className={cn('relative isolate', className)}
+      onPointerOver={event => {
+        if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+        const target = event.target.closest?.('[data-rf-sidebar-item]');
+        if (target && target !== targetRef.current) measure(target);
+      }}
+      onPointerLeave={hide}
+      onFocus={event => {
+        const target = event.target.closest?.('[data-rf-sidebar-item]');
+        if (target && target.matches(':focus-visible')) measure(target);
+      }}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) hide(); }}
+      onClick={hide}>
+      <span aria-hidden="true" className="rf-sidebar-hover-pill" style={{
+        width: pill.width, height: pill.height,
+        transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`,
+        opacity: pill.visible ? 1 : 0,
+      }} />
+      {children}
+    </nav>
+  );
+}
+
+function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
+
+  return (
+    <div className={cn('mb-4', iconOnly && 'mb-3')}>
       {title && !iconOnly ? (
-        <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-          {title}
-        </p>
+        <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500">{title}</p>
       ) : null}
+      {title && iconOnly ? <div className="mx-auto mb-2.5 h-px w-6 bg-zinc-200 dark:bg-zinc-800" /> : null}
 
-      {title && iconOnly ? (
-        <div className="mx-auto mb-2.5 h-px w-6 bg-zinc-200 dark:bg-zinc-800" />
-      ) : null}
+      <ul
 
-      <ul className="space-y-1">
+
+        className={cn('rf-nav-track space-y-1', iconOnly && 'flex flex-col items-center')}
+      >
+
+
         {items.map(({ to, label, icon: Icon }) => {
           const isNotifications = to === '/app/notifications';
           const showBadge = isNotifications && unreadCount > 0;
-
           return (
-            <li key={to} className="min-w-0">
+            <li key={to} className={cn('min-w-0', iconOnly && 'flex w-full justify-center')}>
               <NavLink
                 to={to}
-                end={
-                  to === '/app/dashboard' ||
-                  to === '/app/groups' ||
-                  to === '/app/projects'
-                }
+                end={to === '/app/dashboard' || to === '/app/groups' || to === '/app/projects'}
                 onClick={onNavigate}
-                title={
-                  iconOnly
-                    ? `${label}${showBadge ? ` (${unreadCount} unread)` : ''}`
-                    : undefined
-                }
-                aria-label={
-                  isNotifications
-                    ? `${label}${showBadge ? `, ${unreadCount} unread` : ''}`
-                    : label
-                }
+                data-rf-sidebar-item
+                title={iconOnly ? `${label}${showBadge ? ` (${unreadCount} unread)` : ''}` : undefined}
+                aria-label={isNotifications ? `${label}${showBadge ? `, ${unreadCount} unread` : ''}` : label}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex touch-manipulation items-center rounded-full font-medium transition-colors duration-150 active:bg-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:active:bg-zinc-700',
-                    iconOnly
-                      ? 'mx-auto h-11 w-11 justify-center'
-                      : 'min-h-11 w-full gap-2.5 px-2.5 py-1.5 text-sm',
-                    isActive
-                      ? 'bg-zinc-200 font-semibold text-zinc-950 hover:bg-zinc-200 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-700'
-                      : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white',
+                    'group relative z-10 flex touch-manipulation items-center font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500',
+                    iconOnly ? 'h-11 w-11 shrink-0 justify-center rounded-full' : 'min-h-10 w-full gap-2.5 rounded-full px-3 py-2 text-[13.5px]',
+                    isActive ? 'rf-nav-selected font-semibold text-white dark:text-black' : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white',
                   )
                 }
               >
@@ -414,26 +380,28 @@ function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
                   <>
                     <span
                       className={cn(
-                        'relative grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none',
-                        isActive
-                          ? 'bg-white text-zinc-950 dark:bg-zinc-900 dark:text-zinc-100'
-                          : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300',
+                        'relative grid shrink-0 place-items-center transition-colors duration-150',
+                        iconOnly ? 'h-8 w-8 rounded-full' : 'h-7 w-7 rounded-full',
+                        isActive ? 'text-white dark:text-black' : 'text-zinc-500 dark:text-zinc-400',
                       )}
                     >
                       <Icon size={iconOnly ? 19 : 18} />
                       {showBadge && iconOnly && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-zinc-900 ring-2 ring-white dark:bg-zinc-200 dark:ring-zinc-950"
-                        />
+                        <span aria-hidden="true" className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-zinc-950" />
                       )}
                     </span>
-
                     {!iconOnly ? (
                       <>
                         <span className="min-w-0 flex-1 truncate">{label}</span>
                         {showBadge ? (
-                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-zinc-900 px-1.5 text-[11px] font-bold tabular-nums leading-none text-white dark:bg-zinc-100 dark:text-zinc-950">
+                          <span
+                            className={cn(
+                              'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold tabular-nums leading-none',
+                              isActive
+                                ? 'bg-white text-black dark:bg-black dark:text-white'
+                                : 'bg-black text-white dark:bg-white dark:text-black',
+                            )}
+                          >
                             {unreadCount > 99 ? '99+' : unreadCount}
                           </span>
                         ) : null}
@@ -451,7 +419,239 @@ function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
 }
 
 /* -------------------------------------------------------
-   Quick Command Palette Modal (Ctrl+K / ⌘K)
+   Collapsed Profile Popover
+------------------------------------------------------- */
+
+function CollapsedProfileMenu({
+  open, onClose, displayName, email, avatarUrl, initial, theme, onToggleTheme, onSignOut, isSigningOut, anchorRef,
+}) {
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target) && anchorRef.current && !anchorRef.current.contains(e.target)) onClose();
+    };
+    const handleKeyDown = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, onClose, anchorRef]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      ref={menuRef}
+      role="dialog"
+      aria-label="Account menu"
+      className="rf-modal-enter fixed bottom-4 left-[86px] z-50 w-72 max-w-[calc(100vw-102px)] overflow-hidden rounded-[32px] border border-zinc-200/90 bg-white p-2 shadow-2xl shadow-zinc-900/15 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/60"
+    >
+      <div className="flex min-w-0 items-center gap-3 rounded-full border border-zinc-100 bg-zinc-50 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/80">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-black text-sm font-bold text-white dark:bg-white dark:text-black">
+          {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : <span>{initial}</span>}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">{displayName}</p>
+          <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{email || 'Student Account'}</p>
+        </div>
+      </div>
+
+      <SidebarHoverNavigation className="mt-1.5" label="Account actions">
+      <ul className="rf-nav-track space-y-0.5">
+
+        {[
+          { to: '/app/profile', label: 'Profile', icon: <SolidProfileIcon size={17} /> },
+          { to: '/app/billing', label: 'Billing', icon: <SolidCreditCardIcon size={17} /> },
+          { to: '/app/settings', label: 'Settings', icon: <SolidSettingsIcon size={17} /> },
+        ].map(({ to, label, icon }) => (
+          <li key={to}>
+            <NavLink
+              to={to}
+              data-rf-sidebar-item
+              onClick={onClose}
+              className={({ isActive }) =>
+                cn(
+                  'relative z-10 flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-sm font-medium transition-colors',
+                  isActive ? 'rf-nav-selected text-white dark:text-black' : 'text-zinc-700 hover:text-zinc-950 dark:text-zinc-200 dark:hover:text-white',
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full', isActive ? 'bg-white/15 text-white dark:bg-black/10 dark:text-black' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200')}>
+                    {icon}
+                  </span>
+                  <span>{label}</span>
+                </>
+              )}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+
+      <div className="my-1.5 h-px bg-zinc-200/80 dark:bg-zinc-800" />
+
+      <button
+        type="button"
+        onClick={onToggleTheme}
+        aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        data-rf-sidebar-item
+        className="relative z-10 flex w-full items-center justify-between gap-3 rounded-full px-3 py-2.5 text-left text-sm font-medium text-zinc-700 transition-colors hover:text-zinc-950 dark:text-zinc-200 dark:hover:text-white"
+      >
+        <span className="flex items-center gap-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+            {theme === 'dark' ? <SolidSunIcon size={17} /> : <SolidMoonIcon size={17} />}
+          </span>
+          <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={onSignOut}
+        data-rf-sidebar-item
+        disabled={isSigningOut}
+        className="relative z-10 mt-1 flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-left text-sm font-semibold text-rose-600 transition-colors disabled:cursor-not-allowed disabled:opacity-70 dark:text-rose-400"
+      >
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
+          {isSigningOut ? <SolidSpinnerIcon size={16} /> : <SolidLogoutIcon size={17} />}
+        </span>
+        <span>{isSigningOut ? 'Logging out...' : 'Logout'}</span>
+      </button>
+      </SidebarHoverNavigation>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------
+   Notifications / Invitations Popovers
+------------------------------------------------------- */
+
+function NotificationListPopover({ open, onClose, anchorRef, notifications, loading }) {
+  const menuRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target) && anchorRef.current && !anchorRef.current.contains(e.target)) onClose();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
+  }, [open, onClose, anchorRef]);
+  if (!open) return null;
+
+  const list = Array.isArray(notifications) ? notifications : [];
+  return (
+    <div
+      ref={menuRef}
+      role="dialog"
+      aria-label="Notifications"
+      className="rf-modal-enter fixed right-3 top-16 z-50 w-[min(92vw,22rem)] overflow-hidden rounded-3xl border border-zinc-200/90 bg-white p-2 shadow-2xl shadow-zinc-900/15 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/60 sm:right-5"
+    >
+      <div className="flex items-center justify-between px-2 py-1.5">
+        <p className="text-sm font-bold text-zinc-950 dark:text-white">Notifications</p>
+        <span className="rounded-full bg-black px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-white dark:text-black">{list.length}</span>
+      </div>
+      <div className="rf-scrollbar max-h-80 overflow-y-auto overscroll-contain">
+        {loading ? (
+          <p className="px-3 py-6 text-center text-sm text-zinc-500">Loading...</p>
+        ) : list.length === 0 ? (
+          <p className="px-3 py-6 text-center text-sm text-zinc-500">No notifications</p>
+        ) : (
+          <ol className="space-y-1">
+            {list.map((n, idx) => (
+              <li key={n.id || idx}>
+                <Link
+                  to="/app/notifications"
+                  onClick={onClose}
+                  className="flex items-start gap-3 rounded-full px-3 py-2.5 text-sm transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black text-[11px] font-bold text-white dark:bg-white dark:text-black">{idx + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn('block truncate font-medium', n.is_read ? 'text-zinc-600 dark:text-zinc-400' : 'text-zinc-950 dark:text-white')}>
+                      {n.title || n.message || 'Notification'}
+                    </span>
+                    {n.body || n.description ? (
+                      <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{n.body || n.description}</span>
+                    ) : null}
+                  </span>
+                  {!n.is_read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-500" />}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InvitationsPopover({ open, onClose, anchorRef, invitations, loading }) {
+  const menuRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target) && anchorRef.current && !anchorRef.current.contains(e.target)) onClose();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
+  }, [open, onClose, anchorRef]);
+  if (!open) return null;
+
+  const list = Array.isArray(invitations) ? invitations : [];
+  return (
+    <div
+      ref={menuRef}
+      role="dialog"
+      aria-label="Invitations"
+      className="rf-modal-enter fixed right-3 top-16 z-50 w-[min(92vw,22rem)] overflow-hidden rounded-3xl border border-zinc-200/90 bg-white p-2 shadow-2xl shadow-zinc-900/15 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/60 sm:right-5"
+    >
+      <div className="flex items-center justify-between px-2 py-1.5">
+        <p className="text-sm font-bold text-zinc-950 dark:text-white">Invitations</p>
+        <span className="rounded-full bg-black px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-white dark:text-black">{list.length}</span>
+      </div>
+      <div className="rf-scrollbar max-h-80 overflow-y-auto overscroll-contain">
+        {loading ? (
+          <p className="px-3 py-6 text-center text-sm text-zinc-500">Loading...</p>
+        ) : list.length === 0 ? (
+          <p className="px-3 py-6 text-center text-sm text-zinc-500">No invitations</p>
+        ) : (
+          <ol className="space-y-1">
+            {list.map((inv, idx) => (
+              <li key={inv.id || idx}>
+                <Link
+                  to="/app/invitations"
+                  onClick={onClose}
+                  className="flex items-start gap-3 rounded-full px-3 py-2.5 text-sm transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black text-[11px] font-bold text-white dark:bg-white dark:text-black">{idx + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-zinc-950 dark:text-white">
+                      {inv.project_name || inv.title || inv.group_name || 'Invitation'}
+                    </span>
+                    <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                      {inv.sender_name || inv.from || inv.email || 'Invited you'}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------
+   Command Palette
 ------------------------------------------------------- */
 
 function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }) {
@@ -468,7 +668,6 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }
       keywords: item.keywords,
       run: () => onNavigate(item.to),
     }));
-
     return [
       ...navActions,
       {
@@ -477,10 +676,7 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }
         hint: 'Appearance',
         icon: theme === 'dark' ? SolidSunIcon : SolidMoonIcon,
         keywords: 'theme dark light mode color',
-        run: () => {
-          onToggleTheme();
-          onClose();
-        },
+        run: () => { onToggleTheme(); onClose(); },
       },
     ];
   }, [onNavigate, onToggleTheme, onClose, theme]);
@@ -488,83 +684,56 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return actions;
-    return actions.filter(
-      (a) =>
-        a.label.toLowerCase().includes(q) ||
-        a.hint.toLowerCase().includes(q) ||
-        a.keywords.toLowerCase().includes(q),
-    );
+    return actions.filter((a) => a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q) || a.keywords.toLowerCase().includes(q));
   }, [actions, query]);
 
   useEffect(() => {
-    if (open) {
-      setQuery('');
-      setSelectedIndex(0);
-      const timer = setTimeout(() => inputRef.current?.focus(), 25);
-      return () => clearTimeout(timer);
-    }
+    if (open) { setQuery(''); setSelectedIndex(0); const t = setTimeout(() => inputRef.current?.focus(), 25); return () => clearTimeout(t); }
     return undefined;
   }, [open]);
-
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
+  useEffect(() => setSelectedIndex(0), [query]);
 
   if (!open) return null;
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setSelectedIndex((prev) => (filtered.length ? (prev + 1) % filtered.length : 0));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setSelectedIndex((prev) =>
-        filtered.length ? (prev - 1 + filtered.length) % filtered.length : 0,
-      );
-    } else if (e.key === 'Enter' && filtered[selectedIndex]) {
-      e.preventDefault();
-      filtered[selectedIndex].run();
-    }
+    if (e.key === 'Escape') { e.preventDefault(); onClose(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setSelectedIndex((p) => (filtered.length ? (p + 1) % filtered.length : 0)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setSelectedIndex((p) => (filtered.length ? (p - 1 + filtered.length) % filtered.length : 0)); }
+    else if (e.key === 'Enter' && filtered[selectedIndex]) { e.preventDefault(); filtered[selectedIndex].run(); }
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-zinc-950/45 p-3.5 pt-[10vh] transition-opacity sm:p-4 sm:pt-[12vh]"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      className="fixed inset-0 z-[70] flex items-start justify-center bg-zinc-950/50 p-3.5 pt-[10vh] transition-opacity backdrop-blur-[2px] sm:p-4 sm:pt-[12vh]"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Quick navigation"
         onKeyDown={handleKeyDown}
-        className="rf-modal-enter w-full max-w-lg overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"
+        className="rf-modal-enter w-full max-w-lg overflow-hidden rounded-[28px] border border-zinc-200 bg-white shadow-2xl shadow-zinc-950/20 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/60"
       >
-        <div className="flex items-center gap-3 border-b border-zinc-200/80 px-4 py-3.5 dark:border-zinc-800">
-          <SolidSearchIcon size={18} className="shrink-0 text-zinc-950 dark:text-white" />
-          <input
-            ref={inputRef}
-            type="search"
-            aria-label="Search workspace pages and actions"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to page or run action..."
-            className="min-w-0 flex-1 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-white dark:placeholder:text-zinc-500 sm:text-sm"
-          />
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 touch-manipulation rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] font-semibold text-zinc-500 dark:border-zinc-800 dark:text-zinc-400 "
-          >
-            ESC
-          </button>
+        <div className="border-b border-zinc-200/80 p-3 dark:border-zinc-800">
+          <div className="flex items-center gap-2.5 rounded-full border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 transition-colors focus-within:border-zinc-400 focus-within:bg-white dark:border-zinc-800 dark:bg-zinc-900/70 dark:focus-within:border-zinc-600 dark:focus-within:bg-zinc-900">
+            <SolidSearchIcon size={18} className="shrink-0 text-zinc-500 dark:text-zinc-400" />
+            <input
+              ref={inputRef}
+              type="text"
+              aria-label="Search workspace pages and actions"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search workspace..."
+              autoComplete="off"
+              spellCheck={false}
+              className="rf-command-input min-w-0 w-full flex-1 appearance-none border-0 bg-transparent p-0 text-[15px] leading-6 text-zinc-900 outline-none ring-0 placeholder:text-zinc-400 focus:outline-none focus:ring-0 dark:text-white dark:placeholder:text-zinc-500"
+            />
+            <button type="button" onClick={onClose} className="shrink-0 touch-manipulation rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[10.5px] font-semibold text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200">
+              ESC
+            </button>
+          </div>
         </div>
-
-        <div className="rf-scrollbar max-h-[60vh] overflow-y-auto overscroll-contain p-2 sm:max-h-80">
+        <div className="rf-scrollbar max-h-[min(60vh,26rem)] overflow-y-auto overscroll-contain p-2 sm:max-h-80">
           {filtered.length > 0 ? (
             <ul className="space-y-1">
               {filtered.map((item, idx) => {
@@ -577,42 +746,24 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }
                       onMouseEnter={() => setSelectedIndex(idx)}
                       onClick={item.run}
                       className={cn(
-                        'flex w-full touch-manipulation items-center justify-between gap-3 rounded-full px-4 py-2.5 text-left text-sm transition-colors',
-                        active
-                          ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
-                          : 'text-zinc-700 dark:text-zinc-200 ',
+                        'flex w-full touch-manipulation items-center justify-between gap-3 rounded-full px-3 py-2.5 text-left text-sm transition-colors duration-100',
+                        active ? 'bg-black text-white shadow-sm dark:bg-white dark:text-black' : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-900',
                       )}
                     >
-                      <span className="flex items-center gap-3 font-medium">
-                        <span
-                          className={cn(
-                            'grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors duration-150 motion-reduce:transition-none',
-                            active
-                              ? 'bg-white/15 text-white dark:bg-zinc-900/10 dark:text-zinc-950'
-                              : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
-                          )}
-                        >
+                      <span className="flex min-w-0 items-center gap-3 font-medium">
+                        <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors duration-100', active ? 'bg-white/15 text-white dark:bg-black/10 dark:text-black' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300')}>
                           <Icon size={17} />
                         </span>
-                        {item.label}
+                        <span className="truncate">{item.label}</span>
                       </span>
-                      <span
-                        className={cn(
-                          'text-xs capitalize',
-                          active ? 'text-zinc-300 dark:text-zinc-700' : 'text-zinc-500 dark:text-zinc-400',
-                        )}
-                      >
-                        {item.hint}
-                      </span>
+                      <span className={cn('shrink-0 truncate text-xs capitalize', active ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400')}>{item.hint}</span>
                     </button>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-              No matching pages found.
-            </p>
+            <p className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">No matching pages found.</p>
           )}
         </div>
       </div>
@@ -621,58 +772,47 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }
 }
 
 /* -------------------------------------------------------
-   Main Application Shell
+   Main App Shell
 ------------------------------------------------------- */
 
 export default function AppLayout() {
-  const { profile, user, signOut } = useAuth();
+  const { profile, user, signOut, loading } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
 
   const usesProjectFrame = [
-    '/app/dashboard',
-    '/app/projects',
-    '/app/projects/join',
-    '/app/ideas',
-    '/app/tasks',
-    '/app/invitations',
-    '/app/notifications',
-    '/app/profile',
-    '/app/settings',
+    '/app/dashboard', '/app/projects', '/app/projects/join', '/app/ideas', '/app/tasks',
+    '/app/invitations', '/app/notifications', '/app/profile', '/app/billing', '/app/settings',
   ].some((path) => matchPath(path, location.pathname));
-
-  const fullWidth = ['/app/meetings/:meetingId?'].some((path) =>
-    matchPath(path, location.pathname),
-  );
+  const fullWidth = ['/app/meetings/:meetingId?'].some((path) => matchPath(path, location.pathname));
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const profileButtonRef = useRef(null);
+  const notifButtonRef = useRef(null);
+  const inviteButtonRef = useRef(null);
 
   const [drawerDragX, setDrawerDragX] = useState(0);
   const [isSwipingDrawer, setIsSwipingDrawer] = useState(false);
   const swipeStartRef = useRef({ x: 0, y: 0, tracking: false });
 
   const [forceCollapsed, setForceCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(COLLAPSE_KEY) === '1';
-    } catch {
-      return false;
-    }
+    try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
   });
 
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     try {
       const stored = Number(localStorage.getItem(WIDTH_KEY));
-      if (Number.isFinite(stored) && stored >= SIDEBAR_ICON) {
-        return clampDragWidth(stored);
-      }
-    } catch {
-      /* ignore */
-    }
+      if (Number.isFinite(stored) && stored >= SIDEBAR_ICON) return clampDragWidth(stored);
+    } catch { /* ignore */ }
     return SIDEBAR_DEFAULT;
   });
 
@@ -680,13 +820,9 @@ export default function AppLayout() {
   const dragRef = useRef({ active: false, startX: 0, startW: 0 });
 
   const iconOnly = forceCollapsed || sidebarWidth < SIDEBAR_ICON_SNAP;
-  const desktopWidth = forceCollapsed
-    ? SIDEBAR_ICON
-    : iconOnly
-      ? SIDEBAR_ICON
-      : sidebarWidth;
+  const desktopWidth = forceCollapsed ? SIDEBAR_ICON : iconOnly ? SIDEBAR_ICON : sidebarWidth;
 
-  const { data: notificationsData } = useQuery({
+  const { data: notificationsData, isLoading: notifLoading } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => api.listNotifications(false),
     enabled: Boolean(user),
@@ -695,15 +831,24 @@ export default function AppLayout() {
     staleTime: 60_000,
     retry: 1,
   });
+  const notifications = notificationsData?.notifications || [];
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
 
-  const unreadCount = Array.isArray(notificationsData?.notifications)
-    ? notificationsData.notifications.filter((n) => !n.is_read).length
-    : 0;
+  const { data: invitationsData, isLoading: inviteLoading } = useQuery({
+    queryKey: ['invitations'],
+    queryFn: () => (api.listInvitations ? api.listInvitations() : Promise.resolve({ invitations: [] })),
+    enabled: Boolean(user),
+    refetchInterval: 180_000,
+    refetchIntervalInBackground: false,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const invitations = invitationsData?.invitations || invitationsData || [];
+
+  useEffect(() => { if (!iconOnly) setProfileMenuOpen(false); }, [iconOnly]);
 
   useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 8);
-    };
+    const onScroll = () => setIsScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -711,58 +856,38 @@ export default function AppLayout() {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCommandOpen((prev) => !prev);
-      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setCommandOpen((p) => !p); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(COLLAPSE_KEY, forceCollapsed ? '1' : '0');
-    } catch {
-      /* ignore */
-    }
-  }, [forceCollapsed]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(WIDTH_KEY, String(sidebarWidth));
-    } catch {
-      /* ignore */
-    }
-  }, [sidebarWidth]);
+  useEffect(() => { try { localStorage.setItem(COLLAPSE_KEY, forceCollapsed ? '1' : '0'); } catch { /* ignore */ } }, [forceCollapsed]);
+  useEffect(() => { try { localStorage.setItem(WIDTH_KEY, String(sidebarWidth)); } catch { /* ignore */ } }, [sidebarWidth]);
 
   useEffect(() => {
     setMobileOpen(false);
+    setProfileMenuOpen(false);
+    setNotifOpen(false);
+    setInviteOpen(false);
     setDrawerDragX(0);
     setIsSwipingDrawer(false);
   }, [location.pathname]);
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
-    const prevOverflow = document.body.style.overflow;
+    const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setMobileOpen(false);
-    };
+    const onKeyDown = (e) => { if (e.key === 'Escape') setMobileOpen(false); };
     window.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKeyDown); };
   }, [mobileOpen]);
 
   useLayoutEffect(() => {
-    const resetScroll = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    resetScroll();
-    const frame = window.requestAnimationFrame(resetScroll);
-    return () => window.cancelAnimationFrame(frame);
+    const reset = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    reset();
+    const frame = requestAnimationFrame(reset);
+    return () => cancelAnimationFrame(frame);
   }, [location.pathname]);
 
   const handleDrawerTouchStart = (e) => {
@@ -771,28 +896,19 @@ export default function AppLayout() {
     swipeStartRef.current = { x: touch.clientX, y: touch.clientY, tracking: true };
     setIsSwipingDrawer(false);
   };
-
   const handleDrawerTouchMove = (e) => {
     if (!swipeStartRef.current.tracking) return;
     const touch = e.touches?.[0];
     if (!touch) return;
     const dx = touch.clientX - swipeStartRef.current.x;
     const dy = touch.clientY - swipeStartRef.current.y;
-
-    if (!isSwipingDrawer && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
-      setIsSwipingDrawer(true);
-    }
-    if (isSwipingDrawer || (dx < -8 && Math.abs(dx) > Math.abs(dy))) {
-      setDrawerDragX(Math.min(0, dx));
-    }
+    if (!isSwipingDrawer && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) setIsSwipingDrawer(true);
+    if (isSwipingDrawer || (dx < -8 && Math.abs(dx) > Math.abs(dy))) setDrawerDragX(Math.min(0, dx));
   };
-
   const handleDrawerTouchEnd = () => {
     if (!swipeStartRef.current.tracking) return;
     swipeStartRef.current.tracking = false;
-    if (drawerDragX < -72) {
-      setMobileOpen(false);
-    }
+    if (drawerDragX < -72) setMobileOpen(false);
     setDrawerDragX(0);
     setIsSwipingDrawer(false);
   };
@@ -802,9 +918,7 @@ export default function AppLayout() {
     const delta = event.clientX - dragRef.current.startX;
     const next = clampDragWidth(dragRef.current.startW + delta);
     setSidebarWidth(next);
-    if (next >= SIDEBAR_MIN_EXPANDED) {
-      setForceCollapsed(false);
-    }
+    if (next >= SIDEBAR_MIN_EXPANDED) setForceCollapsed(false);
   }, []);
 
   const stopResize = useCallback(() => {
@@ -813,16 +927,9 @@ export default function AppLayout() {
     setIsResizing(false);
     document.body.style.cursor = '';
     document.body.style.userSelect = '';
-
     setSidebarWidth((w) => {
-      if (w < SIDEBAR_ICON_SNAP) {
-        setForceCollapsed(true);
-        return SIDEBAR_ICON;
-      }
-      if (w < SIDEBAR_MIN_EXPANDED) {
-        setForceCollapsed(false);
-        return SIDEBAR_MIN_EXPANDED;
-      }
+      if (w < SIDEBAR_ICON_SNAP) { setForceCollapsed(true); return SIDEBAR_ICON; }
+      if (w < SIDEBAR_MIN_EXPANDED) { setForceCollapsed(false); return SIDEBAR_MIN_EXPANDED; }
       setForceCollapsed(false);
       return w;
     });
@@ -842,470 +949,237 @@ export default function AppLayout() {
   function startResize(event) {
     event.preventDefault();
     const startW = forceCollapsed ? SIDEBAR_ICON : sidebarWidth;
-    dragRef.current = {
-      active: true,
-      startX: event.clientX,
-      startW,
-    };
+    dragRef.current = { active: true, startX: event.clientX, startW };
     setIsResizing(true);
     setForceCollapsed(false);
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
   }
-
-  function handleResizeDoubleClick() {
-    setForceCollapsed(false);
-    setSidebarWidth(SIDEBAR_DEFAULT);
-  }
-
+  function handleResizeDoubleClick() { setForceCollapsed(false); setSidebarWidth(SIDEBAR_DEFAULT); }
   function toggleCollapse() {
     if (forceCollapsed || iconOnly) {
       setForceCollapsed(false);
-      setSidebarWidth((w) =>
-        w < SIDEBAR_MIN_EXPANDED ? SIDEBAR_DEFAULT : w,
-      );
+      setSidebarWidth((w) => (w < SIDEBAR_MIN_EXPANDED ? SIDEBAR_DEFAULT : w));
     } else {
       setForceCollapsed(true);
     }
   }
-
   async function handleSignOut() {
     if (isSigningOut) return;
     setIsSigningOut(true);
     try {
       await signOut();
       queryClient.removeQueries({ queryKey: ['notifications'] });
+      queryClient.removeQueries({ queryKey: ['invitations'] });
       navigate('/auth', { replace: true });
-    } catch {
-      setIsSigningOut(false);
-    }
+    } catch { setIsSigningOut(false); }
   }
+  function closeMobile() { setMobileOpen(false); }
 
-  function closeMobile() {
-    setMobileOpen(false);
-  }
-
+  const displayName = profile?.full_name || 'Student';
+  const initial = (displayName || user?.email || '?').charAt(0).toUpperCase();
   const circularIconButtonClass =
-    'inline-flex shrink-0 touch-manipulation items-center justify-center rounded-full border border-zinc-200/90 bg-white text-zinc-700 shadow-2xs transition-[background-color,color,transform] duration-150 hover:bg-zinc-100 active:scale-95 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 ';
+    'inline-flex shrink-0 touch-manipulation items-center justify-center rounded-full border border-zinc-200/90 bg-white text-zinc-700 shadow-2xs transition-[background-color,color,transform] duration-150 hover:bg-zinc-100 active:scale-95 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800';
 
-  function SidebarBody({ isMobile = false }) {
+  function renderSidebarBody(isMobile = false) {
     const showIconsOnly = isMobile ? false : iconOnly;
-    const displayName = profile?.full_name || 'Student';
-    const initial = (displayName || user?.email || '?').charAt(0).toUpperCase();
-
     return (
       <div className="flex h-full flex-col bg-white dark:bg-[#0e0e11]">
         <div
           className={cn(
-            'flex shrink-0 items-center border-b border-zinc-200/80 dark:border-zinc-800/80',
-            showIconsOnly ? 'flex-col gap-2.5 px-2 py-4' : 'justify-between gap-2.5 px-4 py-4',
+            'flex shrink-0 items-center border-b border-zinc-200/75 dark:border-zinc-800/75',
+            showIconsOnly ? 'flex-col gap-2.5 px-2 py-4' : 'justify-between gap-2.5 px-4 py-3.5',
             isMobile && 'pr-14',
           )}
         >
           {!showIconsOnly ? (
-            <Link
-              to="/app/dashboard"
-              onClick={closeMobile}
-              className="flex min-w-0 flex-1 touch-manipulation items-center gap-3 rounded-full py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500"
-            >
-              <BrandLogo size={38} />
+            <Link to="/app/dashboard" onClick={closeMobile} className="flex min-w-0 flex-1 touch-manipulation items-center gap-3 rounded-full py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500">
+              <BrandLogo size={36} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15.5px] font-bold tracking-tight text-zinc-950 dark:text-white">
-                  {BRAND.name}
-                </p>
-                <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  {BRAND.tagline}
-                </p>
+                <p className="truncate text-[15px] font-bold tracking-tight text-zinc-950 dark:text-white">{BRAND.name}</p>
+                <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{BRAND.tagline}</p>
               </div>
             </Link>
           ) : (
-            <Link
-              to="/app/dashboard"
-              title={BRAND.name}
-            >
-              <BrandLogo size={38} />
-            </Link>
+            <Link to="/app/dashboard" title={BRAND.name}><BrandLogo size={38} /></Link>
           )}
-
           {!isMobile ? (
-            <button
-              type="button"
-              onClick={toggleCollapse}
-              className={cn(circularIconButtonClass, 'h-9 w-9')}
-              title={showIconsOnly ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-label={showIconsOnly ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              {showIconsOnly ? (
-                <SolidSidebarExpandIcon size={17} />
-              ) : (
-                <SolidSidebarCollapseIcon size={17} />
-              )}
+            <button type="button" onClick={toggleCollapse} className={cn(circularIconButtonClass, 'h-8 w-8')} title={showIconsOnly ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={showIconsOnly ? 'Expand sidebar' : 'Collapse sidebar'}>
+              {showIconsOnly ? <SolidSidebarExpandIcon size={16} /> : <SolidSidebarCollapseIcon size={16} />}
             </button>
           ) : null}
         </div>
 
-        <div className={cn('shrink-0 pt-3.5', showIconsOnly ? 'px-2' : 'px-3.5')}>
+        <div className={cn('relative z-10 shrink-0 py-3 bg-white dark:bg-[#0e0e11]', showIconsOnly ? 'px-2' : 'px-3.5')}>
           {!showIconsOnly ? (
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
-              className="flex h-10 w-full touch-manipulation items-center justify-between gap-2 rounded-full border border-zinc-200/90 bg-zinc-50/90 px-3.5 text-xs font-medium text-zinc-500 transition-colors dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-400 "
+              className="group flex h-10 w-full touch-manipulation items-center justify-between gap-2 rounded-full border border-zinc-200/85 bg-zinc-50/80 px-4 text-[12.5px] font-medium text-zinc-500 shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-100/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
             >
-              <span className="flex items-center gap-2.5">
-                <SolidSearchIcon size={16} className="text-zinc-400" />
+              <span className="flex items-center gap-2">
+                <SolidSearchIcon size={15} className="text-zinc-400 transition-colors group-hover:text-zinc-700 dark:group-hover:text-zinc-200" />
                 <span>Quick jump...</span>
               </span>
-              <kbd className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 font-sans text-[10px] font-semibold text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
-                ⌘K
-              </kbd>
+              <kbd className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 font-sans text-[10px] font-semibold text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">⌘K</kbd>
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => setCommandOpen(true)}
-              title="Quick jump (⌘K)"
-              aria-label="Quick jump"
-              className={cn(circularIconButtonClass, 'mx-auto flex h-10 w-10')}
-            >
+            <button type="button" onClick={() => setCommandOpen(true)} title="Quick jump (⌘K)" aria-label="Quick jump" className={cn(circularIconButtonClass, 'mx-auto flex h-10 w-10')}>
               <SolidSearchIcon size={18} />
             </button>
           )}
         </div>
 
-        <nav
-          aria-label="Workspace navigation"
-          className={cn(
-            'min-h-0 flex-1 overscroll-contain py-3.5',
-            scrollbarClass,
-            showIconsOnly ? 'px-2' : 'px-3',
-          )}
-        >
-          <NavSection
-            title="Workspace"
-            items={PRIMARY_NAV}
-            iconOnly={showIconsOnly}
-            onNavigate={closeMobile}
-            unreadCount={unreadCount}
-          />
-          <NavSection
-            title="Collaboration"
-            items={SECONDARY_NAV}
-            iconOnly={showIconsOnly}
-            onNavigate={closeMobile}
-            unreadCount={unreadCount}
-          />
-          <NavSection
-            title="Quick Actions"
-            items={QUICK_NAV}
-            iconOnly={showIconsOnly}
-            onNavigate={closeMobile}
-            unreadCount={unreadCount}
-          />
-          <NavSection
-            title="Account"
-            items={ACCOUNT_NAV}
-            iconOnly={showIconsOnly}
-            onNavigate={closeMobile}
-            unreadCount={unreadCount}
-          />
-        </nav>
+        <SidebarHoverNavigation className={cn('min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pt-1 pb-3', showIconsOnly ? 'rf-scrollbar-hidden px-2' : 'rf-scrollbar px-3')}>
+          <NavSection title="Workspace" items={PRIMARY_NAV} iconOnly={showIconsOnly} onNavigate={closeMobile} unreadCount={unreadCount} />
+          <NavSection title="Collaboration" items={SECONDARY_NAV} iconOnly={showIconsOnly} onNavigate={closeMobile} unreadCount={unreadCount} />
+          <NavSection title="Quick Actions" items={QUICK_NAV} iconOnly={showIconsOnly} onNavigate={closeMobile} unreadCount={unreadCount} />
+          {!showIconsOnly && <NavSection title="Account" items={ACCOUNT_NAV} iconOnly={false} onNavigate={closeMobile} unreadCount={unreadCount} />}
+        </SidebarHoverNavigation>
 
         <div
           className={cn(
-            'shrink-0 border-t border-zinc-200/80 bg-zinc-50/70 dark:border-zinc-800/80 dark:bg-zinc-900/40',
-            showIconsOnly
-              ? 'space-y-2 p-2.5'
-              : 'space-y-2.5 p-3 pb-[calc(0.85rem+env(safe-area-inset-bottom))] lg:pb-3',
+            'shrink-0 border-t border-zinc-200/75 bg-zinc-50/60 dark:border-zinc-800/75 dark:bg-zinc-900/35',
+            showIconsOnly ? 'flex items-center justify-center p-3' : 'space-y-2 p-3 pb-[calc(0.85rem+env(safe-area-inset-bottom))] lg:pb-3',
           )}
         >
           {!showIconsOnly ? (
             <>
-              <Link
-                to="/app/profile"
-                onClick={closeMobile}
-                className="flex touch-manipulation items-center gap-3 rounded-full border border-zinc-200/85 bg-white p-2 pr-3.5 shadow-2xs transition-colors dark:border-zinc-800 dark:bg-zinc-900/95 "
-              >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-xs font-bold text-white">
-                  {profile?.avatar_url ? (
-                    <img
-                      src={profile.avatar_url}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span>{initial}</span>
-                  )}
+              <Link to="/app/profile" onClick={closeMobile} className="group flex touch-manipulation items-center gap-2.5 rounded-full border border-zinc-200/80 bg-white p-2 shadow-2xs transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-zinc-700">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-black text-xs font-bold text-white dark:bg-white dark:text-black">
+                  {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <span>{initial}</span>}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13.5px] font-semibold leading-tight text-zinc-900 dark:text-white">
-                    {displayName}
-                  </p>
-                  <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                    {user?.email || 'Student Account'}
-                  </p>
+                  <p className="truncate text-[13px] font-semibold leading-tight text-zinc-900 dark:text-white">{displayName}</p>
+                  <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">{user?.email || 'Student Account'}</p>
                 </div>
+                <SolidChevronRightIcon size={15} className="shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 dark:text-zinc-500" />
               </Link>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className={cn(
-                    circularIconButtonClass,
-                    'h-11 w-full gap-2 text-xs font-semibold lg:h-9.5',
-                  )}
+                  className="inline-flex h-10 w-full touch-manipulation items-center justify-center gap-1.5 rounded-full border border-zinc-200/85 bg-white text-[12px] font-semibold text-zinc-700 shadow-2xs transition-colors hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                   aria-label="Toggle theme"
                 >
-                  {theme === 'dark' ? (
-                    <>
-                      <SolidSunIcon size={isMobile ? 20 : 17} className="text-zinc-700 dark:text-zinc-200" />
-                      <span>Light</span>
-                    </>
-                  ) : (
-                    <>
-                      <SolidMoonIcon size={isMobile ? 20 : 17} />
-                      <span>Dark</span>
-                    </>
-                  )}
+                  {theme === 'dark' ? (<><SolidSunIcon size={15} /><span>Light</span></>) : (<><SolidMoonIcon size={15} /><span>Dark</span></>)}
                 </button>
-
                 <button
                   type="button"
                   onClick={handleSignOut}
                   disabled={isSigningOut}
-                  className="inline-flex h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-full border border-rose-200/90 bg-rose-50/90 px-3 text-xs font-semibold text-rose-600 shadow-2xs transition-all disabled:cursor-not-allowed disabled:opacity-75 dark:border-rose-500/25 dark:bg-rose-500/15 dark:text-rose-300 lg:h-9.5"
+                  className="inline-flex h-10 w-full touch-manipulation items-center justify-center gap-1.5 rounded-full border border-rose-200/80 bg-rose-50 px-2.5 text-[12px] font-semibold text-rose-600 shadow-2xs transition-colors hover:bg-rose-100/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:cursor-not-allowed disabled:opacity-70 dark:border-rose-500/25 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-500/20"
                   title="Sign out"
                   aria-label="Sign out"
                 >
-                  {isSigningOut ? (
-                    <>
-                      <SolidSpinnerIcon size={isMobile ? 18 : 16} />
-                      <span className="truncate">Logging out...</span>
-                    </>
-                  ) : (
-                    <>
-                      <SolidLogoutIcon size={isMobile ? 20 : 17} />
-                      <span>Logout</span>
-                    </>
-                  )}
+                  {isSigningOut ? (<><SolidSpinnerIcon size={15} /><span className="truncate">Logging out...</span></>) : (<><SolidLogoutIcon size={15} /><span>Logout</span></>)}
                 </button>
               </div>
             </>
           ) : (
-            <div className="flex flex-col items-center gap-2">
-              <Link
-                to="/app/profile"
-                title={displayName}
-                className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-xs font-bold text-white "
-              >
-                {profile?.avatar_url ? (
-                  <img
-                    src={profile.avatar_url}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span>{initial}</span>
-                )}
-              </Link>
-
-              <button
-                type="button"
-                onClick={toggleTheme}
-                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                aria-label="Toggle theme"
-                className={cn(circularIconButtonClass, 'h-9.5 w-9.5')}
-              >
-                {theme === 'dark' ? (
-                  <SolidSunIcon size={18} className="text-zinc-700 dark:text-zinc-200" />
-                ) : (
-                  <SolidMoonIcon size={18} />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={isSigningOut}
-                title={isSigningOut ? 'Logging out...' : 'Sign out'}
-                aria-label={isSigningOut ? 'Logging out...' : 'Sign out'}
-                className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-full border border-rose-200/80 bg-rose-50 text-rose-600 transition-colors disabled:opacity-75 dark:border-rose-500/25 dark:bg-rose-500/15 dark:text-rose-300 "
-              >
-                {isSigningOut ? <SolidSpinnerIcon size={17} /> : <SolidLogoutIcon size={18} />}
-              </button>
-            </div>
+            <button
+              ref={profileButtonRef}
+              type="button"
+              onClick={() => setProfileMenuOpen((p) => !p)}
+              aria-expanded={profileMenuOpen}
+              aria-haspopup="dialog"
+              aria-label="Open account menu"
+              title={`${displayName} · Account menu`}
+              className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-black text-sm font-bold text-white shadow-sm transition-all hover:scale-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:bg-white dark:text-black"
+            >
+              {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <span>{initial}</span>}
+            </button>
           )}
         </div>
       </div>
     );
   }
 
+  if (loading) return <WorkspaceLoading />;
+
   return (
     <div className="min-h-dvh overflow-x-clip bg-[#FAFAFA] text-zinc-950 antialiased selection:bg-zinc-500/20 dark:bg-[#09090B] dark:text-zinc-50">
       <style>{`
-        html {
-          scrollbar-gutter: stable;
-          -webkit-tap-highlight-color: transparent;
-        }
-        @keyframes rfPageEnter {
-          from {
-            opacity: 0;
-            transform: translateY(4px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        @keyframes rfModalEnter {
-          from {
-            opacity: 0;
-            transform: scale(0.97) translateY(-6px);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1) translateY(0);
-          }
-        }
-        .rf-page-enter {
-          animation: rfPageEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        .rf-modal-enter {
-          animation: rfModalEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .rf-page-enter, .rf-modal-enter {
-            animation: none !important;
-          }
-        }
-        .student-project-frame {
-          box-sizing: border-box;
-          inline-size: 100%;
-          max-inline-size: 82rem;
-          margin-inline: auto;
-          padding: 1rem 0.75rem 2.25rem;
-          overflow-x: clip;
-        }
-        @media (min-width: 640px) {
-          .student-project-frame { padding: 1.5rem 1.25rem 2.5rem; }
-        }
-        @media (min-width: 1024px) {
-          .student-project-frame { padding: 1.75rem 1.75rem; }
-        }
-        .student-project-frame > :is(.student-dashboard, .projects-page, .join-project-page, .ideas-page, .my-tasks-page, .invitations-page, .notifications-page, .workspace-page) {
-          box-sizing: border-box;
-          inline-size: 100%;
-          max-inline-size: 100%;
-          margin-inline: 0;
-          padding-block-start: 0.25rem;
-          padding-inline: clamp(0.2rem, 1%, 1rem);
-        }
+        .rf-nav-track { position: relative; z-index: 1; }
+        .rf-sidebar-hover-pill { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; border-radius: 9999px; background: #f4f4f5; transition: transform 240ms cubic-bezier(.22,1,.36,1), width 240ms cubic-bezier(.22,1,.36,1), height 240ms cubic-bezier(.22,1,.36,1), opacity 140ms ease; }
+        .dark .rf-sidebar-hover-pill { background: #27272a; }
+        @media (prefers-reduced-motion: reduce) { .rf-sidebar-hover-pill { transition: none; } }
+        .rf-nav-track a.rf-nav-selected { background: #18181b !important; color: #fff !important; box-shadow: none !important; }
+        .dark .rf-nav-track a.rf-nav-selected { background: #e4e4e7 !important; color: #18181b !important; }
+        .rf-nav-track a.rf-nav-selected svg { color: inherit !important; }
+        .rf-nav-track a:focus:not(:focus-visible) { outline: none !important; box-shadow: none !important; }
+        input.rf-command-input, input.rf-command-input:focus, input.rf-command-input:focus-visible { outline: none !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
+        html { scrollbar-gutter: stable; -webkit-tap-highlight-color: transparent; }
+        @keyframes rfPageEnter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes rfModalEnter { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .rf-page-enter { animation: rfPageEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .rf-modal-enter { animation: rfModalEnter 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+        @media (prefers-reduced-motion: reduce) { .rf-page-enter, .rf-modal-enter { animation: none !important; } }
+        .student-project-frame { box-sizing: border-box; inline-size: 100%; max-inline-size: 82rem; margin-inline: auto; padding: 1rem 0.75rem 2.25rem; overflow-x: clip; }
+        @media (min-width: 640px) { .student-project-frame { padding: 1.5rem 1.25rem 2.5rem; } }
+        @media (min-width: 1024px) { .student-project-frame { padding: 1.75rem 1.75rem; } }
+        .student-project-frame > :is(.student-dashboard, .projects-page, .join-project-page, .ideas-page, .my-tasks-page, .invitations-page, .notifications-page, .workspace-page, .billing-page) { box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; margin-inline: 0; padding-block-start: 0.25rem; padding-inline: clamp(0.2rem, 1%, 1rem); }
         @media (max-width: 1023px) {
-          [data-profile-actions],
-          .profile-edit-bar,
-          .edit-profile-bar {
-            bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important;
-            margin-bottom: 1rem;
-          }
+          [data-profile-actions], .profile-edit-bar, .edit-profile-bar { bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important; margin-bottom: 1rem; }
         }
-        .rf-scrollbar {
-          scrollbar-width: thin;
-          scrollbar-color: #a1a1aa transparent;
-        }
+        .rf-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(161, 161, 170, 0.35) transparent; }
         .rf-scrollbar::-webkit-scrollbar { width: 4px; }
         .rf-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .rf-scrollbar::-webkit-scrollbar-thumb {
-          background: transparent;
-          border-radius: 9999px;
-        }
+        .rf-scrollbar::-webkit-scrollbar-thumb { background: rgba(161, 161, 170, 0.35); border-radius: 9999px; }
+        .rf-scrollbar-hidden { scrollbar-width: none; -ms-overflow-style: none; }
+        .rf-scrollbar-hidden::-webkit-scrollbar { display: none; }
       `}</style>
 
       {/* Mobile Drawer */}
-      <div
-        aria-hidden={!mobileOpen}
-        className={cn(
-          'fixed inset-0 z-50 lg:hidden',
-          mobileOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible delay-300',
-        )}
-      >
-        <button
-          type="button"
-          tabIndex={mobileOpen ? 0 : -1}
-          aria-label="Close menu"
-          onClick={closeMobile}
-          className={cn(
-            'absolute inset-0 bg-zinc-950/50 transition-opacity duration-300 ease-out',
-            mobileOpen ? 'opacity-100' : 'opacity-0',
-          )}
-        />
-
+      <div aria-hidden={!mobileOpen} className={cn('fixed inset-0 z-50 lg:hidden', mobileOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible delay-300')}>
+        <button type="button" tabIndex={mobileOpen ? 0 : -1} aria-label="Close menu" onClick={closeMobile} className={cn('absolute inset-0 bg-zinc-950/50 transition-opacity duration-300 ease-out', mobileOpen ? 'opacity-100' : 'opacity-0')} />
         <aside
           onTouchStart={handleDrawerTouchStart}
           onTouchMove={handleDrawerTouchMove}
           onTouchEnd={handleDrawerTouchEnd}
-          style={{
-            transform: mobileOpen
-              ? `translate3d(${drawerDragX}px, 0, 0)`
-              : 'translate3d(-105%, 0, 0)',
-            transition: isSwipingDrawer
-              ? 'none'
-              : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
-          }}
+          style={{ transform: mobileOpen ? `translate3d(${drawerDragX}px, 0, 0)` : 'translate3d(-105%, 0, 0)', transition: isSwipingDrawer ? 'none' : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)' }}
           className="absolute inset-y-0 left-0 flex w-[min(86vw,19.5rem)] flex-col overflow-hidden rounded-r-[28px] border-r border-zinc-200 bg-white shadow-2xl will-change-transform dark:border-zinc-800 dark:bg-[#0e0e11]"
         >
-          <button
-            type="button"
-            tabIndex={mobileOpen ? 0 : -1}
-            onClick={closeMobile}
-            className={cn(circularIconButtonClass, 'absolute right-3 top-3.5 z-10 h-10 w-10')}
-            aria-label="Close menu"
-          >
+          <button type="button" tabIndex={mobileOpen ? 0 : -1} onClick={closeMobile} className={cn(circularIconButtonClass, 'absolute right-3 top-3.5 z-10 h-10 w-10')} aria-label="Close menu">
             <SolidCloseIcon size={18} />
           </button>
-          <SidebarBody isMobile />
+          {renderSidebarBody(true)}
         </aside>
       </div>
 
-      {/* Quick Navigation Command Palette */}
+      <CollapsedProfileMenu
+        open={iconOnly && profileMenuOpen}
+        onClose={() => setProfileMenuOpen(false)}
+        displayName={displayName}
+        email={user?.email}
+        avatarUrl={profile?.avatar_url}
+        initial={initial}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onSignOut={handleSignOut}
+        isSigningOut={isSigningOut}
+        anchorRef={profileButtonRef}
+      />
+
+      <NotificationListPopover open={notifOpen} onClose={() => setNotifOpen(false)} anchorRef={notifButtonRef} notifications={notifications} loading={notifLoading} />
+      <InvitationsPopover open={inviteOpen} onClose={() => setInviteOpen(false)} anchorRef={inviteButtonRef} invitations={invitations} loading={inviteLoading} />
+
       <CommandPaletteModal
         open={commandOpen}
         onClose={() => setCommandOpen(false)}
-        onNavigate={(path) => {
-          setCommandOpen(false);
-          navigate(path);
-        }}
+        onNavigate={(path) => { setCommandOpen(false); navigate(path); }}
         onToggleTheme={toggleTheme}
         theme={theme}
       />
 
       <div className="flex w-full min-w-0 overflow-x-clip">
-        {/* Desktop Full-Height Docked Sidebar */}
-        <div
-          className={cn(
-            'sticky top-0 hidden h-dvh shrink-0 lg:flex',
-            isResizing && 'select-none',
-          )}
-          style={{
-            width: desktopWidth,
-            transition: isResizing
-              ? 'none'
-              : 'width 240ms cubic-bezier(0.22, 1, 0.36, 1)',
-          }}
-        >
-          <aside
-            className="min-w-0 flex-1 overflow-hidden border-r border-zinc-200/85 bg-white dark:border-zinc-800/85 dark:bg-[#0e0e11]"
-            style={{
-              width: desktopWidth,
-              transition: isResizing
-                ? 'none'
-                : 'width 240ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-          >
-            <SidebarBody />
+        {/* Desktop Sidebar */}
+        <div className={cn('sticky top-0 hidden h-dvh shrink-0 lg:flex', isResizing && 'select-none')} style={{ width: desktopWidth, transition: isResizing ? 'none' : 'width 240ms cubic-bezier(0.22, 1, 0.36, 1)' }}>
+          <aside className="min-w-0 flex-1 overflow-hidden border-r border-zinc-200/80 bg-white dark:border-zinc-800/80 dark:bg-[#0e0e11]" style={{ width: desktopWidth, transition: isResizing ? 'none' : 'width 240ms cubic-bezier(0.22, 1, 0.36, 1)' }}>
+            {renderSidebarBody()}
           </aside>
-
-          {/* Hairline Resize Handle */}
           <div
             role="separator"
             aria-orientation="vertical"
@@ -1317,183 +1191,120 @@ export default function AppLayout() {
             onPointerDown={startResize}
             onDoubleClick={handleResizeDoubleClick}
             onKeyDown={(e) => {
-              if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                setForceCollapsed(false);
-                setSidebarWidth((w) =>
-                  clampDragWidth(
-                    Math.max(SIDEBAR_ICON, (forceCollapsed ? SIDEBAR_ICON : w) - 20),
-                  ),
-                );
-              }
-              if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                setForceCollapsed(false);
-                setSidebarWidth((w) =>
-                  clampDragWidth((forceCollapsed ? SIDEBAR_ICON : w) + 20),
-                );
-              }
+              if (e.key === 'ArrowLeft') { e.preventDefault(); setForceCollapsed(false); setSidebarWidth((w) => clampDragWidth(Math.max(SIDEBAR_ICON, (forceCollapsed ? SIDEBAR_ICON : w) - 20))); }
+              if (e.key === 'ArrowRight') { e.preventDefault(); setForceCollapsed(false); setSidebarWidth((w) => clampDragWidth((forceCollapsed ? SIDEBAR_ICON : w) + 20)); }
             }}
             title="Drag to resize · Double-click to reset"
             className="group relative z-20 -ml-1 w-2 shrink-0 cursor-col-resize touch-none"
           >
-            <span
-              className={cn(
-                'absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 transition-colors duration-150',
-                'bg-zinc-200 dark:bg-zinc-800',
-                isResizing && 'bg-zinc-700 dark:bg-zinc-400',
-              )}
-            />
+            <span className={cn('absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 transition-colors duration-150', 'bg-transparent group-hover:bg-zinc-300 dark:group-hover:bg-zinc-700', isResizing && 'bg-zinc-700 dark:bg-zinc-400')} />
           </div>
         </div>
 
-        {/* Right Workspace Column — overflow-x-clip keeps position: sticky working across all pages */}
+        {/* Right Workspace */}
         <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
-          <header
-            className={cn(
-              'sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-1 border-b border-zinc-200/85 bg-white px-2.5 transition-shadow duration-200 dark:border-zinc-800/85 dark:bg-zinc-950 sm:px-5 lg:hidden',
-              isScrolled && 'shadow-sm',
-            )}
-          >
+          <header className={cn('sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-1 border-b border-zinc-200/85 bg-white px-2.5 transition-shadow duration-200 dark:border-zinc-800/85 dark:bg-zinc-950 sm:px-5 lg:hidden', isScrolled && 'shadow-sm')}>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                className={cn(circularIconButtonClass, 'h-11 w-11')}
-                aria-label="Open menu"
-              >
-                <SolidMenuIcon size={20} />
-              </button>
-
-              <Link
-                to="/app/dashboard"
-                aria-label={BRAND.name}
-                title={BRAND.name}
-                className="touch-manipulation rounded-full transition-transform"
-              >
-                <BrandLogo size={40} />
-              </Link>
+              <button type="button" onClick={() => setMobileOpen(true)} className={cn(circularIconButtonClass, 'h-11 w-11')} aria-label="Open menu"><SolidMenuIcon size={20} /></button>
+              <Link to="/app/dashboard" aria-label={BRAND.name} title={BRAND.name} className="touch-manipulation rounded-full transition-transform"><BrandLogo size={40} /></Link>
             </div>
-
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => setCommandOpen(true)}
-                className={cn(circularIconButtonClass, 'h-11 w-11')}
-                aria-label="Search workspace"
-                title="Search"
-              >
-                <SolidSearchIcon size={19} />
+              <button type="button" onClick={() => setCommandOpen(true)} className={cn(circularIconButtonClass, 'h-11 w-11')} aria-label="Search workspace" title="Search"><SolidSearchIcon size={19} /></button>
+              <button type="button" onClick={toggleTheme} className={cn(circularIconButtonClass, 'h-11 w-11')} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} aria-label="Toggle theme">
+                {theme === 'dark' ? <SolidSunIcon size={21} className="text-zinc-700 dark:text-zinc-200" /> : <SolidMoonIcon size={21} />}
               </button>
-
               <button
+                ref={notifButtonRef}
                 type="button"
-                onClick={toggleTheme}
-                className={cn(circularIconButtonClass, 'h-11 w-11')}
-                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                aria-label="Toggle theme"
-              >
-                {theme === 'dark' ? (
-                  <SolidSunIcon size={21} className="text-zinc-700 dark:text-zinc-200" />
-                ) : (
-                  <SolidMoonIcon size={21} />
-                )}
-              </button>
-
-              <NavLink
-                to="/app/notifications"
+                onClick={() => { setNotifOpen((p) => !p); setInviteOpen(false); }}
+                className={cn(circularIconButtonClass, 'relative h-11 w-11')}
                 aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
                 title="Notifications"
-                className={cn(circularIconButtonClass, 'relative h-11 w-11')}
               >
                 <SolidBellIcon size={21} />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-zinc-900 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:bg-zinc-100 dark:text-zinc-950 dark:ring-zinc-950">
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
+                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:bg-white dark:text-black dark:ring-zinc-950">{unreadCount > 9 ? '9+' : unreadCount}</span>
                 )}
-              </NavLink>
-
-              <NavLink
-                to="/app/projects/new"
-                aria-label="New Project"
-                title="New Project"
-                className="inline-flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full bg-zinc-900 text-white shadow-sm  transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 "
+              </button>
+              <button
+                ref={inviteButtonRef}
+                type="button"
+                onClick={() => { setInviteOpen((p) => !p); setNotifOpen(false); }}
+                className={cn(circularIconButtonClass, 'relative h-11 w-11')}
+                aria-label="Invitations"
+                title="Invitations"
               >
+                <SolidMailIcon size={19} />
+                {invitations.length > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:bg-white dark:text-black dark:ring-zinc-950">{invitations.length > 9 ? '9+' : invitations.length}</span>
+                )}
+              </button>
+              <NavLink to="/app/projects/new" aria-label="New Project" title="New Project" className="inline-flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full bg-black text-white shadow-sm transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:bg-white dark:text-black">
                 <SolidProjectNewIcon size={21} />
               </NavLink>
             </div>
           </header>
 
-          <main
-            className={cn(
-              'min-h-[calc(100dvh-4rem)] min-w-0 flex-1 overflow-x-clip lg:min-h-dvh',
-              'pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:pb-0',
-            )}
-          >
+          <main className={cn('min-h-[calc(100dvh-4rem)] min-w-0 flex-1 overflow-x-clip lg:min-h-dvh', 'pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0')}>
             <div
               key={location.pathname}
-              className={cn(
-                'rf-page-enter w-full min-w-0',
-                usesProjectFrame
-                  ? 'student-project-frame'
-                  : fullWidth
-                    ? 'max-w-none'
-                    : 'mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8',
-              )}
+              className={cn('rf-page-enter w-full min-w-0', usesProjectFrame ? 'student-project-frame' : fullWidth ? 'max-w-none' : 'mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8')}
             >
-              <Outlet />
+              {location.pathname.replace(/\/$/, '') === '/app/billing' ? (
+                <section className="mx-auto flex min-h-[65vh] max-w-lg flex-col items-center justify-center px-5 text-center">
+                  <div className="mb-5 grid h-16 w-16 place-items-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"><SolidCreditCardIcon size={28} /></div>
+                  <p className="text-sm font-semibold text-zinc-500">404</p>
+                  <h1 className="mt-2 text-2xl font-bold">Page not found</h1>
+                  <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">The billing page is not available.</p>
+                  <Link to="/app/dashboard" className="mt-6 rounded-full bg-zinc-900 px-5 py-3 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">Back to overview</Link>
+                </section>
+              ) : <Outlet />}
             </div>
           </main>
         </div>
       </div>
 
       {/* Mobile dock */}
-      <nav
-        aria-label="Mobile quick navigation"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 px-2.5 lg:hidden"
-      >
-        <ul className="pointer-events-auto mx-auto grid max-w-[26rem] grid-cols-5 items-center gap-1 rounded-[1.6rem] border border-zinc-200/90 bg-white/95 p-1.5 shadow-[0_10px_30px_-12px_rgba(24,24,27,0.32)] backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95 dark:shadow-black/50">
-          {MOBILE_BOTTOM_TABS.map(({ to, label, icon: Icon, end }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn(
-                    'group relative flex min-h-[3.35rem] touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl px-0.5 pb-1.5 pt-1 text-[10px] font-medium leading-none transition-[background-color,color,box-shadow] duration-200 ease-out motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500',
-                    isActive
-                      ? 'bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50'
-                      : 'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-900',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span
-                      className={cn(
-                        'grid h-8 w-8 shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-150 group-active:scale-90 motion-reduce:transition-none',
-                        isActive
-                          ? 'bg-white text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50'
-                          : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300',
-                      )}
-                    >
-                      <Icon size={20} />
-                    </span>
-                    <span className="max-w-full truncate leading-none">{label}</span>
-                  </>
-                )}
-              </NavLink>
-            </li>
-          ))}
-
-          {user?.id && (
-            <li className="min-w-0">
-              <ResearchFlowChat key={user.id} workspace="student" mobileNav />
-            </li>
-          )}
-        </ul>
+      <nav aria-label="Mobile quick navigation" className="pointer-events-none fixed inset-x-0 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 px-2.5 lg:hidden">
+        <MobileDock />
       </nav>
     </div>
+  );
+}
+
+/* -------------------------------------------------------
+   Mobile Dock with sliding pill
+------------------------------------------------------- */
+
+function MobileDock() {
+  return (
+    <ul className="pointer-events-auto mx-auto grid w-full max-w-[21rem] grid-cols-5 items-center gap-1 rounded-full border border-zinc-200/90 bg-white/95 p-2 shadow-[0_8px_28px_-12px_rgba(24,24,27,0.3)] backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95 dark:shadow-black/50">
+      {MOBILE_BOTTOM_TABS.map(({ to, label, icon: Icon, end }) => (
+        <li key={to} className="flex min-w-0 justify-center">
+          <NavLink
+            to={to}
+            end={end}
+            aria-label={label}
+            title={label}
+            className={({ isActive }) => cn(
+              'grid h-12 w-12 shrink-0 touch-manipulation place-items-center rounded-full transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 motion-reduce:transition-none',
+              isActive
+                ? 'bg-zinc-900 text-white dark:bg-zinc-200 dark:text-zinc-900'
+                : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white',
+            )}
+          >
+            <Icon size={23} />
+          </NavLink>
+        </li>
+      ))}
+      <li className="rf-mobile-ai-dock flex min-w-0 items-center justify-center">
+        <style>{`
+          .rf-mobile-ai-dock button { width: 48px; height: 48px; min-height: 48px; padding: 0; display: grid; place-items: center; border-radius: 9999px; }
+          .rf-mobile-ai-dock button span:not(:has(svg)) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+          .rf-mobile-ai-dock button span:has(svg) { margin: 0; }
+        `}</style>
+        <ResearchFlowChat workspace="student" mobileNav />
+      </li>
+    </ul>
   );
 }

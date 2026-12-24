@@ -167,6 +167,16 @@ const pageStyles = `
     }
   }
   .meeting-details-page .meeting-content-grid { display: grid; grid-template-columns: minmax(0,1fr); }
+  .meeting-details-page .meeting-roster-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:14px 6px;align-items:start;}
+  .meeting-details-page .student-avatar-profile {display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;min-width:0;padding:8px 3px;}
+  .meeting-details-page .student-profile-circle {display:grid;place-items:center;width:70px;height:70px;border:1px solid #e4e4e7;border-radius:50%;padding:4px;}
+  .dark .meeting-details-page .student-profile-circle {border-color:#3f3f46;}
+  .meeting-details-page .student-profile-circle > span {width:100%;height:100%;font-size:16px;}
+  .meeting-details-page .student-profile-name {overflow-wrap:anywhere;font-size:12px;line-height:1.3;}
+  .meeting-details-page .student-profile-reg {overflow-wrap:anywhere;font-size:11px;line-height:1.2;}
+  @container meeting-page (min-width:45rem) {
+    .meeting-details-page .meeting-roster-grid {grid-template-columns:repeat(auto-fill,minmax(116px,1fr));}
+  }
   @container meeting-page (min-width: 45rem) {
     .meeting-details-page .meeting-content-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   }
@@ -382,12 +392,12 @@ function MeetingFact({ icon: FactIcon, label, value, tone = 'sky', fallback = 'N
   );
 }
 
-function MeetingFactsGrid({ meeting, invited }) {
+function MeetingFactsGrid({ meeting, participantCount }) {
   const facts = [
     { icon: CalendarDays, label: 'Meeting date', value: meeting.meeting_date ? formatDate(`${meeting.meeting_date}T12:00:00`) : '', tone: 'sky' },
     { icon: Clock3, label: 'Meeting time', value: [meeting.start_time, meeting.end_time].filter(Boolean).map(formatClock).join(' – '), tone: 'amber' },
     { icon: meeting.meeting_mode === 'in_person' ? MapPin : Video, label: 'Meeting format', value: ['online', 'in_person'].includes(meeting.meeting_mode) ? modeLabel(meeting.meeting_mode) : '', tone: 'violet' },
-    { icon: Users, label: 'Invited students', value: invited != null ? `${invited} student${invited === 1 ? '' : 's'}` : '', tone: 'emerald', fallback: 'Hidden until accepted' },
+    { icon: Users, label: 'Total participants', value: participantCount != null ? `${participantCount} student${participantCount === 1 ? '' : 's'}` : '', tone: 'emerald', fallback: 'Hidden until accepted' },
   ];
   return (
     <dl className="meeting-facts-track min-w-0 border-t border-zinc-100 dark:border-zinc-800">
@@ -424,28 +434,54 @@ function StudentAvatar({ url, name }) {
   );
 }
 
+// The same list and count drive both the summary and roster.
+function buildParticipantRoster(meeting) {
+  const entries = [];
+  const knownRegistrations = new Set();
+  const knownIds = new Set();
+  const normalizeReg = (value) => String(value ?? '').trim().toLowerCase();
+  const registered = Array.isArray(meeting?.participants) ? meeting.participants : [];
+  for (const person of registered) {
+    if (!person?.student_id || knownIds.has(person.student_id)) continue;
+    knownIds.add(person.student_id);
+    const student = person.student || {};
+    const registration = normalizeReg(student.registration_number);
+    if (registration) knownRegistrations.add(registration);
+    entries.push({
+      key: `registered:${person.student_id}`,
+      student: {
+        full_name: student.full_name,
+        registration_number: student.registration_number,
+        avatar_url: student.avatar_url,
+      },
+    });
+  }
+  const manual = Array.isArray(meeting?.manual_participants) ? meeting.manual_participants : [];
+  for (const person of manual) {
+    const name = String(person?.full_name ?? '').trim();
+    const registration = String(person?.registration_number ?? '').trim();
+    const key = normalizeReg(registration);
+    if (!name || !key || knownRegistrations.has(key)) continue;
+    knownRegistrations.add(key);
+    entries.push({
+      key: `manual:${key}`,
+      student: { full_name: name, registration_number: registration },
+    });
+  }
+  return entries;
+}
+
 function StudentRosterCard({ participant }) {
   const { student } = participant;
   const name = student?.full_name?.trim();
 
   return (
-    <li
-      className="flex min-w-0 items-center gap-3 rounded-[22px] border border-zinc-200 px-3 py-2.5 dark:border-zinc-700/60"
-    >
-      <StudentAvatar
-        key={student?.avatar_url || ''}
-        url={student?.avatar_url}
-        name={name}
-      />
-      <div className="min-w-0">
-        <p className={cn('break-words text-sm', heading)}>
-          {name || 'Name unavailable'}
-        </p>
-        <p className={cn('mt-1 break-all text-xs tabular-nums', muted)}>
-          {student?.registration_number ||
-            'Registration number unavailable'}
-        </p>
+    <li className="student-avatar-profile">
+      <div className="student-profile-circle">
+        <StudentAvatar key={student?.avatar_url || ''} url={student?.avatar_url} name={name}/>
       </div>
+      <p className={cn('student-profile-name',heading)}>{name || 'Name unavailable'}</p>
+      <p className={cn('student-profile-reg tabular-nums',muted)}><span aria-hidden="true" className="font-semibold text-violet-600 dark:text-violet-400"># </span>{student?.registration_number || 'Not specified'}</p>
     </li>
   );
 }
@@ -455,7 +491,7 @@ function RosterPagination({ page, pageCount, onChange }) {
 
   return (
     <nav
-      aria-label="Invited student pages"
+      aria-label="Participant pages"
       className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-4 dark:border-white/10"
     >
       <button
@@ -753,13 +789,16 @@ function ParticipantRoster({ participants }) {
     <SectionCard
       id="meeting-roster"
       labelId="student-meeting-roster"
-      title={`Invited students (${participants.length})`}
+      title="Meeting participants"
       tone="emerald"
-      description="Search by name or registration number."
       icon={Users}
       className="scroll-mt-24"
     >
       <div className="space-y-3">
+        <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-full border border-zinc-200 bg-white px-4 dark:border-zinc-700 dark:bg-zinc-900">
+          <span className={cn('flex items-center gap-2 text-sm',heading)}><Users size={15} className={detailTones.emerald}/> Total participants</span>
+          <span className={cn('font-semibold tabular-nums',heading)}>{participants.length}</span>
+        </div>
         <label className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-700 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
           <Search
             size={16}
@@ -769,7 +808,7 @@ function ParticipantRoster({ participants }) {
           <input
             type="search"
             value={search}
-            aria-label="Search invited students"
+            aria-label="Search meeting participants"
             onChange={(event) => {
               setSearch(event.target.value);
               setPage(1);
@@ -780,14 +819,11 @@ function ParticipantRoster({ participants }) {
         </label>
         {shown.length ? (
           <>
-            <p role="status" className={cn('text-xs tabular-nums', muted)}>
-              Showing {start + 1}–{start + shown.length} of{' '}
-              {visible.length} students
-            </p>
-            <ul className="meeting-content-grid min-w-0 gap-2.5">
+            {term && <p role="status" className={cn('text-xs tabular-nums',muted)}>{visible.length} matching students</p>}
+            <ul className="meeting-roster-grid min-w-0">
               {shown.map((participant) => (
                 <StudentRosterCard
-                  key={participant.student_id}
+                  key={participant.key}
                   participant={participant}
                 />
               ))}
@@ -797,7 +833,7 @@ function ParticipantRoster({ participants }) {
               pageCount={pageCount}
               onChange={(next) => {
                 setPage(next);
-                document.getElementById('student-meeting-roster')?.focus();
+                document.getElementById('student-meeting-roster')?.focus({preventScroll:true});
               }}
             />
           </>
@@ -814,7 +850,7 @@ function ParticipantRoster({ participants }) {
             <p className={cn('mt-3 text-sm', muted)}>
               {participants.length
                 ? 'No matching students.'
-                : 'No invited students available.'}
+                : 'No participants available.'}
             </p>
           </div>
         )}
@@ -971,6 +1007,7 @@ function MeetingDetails({ meetingId, studentId }) {
     queryFn: () => api.getSupervisionMeeting(meetingId),
     retry: false,
     refetchInterval: meetingRefreshInterval,
+    refetchIntervalInBackground: false,
     refetchOnMount: true,
     refetchOnWindowFocus: false,
     refetchOnReconnect: 'always',
@@ -1048,7 +1085,8 @@ function MeetingDetails({ meetingId, studentId }) {
     unlocked && meeting?.meeting_mode === 'online'
       ? joinLink(meeting.meeting_link)
       : null;
-  const invited = unlocked ? (meeting.participants || []).length : null;
+  const roster = unlocked ? buildParticipantRoster(meeting) : [];
+  const participantCount = unlocked ? roster.length : null;
 
   useEffect(() => {
     heading_.current?.focus({ preventScroll: true });
@@ -1084,7 +1122,7 @@ function MeetingDetails({ meetingId, studentId }) {
             )}
           </div>
           {meeting && !meetingQuery.isError && (
-            <MeetingFactsGrid meeting={meeting} invited={invited} />
+            <MeetingFactsGrid meeting={meeting} participantCount={participantCount} />
           )}
           {unlocked && !meetingQuery.isError && (
             <SupervisionTeam meeting={meeting} />
@@ -1157,7 +1195,7 @@ function MeetingDetails({ meetingId, studentId }) {
             <Link2 size={15} className={detailTones.sky}/> Meeting actions
           </a>
           <a href="#meeting-roster" className={secondary}>
-            <Users size={15} aria-hidden="true" /> Invited students
+            <Users size={15} aria-hidden="true" /> Participants
           </a>
         </nav>
       )}
@@ -1329,7 +1367,7 @@ function MeetingDetails({ meetingId, studentId }) {
           )}
 
           <MeetingActions meeting={meeting} url={url} />
-          <ParticipantRoster participants={meeting.participants || []} />
+          <ParticipantRoster participants={roster} />
         </>
       )}
     </div>
