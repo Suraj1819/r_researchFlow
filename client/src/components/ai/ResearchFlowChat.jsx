@@ -61,6 +61,97 @@ const formRoutes = {
   faculty: { profile: '/faculty/profile' },
 };
 
+const NAV_ACTION_VERBS =
+  /\b(open|go\s+to|take\s+me\s+to|navigate(?:\s+to)?|visit|kholo|khol\s+do|khol|chalo|le\s+chalo|pe\s+jao|par\s+jao|jao)\b|खोलो|खोल\s+दो|खोल|चलो|ले\s+चलो|पर\s+जाओ|पे\s+जाओ/iu;
+
+const NAV_EXCLUSIONS =
+  /\b(how|kaise|how\s+to|where|kaha|list|count|kitne|kitna|pending|unread|progress|status|team|members?|technologies|tech|summary|overview|details?|delete|submit|save\s+draft|fill)\b|कैसे|कहाँ|कितने|कितना|पेंडिंग|स्टेटस/iu;
+
+const NAV_RULES = {
+  student: [
+    {
+      route: '/app/projects/new',
+      label: 'New Project',
+      match: /\b(new\s+project|create\s+project|start\s+(?:a\s+)?project|project\s+create)\b|नया\s+प्रोजेक्ट/iu,
+    },
+    {
+      route: '/app/ideas',
+      label: 'Project Ideas',
+      match: /\b(ideas?|project\s+ideas?|research\s+topics?)\b|आइडिया/iu,
+    },
+    {
+      route: '/app/profile',
+      label: 'Profile',
+      match: /\b(profile|my\s+profile|account|settings?)\b|प्रोफ़ाइल|प्रोफाइल/iu,
+    },
+    {
+      route: '/app/meetings',
+      label: 'Meeting Room',
+      match: /\b(meetings?|meeting\s+room|calendar)\b|मीटिंग/iu,
+    },
+    {
+      route: '/app/groups',
+      label: 'My Groups',
+      match: /\b(groups?|my\s+groups?|submissions?)\b|ग्रुप|समूह/iu,
+    },
+    {
+      route: '/app/tasks',
+      label: 'Tasks',
+      match: /\b(tasks?|my\s+tasks?|todo)\b|टास्क|कार्य/iu,
+    },
+    {
+      route: '/app/projects',
+      label: 'Projects',
+      match: /\b(projects?|my\s+projects?|workspace)\b|प्रोजेक्ट/iu,
+    },
+    {
+      route: '/app/dashboard',
+      label: 'Dashboard',
+      match: /\b(dashboard|home|main\s+page)\b|डैशबोर्ड|होम/iu,
+    },
+  ],
+  faculty: [
+    {
+      route: '/faculty/groups/new',
+      label: 'New Submission Group',
+      match: /\b(new\s+group|create\s+group|submission\s+group)\b|नया\s+ग्रुप/iu,
+    },
+    {
+      route: '/faculty/student-lookup',
+      label: 'Student Lookup',
+      match: /\b(student\s+lookup|lookup|students?|directory)\b|स्टूडेंट/iu,
+    },
+    {
+      route: '/faculty/profile',
+      label: 'Profile',
+      match: /\b(profile|my\s+profile|account|settings?)\b|प्रोफ़ाइल|प्रोफाइल/iu,
+    },
+    {
+      route: '/faculty/meetings',
+      label: 'Faculty Meetings',
+      match: /\b(meetings?|meeting\s+room|reviews?)\b|मीटिंग/iu,
+    },
+    {
+      route: '/faculty/groups',
+      label: 'Faculty Groups',
+      match: /\b(groups?|faculty\s+groups?|cohorts?|submissions?)\b|ग्रुप|समूह/iu,
+    },
+    {
+      route: '/faculty/dashboard',
+      label: 'Dashboard',
+      match: /\b(dashboard|home|main\s+page)\b|डैशबोर्ड|होम/iu,
+    },
+  ],
+};
+
+function resolveNavigationIntent(message, workspace) {
+  const text = String(message ?? '').trim();
+  if (!text) return null;
+  if (!NAV_ACTION_VERBS.test(text) || NAV_EXCLUSIONS.test(text)) return null;
+  const rules = NAV_RULES[workspace] || [];
+  return rules.find((rule) => rule.match.test(text)) || null;
+}
+
 const requiredGroupFields = {
   title: 'Group title',
   academic_year: 'Academic year',
@@ -1390,9 +1481,33 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       return true;
     }
 
+    const history = [...messages.slice(-8), { role: 'user', content }];
+
+    // Handle explicit page-navigation requests reliably across English, Hinglish, and Hindi
+    const explicitNav = !selected && !projectChoiceGroup
+      ? resolveNavigationIntent(content, workspace)
+      : null;
+    if (explicitNav) {
+      setError('');
+      setInput('');
+      setGroupChoices([]);
+      setProjectChoiceGroup(null);
+      setMessages([
+        ...history,
+        {
+          role: 'assistant',
+          content: DEVANAGARI.test(content)
+            ? `${explicitNav.label} पेज खोला जा रहा है…`
+            : `Opening ${explicitNav.label}…`,
+        },
+      ]);
+      navigateFromChat(explicitNav.route);
+      announceCompletion(`Opened ${explicitNav.label}`);
+      return;
+    }
+
     const controller = new AbortController();
     pending.current = controller;
-    const history = [...messages.slice(-8), { role: 'user', content }];
     let uiContext = null;
     try { uiContext = captureWorkspaceUi(); } catch { /* Keep ordinary chat available. */ }
     setBusy(true);
@@ -1548,7 +1663,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       }
       if (action?.type === 'navigate') {
         const routes = workspaceRoutes[workspace];
-        if (Object.hasOwn(routes, action.destination)) navigateFromReply(routes[action.destination]);
+        if (routes && Object.hasOwn(routes, action.destination)) navigateFromReply(routes[action.destination]);
       }
       if (action?.type === 'fill_form') {
         const route = formRoutes[workspace]?.[action.form];
@@ -1620,8 +1735,10 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       setMessages(history.slice(0, -1));
       setInput(content);
     } finally {
-      if (!controller.signal.aborted) {
+      if (pending.current === controller) {
         pending.current = null;
+      }
+      if (!controller.signal.aborted) {
         setBusy(false);
       }
     }
