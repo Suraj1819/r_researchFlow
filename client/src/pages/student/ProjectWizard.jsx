@@ -725,6 +725,10 @@ const detectLinkType = (url) => {
   return null;
 };
 
+const cleanTechnologyName = (value) => String(value ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ');
+const technologyKey = (value) => cleanTechnologyName(value).toLowerCase();
+const DEFAULT_TECH_CATEGORIES = ['Frontend', 'Backend', 'Database', 'AI and data', 'DevOps', 'Mobile', 'Cloud', 'Design', 'Programming language', 'Other'];
+
 const techIcon = (category) => {
   const c = String(category || '').toLowerCase();
   if (/front|ui|web|css|html/.test(c)) return LayoutTemplate;
@@ -1186,7 +1190,24 @@ export default function ProjectWizard() {
   const [techSearch, setTechSearch] = useState('');
   const [debouncedTechSearch, setDebouncedTechSearch] = useState('');
   const [selectedTechs, setSelectedTechs] = useState([]);
-  const [addingTechId, setAddingTechId] = useState(null);
+  // Queue writes, but keep unrelated catalog buttons actionable.
+  const technologyQueue = useRef(Promise.resolve());
+  const pendingTechnologyKeys = useRef(new Set());
+  const [pendingTechKeys, setPendingTechKeys] = useState([]);
+  const selectedTechsRef = useRef([]);
+  const activeProjectRef = useRef(currentId);
+  activeProjectRef.current = currentId;
+  const wizardMounted = useRef(false);
+  useEffect(() => {
+    wizardMounted.current = true;
+    return () => { wizardMounted.current = false; };
+  }, []);
+  const [customTechOpen, setCustomTechOpen] = useState(false);
+  const [customTechName, setCustomTechName] = useState('');
+  const [customTechCategory, setCustomTechCategory] = useState('Other');
+  const [customTechError, setCustomTechError] = useState('');
+  const [customTechBusy, setCustomTechBusy] = useState(false);
+  const customTechBusyRef = useRef(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedTechSearch(techSearch.trim()), 400);
@@ -1357,19 +1378,15 @@ export default function ProjectWizard() {
       }
     }
 
-    if (p.technologies?.length) {
-      setSelectedTechs(
-        p.technologies.map((t) => ({
-          id: t.technology?.id || t.technology_id,
-          name: t.technology?.name || 'Technology',
-          category: t.technology?.category || '',
-          usage_status: t.usage_status,
-          purpose: t.purpose,
-        })),
-      );
-    } else {
-      setSelectedTechs([]);
-    }
+    const hydratedTechs = (p.technologies || []).map((t) => ({
+      id: t.technology?.id || t.technology_id,
+      name: t.technology?.name || 'Technology',
+      category: t.technology?.category || '',
+      usage_status: t.usage_status,
+      purpose: t.purpose,
+    }));
+    selectedTechsRef.current = hydratedTechs;
+    setSelectedTechs(hydratedTechs);
   }, [projectData]);
 
   const canInvite = form.ownership_mode === 'team' && form.visibility !== 'private';
@@ -1666,6 +1683,10 @@ export default function ProjectWizard() {
   };
 
   const goNext = async () => {
+    if (pendingTechnologyKeys.current.size) {
+      toast.message('Wait for technology additions to finish.');
+      return;
+    }
     if (step === 1) {
       if (!validateStep1()) return;
       const saved = await saveDraft(false);
@@ -1691,53 +1712,147 @@ export default function ProjectWizard() {
 
   const goBack = () => setStep((previous) => Math.max(1, previous - 1));
 
-  const addTech = async (technology) => {
-    if (!technology?.id) return;
-    if (addingTechId === technology.id) return;
-    if (selectedTechs.some((item) => item.id === technology.id)) {
-      toast.message(`${technology.name} is already added.`);
-      return;
+  const enqueueTechnology = (technology, isCustom = false) => {
+    const name = cleanTechnologyName(technology?.name);
+    const nameKey = technologyKey(name);
+    const category = cleanTechnologyName(technology?.category) || 'Other';
+    const projectAtQueue = currentId;
+    const pendingKey = JSON.stringify([projectAtQueue, nameKey]);
+    const alreadySelected = (items) => items.some((item) =>
+      (technology?.id && item.id === technology.id) || technologyKey(item.name) === nameKey
+    );
+
+    if (!name || (!isCustom && !technology?.id)) return Promise.resolve(false);
+    if (!projectAtQueue || !canEditExisting) {
+      toast.error('Save the draft first and make sure you can edit this project.');
+      return Promise.resolve(false);
+    }
+    if (alreadySelected(selectedTechsRef.current) || pendingTechnologyKeys.current.has(pendingKey)) {
+      toast.message(`${name} is already selected or queued.`);
+      return Promise.resolve(false);
     }
 
-    if (!currentId) {
-      toast.error('Save the draft first.');
+    pendingTechnologyKeys.current.add(pendingKey);
+    setPendingTechKeys([...pendingTechnologyKeys.current]);
+
+    const job = technologyQueue.current.then(async () => {
+      try {
+        if (!wizardMounted.current || activeProjectRef.current !== projectAtQueue) return false;
+        if (alreadySelected(selectedTechsRef.current)) return true;
+        // Existing catalog contract is unchanged. Custom additions require backend
+        // support for custom_name + category (the original technology service contract).
+        const response = await api.addProjectTechnology(projectAtQueue, isCustom
+          ? { custom_name: name, category, usage_status: 'planned' }
+          : { technology_id: technology.id, usage_status: 'planned' });
+        const saved = response?.technology;
+        const id = saved?.technology?.id || saved?.technology_id || (!isCustom ? technology.id : null);
+
+        if (!id || (isCustom && !saved)) {
+          throw new Error('The server did not confirm a saved technology ID. Refresh the project before retrying.');
+        }
+        const item = {
+          id,
+          name: saved?.technology?.name || name,
+          category: saved?.technology?.category || category,
+          usage_status: saved?.usage_status || 'planned',
+        };
+        // Keep cached project data consistent without another GET request.
+        queryClient.setQueryData(['project', projectAtQueue], (old) => {
+          if (!old?.project) return old;
+          const previous = old.project.technologies || [];
+          if (previous.some((t) => (t.technology?.id || t.technology_id) === id)) return old;
+          return { ...old, project: { ...old.project, technologies: [
+            ...previous,
+            { ...saved, technology_id: id, technology: { ...saved?.technology, id, name: item.name, category: item.category }, usage_status: item.usage_status },
+          ] } };
+        });
+        if (wizardMounted.current && activeProjectRef.current === projectAtQueue) {
+          const previous = selectedTechsRef.current;
+          if (!previous.some((t) => t.id === id || technologyKey(t.name) === technologyKey(item.name))) {
+            selectedTechsRef.current = [...previous, item];
+            setSelectedTechs(selectedTechsRef.current);
+          }
+          if (isCustom) toast.success(`${item.name} added to the project.`);
+        }
+        return true;
+      } catch (err) {
+        const message = err?.message || 'Failed to add technology.';
+        if (wizardMounted.current && activeProjectRef.current === projectAtQueue) {
+          const status = Number(err?.status ?? err?.response?.status);
+          const fieldErrors = err?.fieldErrors;
+          const validationDetails = Array.isArray(fieldErrors)
+            ? fieldErrors.map((entry) => typeof entry === 'string' ? entry : entry?.message)
+            : fieldErrors && typeof fieldErrors === 'object'
+              ? Object.entries(fieldErrors).flatMap(([field, entries]) =>
+                (Array.isArray(entries) ? entries : [entries]).map((entry) =>
+                  typeof entry === 'string' ? `${field}: ${entry}` : entry?.message))
+              : [];
+          const validationMessage = validationDetails.filter((entry) => typeof entry === 'string')
+            .slice(0, 3).join(' · ').slice(0, 400);
+          const detail = isCustom && [400, 422].includes(status)
+            ? `Custom technology could not be saved: ${validationMessage || message}`
+            : message;
+          if (isCustom) setCustomTechError(detail);
+          toast.error(detail);
+        }
+        return false;
+      } finally {
+        pendingTechnologyKeys.current.delete(pendingKey);
+        if (wizardMounted.current) setPendingTechKeys([...pendingTechnologyKeys.current]);
+      }
+    });
+    technologyQueue.current = job.then(() => undefined, () => undefined);
+    return job;
+  };
+
+  const addTech = (technology) => enqueueTechnology(technology);
+
+  const addCustomTech = async () => {
+    if (customTechBusyRef.current) return;
+    const name = cleanTechnologyName(customTechName);
+    if (name.length < 1 || name.length > 80) {
+      setCustomTechError('Enter a technology name between 1 and 80 characters.');
       return;
     }
-
-    setAddingTechId(technology.id);
+    setCustomTechError('');
+    // Reuse any exact name in locally cached catalog results; server must also
+    // enforce case-insensitive uniqueness when a name is not in the cache.
+    const cachedItems = queryClient.getQueriesData({ queryKey: ['technologies'] })
+      .flatMap(([, result]) => result?.technologies || []);
+    const known = cachedItems.find((item) => item.id && technologyKey(item.name) === technologyKey(name));
+    if (selectedTechsRef.current.some((item) => technologyKey(item.name) === technologyKey(name))) {
+      setCustomTechError('This technology is already selected.');
+      return;
+    }
+    customTechBusyRef.current = true;
+    setCustomTechBusy(true);
     try {
-      const response = await api.addProjectTechnology(currentId, {
-        technology_id: technology.id,
-        usage_status: 'planned',
-      });
-
-      const saved = response.technology;
-
-      setSelectedTechs((previous) => {
-        if (previous.some((item) => item.id === technology.id)) return previous;
-        return [
-          ...previous,
-          {
-            id: saved?.technology?.id || technology.id,
-            name: saved?.technology?.name || technology.name,
-            category: saved?.technology?.category || technology.category || '',
-            usage_status: saved?.usage_status || 'planned',
-          },
-        ];
-      });
-    } catch (err) {
-      toast.error(err.message || 'Failed to add technology');
+      const ok = await enqueueTechnology(known || { name, category: customTechCategory }, !known);
+      if (ok && wizardMounted.current) {
+        setCustomTechName('');
+        setCustomTechCategory('Other');
+        setCustomTechOpen(false);
+      }
     } finally {
-      setAddingTechId(null);
+      customTechBusyRef.current = false;
+      if (wizardMounted.current) setCustomTechBusy(false);
     }
   };
 
   const removeTech = async (technologyId) => {
     if (!currentId) return;
-
+    const projectAtRemove = currentId;
     try {
-      await api.removeProjectTechnology(currentId, technologyId);
-      setSelectedTechs((previous) => previous.filter((item) => item.id !== technologyId));
+      await api.removeProjectTechnology(projectAtRemove, technologyId);
+      queryClient.setQueryData(['project', projectAtRemove], (old) => {
+        if (!old?.project) return old;
+        return { ...old, project: { ...old.project, technologies: (old.project.technologies || [])
+          .filter((t) => (t.technology?.id || t.technology_id) !== technologyId) } };
+      });
+      if (wizardMounted.current && activeProjectRef.current === projectAtRemove) {
+        selectedTechsRef.current = selectedTechsRef.current.filter((item) => item.id !== technologyId);
+        setSelectedTechs(selectedTechsRef.current);
+      }
     } catch (err) {
       toast.error(err.message || 'Failed to remove technology');
     }
@@ -1826,6 +1941,10 @@ export default function ProjectWizard() {
   };
 
   const handleComplete = async () => {
+    if (pendingTechnologyKeys.current.size) {
+      toast.message('Wait for technology additions to finish.');
+      return;
+    }
     if (!currentId) {
       toast.error('Save the project draft first.');
       return;
@@ -2020,8 +2139,12 @@ export default function ProjectWizard() {
   const stageLabel = STAGES.find((s) => s.value === form.stage)?.label || form.stage;
   const visibilityMeta = VISIBILITY_OPTIONS.find((o) => o.value === form.visibility) || VISIBILITY_OPTIONS[1];
 
-  const busy = saving || savingDraft || inviting || refreshing;
+  const busy = saving || savingDraft || inviting || refreshing || pendingTechKeys.length > 0;
   const catalogSource = techCatalog?.technologies || [];
+  const technologyCategories = [...new Set([
+    ...DEFAULT_TECH_CATEGORIES,
+    ...catalogSource.map((item) => item.category).filter(Boolean),
+  ])];
 
   const summaryProps = {
     form,
@@ -2674,6 +2797,71 @@ export default function ProjectWizard() {
                     </button>
                   )}
                 </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className={cn('text-xs', muted)}>Can't find a tool in the catalog?</p>
+                  <button
+                    type="button"
+                    className={cn(secondaryButton, 'min-h-9 rounded-full text-xs')}
+                    aria-expanded={customTechOpen}
+                    disabled={customTechBusy}
+                    onClick={() => {
+                      setCustomTechError('');
+                      if (!customTechOpen) setCustomTechName(cleanTechnologyName(techSearch).slice(0, 80));
+                      setCustomTechOpen((open) => !open);
+                    }}
+                  >
+                    <Plus aria-hidden="true" size={14} />
+                    Add custom technology
+                  </button>
+                </div>
+
+                {customTechOpen && (
+                  <div className={cn(mutedPanel, 'mt-3 space-y-3 p-3 sm:p-4')}>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label>
+                        <span className={labelClass}>Technology name</span>
+                        <input
+                          aria-label="Technology name"
+                          className={inputClass}
+                          placeholder="e.g. Hugging Face"
+                          maxLength={80}
+                          value={customTechName}
+                          disabled={customTechBusy}
+                          onChange={(event) => { setCustomTechName(event.target.value); setCustomTechError(''); }}
+                        />
+                      </label>
+                      <label>
+                        <span className={labelClass}>Technology category</span>
+                        <select
+                          aria-label="Technology category"
+                          className={inputClass}
+                          value={customTechCategory}
+                          disabled={customTechBusy}
+                          onChange={(event) => setCustomTechCategory(event.target.value)}
+                        >
+                          {technologyCategories.map((category) => (
+                            <option key={category} value={category}>{category}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    {customTechError && <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{customTechError}</p>}
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <button type="button" className={secondaryButton} disabled={customTechBusy} onClick={() => setCustomTechOpen(false)}>Cancel</button>
+                      <button
+                        type="button"
+                        className={primaryButton}
+                        aria-label="Add custom technology to project"
+                        disabled={customTechBusy || !customTechName.trim()}
+                        onClick={addCustomTech}
+                      >
+                        {customTechBusy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+                        {customTechBusy ? 'Adding…' : 'Add to project'}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className={cn(innerCard, 'p-3 sm:p-5')}>
@@ -2683,7 +2871,9 @@ export default function ProjectWizard() {
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-zinc-950 dark:text-white">Selected technologies</p>
-                    <p className={cn('text-xs', muted)}>{selectedTechs.length} selected</p>
+                    <p aria-live="polite" className={cn('text-xs', muted)}>
+                      {selectedTechs.length} selected{pendingTechKeys.length > 0 ? ` · ${pendingTechKeys.length} adding` : ''}
+                    </p>
                   </div>
                 </div>
 
@@ -2740,8 +2930,8 @@ export default function ProjectWizard() {
                   ) : (
                     catalogSource.slice(0, 40).map((technology) => {
                       const Icon = techIcon(technology.category);
-                      const isProcessing = addingTechId === technology.id;
-                      const isAlreadyAdded = selectedTechs.some((item) => item.id === technology.id);
+                      const isProcessing = pendingTechKeys.includes(JSON.stringify([currentId, technologyKey(technology.name)]));
+                      const isAlreadyAdded = selectedTechs.some((item) => item.id === technology.id || technologyKey(item.name) === technologyKey(technology.name));
 
                       return (
                         <div
@@ -2762,9 +2952,9 @@ export default function ProjectWizard() {
 
                           <button
                             type="button"
-                            disabled={isProcessing || isAlreadyAdded || addingTechId !== null}
+                            disabled={isProcessing || isAlreadyAdded}
                             onClick={() => addTech(technology)}
-                            aria-disabled={isProcessing || isAlreadyAdded || addingTechId !== null}
+                            aria-disabled={isProcessing || isAlreadyAdded}
                             className={cn(
                               'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 disabled:cursor-not-allowed',
                               isAlreadyAdded

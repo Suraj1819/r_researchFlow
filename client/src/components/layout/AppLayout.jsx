@@ -10,18 +10,30 @@ import { cn } from '../../lib/utils';
 
 export function WorkspaceLoading() {
   return (
-    <div role="status" aria-live="polite" className="fixed inset-0 z-[9999] flex min-h-[100dvh] w-full items-center justify-center bg-white px-5 dark:bg-[#09090b]">
-      <div className="flex flex-col items-center text-center">
-        <div className="grid h-16 w-16 place-items-center rounded-full bg-black text-white dark:bg-white dark:text-black">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" fill="currentColor" />
-            <path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-[9999] grid min-h-[100dvh] w-full place-items-center bg-white px-5 dark:bg-[#09090b]"
+    >
+      <div className="relative grid h-24 w-24 place-items-center rounded-full">
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full border-2 border-zinc-200/80 dark:border-zinc-800"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full border-2 border-transparent border-t-violet-600 border-r-violet-400 motion-safe:animate-spin dark:border-t-violet-400 dark:border-r-violet-300"
+        />
+        <div className="flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full bg-white">
+          <img
+            src="/researchFlow3.png"
+            alt=""
+            className="h-full w-full rounded-full object-contain"
+            draggable={false}
+          />
         </div>
-        <div aria-hidden="true" className="mt-6 h-6 w-6 animate-spin rounded-full border-2 border-zinc-200 border-t-zinc-950 dark:border-zinc-800 dark:border-t-white" />
-        <h2 className="mt-5 text-sm font-semibold text-zinc-950 dark:text-white">Research Flow Workspace</h2>
-        <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">Preparing your workspace...</p>
       </div>
+      <span className="sr-only">Loading Research Flow Workspace...</span>
     </div>
   );
 }
@@ -29,7 +41,7 @@ export function WorkspaceLoading() {
 const BRAND = {
   name: 'Research Flow',
   tagline: 'Research & Project Workspace',
-  logoUrl: '',
+  logoUrl: '/researchFlow3.png',
 };
 
 /* -------------------------------------------------------
@@ -52,9 +64,9 @@ function BrandLogo({ size = 38, src = BRAND.logoUrl, className }) {
   useEffect(() => setImgFailed(false), [src]);
   const showImage = Boolean(src) && !imgFailed;
   return (
-    <div style={{ width: size, height: size }} className={cn('relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-black', className)}>
+    <div style={{ width: size, height: size }} className={cn('relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white', className)}>
       {showImage ? (
-        <img src={src} alt={BRAND.name} onError={() => setImgFailed(true)} className="h-full w-full object-cover" />
+        <img src={src} alt={BRAND.name} onError={() => setImgFailed(true)} className="h-full w-full object-contain" />
       ) : (
         <OriginalBrandIcon size={size} />
       )}

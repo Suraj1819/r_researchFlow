@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity, AlertCircle, ArrowRight, Bell, CalendarDays, CheckCircle2,
@@ -16,6 +16,7 @@ import { formatDate, cn } from '../../lib/utils';
 import { supabase } from '../../lib/supabase';
 
 const dashboardBreadcrumb = [{ label: 'Dashboard', icon: LayoutDashboard }];
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 /* -------------------------------------------------------
    Styles (Workspace Container, Grid & Responsive Rules)
@@ -37,12 +38,24 @@ const dashboardStyles = `
   @media (min-width: 640px) {
     .student-dashboard { --dash-card-radius: 34px; --dash-inner-radius: 24px; }
   }
-  .student-dashboard :is(.dash-card,.dash-panel) { border-radius: var(--dash-card-radius); }
+  .student-dashboard :is(.dash-card,.dash-panel) {
+    border-radius: var(--dash-card-radius);
+    transition: border-color 200ms ${EASE};
+  }
   .student-dashboard .dash-inner-card { border-radius: var(--dash-inner-radius); }
   .student-dashboard .dash-detail-row { min-width:0; }
   .student-dashboard .dash-detail-row + .dash-detail-row { border-top:1px solid #f4f4f5; }
   .dark .student-dashboard .dash-detail-row + .dash-detail-row { border-top-color:#27272a; }
   .student-dashboard .dash-interactive:focus-within { border-color:#a1a1aa; }
+  @media (hover:hover) and (pointer:fine) {
+    .student-dashboard .dash-interactive:hover {
+      transform: none;
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
+    }
+    .dark .student-dashboard .dash-interactive:hover {
+      box-shadow: none;
+    }
+  }
   .student-dashboard .dash-icon { border-radius: 9999px; }
   .student-dashboard svg { flex-shrink: 0; }
   .student-dashboard :is(button,a) { -webkit-tap-highlight-color: transparent; }
@@ -94,7 +107,6 @@ const dashboardStyles = `
   .dashboard-stat-track { display:grid; grid-template-columns:repeat(4,minmax(max-content,1fr)); inline-size:max-content; min-inline-size:100%; }
   .dashboard-stat-track > * + * { border-inline-start:1px solid #e4e4e7; }
   .dark .dashboard-stat-track > * + * { border-inline-start-color:#3f3f46; }
-  /* Metric links navigate without a grey/dark press or hover surface. */
   .student-dashboard .dashboard-stats .dash-metric,
   .student-dashboard .dashboard-stats .dash-metric:is(:hover, :active, :focus, :visited),
   .student-dashboard .dashboard-stats .dash-metric-cell,
@@ -126,15 +138,11 @@ const dashboardStyles = `
   }
   .student-dashboard .insight-cell {
     min-width:0; border-bottom:1px solid #e4e4e7; border-radius:0;
-    background:transparent; transition:background-color 150ms ease;
+    background:transparent;
   }
   .dark .student-dashboard :is(.dashboard-insights,.insight-cell) { border-color:#3f3f46; }
-  .student-dashboard .insight-content { display:block; height:100%; border-radius:var(--dash-inner-radius); padding:1rem; transition:background-color 150ms ease; }
+  .student-dashboard .insight-content { display:block; height:100%; border-radius:var(--dash-inner-radius); padding:1rem; }
   .student-dashboard .insight-link:focus-visible { outline-offset:-2px; }
-  @media (hover:hover) and (pointer:fine) {
-    .student-dashboard .insight-cell:hover > .insight-content { background:#e4e4e780; }
-    .dark .student-dashboard .insight-cell:hover > .insight-content { background:#27272a; }
-  }
   @container student-dashboard (min-width: 48rem) { .dashboard-insights { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   @container student-dashboard (min-width: 65rem) { .dashboard-insights { grid-template-columns:repeat(4,minmax(0,1fr)); } }
   @container student-dashboard (min-width: 80rem) { .dashboard-insights { grid-template-columns:repeat(5,minmax(0,1fr)); } }
@@ -169,7 +177,7 @@ const dashboardStyles = `
 ------------------------------------------------------- */
 
 const card =
-  'dash-card min-w-0 rounded-[28px] border border-zinc-200 bg-white dark:border-zinc-700/60 dark:bg-zinc-900';
+  'dash-card min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(24,24,27,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
@@ -181,12 +189,12 @@ const buttonBase =
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582] ',
+  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324962] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ',
+  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/80',
 );
 
 const pillButton = (selected) =>
@@ -195,11 +203,11 @@ const pillButton = (selected) =>
     'min-h-9 min-w-0 whitespace-nowrap border px-3 text-xs sm:min-h-10 sm:px-3.5 sm:text-sm',
     selected
       ? 'border-[#3D5875] bg-[#3D5875]/10 text-[#3D5875] dark:border-[#6885A5] dark:bg-[#4B6582]/20 dark:text-sky-200'
-      : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ',
+      : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800/70',
   );
 
 const linkAction =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-semibold text-zinc-700 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ';
+  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
 
 const dashTones = {
   sky: 'text-sky-700 dark:text-sky-300',
@@ -331,6 +339,10 @@ function daysFromToday(deadline) {
   if (!date) return null;
   return Math.round((startOfDay(date).getTime() - startOfDay(new Date()).getTime()) / 86400000);
 }
+function isOverdueDeadline(deadline) {
+  const d = daysFromToday(deadline);
+  return d !== null && d < 0;
+}
 function getDeadlineLabel(deadline) {
   const diff = daysFromToday(deadline);
   if (diff === null) return null;
@@ -429,7 +441,7 @@ function InfoRow({ icon: Icon, label, children, filled = true }) {
 function SectionCard({ title, description, action, children, className = '', icon: Icon }) {
   return (
     <section className={cn(card, 'dash-panel flex min-w-0 flex-col overflow-hidden', className)}>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-100 bg-zinc-50/50 px-4 py-3.5 dark:border-zinc-700/60 dark:bg-zinc-950/20 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           {Icon && (
             <span className={cn(iconBox, 'h-9 w-9', surfaceFor(Icon))}>
@@ -454,7 +466,7 @@ function SectionCard({ title, description, action, children, className = '', ico
 
 function StatisticsStrip({ items }) {
   return (
-    <section className="dashboard-stats rounded-full border border-zinc-200 bg-white py-1 dark:border-zinc-700/60 dark:bg-zinc-900" aria-label="Workspace statistics">
+    <section className="dashboard-stats rounded-full border border-zinc-200/90 bg-white py-1 shadow-[0_1px_2px_rgba(24,24,27,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" aria-label="Workspace statistics">
       <div className="dashboard-stat-scroll rounded-[inherit]" role="region" tabIndex={0} aria-label="Workspace totals">
         <div className="dashboard-stat-track">
           {items.map(({ label, value, icon: MetricIcon, to, description }) => (
@@ -537,13 +549,27 @@ function StatusPill({ status }) {
   );
 }
 
+function DifficultyPill({ level }) {
+  const normalized = normalizeStatus(level, '');
+  if (!normalized) return null;
+  const tone =
+    ['easy', 'beginner'].includes(normalized) ? 'emerald'
+    : ['advanced', 'hard', 'expert'].includes(normalized) ? 'rose'
+    : 'amber';
+  return (
+    <span className={cn('inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize', iconSurfaces[tone])}>
+      {normalized}
+    </span>
+  );
+}
+
 function WorkspaceStatusBadge({ status }) {
   return <StatusPill status={status} />;
 }
 
 function EmptyState({ icon: Icon = FolderOpen, title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center dash-inner-card border border-dashed border-zinc-200 px-4 py-8 text-center dark:border-zinc-700/60 sm:py-10">
+    <div className="flex flex-col items-center justify-center dash-inner-card border border-dashed border-zinc-200 bg-zinc-50/40 px-4 py-8 text-center dark:border-zinc-700/60 dark:bg-zinc-950/20 sm:py-10">
       <div className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14')}>
         <Icon size={22} />
       </div>
@@ -685,6 +711,7 @@ function TimerCard() {
   const [finished, setFinished] = useState(false);
   const [sessionsToday, setSessionsToday] = useState(readTodayFocusCount);
   const endAtRef = useRef(0);
+  const originalTitleRef = useRef(typeof document !== 'undefined' ? document.title : '');
 
   const minutes = Math.floor(duration / 60);
   const seconds = duration % 60;
@@ -713,9 +740,14 @@ function TimerCard() {
   }, [running, mode]);
 
   useEffect(() => {
-    const original = document.title;
-    if (running) document.title = `${formatTimer(remaining)} · Timer`;
-    return () => { document.title = original; };
+    if (running) {
+      document.title = `${formatTimer(remaining)} · Timer`;
+    } else {
+      document.title = originalTitleRef.current;
+    }
+    return () => {
+      document.title = originalTitleRef.current;
+    };
   }, [running, remaining]);
 
   const applyDuration = useCallback((totalSeconds) => {
@@ -814,12 +846,12 @@ function TimerCard() {
             <label className="block">
               <span className={cn('mb-1 block text-xs', muted)}>Minutes</span>
               <input type="number" min={0} max={999} value={minutes} disabled={running}
-                onChange={(e) => applyDuration(Number(e.target.value) * 60 + seconds)} className={inputClass} />
+                onChange={(e) => applyDuration(Math.max(0, Number(e.target.value) || 0) * 60 + seconds)} className={inputClass} />
             </label>
             <label className="block">
               <span className={cn('mb-1 block text-xs', muted)}>Seconds</span>
               <input type="number" min={0} max={59} value={seconds} disabled={running}
-                onChange={(e) => applyDuration(minutes * 60 + Math.min(59, Math.max(0, Number(e.target.value))))}
+                onChange={(e) => applyDuration(minutes * 60 + Math.min(59, Math.max(0, Number(e.target.value) || 0)))}
                 className={inputClass} />
             </label>
           </div>
@@ -870,7 +902,7 @@ function CalendarCard({ events }) {
   const goToday = () => { setCursor(new Date(today.getFullYear(), today.getMonth(), 1)); setSelected(todayKey); };
 
   const navButton =
-    'flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
+    'flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700';
 
   return (
     <SectionCard
@@ -918,7 +950,7 @@ function CalendarCard({ events }) {
                   : isSelected
                     ? 'border-[#3D5875] bg-white font-semibold text-[#3D5875] dark:border-[#6885A5] dark:bg-zinc-900 dark:text-sky-200'
                     : inMonth
-                      ? 'text-zinc-800 dark:text-zinc-200 '
+                      ? 'text-zinc-800 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800'
                       : 'text-zinc-300 dark:text-zinc-600',
               )}
             >
@@ -1009,7 +1041,7 @@ function ProjectCard({ project }) {
             {code && <p className={cn('mt-0.5 break-all font-mono text-[11px]', muted)}>{code}</p>}
           </div>
         </div>
-        {projectId && <Link to={`/app/projects/${projectId}`} aria-label={`Open ${title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors "><ArrowRight size={17} className="-rotate-45" /></Link>}
+        {projectId && <Link to={`/app/projects/${encodeURIComponent(projectId)}`} aria-label={`Open ${title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"><ArrowRight size={17} className="-rotate-45" /></Link>}
       </div>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -1032,12 +1064,12 @@ function ProjectCard({ project }) {
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60">
-        {code && <button type="button" onClick={copyCode} aria-label="Copy project ID" title="Copy project ID" className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 font-mono text-xs font-medium text-zinc-700 transition-colors dark:bg-zinc-800 dark:text-zinc-200 ">
+        {code && <button type="button" onClick={copyCode} aria-label="Copy project ID" title="Copy project ID" className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 font-mono text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
           <Hash size={12} className={dashTones.violet}/><span className="truncate">{copyState === 'copied' ? 'Copied' : code}</span>
           {copyState === 'copied' ? <CheckCircle2 size={13} className={dashTones.emerald}/> : <span className={dashTones.sky}><CopyGlyph/></span>}
           <span role="status" className="sr-only">{copyState === 'copied' ? 'Project ID copied' : copyState === 'error' ? 'Could not copy project ID' : ''}</span>
         </button>}
-        {projectId && <Link to={`/app/projects/${projectId}`} className={cn(linkAction,'ml-auto bg-white dark:bg-zinc-900')}>Open <ArrowRight size={13}/></Link>}
+        {projectId && <Link to={`/app/projects/${encodeURIComponent(projectId)}`} className={cn(linkAction,'ml-auto bg-white dark:bg-zinc-900')}>Open <ArrowRight size={13}/></Link>}
         {copyState === 'error' && <p role="alert" className="w-full text-xs text-rose-600 dark:text-rose-400">Could not copy ID. Try again.</p>}
       </div>
     </article>
@@ -1046,18 +1078,18 @@ function ProjectCard({ project }) {
 
 function TaskRow({ task }) {
   const deadline = getTaskDeadline(task);
-  const deadlineLabel = isCompletedStatus(getTaskStatus(task)) ? null : getDeadlineLabel(deadline);
-  const diff = daysFromToday(deadline);
-  const isOverdue = !isCompletedStatus(getTaskStatus(task)) && diff !== null && diff < 0;
+  const completed = isCompletedStatus(getTaskStatus(task));
+  const deadlineLabel = completed ? null : getDeadlineLabel(deadline);
+  const overdue = !completed && isOverdueDeadline(deadline);
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 dash-inner-card border border-zinc-200 p-3 dark:border-zinc-700/60">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 dash-inner-card border border-zinc-200/90 p-3 dark:border-zinc-700/60">
       <div className="flex min-w-0 items-center gap-3">
         <div
           className={cn(
             iconBox,
             'h-9 w-9 sm:h-10 sm:w-10',
-            isOverdue ? iconSurfaces.rose : iconSurfaces.sky,
+            overdue ? iconSurfaces.rose : iconSurfaces.sky,
           )}
         >
           <ClipboardList size={16} />
@@ -1077,7 +1109,7 @@ function TaskRow({ task }) {
         <span
           className={cn(
             'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold',
-            isOverdue
+            overdue
               ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
               : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
           )}
@@ -1118,8 +1150,7 @@ function NextDeadlineCard({ item, timeline = [] }) {
           {timeline.length > 0 && (
             <ul className="space-y-1.5">
               {timeline.slice(0, 3).map((ev, idx) => {
-                const diff = daysFromToday(ev.deadline);
-                const overdue = diff !== null && diff < 0;
+                const overdue = isOverdueDeadline(ev.deadline);
                 return (
                   <li
                     key={`${ev.kind}-${ev.title}-${idx}`}
@@ -1232,7 +1263,7 @@ function MeetingSummary({ meetings, query, studentId }) {
                   </div>
                   <div className="min-w-0 flex-1"><h3 className={cn('text-base break-words',heading)}>{next.title || 'Scheduled meeting'}</h3><p className={cn('mt-0.5 text-[11px]',muted)}>Next meeting</p></div>
                 </div>
-                <Link to={next.id ? `/app/meetings/${encodeURIComponent(next.id)}` : '/app/meetings'} aria-label="Open meeting" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400"><ArrowRight size={17} className="-rotate-45"/></Link>
+                <Link to={next.id ? `/app/meetings/${encodeURIComponent(next.id)}` : '/app/meetings'} aria-label="Open meeting" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"><ArrowRight size={17} className="-rotate-45"/></Link>
               </div>
               <div className="flex flex-1 flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1262,12 +1293,10 @@ function MeetingSummary({ meetings, query, studentId }) {
   );
 }
 
-/* Compact metadata shared by dashboard previews. */
 function MeetingPreviewMeta({ icon: Icon, label, children, tone }) {
   return <div className="dash-preview-meta"><Icon size={15} className={cn('mt-0.5 shrink-0',tone || toneFor(Icon))} aria-hidden="true"/><span className={cn('shrink-0',muted)}>{label}</span><span className={cn('ml-auto min-w-0 break-words text-right font-medium',tone || 'text-zinc-700 dark:text-zinc-300')}>{children}</span></div>;
 }
 
-/* Compact project-style group preview, with the original group detail route. */
 function DashboardGroupCard({ group }) {
   const id = group.id ?? group.group_id ?? group._id ?? null;
   const path = id != null && id !== '' ? `/app/groups/${encodeURIComponent(id)}` : null;
@@ -1318,7 +1347,7 @@ function DashboardGroupCard({ group }) {
       </div>}
     </>
   );
-  const styles = cn(card,'dash-preview-card overflow-hidden');
+  const styles = cn(card,'dash-interactive dash-preview-card overflow-hidden');
   return path ? <Link to={path} aria-label={`Open group ${title}`} className={styles}>{contents}</Link> : <article className={styles}>{contents}</article>;
 }
 
@@ -1337,25 +1366,108 @@ function DashboardGroups({ groups, query }) {
   );
 }
 
-function ModulePreview({ title, description, icon, to, query, items, getTitle, getDetail, getStatus, empty }) {
+function ModulePreview({ title, description, icon, to, query, items, getTitle, getDetail, getDescription, getStatus, empty, onOpenItem }) {
+  const difficultyCounts = useMemo(() => {
+    const counts = { easy: 0, medium: 0, advanced: 0 };
+    for (const item of items || []) {
+      const lvl = normalizeStatus(item?.difficulty || item?.level || item?.difficulty_level, '');
+      if (['easy', 'beginner'].includes(lvl)) counts.easy += 1;
+      else if (['advanced', 'hard', 'expert'].includes(lvl)) counts.advanced += 1;
+      else if (lvl) counts.medium += 1;
+    }
+    return counts;
+  }, [items]);
+
   return (
     <SectionCard title={title} description={description} icon={icon} action={<ViewModule to={to}/>}>
       {query.data === undefined || !items.length ? <ModuleMessage query={query} empty={empty}/> : (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 dash-inner-card border border-zinc-200 bg-zinc-50 px-3.5 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40">
-            <span className={cn('text-sm',muted)}>Total available</span><span className={cn('text-lg tabular-nums',heading)}>{items.length}</span>
-          </div>
-          <ul className="space-y-2">
-            {items.slice(0,3).map((item,index)=>(
-              <li key={item.id || item.group_id || item.slug || index} className="flex min-w-0 flex-wrap items-center gap-3 dash-inner-card border border-zinc-200 p-3 dark:border-zinc-700/60">
-                <span className={cn(iconBox,'h-9 w-9',surfaceFor(icon))}>{ReactIcon(icon)}</span>
-                <div className="min-w-0 flex-1">
-                  <p className={cn('break-words text-sm',heading)}>{getTitle(item)}</p>
-                  {getDetail?.(item) && <p className={cn('mt-0.5 line-clamp-2 text-xs',muted)}>{getDetail(item)}</p>}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 dash-inner-card border border-zinc-200/90 bg-zinc-50/80 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={cn('text-sm font-medium', muted)}>Total available</span>
+              {items.length > 0 && (
+                <div className="hidden items-center gap-1.5 sm:flex">
+                  {difficultyCounts.easy > 0 && (
+                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', iconSurfaces.emerald)}>
+                      {difficultyCounts.easy} easy
+                    </span>
+                  )}
+                  {difficultyCounts.medium > 0 && (
+                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', iconSurfaces.amber)}>
+                      {difficultyCounts.medium} mid
+                    </span>
+                  )}
+                  {difficultyCounts.advanced > 0 && (
+                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', iconSurfaces.rose)}>
+                      {difficultyCounts.advanced} advanced
+                    </span>
+                  )}
                 </div>
-                {getStatus?.(item) && <StatusPill status={getStatus(item)}/>}
-              </li>
-            ))}
+              )}
+            </div>
+            <span className={cn('text-lg font-bold tabular-nums', heading)}>{items.length}</span>
+          </div>
+
+          <ul className="space-y-2.5">
+            {items.slice(0, 3).map((item, index) => {
+              const id = item?.id || item?.idea_id || item?.slug;
+              const itemHref = id ? `${to}/${encodeURIComponent(id)}` : to;
+              const category = typeof item?.category === 'object'
+                ? item?.category?.name
+                : item?.category || item?.category_name;
+              const level = item?.difficulty || item?.level || item?.difficulty_level;
+              const summary = getDescription?.(item) || item?.short_description || item?.summary || item?.description;
+              const detailText = getDetail?.(item) || [category, level].filter(Boolean).join(' · ');
+
+              return (
+                <li
+                  key={id || index}
+                  className="dash-inner-card border border-zinc-200/90 bg-white p-3.5 transition-colors hover:border-zinc-300 dark:border-zinc-700/60 dark:bg-zinc-900/60 dark:hover:border-zinc-600"
+                >
+                  <Link
+                    to={itemHref}
+                    state={onOpenItem ? { idea: item } : undefined}
+                    onClick={(e) => {
+                      if (!onOpenItem) return;
+                      e.preventDefault();
+                      onOpenItem(item);
+                    }}
+                    className="flex min-w-0 items-start gap-3"
+                  >
+                    <span className={cn(iconBox, 'mt-0.5 h-10 w-10', surfaceFor(icon))}>
+                      {ReactIcon(icon)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className={cn('break-words text-sm font-semibold leading-snug', heading)}>
+                          {getTitle(item)}
+                        </p>
+                        <ArrowRight size={15} className="mt-0.5 shrink-0 text-zinc-400" aria-hidden="true" />
+                      </div>
+
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <DifficultyPill level={level} />
+                        {category && (
+                          <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                            {category}
+                          </span>
+                        )}
+                        {!level && detailText && (
+                          <span className={cn('text-xs', muted)}>{detailText}</span>
+                        )}
+                        {getStatus?.(item) && <StatusPill status={getStatus(item)} />}
+                      </div>
+
+                      {summary && (
+                        <p className={cn('mt-2 line-clamp-2 text-xs leading-5', muted)}>
+                          {summary}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
@@ -1446,7 +1558,7 @@ function AutoRefreshSelect({ value, onChange, disabled }) {
                   'flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm transition-colors',
                   option.value === value
                     ? 'bg-zinc-100 font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-white'
-                    : ' ',
+                    : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60',
                 )}
               >
                 {option.label}
@@ -1472,6 +1584,7 @@ async function loadActiveDepartments() {
 
 export default function Dashboard() {
   const pageRef = useRef(null);
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   useLayoutEffect(() => {
@@ -1566,16 +1679,16 @@ export default function Dashboard() {
   }, [tasks, projects]);
 
   const openDeadlines = useMemo(() => allDeadlines.filter((i) => !i.done), [allDeadlines]);
-  const overdueCount = useMemo(() => openDeadlines.filter((i) => daysFromToday(i.deadline) < 0).length, [openDeadlines]);
+  const overdueCount = useMemo(() => openDeadlines.filter((i) => isOverdueDeadline(i.deadline)).length, [openDeadlines]);
   const dueThisWeek = useMemo(
-    () => openDeadlines.filter((i) => { const d = daysFromToday(i.deadline); return d >= 0 && d <= 6; }).length,
+    () => openDeadlines.filter((i) => { const d = daysFromToday(i.deadline); return d !== null && d >= 0 && d <= 6; }).length,
     [openDeadlines],
   );
 
   const sortedOpenDeadlines = useMemo(() => sortByDateAscending(openDeadlines, (i) => i.deadline), [openDeadlines]);
 
   const nextDeadline = useMemo(
-    () => sortByDateAscending(openDeadlines.filter((i) => daysFromToday(i.deadline) >= 0), (i) => i.deadline)[0] || null,
+    () => sortByDateAscending(openDeadlines.filter((i) => { const d = daysFromToday(i.deadline); return d !== null && d >= 0; }), (i) => i.deadline)[0] || null,
     [openDeadlines],
   );
 
@@ -1616,7 +1729,7 @@ export default function Dashboard() {
   }, [projects, completedProjects]);
 
   const taskBreakdown = useMemo(() => {
-    const overdue = pendingTasks.filter((t) => { const d = daysFromToday(getTaskDeadline(t)); return d !== null && d < 0; }).length;
+    const overdue = pendingTasks.filter((t) => isOverdueDeadline(getTaskDeadline(t))).length;
     const review = pendingTasks.filter((t) => {
       const d = daysFromToday(getTaskDeadline(t));
       return (d === null || d >= 0) && ['under review', 'in review', 'submitted', 'awaiting approval'].includes(getTaskStatus(t));
@@ -1650,7 +1763,7 @@ export default function Dashboard() {
     if (taskTab === 'completed') return sortByRecent(completedTasks).slice(0, 5);
     if (taskTab === 'overdue') {
       return sortByDateAscending(
-        pendingTasks.filter((t) => { const d = daysFromToday(getTaskDeadline(t)); return d !== null && d < 0; }),
+        pendingTasks.filter((t) => isOverdueDeadline(getTaskDeadline(t))),
         getTaskDeadline,
       ).slice(0, 5);
     }
@@ -1663,14 +1776,23 @@ export default function Dashboard() {
     profileQuery.isFetching || projectsQuery.isFetching || tasksQuery.isFetching ||
     notificationsQuery.isFetching || invitationsQuery.isFetching || meetingsQuery.isFetching || groupsQuery.isFetching || ideasQuery.isFetching;
 
-  const refetchAll = () => {
+  const refetchAll = useCallback(() => {
     profileQuery.refetch();
     projectsQuery.refetch();
     tasksQuery.refetch();
     notificationsQuery.refetch();
     invitationsQuery.refetch();
     if (user?.id) { meetingsQuery.refetch(); groupsQuery.refetch(); ideasQuery.refetch(); }
-  };
+  }, [profileQuery, projectsQuery, tasksQuery, notificationsQuery, invitationsQuery, meetingsQuery, groupsQuery, ideasQuery, user?.id]);
+
+  const openIdea = useCallback((idea) => {
+    const id = idea?.id || idea?.idea_id || idea?.slug;
+    if (id) {
+      navigate(`/app/ideas/${encodeURIComponent(id)}`, { state: { idea } });
+    } else {
+      navigate('/app/ideas', { state: { selectedIdea: idea } });
+    }
+  }, [navigate]);
 
   const displayName = String(profile?.full_name || profile?.name || profile?.username || 'Student');
   const firstName = displayName.trim().split(/\s+/)[0] || 'Student';
@@ -1714,7 +1836,7 @@ export default function Dashboard() {
   const deadlineDataReady = projectDataReady && taskDataReady;
   const busiestDay = weekStrip.reduce((busiest, day) => (day.count > busiest.count ? day : busiest), weekStrip[0]);
   const oldestOverdue = sortByDateAscending(
-    openDeadlines.filter((item) => daysFromToday(item.deadline) < 0),
+    openDeadlines.filter((item) => isOverdueDeadline(item.deadline)),
     (item) => item.deadline,
   )[0];
   const leadProject = activeProjects.reduce(
@@ -1733,7 +1855,7 @@ export default function Dashboard() {
     { label: 'Tasks completed', value: taskDataReady ? `${completedTasks.length} / ${tasks.length}` : '—', progress: taskDataReady && tasks.length ? taskCompletionRate : undefined, icon: CheckCircle2, to: '/app/tasks' },
     { label: 'Pending invites', value: invitationsQuery.isSuccess ? pendingInvitations.length : '—', icon: Users, to: '/app/invitations' },
     { label: 'Due today', value: deadlineDataReady ? weekStrip[0].count : '—', icon: CalendarDays },
-    { label: 'Overdue tasks', value: taskDataReady ? openDeadlines.filter((item) => item.kind === 'task' && daysFromToday(item.deadline) < 0).length : '—', icon: AlertCircle, to: '/app/tasks' },
+    { label: 'Overdue tasks', value: taskDataReady ? openDeadlines.filter((item) => item.kind === 'task' && isOverdueDeadline(item.deadline)).length : '—', icon: AlertCircle, to: '/app/tasks' },
     { label: 'Tasks without dates', value: taskDataReady ? pendingTasks.filter((task) => !toDate(getTaskDeadline(task))).length : '—', icon: ClipboardList, to: '/app/tasks' },
     { label: 'Project drafts', value: projectDataReady ? projects.filter((project) => getProjectStatus(project) === 'draft').length : '—', icon: FileText, to: '/app/projects' },
     { label: 'Under review', value: projectDataReady ? projects.filter((project) => ['under review', 'in review'].includes(getProjectStatus(project))).length : '—', icon: Clock, to: '/app/projects' },
@@ -1741,7 +1863,7 @@ export default function Dashboard() {
     { label: 'Notifications read', value: !notificationsQuery.isSuccess ? '—' : readRate === null ? '0%' : `${readRate}%`, progress: notificationsQuery.isSuccess ? (readRate ?? undefined) : undefined, icon: Bell, to: '/app/notifications' },
     { label: 'Busiest day', value: !deadlineDataReady ? '—' : busiestDay.count ? `${busiestDay.label} ${busiestDay.dayNum}` : 'Clear', detail: deadlineDataReady && busiestDay.count ? `${busiestDay.count} due` : null, icon: Activity },
     { label: 'Oldest overdue', value: !deadlineDataReady ? '—' : oldestOverdue?.title || 'None', detail: deadlineDataReady && oldestOverdue ? formatDate(oldestOverdue.deadline) : null, icon: Flag },
-    { label: 'Furthest along', value: !projectDataReady ? '—' : leadProject ? getProjectTitle(leadProject) : 'None', progress: projectDataReady && leadProject ? getProgress(leadProject) : undefined, detail: projectDataReady && leadProject ? `${getProgress(leadProject)}% complete` : null, icon: TrendingUp, to: leadId ? `/app/projects/${leadId}` : undefined },
+    { label: 'Furthest along', value: !projectDataReady ? '—' : leadProject ? getProjectTitle(leadProject) : 'None', progress: projectDataReady && leadProject ? getProgress(leadProject) : undefined, detail: projectDataReady && leadProject ? `${getProgress(leadProject)}% complete` : null, icon: TrendingUp, to: leadId ? `/app/projects/${encodeURIComponent(leadId)}` : undefined },
   ];
 
   const chip =
@@ -1759,7 +1881,7 @@ export default function Dashboard() {
       <section className={cn(card, 'p-4 sm:px-5 sm:py-5')}>
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
-            <span className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14', iconSurfaces.neutral)}>
+            <span className={cn(iconBox, 'h-12 w-12 ring-2 ring-zinc-100 dark:ring-zinc-800 sm:h-14 sm:w-14', iconSurfaces.neutral)}>
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt={displayName} decoding="async" className="h-full w-full rounded-full object-cover" />
               ) : (
@@ -1868,7 +1990,7 @@ export default function Dashboard() {
               </p>
             </div>
           </div>
-          <Link to={openDeadlines.some(item => item.kind === 'task' && daysFromToday(item.deadline) < 0) ? '/app/tasks' : '/app/projects'} className={cn(secondaryButton, 'ml-auto min-h-9 px-3 text-xs sm:text-sm')}>
+          <Link to={openDeadlines.some(item => item.kind === 'task' && isOverdueDeadline(item.deadline)) ? '/app/tasks' : '/app/projects'} className={cn(secondaryButton, 'ml-auto min-h-9 px-3 text-xs sm:text-sm')}>
             <span>Review deadlines</span>
             <ArrowRight size={14} />
           </Link>
@@ -1927,8 +2049,8 @@ export default function Dashboard() {
 
           {filteredProjects.length > 0 ? (
             <div className="dash-project-grid">
-              {filteredProjects.map((project) => (
-                <ProjectCard key={project.id || project.project_id} project={project} />
+              {filteredProjects.map((project, idx) => (
+                <ProjectCard key={project.id || project.project_id || idx} project={project} />
               ))}
             </div>
           ) : (
@@ -1954,7 +2076,7 @@ export default function Dashboard() {
           <div className="mb-3.5 flex flex-wrap gap-1.5">
             {[
               { id: 'open', label: `Open (${pendingTasks.length})` },
-              { id: 'overdue', label: `Overdue (${pendingTasks.filter(t => { const d = daysFromToday(getTaskDeadline(t)); return d !== null && d < 0; }).length})` },
+              { id: 'overdue', label: `Overdue (${pendingTasks.filter(t => isOverdueDeadline(getTaskDeadline(t))).length})` },
               { id: 'completed', label: `Done (${completedTasks.length})` },
             ].map((tab) => (
               <button
@@ -1996,8 +2118,9 @@ export default function Dashboard() {
           to="/app/ideas"
           query={ideasQuery}
           items={ideas}
-          getTitle={idea=>idea.title || idea.name || 'Untitled idea'}
-          getDetail={idea=>[typeof idea.category === 'object' ? idea.category?.name : idea.category || idea.category_name,idea.difficulty || idea.level || idea.difficulty_level].filter(Boolean).join(' · ')}
+          onOpenItem={openIdea}
+          getTitle={(idea) => idea.title || idea.name || 'Untitled idea'}
+          getDescription={(idea) => idea.short_description || idea.summary || idea.description}
           empty="No project ideas available."
         />
         <InboxSummary

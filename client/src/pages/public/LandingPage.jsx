@@ -1,13 +1,94 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import PublicHeader from '../../components/layout/PublicHeader';
 import PublicFooter from '../../components/layout/PublicFooter';
 import { cn } from '../../lib/utils';
 
+const BRAND = {
+  name: 'Research Flow',
+  tagline: 'Research & Project Workspace',
+  logoUrl: '/researchFlow3.png',
+};
+
+/* Subtle landing page animations & clean input overrides */
+const landingStyles = `
+  @keyframes rf-float-slow {
+    0%, 100% { transform: translateY(0px) rotate(var(--rf-rot, 0deg)); }
+    50% { transform: translateY(-9px) rotate(var(--rf-rot, 0deg)); }
+  }
+  @keyframes rf-fade-up {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .rf-float-card {
+    animation: rf-float-slow 7.5s ease-in-out infinite;
+    will-change: transform;
+  }
+  .rf-reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 550ms cubic-bezier(0.22, 1, 0.36, 1), transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rf-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .rf-chat-input,
+  .rf-chat-input:focus,
+  .rf-chat-input:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rf-float-card { animation: none; }
+    .rf-reveal { opacity: 1; transform: none; transition: none; }
+  }
+`;
+
+function Reveal({ children, className, delay = 0 }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVisible(true);
+      return undefined;
+    }
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={cn('rf-reveal', visible && 'is-visible', className)}
+    >
+      {children}
+    </div>
+  );
+}
+
 /* Solid-filled geometric icons — shared ResearchFlow visual language. */
 function SolidGlyph({ children, size = 20, className }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className={className}>{children}</svg>;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className={className}>
+      {children}
+    </svg>
+  );
 }
 
 const Users = (p) => (
@@ -52,13 +133,9 @@ const Check = (p) => (
 const Sparkles = (p) => (
   <SolidGlyph {...p}><path d="M12 2.5c.35 0 .66.22.77.55l1.48 4.45 4.45 1.48a.81.81 0 0 1 0 1.54l-4.45 1.48-1.48 4.45a.81.81 0 0 1-1.54 0l-1.48-4.45-4.45-1.48a.81.81 0 0 1 0-1.54l4.45-1.48 1.48-4.45A.81.81 0 0 1 12 2.5Z" /></SolidGlyph>
 );
-const Bot = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25a1 1 0 0 1 1 1v1.5h2.25A3.75 3.75 0 0 1 19 8.5v6.75A3.75 3.75 0 0 1 15.25 19h-6.5A3.75 3.75 0 0 1 5 15.25V8.5a3.75 3.75 0 0 1 3.75-3.75H11v-1.5a1 1 0 0 1 1-1Zm-2.75 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm5.5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm-5.25 5.25a.9.9 0 0 0 0 1.8h5a.9.9 0 1 0 0-1.8h-5Z" /></SolidGlyph>
-);
 const Workflow = (p) => (
   <SolidGlyph {...p}><path d="M5.5 3.25A2.25 2.25 0 0 0 3.25 5.5v3A2.25 2.25 0 0 0 5.5 10.75h3A2.25 2.25 0 0 0 10.75 8.5V7.75h2.5v4.5H10.75V11.5A2.25 2.25 0 0 0 8.5 9.25h-3A2.25 2.25 0 0 0 3.25 11.5v3A2.25 2.25 0 0 0 5.5 16.75h3a2.25 2.25 0 0 0 2.25-2.25v-.75h2.5v1.75A2.25 2.25 0 0 0 15.5 17.75h3a2.25 2.25 0 0 0 2.25-2.25v-3A2.25 2.25 0 0 0 18.5 10.25h-3a2.25 2.25 0 0 0-2.25 2.25v.75h-2.5v-4.5h2.5V9.5A2.25 2.25 0 0 0 15.5 11.75h3A2.25 2.25 0 0 0 20.75 9.5v-3A2.25 2.25 0 0 0 18.5 4.25h-3A2.25 2.25 0 0 0 13.25 6.5v.25h-2.5V5.5A2.25 2.25 0 0 0 8.5 3.25h-3Z" /></SolidGlyph>
 );
-
 const FileText = (p) => (
   <SolidGlyph {...p}><path fillRule="evenodd" d="M6 2.5h8.15c.4 0 .78.16 1.06.44l4.35 4.35c.28.28.44.66.44 1.06V19A2.5 2.5 0 0 1 17.5 21.5H6A2.5 2.5 0 0 1 3.5 19V5A2.5 2.5 0 0 1 6 2.5Zm7.5 1.9V8h3.6l-3.6-3.6ZM8 11.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8Z" clipRule="evenodd" /></SolidGlyph>
 );
@@ -96,28 +173,50 @@ const ChevronRight = (p) => (
   <SolidGlyph {...p}><path d="M8.2 5.3a1.35 1.35 0 0 1 1.9 0l5.75 5.75a1.35 1.35 0 0 1 0 1.9L10.1 18.7a1.35 1.35 0 0 1-1.9-1.9L13 12 8.2 7.2a1.35 1.35 0 0 1 0-1.9Z" /></SolidGlyph>
 );
 
-/* Research Flow Workspace — public landing page */
+/* Shared theme tokens — aligned with PublicHeader monochrome zinc palette */
 const container = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
-const panel = 'min-w-0 rounded-[20px] border border-zinc-200/90 bg-white shadow-[0_14px_32px_-24px_rgba(24,24,27,0.24)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none';
+const panel =
+  'min-w-0 rounded-[20px] border border-zinc-200/90 bg-white shadow-[0_14px_32px_-24px_rgba(24,24,27,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_20px_40px_-24px_rgba(24,24,27,0.22)] dark:border-zinc-800 dark:bg-zinc-900/90 dark:shadow-none dark:hover:border-zinc-700';
 const muted = 'text-zinc-600 dark:text-zinc-400';
-const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#3159d4] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2749b9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-500 dark:bg-indigo-500 dark:hover:bg-indigo-400';
-const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800';
+const primary =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 text-sm font-semibold text-white transition-all hover:bg-zinc-800 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white';
+const secondary =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-900 transition-all hover:bg-zinc-100 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800';
 const loginRoute = '/auth?tab=student-login';
 const registerRoute = '/auth?tab=student-register';
 
 function ResearchFlowMark({ className }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
   return (
-    <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950', className)} aria-hidden="true">
-      <svg className="h-[58%] w-[58%]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <circle cx="5.5" cy="17.5" r="2.5" />
-        <path d="M7.2 16.35H11a2 2 0 0 0 2-2V12.7a4.2 4.2 0 0 1 4.2-4.2h1.2a1.15 1.15 0 1 1 0 2.3h-1.2a1.9 1.9 0 0 0-1.9 1.9v1.65a4.3 4.3 0 0 1-4.3 4.3H7.2Z" />
-        <path d="M19 2.5c.34 0 .64.22.74.55l.77 2.3 2.3.77a.78.78 0 0 1 0 1.48l-2.3.77-.77 2.3a.78.78 0 0 1-1.48 0l-.77-2.3-2.3-.77a.78.78 0 0 1 0-1.48l2.3-.77.77-2.3c.1-.33.4-.55.74-.55Z" />
-      </svg>
+    <span
+      className={cn(
+        'relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-1 ring-zinc-500/15 dark:ring-white/15',
+        className,
+      )}
+      aria-hidden="true"
+    >
+      {!imgFailed ? (
+        <img
+          src={BRAND.logoUrl}
+          alt={BRAND.name}
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-contain"
+          draggable={false}
+          decoding="async"
+        />
+      ) : (
+        <svg className="h-full w-full" viewBox="0 0 48 48" fill="none">
+          <rect width="48" height="48" rx="24" fill="#000" />
+          <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
+          <path d="m11 24 13 6.5L37 24" stroke="#e4e4e7" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="m11 30.5 13 6.5 13-6.5" stroke="#a1a1aa" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
     </span>
   );
 }
 
-/* Landing commands are local navigation, not authenticated AI actions. */
 const destinations = [
   { label: 'Sign in', icon: ArrowUpRight, type: 'route', target: loginRoute, terms: /\b(login|log\s*in|sign\s*in|signin|auth)\b|लॉगिन|लॉग इन/ },
   { label: 'Create an account', icon: ArrowUpRight, type: 'route', target: registerRoute, terms: /\b(register|registration|sign\s*up|signup|create\s+an?\s+account|create\s+account)\b|रजिस्टर|साइन अप/ },
@@ -130,7 +229,6 @@ const destinations = [
 function findDestination(value) {
   const normalized = value.trim().toLowerCase();
   if (!normalized) return null;
-  // Match specific intents before generic words such as "workspace".
   return [1, 0, 5, 4, 3, 2].map((i) => destinations[i]).find((item) => item.terms.test(normalized)) || null;
 }
 
@@ -142,11 +240,9 @@ function navigateToSection(id) {
   return true;
 }
 
-
 const fineBorder = 'border-zinc-200/90 dark:border-zinc-800';
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500';
-const sectionSpace = 'py-8 sm:py-12 lg:py-16';
-const indigo = 'text-indigo-700 dark:text-indigo-300';
+const sectionSpace = 'py-10 sm:py-14 lg:py-16';
 
 function IconTile({ icon: Icon, className, size = 20 }) {
   return (
@@ -156,11 +252,9 @@ function IconTile({ icon: Icon, className, size = 20 }) {
   );
 }
 
-/* Shared visual surfaces mirror the approved hero, without repeating its layout. */
 const paperSurface = 'relative isolate min-w-0 overflow-hidden rounded-[24px] border border-zinc-200/90 bg-[#f7f8fa] dark:border-zinc-800 dark:bg-[#111216] sm:rounded-[30px]';
-const raisedCard = 'min-w-0 rounded-[20px] border border-zinc-200/90 bg-white shadow-[0_18px_40px_-24px_rgba(24,24,27,0.27)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none';
-const miniCard = 'min-w-0 rounded-xl border border-zinc-200/90 bg-white shadow-[0_9px_20px_-12px_rgba(24,24,27,0.25)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none';
-const accentText = 'text-[#3159d4] dark:text-indigo-300';
+const raisedCard = 'min-w-0 rounded-[20px] border border-zinc-200/90 bg-white shadow-[0_18px_40px_-24px_rgba(24,24,27,0.22)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none';
+const miniCard = 'min-w-0 rounded-xl border border-zinc-200/90 bg-white shadow-[0_9px_20px_-12px_rgba(24,24,27,0.2)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none';
 
 function PaperTexture({ className }) {
   return (
@@ -203,8 +297,7 @@ function Status({ children, tone = 'neutral' }) {
 }
 
 /* ---------------------------------------------------------
-   Interactive AI navigation preview
-   Examples never navigate automatically. Only user commands do.
+   Interactive AI Chat Box (No focus ring box when typing)
 ---------------------------------------------------------- */
 const navigatorExamples = [
   { destination: 0, prompt: 'Take me to the login page.', reply: 'You can sign in to your student or faculty workspace.', label: 'Sign in to ResearchFlow', detail: 'Authentication portal' },
@@ -219,7 +312,7 @@ function NavigatorCard() {
   const [message, setMessage] = useState('');
   const [exampleIndex, setExampleIndex] = useState(1);
   const [playing, setPlaying] = useState(false);
-  const [userTurn, setUserTurn] = useState(null);
+  const [history, setHistory] = useState([]);
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -244,8 +337,9 @@ function NavigatorCard() {
       return;
     }
     if (navigateToSection(item.target)) {
-      setUserTurn({ prompt: prompt || item.label, reply: `Opened ${item.label}.`, label: item.label, detail: 'Landing page section', destination: item });
-      setMessage(`Opened ${item.label}.`);
+      const turn = { prompt: prompt || item.label, reply: `Opened ${item.label}.`, label: item.label, detail: 'Landing page section', destination: item };
+      setHistory((prev) => [...prev.slice(-2), turn]);
+      setMessage('');
     } else {
       setMessage('This section is currently unavailable.');
     }
@@ -259,56 +353,63 @@ function NavigatorCard() {
     if (destination) openDestination(destination, value);
     else {
       setPlaying(false);
-      setMessage('Try Login, Workspace, Workflow, ResearchFlow AI or FAQ.');
+      setMessage('Try: Login, Workspace, Workflow, AI or FAQ.');
     }
   }
 
   function reset() {
-    setUserTurn(null);
+    setHistory([]);
     setInput('');
     setMessage('');
     setPlaying(false);
     setExampleIndex(1);
   }
 
-  const current = userTurn || { ...example, destination: destinations[example.destination] };
+  const displayed = history.length > 0 ? history[history.length - 1] : { ...example, destination: destinations[example.destination] };
 
   return (
-    <div className="relative min-w-0 rounded-[24px] border border-white/70 bg-white/45 p-2 dark:border-zinc-700 dark:bg-zinc-900/50 sm:rounded-[28px] sm:p-3">
-      <div className={cn(raisedCard, "overflow-hidden sm:rounded-[23px]")}>
+    <div className="relative min-w-0 rounded-[24px] border border-white/70 bg-white/60 p-2 dark:border-zinc-700 dark:bg-zinc-900/50 sm:rounded-[28px] sm:p-3">
+      <div className={cn(raisedCard, 'overflow-hidden sm:rounded-[23px]')}>
         <header className={cn('flex items-center gap-3 border-b px-3.5 py-3.5 sm:px-5 sm:py-4', fineBorder)}>
-          <ResearchFlowMark />
+          <ResearchFlowMark className="h-9 w-9" />
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-sm font-semibold tracking-tight sm:text-[15px]">ResearchFlow AI</h3>
-            <p className={cn('mt-0.5 text-xs', muted)}>Workspace navigator</p>
+            <p className={cn('mt-0.5 flex items-center gap-1.5 text-xs', muted)}>
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Workspace navigator
+            </p>
           </div>
-          <button type="button" onClick={() => { setUserTurn(null); setMessage(''); setPlaying((v) => !v); }} aria-label={playing ? 'Pause preview' : 'Play preview'} title={playing ? 'Pause preview' : 'Play preview'} className={cn('hidden h-9 w-9 shrink-0 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:grid', focus)}>
+          <button type="button" onClick={() => { setHistory([]); setMessage(''); setPlaying((v) => !v); }} aria-label={playing ? 'Pause preview' : 'Play preview'} title={playing ? 'Pause preview' : 'Play preview'} className={cn('hidden h-9 w-9 shrink-0 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:grid', focus)}>
             {playing ? <Pause size={15} /> : <Play size={15} />}
           </button>
-          <button type="button" onClick={reset} aria-label="Reset navigator" title="Reset navigator" className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800', focus)}>
-            <RotateCcw size={16} />
+          <button type="button" onClick={reset} aria-label="Reset navigator" title="Reset navigator" className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800', focus)}>
+            <RotateCcw size={15} />
           </button>
         </header>
 
         <div className="px-3.5 py-4 sm:px-5 sm:py-5">
-          <div className="hidden min-h-[190px] flex-col justify-center gap-3 sm:flex">
+          <div className="flex min-h-[190px] flex-col justify-center gap-3">
             <div className="flex items-center justify-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
               <span className="h-px flex-1 bg-zinc-100 dark:bg-zinc-800" />
-              {userTurn ? 'Your command' : 'Example conversation'}
+              {history.length > 0 ? 'Your chat' : 'Example chat'}
               <span className="h-px flex-1 bg-zinc-100 dark:bg-zinc-800" />
             </div>
-            <div className="ml-auto max-w-[86%] rounded-2xl rounded-br-sm bg-[#3159d4] px-4 py-2.5 text-sm leading-6 text-white dark:bg-indigo-600">
-              {current.prompt}
+            <div className="ml-auto max-w-[86%] rounded-2xl rounded-br-sm bg-zinc-900 px-4 py-2.5 text-sm leading-6 text-white dark:bg-zinc-100 dark:text-zinc-950">
+              {displayed.prompt}
             </div>
-            <div className="flex items-start gap-2">
-              <ResearchFlowMark className="mt-0.5 h-7 w-7 rounded-lg" />
+            <div className="flex items-start gap-2.5">
+              <ResearchFlowMark className="mt-0.5 h-7 w-7" />
               <div className="min-w-0 flex-1">
-                <p className="max-w-md text-sm leading-6 text-zinc-700 dark:text-zinc-300">{current.reply}</p>
-                <button type="button" onClick={() => openDestination(current.destination, current.prompt)} className={cn('mt-2.5 flex w-full max-w-md items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-left hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600', focus)}>
-                  <IconTile icon={current.destination.icon} className="h-9 w-9 bg-white dark:bg-zinc-800" size={17} />
+                <p className="max-w-md text-sm leading-6 text-zinc-700 dark:text-zinc-300">{displayed.reply}</p>
+                <button
+                  type="button"
+                  onClick={() => openDestination(displayed.destination, displayed.prompt)}
+                  className={cn('mt-2.5 flex w-full max-w-md items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-left transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600', focus)}
+                >
+                  <IconTile icon={displayed.destination.icon} className="h-9 w-9 bg-white dark:bg-zinc-800" size={17} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold sm:text-sm">{current.label}</p>
-                    <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">{current.detail}</p>
+                    <p className="truncate text-xs font-semibold sm:text-sm">{displayed.label}</p>
+                    <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">{displayed.detail}</p>
                   </div>
                   <ArrowUpRight size={15} className="shrink-0 text-zinc-500" />
                 </button>
@@ -316,12 +417,12 @@ function NavigatorCard() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 sm:mt-4 sm:border-t sm:border-zinc-100 sm:pt-4 sm:dark:border-zinc-800">
+          <div className="mt-4 flex items-center justify-between gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Quick navigation</p>
             <div className="hidden gap-1.5 sm:flex" aria-label="Preview examples">
               {navigatorExamples.map((item, index) => (
-                <button key={item.label} type="button" onClick={() => { setExampleIndex(index); setPlaying(false); setUserTurn(null); }} aria-label={`Preview: ${item.label}`} aria-pressed={!userTurn && index === exampleIndex} className={cn('grid h-7 w-7 place-items-center rounded-full', focus)}>
-                  <span className={cn('h-1.5 rounded-full transition-all', !userTurn && index === exampleIndex ? 'w-4 bg-zinc-800 dark:bg-zinc-200' : 'w-1.5 bg-zinc-300 dark:bg-zinc-700')} />
+                <button key={item.label} type="button" onClick={() => { setExampleIndex(index); setPlaying(false); setHistory([]); }} aria-label={`Preview: ${item.label}`} aria-pressed={history.length === 0 && index === exampleIndex} className={cn('grid h-7 w-7 place-items-center rounded-full', focus)}>
+                  <span className={cn('h-1.5 rounded-full transition-all', history.length === 0 && index === exampleIndex ? 'w-4 bg-zinc-900 dark:bg-zinc-100' : 'w-1.5 bg-zinc-300 dark:bg-zinc-700')} />
                 </button>
               ))}
             </div>
@@ -331,9 +432,9 @@ function NavigatorCard() {
               const item = destinations[index];
               const Icon = item.icon;
               return (
-                <button key={item.label} type="button" onClick={() => openDestination(item)} className={cn('flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 py-2 text-left text-xs font-medium hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800 sm:px-3 sm:text-sm', focus)}>
+                <button key={item.label} type="button" onClick={() => openDestination(item)} className={cn('flex min-h-10 min-w-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 py-2 text-left text-xs font-medium transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800 sm:px-3 sm:text-sm', focus)}>
                   <Icon size={15} className="shrink-0 text-zinc-500 dark:text-zinc-400" />
-                  <span className="min-w-0 flex-1">{item.label}</span>
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
                   <ChevronRight size={13} className="hidden shrink-0 text-zinc-400 sm:block" />
                 </button>
               );
@@ -342,14 +443,29 @@ function NavigatorCard() {
           {message && <p role="status" className="mt-2 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{message}</p>}
         </div>
 
-        <form onSubmit={submit} className={cn('border-t p-3 dark:bg-zinc-950 sm:p-4', fineBorder)}>
-          <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 p-1.5 pl-3.5 focus-within:border-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:focus-within:border-zinc-500">
-            <input value={input} onFocus={() => setPlaying(false)} onChange={(event) => { setInput(event.target.value); setMessage(''); }} placeholder="Type a navigation command..." aria-label="Navigate ResearchFlow" className="min-w-0 flex-1 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-zinc-100 sm:text-sm" />
-            <button type="submit" disabled={!input.trim()} aria-label="Run command" className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#3159d4] text-white disabled:opacity-40 dark:bg-indigo-500', focus)}>
-              <ArrowUp size={17} />
+        {/* Clean borderless bottom chat composer — zero focus ring box */}
+        <form onSubmit={submit} className={cn('border-t bg-zinc-50/70 px-3.5 py-3 dark:bg-zinc-950/70 sm:px-5', fineBorder)}>
+          <div className="flex items-center gap-2 bg-transparent">
+            <input
+              value={input}
+              onFocus={() => setPlaying(false)}
+              onChange={(event) => {
+                setInput(event.target.value);
+                setMessage('');
+              }}
+              placeholder="Ask or navigate (e.g. Login, Workflow, AI)..."
+              aria-label="Navigate ResearchFlow"
+              className="rf-chat-input min-w-0 flex-1 bg-transparent py-1.5 text-sm text-zinc-900 placeholder:text-zinc-500 dark:text-zinc-100"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim()}
+              aria-label="Send command"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-900 text-white transition-all hover:bg-zinc-800 disabled:opacity-35 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+            >
+              <ArrowUp size={16} />
             </button>
           </div>
-          <p className="mt-2 text-center text-[11px] text-zinc-500 dark:text-zinc-400">Sign in for AI project and task actions.</p>
         </form>
       </div>
     </div>
@@ -357,25 +473,20 @@ function NavigatorCard() {
 }
 
 /* ---------------------------------------------------------
-   Reference-inspired hero, original ResearchFlow artwork.
-   The surrounding UI cards are decorative product examples.
+   Hero with floating animated cards
 ---------------------------------------------------------- */
 function HeroProjectCard() {
   return (
-    <div className="relative w-full rounded-[20px] border border-zinc-200/90 bg-white p-4 shadow-[0_18px_36px_-18px_rgba(24,24,27,0.26)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
+    <div className="relative w-full rounded-[20px] border border-zinc-200/90 bg-white p-4 shadow-[0_18px_36px_-18px_rgba(24,24,27,0.22)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
       <div className="flex items-center gap-2.5">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"><FolderOpen size={22} /></span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"><FolderOpen size={22} /></span>
         <div className="min-w-0">
           <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Example project</p>
           <p className="truncate text-[13px] font-semibold tracking-tight">Smart Campus</p>
         </div>
       </div>
       <div className="mt-4 space-y-2.5 rounded-xl border border-zinc-100 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
-        {[
-          ['Research & planning', true],
-          ['System design', true],
-          ['Implementation', false],
-        ].map(([label, done]) => (
+        {[['Research & planning', true], ['System design', true], ['Implementation', false]].map(([label, done]) => (
           <div key={label} className="flex items-center gap-2 text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
             {done ? <CheckCircle size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400" /> : <Clock size={15} className="shrink-0 text-zinc-400" />}
             <span>{label}</span>
@@ -383,7 +494,7 @@ function HeroProjectCard() {
         ))}
       </div>
       <div className="mt-3 flex items-center justify-between text-[10px] font-medium text-zinc-500 dark:text-zinc-400"><span>Project progress</span><span className="text-zinc-800 dark:text-zinc-200">68%</span></div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full w-[68%] rounded-full bg-indigo-500" /></div>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full w-[68%] rounded-full bg-zinc-900 dark:bg-zinc-200" /></div>
       <div className="absolute -right-4 -top-5 grid h-12 w-12 place-items-center rounded-2xl border border-zinc-200/90 bg-white text-emerald-600 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-emerald-400 dark:shadow-none">
         <CheckCircle size={25} />
       </div>
@@ -393,7 +504,7 @@ function HeroProjectCard() {
 
 function HeroNotesCard() {
   return (
-    <div className="rounded-[18px] border border-[#eadfc2] bg-[#fcf3d9] p-4 text-[#57492e] shadow-[0_14px_30px_-16px_rgba(66,49,19,0.24)] dark:border-zinc-700 dark:bg-[#302b20] dark:text-amber-100 dark:shadow-none">
+    <div className="rounded-[18px] border border-[#eadfc2] bg-[#fcf3d9] p-4 text-[#57492e] shadow-[0_14px_30px_-16px_rgba(66,49,19,0.2)] dark:border-zinc-700 dark:bg-[#302b20] dark:text-amber-100 dark:shadow-none">
       <div className="flex items-center gap-2">
         <MessageSquare size={19} className="text-amber-700 dark:text-amber-300" />
         <p className="text-xs font-semibold">Personal Space</p>
@@ -409,28 +520,28 @@ function HeroNotesCard() {
 
 function HeroReviewCard() {
   return (
-    <div className="relative rounded-[20px] border border-zinc-200/90 bg-white p-4 shadow-[0_18px_36px_-18px_rgba(24,24,27,0.27)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
+    <div className="relative rounded-[20px] border border-zinc-200/90 bg-white p-4 shadow-[0_18px_36px_-18px_rgba(24,24,27,0.22)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
       <div className="flex items-center gap-2.5">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300"><CalendarDays size={22} /></span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"><CalendarDays size={22} /></span>
         <div className="min-w-0"><p className="text-[11px] text-zinc-500 dark:text-zinc-400">Supervision</p><p className="text-[13px] font-semibold">Project review</p></div>
       </div>
       <div className="mt-3 rounded-xl border border-zinc-100 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
         <p className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300">Faculty meeting</p>
         <p className="mt-0.5 text-[10px] text-zinc-500">Review agenda &amp; feedback</p>
-        <div className="mt-2.5 flex items-center gap-1.5 text-[10px] font-medium text-zinc-500 dark:text-zinc-400"><Clock size={13} className="text-blue-500" />Scheduled session</div>
+        <div className="mt-2.5 flex items-center gap-1.5 text-[10px] font-medium text-zinc-500 dark:text-zinc-400"><Clock size={13} />Scheduled session</div>
       </div>
-      <span className="absolute -bottom-3 -left-3 grid h-11 w-11 place-items-center rounded-[14px] border border-zinc-200 bg-white text-blue-600 shadow-md dark:border-zinc-700 dark:bg-zinc-800 dark:text-blue-300"><CalendarDays size={23} /></span>
+      <span className="absolute -bottom-3 -left-3 grid h-11 w-11 place-items-center rounded-[14px] border border-zinc-200 bg-white text-zinc-800 shadow-md dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><CalendarDays size={23} /></span>
     </div>
   );
 }
 
 function HeroWorkflowCard() {
   return (
-    <div className="rounded-[20px] border border-zinc-200/90 bg-white p-4 shadow-[0_16px_35px_-18px_rgba(24,24,27,0.24)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
+    <div className="rounded-[20px] border border-zinc-200/90 bg-white p-4 shadow-[0_16px_35px_-18px_rgba(24,24,27,0.2)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
       <div className="flex items-center gap-2 text-[12px] font-semibold"><Workflow size={17} className="text-zinc-500 dark:text-zinc-400" />Connected workflow</div>
       <div className="mt-3 flex items-center justify-between gap-1.5">
         {[
-          { icon: FileText, label: 'Submit', tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300' },
+          { icon: FileText, label: 'Submit', tone: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' },
           { icon: ClipboardCheck, label: 'Review', tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300' },
           { icon: CheckCircle, label: 'Approve', tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
         ].map(({ icon: Icon, label, tone }, i) => (
@@ -449,32 +560,33 @@ function HeroWorkflowCard() {
 
 function Hero() {
   return (
-    <section className="px-3 pt-3 sm:px-5 sm:pt-5 lg:px-6">
-      <div className="relative isolate mx-auto flex min-h-[410px] max-w-[1440px] items-center justify-center overflow-hidden rounded-[26px] border border-zinc-200/90 bg-[#f7f8fa] px-5 py-14 dark:border-zinc-800 dark:bg-[#111216] sm:min-h-[500px] sm:rounded-[34px] sm:px-10 sm:py-20 xl:min-h-[610px]">
-        {/* Low-contrast paper texture. The text remains the visual focus. */}
+    <section className="px-2 pt-1 sm:px-4 sm:pt-2">
+      <div className="relative isolate mx-auto flex min-h-[430px] max-w-7xl items-center justify-center overflow-hidden rounded-[26px] border border-zinc-200/90 bg-[#f7f8fa] px-5 py-14 dark:border-zinc-800 dark:bg-[#111216] sm:min-h-[520px] sm:rounded-[34px] sm:px-10 sm:py-20 xl:min-h-[610px]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.29] dark:opacity-[0.14]" style={{ backgroundImage: 'radial-gradient(circle, #a1a1aa 0.62px, transparent 0.75px)', backgroundSize: '5px 5px' }} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-[5%] -z-10 rounded-full bg-white/55 blur-3xl dark:bg-zinc-800/25" />
 
-        {/* The outer examples are deliberately removed on narrower layouts. */}
-        <div aria-hidden="true" className="pointer-events-none absolute left-[2.5%] top-[11%] hidden w-[19%] max-w-[245px] -rotate-[7deg] xl:block">
+        {/* Floating cards with smooth idle animation */}
+        <div aria-hidden="true" style={{ '--rf-rot': '-7deg', animationDelay: '0s' }} className="rf-float-card pointer-events-none absolute left-[2.5%] top-[11%] hidden w-[19%] max-w-[245px] xl:block">
           <HeroProjectCard />
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute bottom-[12%] left-[4.5%] hidden w-[16%] max-w-[205px] rotate-[5deg] xl:block">
+        <div aria-hidden="true" style={{ '--rf-rot': '5deg', animationDelay: '-2.2s' }} className="rf-float-card pointer-events-none absolute bottom-[12%] left-[4.5%] hidden w-[16%] max-w-[205px] xl:block">
           <HeroNotesCard />
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute right-[3%] top-[13%] hidden w-[17.5%] max-w-[225px] rotate-[8deg] xl:block">
+        <div aria-hidden="true" style={{ '--rf-rot': '8deg', animationDelay: '-1.4s' }} className="rf-float-card pointer-events-none absolute right-[3%] top-[13%] hidden w-[17.5%] max-w-[225px] xl:block">
           <HeroReviewCard />
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute bottom-[12%] right-[3.5%] hidden w-[19%] max-w-[245px] -rotate-[5deg] xl:block">
+        <div aria-hidden="true" style={{ '--rf-rot': '-5deg', animationDelay: '-3.5s' }} className="rf-float-card pointer-events-none absolute bottom-[12%] right-[3.5%] hidden w-[19%] max-w-[245px] xl:block">
           <HeroWorkflowCard />
         </div>
 
         <div className="relative z-10 flex w-full max-w-[690px] flex-col items-center text-center xl:w-[58%]">
           <div className="flex flex-col items-center gap-3 sm:gap-4">
-            <span className="grid h-[66px] w-[66px] place-items-center rounded-[21px] border border-white/70 bg-white shadow-[0_14px_30px_-10px_rgba(24,24,27,0.24)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none sm:h-[78px] sm:w-[78px] sm:rounded-[24px]">
-              <ResearchFlowMark className="h-11 w-11 rounded-[14px] sm:h-[50px] sm:w-[50px]" />
+            <span className="grid h-[66px] w-[66px] place-items-center rounded-[21px] border border-white/80 bg-white shadow-[0_14px_30px_-10px_rgba(24,24,27,0.2)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none sm:h-[78px] sm:w-[78px] sm:rounded-[24px]">
+              <ResearchFlowMark className="h-12 w-12 sm:h-14 sm:w-14" />
             </span>
-            <span className="text-xs font-semibold tracking-[-0.015em] text-zinc-600 dark:text-zinc-400 sm:text-sm">Research Flow Workspace</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/80 px-3.5 py-1 text-xs font-semibold tracking-tight text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300">
+              {BRAND.name} · {BRAND.tagline}
+            </span>
           </div>
           <h1 className="mt-5 text-[clamp(2.3rem,7.4vw,4.6rem)] font-semibold leading-[1.06] tracking-[-0.055em] text-zinc-950 dark:text-white sm:mt-6 xl:text-[clamp(3.35rem,4.5vw,4.8rem)]">
             Plan your research.<span className="mt-1 block font-medium text-zinc-500 dark:text-zinc-400">Move work forward.</span>
@@ -483,10 +595,18 @@ function Hero() {
             Manage academic projects, collaborate with faculty, and track every milestone in one connected workspace.
           </p>
           <div className="mt-6 flex w-full max-w-[340px] flex-wrap justify-center gap-2.5 sm:mt-8 sm:w-auto sm:max-w-none">
-            <Link to={registerRoute} className={cn('inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#3159d4] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2749b9] dark:bg-indigo-500 dark:hover:bg-indigo-400 sm:flex-none sm:px-6', focus)}>Get started <ArrowRight size={17} /></Link>
-            <Link to={loginRoute} className={cn(secondary, 'min-h-12 flex-1 bg-white/90 sm:flex-none sm:px-6')}>Sign in</Link>
+            <Link to={registerRoute} className={cn(primary, 'min-h-12 flex-1 sm:flex-none sm:px-6')}>
+              Get started <ArrowRight size={17} />
+            </Link>
+            <Link to={loginRoute} className={cn(secondary, 'min-h-12 flex-1 bg-white/90 sm:flex-none sm:px-6')}>
+              Sign in
+            </Link>
           </div>
-          <a href="#navigator" className={cn('mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white sm:mt-5 sm:text-sm', focus)}><Sparkles size={15} className="text-indigo-600 dark:text-indigo-300" /> Try ResearchFlow AI <ChevronRight size={13} /></a>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-1.5"><CheckCircle size={14} className="text-emerald-600 dark:text-emerald-400" /> Role-based access</span>
+            <span className="inline-flex items-center gap-1.5"><Sparkles size={14} className="text-zinc-700 dark:text-zinc-300" /> Hindi &amp; English AI</span>
+            <span className="inline-flex items-center gap-1.5"><Workflow size={14} className="text-zinc-700 dark:text-zinc-300" /> Connected reviews</span>
+          </div>
         </div>
       </div>
     </section>
@@ -497,15 +617,26 @@ function NavigatorSection() {
   return (
     <section id="navigator" className={cn('scroll-mt-24', sectionSpace)}>
       <div className={container}>
-        <PaperSurface className="grid items-center gap-6 p-4 sm:p-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12 lg:p-12">
-          <div className="min-w-0 sm:px-2">
-            <span className="mb-4 inline-grid h-14 w-14 place-items-center rounded-[18px] border border-white/80 bg-white shadow-[0_10px_25px_-13px_rgba(24,24,27,0.3)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none sm:h-16 sm:w-16"><ResearchFlowMark className="h-10 w-10 rounded-[13px]" /></span>
-            <SectionHeading title={<>One command.<span className="block text-zinc-500 dark:text-zinc-400">The right workspace.</span></>} description="Explore ResearchFlow using natural navigation commands, then sign in to use AI project actions." />
-            <a href="#researchflow-ai" className={cn(primary, 'mt-5 w-full sm:w-auto')}>Explore AI capabilities <ArrowRight size={16} /></a>
-            <div className="mt-6 hidden items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 sm:flex"><Sparkles size={16} className={accentText} /> Hindi &amp; English commands</div>
-          </div>
-          <NavigatorCard />
-        </PaperSurface>
+        <Reveal>
+          <PaperSurface className="grid items-center gap-6 p-4 sm:p-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12 lg:p-12">
+            <div className="min-w-0 sm:px-2">
+              <span className="mb-4 inline-grid h-14 w-14 place-items-center rounded-[18px] border border-white/80 bg-white shadow-[0_10px_25px_-13px_rgba(24,24,27,0.22)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none sm:h-16 sm:w-16">
+                <ResearchFlowMark className="h-10 w-10" />
+              </span>
+              <SectionHeading
+                title={<>One command.<span className="block text-zinc-500 dark:text-zinc-400">The right workspace.</span></>}
+                description="Explore ResearchFlow using natural chat commands, then sign in to unlock AI project actions."
+              />
+              <a href="#researchflow-ai" className={cn(primary, 'mt-5 w-full sm:w-auto')}>
+                Explore AI capabilities <ArrowRight size={16} />
+              </a>
+              <div className="mt-6 hidden items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 sm:flex">
+                <Sparkles size={16} /> Hindi &amp; English commands supported
+              </div>
+            </div>
+            <NavigatorCard />
+          </PaperSurface>
+        </Reveal>
       </div>
     </section>
   );
@@ -523,8 +654,6 @@ const modules = [
   { icon: FileText, title: 'Submissions & files', description: 'Manage reports, project links, document versions and faculty feedback.' },
 ];
 
-/* Product-like miniature illustrations, shown on larger screens only.
-   These are static examples, not live project data. */
 function FeatureIllustration({ index }) {
   const boardClass = 'relative isolate hidden h-[150px] items-center justify-center overflow-hidden rounded-[15px] border border-zinc-200/70 bg-[#f7f8fa] dark:border-zinc-800 dark:bg-[#131419] sm:flex';
   const labelClass = 'text-[11px] font-semibold text-zinc-800 dark:text-zinc-100';
@@ -534,15 +663,15 @@ function FeatureIllustration({ index }) {
     <div className={boardClass} aria-hidden="true">
       <PaperTexture />
       {index === 0 && (
-        <div className="relative w-[82%] max-w-[272px] rotate-[-3deg]">
+        <div className="relative w-[82%] max-w-[272px] rotate-[-3deg] transition-transform duration-300 group-hover:rotate-0">
           <div className="absolute inset-x-3 -top-1.5 h-11 rounded-xl border border-zinc-200 bg-white/75 shadow-sm dark:border-zinc-700 dark:bg-zinc-800" />
           <div className={cn(miniCard, 'relative p-3')}>
             <div className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"><FolderOpen size={17} /></span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"><FolderOpen size={17} /></span>
               <div><p className={labelClass}>Research project</p><p className={smallClass}>Planning &amp; milestones</p></div>
             </div>
-            <div className="mt-3 flex items-center justify-between gap-2"><span className={smallClass}>Project progress</span><span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">68%</span></div>
-            <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full w-[68%] rounded-full bg-indigo-500" /></div>
+            <div className="mt-3 flex items-center justify-between gap-2"><span className={smallClass}>Project progress</span><span className="text-[10px] font-semibold text-zinc-900 dark:text-zinc-100">68%</span></div>
+            <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full w-[68%] rounded-full bg-zinc-900 dark:bg-zinc-200" /></div>
           </div>
         </div>
       )}
@@ -569,12 +698,12 @@ function FeatureIllustration({ index }) {
       {index === 2 && (
         <div className={cn(miniCard, 'w-[83%] max-w-[270px] rotate-[2deg] p-3')}>
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300"><Users size={19} /></span>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"><Users size={19} /></span>
             <div className="min-w-0"><p className={labelClass}>Final year projects</p><p className={smallClass}>CSE · Semester 8</p></div>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
             <div className="flex -space-x-2">
-              {['A', 'M', 'S'].map((letter, i) => <span key={letter} className={cn('grid h-7 w-7 place-items-center rounded-full border-2 border-white text-[10px] font-semibold dark:border-zinc-900', ['bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200', 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-200', 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-200'][i])}>{letter}</span>)}
+              {['A', 'M', 'S'].map((letter, i) => <span key={letter} className={cn('grid h-7 w-7 place-items-center rounded-full border-2 border-white text-[10px] font-semibold dark:border-zinc-900', ['bg-zinc-900 text-white dark:bg-zinc-200 dark:text-zinc-950', 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-200', 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-200'][i])}>{letter}</span>)}
             </div>
             <Status tone="green">Active group</Status>
           </div>
@@ -582,11 +711,11 @@ function FeatureIllustration({ index }) {
       )}
       {index === 3 && (
         <div className={cn(miniCard, 'flex w-[83%] max-w-[270px] rotate-[-3deg] items-center gap-3 p-3')}>
-          <div className="grid h-[66px] w-[60px] shrink-0 place-items-center overflow-hidden rounded-xl border border-blue-100 bg-blue-50 dark:border-blue-500/25 dark:bg-blue-500/10">
-            <div className="w-full bg-[#3159d4] py-1 text-center text-[9px] font-semibold uppercase text-white">Review</div>
-            <CalendarDays size={24} className="text-blue-600 dark:text-blue-300" />
+          <div className="grid h-[66px] w-[60px] shrink-0 place-items-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800">
+            <div className="w-full bg-zinc-900 py-1 text-center text-[9px] font-semibold uppercase text-white dark:bg-zinc-200 dark:text-zinc-950">Review</div>
+            <CalendarDays size={24} className="text-zinc-800 dark:text-zinc-200" />
           </div>
-          <div className="min-w-0"><p className={labelClass}>Faculty meeting</p><p className={smallClass}>Supervision session</p><p className="mt-2 flex items-center gap-1 text-[10px] font-medium text-blue-600 dark:text-blue-300"><Clock size={12} /> Scheduled</p></div>
+          <div className="min-w-0"><p className={labelClass}>Faculty meeting</p><p className={smallClass}>Supervision session</p><p className="mt-2 flex items-center gap-1 text-[10px] font-medium text-zinc-600 dark:text-zinc-400"><Clock size={12} /> Scheduled</p></div>
         </div>
       )}
       {index === 4 && (
@@ -615,21 +744,25 @@ function FeatureIllustration({ index }) {
 
 function FeatureOverview() {
   return (
-    <section id="workspace" className={cn('scroll-mt-24', sectionSpace)}>
+    <section id="modules" className={cn('scroll-mt-24', sectionSpace)}>
       <div className={container}>
-        <SectionHeading centered title={<>Everything your research <span className="text-zinc-500 dark:text-zinc-400">needs.</span></>} description="One connected workspace, from the first idea to the final academic review." />
+        <Reveal>
+          <SectionHeading centered title={<>Everything your research <span className="text-zinc-500 dark:text-zinc-400">needs.</span></>} description="One connected workspace, from the first idea to the final academic review." />
+        </Reveal>
         <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-9 sm:gap-4 lg:grid-cols-3 lg:gap-5">
           {modules.map(({ icon: Icon, title, description }, index) => (
-            <article key={title} className={cn(panel, 'p-3 sm:p-3.5')}>
-              <FeatureIllustration index={index} />
-              <div className="sm:px-2 sm:pb-2 sm:pt-4">
-                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-2.5">
-                  <IconTile icon={Icon} className="h-9 w-9 rounded-xl bg-zinc-50 sm:h-9 sm:w-9" size={19} />
-                  <h3 className="text-sm font-semibold leading-5 tracking-tight sm:text-[16px]">{title}</h3>
+            <Reveal key={title} delay={index * 60}>
+              <article className={cn(panel, 'group h-full p-3 sm:p-3.5')}>
+                <FeatureIllustration index={index} />
+                <div className="sm:px-2 sm:pb-2 sm:pt-4">
+                  <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+                    <IconTile icon={Icon} className="h-9 w-9 rounded-xl bg-zinc-50 sm:h-9 sm:w-9" size={19} />
+                    <h3 className="text-sm font-semibold leading-5 tracking-tight sm:text-[16px]">{title}</h3>
+                  </div>
+                  <p className={cn('mt-2 hidden text-sm leading-6 sm:block', muted)}>{description}</p>
                 </div>
-                <p className={cn('mt-2 hidden text-sm leading-6 sm:block', muted)}>{description}</p>
-              </div>
-            </article>
+              </article>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -638,12 +771,11 @@ function FeatureOverview() {
 }
 
 /* ---------------------------------------------------------
-   Role-specific preview: examples are illustrative, not user data
+   Role-specific preview
 ---------------------------------------------------------- */
 const roles = [
   {
-    id: 'students', label: 'Student', title: 'Own your academic progress.',
-    icon: GraduationCap,
+    id: 'students', label: 'Student', title: 'Own your academic progress.', icon: GraduationCap,
     description: 'A dedicated workspace for students and project teams to organize work, monitor deadlines and connect with their faculty guide.',
     features: [
       ['Project workspace', 'Manage projects, members, technologies and links.'],
@@ -662,8 +794,7 @@ const roles = [
     ],
   },
   {
-    id: 'faculty', label: 'Faculty', title: 'Supervise with clarity.',
-    icon: BookOpen,
+    id: 'faculty', label: 'Faculty', title: 'Supervise with clarity.', icon: BookOpen,
     description: 'Manage submission groups, communicate with students and make academic reviews easier to organize and track.',
     features: [
       ['Semester groups', 'Create submission groups by branch, year and session.'],
@@ -682,8 +813,7 @@ const roles = [
     ],
   },
   {
-    id: 'cohorts', label: 'Coordinator', title: 'Keep every cohort organized.',
-    icon: Layers3,
+    id: 'cohorts', label: 'Coordinator', title: 'Keep every cohort organized.', icon: Layers3,
     description: 'Organize academic groups and see the status of projects, submissions and meetings within the appropriate workspace.',
     features: [
       ['Cohort organization', 'Manage groups by branch, session and semester.'],
@@ -705,13 +835,13 @@ const roles = [
 
 function RolePreview({ role }) {
   return (
-    <div className={cn(raisedCard, "overflow-hidden sm:rounded-[22px]")}>
+    <div className={cn(raisedCard, 'overflow-hidden sm:rounded-[22px]')}>
       <div className={cn('flex items-center justify-between gap-2 border-b px-3 py-3 sm:px-4', fineBorder)}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <ResearchFlowMark className="h-8 w-8 rounded-lg" />
+          <ResearchFlowMark className="h-8 w-8" />
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold sm:text-sm">{role.label} workspace</p>
-            <p className="text-[10px] text-zinc-500 sm:text-xs">Research Flow</p>
+            <p className="text-[10px] text-zinc-500 sm:text-xs">{BRAND.name}</p>
           </div>
         </div>
         <Status>Preview</Status>
@@ -720,7 +850,7 @@ function RolePreview({ role }) {
         <aside className={cn('hidden border-r bg-zinc-50/80 p-2.5 dark:bg-zinc-950/50 md:block', fineBorder)} aria-label="Illustrative workspace navigation">
           {role.nav.map((name, index) => {
             const Icon = [LayoutDashboard, FolderOpen, ListTodo, Users, MessageSquare][index];
-            return <div key={name} className={cn('mb-1 flex items-center gap-2 rounded-lg px-2 py-2.5 text-[11px] font-medium', index === 0 ? 'bg-zinc-200/70 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400')}><Icon size={13} className="shrink-0" /><span>{name}</span></div>;
+            return <div key={name} className={cn('mb-1 flex items-center gap-2 rounded-lg px-2 py-2.5 text-[11px] font-medium', index === 0 ? 'bg-zinc-900 text-white dark:bg-zinc-200 dark:text-zinc-950' : 'text-zinc-500 dark:text-zinc-400')}><Icon size={13} className="shrink-0" /><span>{name}</span></div>;
           })}
         </aside>
         <div className="min-w-0 p-3 sm:p-4">
@@ -750,7 +880,7 @@ function RolePreview({ role }) {
                   </div>
                   <Status tone={tone}>{label}</Status>
                 </div>
-                {typeof progress === 'number' && <div className="ml-10 mt-2 hidden items-center gap-2 sm:flex"><div className="h-1.5 min-w-0 flex-1 rounded-full bg-zinc-100 dark:bg-zinc-800"><div className={cn('h-full rounded-full', progress === 100 ? 'bg-emerald-500' : 'bg-indigo-400')} style={{ width: `${progress}%` }} /></div><span className="w-8 text-right text-[10px] tabular-nums text-zinc-500">{progress}%</span></div>}
+                {typeof progress === 'number' && <div className="ml-10 mt-2 hidden items-center gap-2 sm:flex"><div className="h-1.5 min-w-0 flex-1 rounded-full bg-zinc-100 dark:bg-zinc-800"><div className={cn('h-full rounded-full', progress === 100 ? 'bg-emerald-500' : 'bg-zinc-900 dark:bg-zinc-200')} style={{ width: `${progress}%` }} /></div><span className="w-8 text-right text-[10px] tabular-nums text-zinc-500">{progress}%</span></div>}
               </div>
             ))}
           </div>
@@ -762,14 +892,26 @@ function RolePreview({ role }) {
 
 function Selector({ items, active, onSelect, label, className }) {
   return (
-    <div role="group" aria-label={label} className={cn('grid gap-1 rounded-[18px] border border-zinc-200/90 bg-zinc-100/75 p-1 dark:border-zinc-800 dark:bg-zinc-950', className)}>
+    <div role="group" aria-label={label} className={cn('grid gap-1 rounded-full border border-zinc-200/90 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900', className)}>
       {items.map((item, index) => {
         const Icon = item.icon;
         const selected = active === index;
         return (
-          <button key={item.id} type="button" aria-pressed={selected} onClick={() => onSelect(index)} className={cn('flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1.5 text-center text-xs font-medium transition-colors sm:gap-2 sm:px-3 sm:text-sm', focus, selected ? 'bg-white text-[#3159d4] shadow-sm ring-1 ring-zinc-200/75 dark:bg-zinc-800 dark:text-indigo-300 dark:ring-zinc-700' : 'text-zinc-600 hover:bg-white/70 dark:text-zinc-400 dark:hover:bg-zinc-900')}>
-            {Icon && <Icon size={16} className="hidden shrink-0 min-[390px]:block" />}
-            <span className="min-w-0">{item.label}</span>
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onSelect(index)}
+            className={cn(
+              'flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-center text-xs font-semibold transition-all sm:gap-2 sm:px-3.5 sm:text-sm',
+              focus,
+              selected
+                ? 'bg-zinc-900 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-950'
+                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white',
+            )}
+          >
+            {Icon && <Icon size={15} className="hidden shrink-0 min-[390px]:block" />}
+            <span className="min-w-0 truncate">{item.label}</span>
           </button>
         );
       })}
@@ -784,46 +926,42 @@ function RolesSection() {
   return (
     <section id="roles" className={cn('scroll-mt-24', sectionSpace)}>
       <div className={container}>
-        <SectionHeading centered title={<>Built around <span className="text-zinc-500 dark:text-zinc-400">every role.</span></>} description="Focused workspaces for students, faculty and academic coordinators." />
-        <Selector items={roles} active={active} onSelect={setActive} label="Choose workspace role" className="mx-auto mt-5 grid-cols-3 sm:mt-7 sm:max-w-xl" />
-        <PaperSurface className="mt-3 grid gap-5 p-4 sm:mt-5 sm:p-7 lg:grid-cols-[0.84fr_1.16fr] lg:items-center lg:gap-12 lg:p-10">
-          <div className="min-w-0 sm:px-1">
-            <IconTile icon={role.icon} className="mb-4 hidden h-12 w-12 rounded-[15px] bg-white text-indigo-600 shadow-sm dark:bg-zinc-800 dark:text-indigo-300 sm:grid" size={24} />
-            <h3 className="text-[23px] font-semibold leading-tight tracking-[-0.035em] sm:text-[32px]">{role.title}</h3>
-            <p className={cn('mt-2 text-sm leading-6 sm:mt-3 sm:text-base sm:leading-7', muted)}>{role.description}</p>
-            <div className="mt-4 space-y-3 sm:mt-6 sm:space-y-4">
-              {role.features.map(([title, detail], index) => (
-                <div key={title} className={cn('items-start gap-2.5', index > 1 ? 'hidden sm:flex' : 'flex')}>
-                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-indigo-600 shadow-sm dark:bg-zinc-800 dark:text-indigo-300"><CheckCircle size={17} /></span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{title}</p>
-                    <p className={cn('mt-0.5 hidden text-xs leading-5 sm:block sm:text-sm', muted)}>{detail}</p>
+        <Reveal>
+          <SectionHeading centered title={<>Built around <span className="text-zinc-500 dark:text-zinc-400">every role.</span></>} description="Focused workspaces for students, faculty and academic coordinators." />
+          <Selector items={roles} active={active} onSelect={setActive} label="Choose workspace role" className="mx-auto mt-5 grid-cols-3 sm:mt-7 sm:max-w-xl" />
+          <PaperSurface className="mt-4 grid gap-5 p-4 sm:mt-6 sm:p-7 lg:grid-cols-[0.84fr_1.16fr] lg:items-center lg:gap-12 lg:p-10">
+            <div className="min-w-0 sm:px-1">
+              <IconTile icon={role.icon} className="mb-4 hidden h-12 w-12 rounded-[15px] bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100 sm:grid" size={24} />
+              <h3 className="text-[23px] font-semibold leading-tight tracking-[-0.035em] sm:text-[32px]">{role.title}</h3>
+              <p className={cn('mt-2 text-sm leading-6 sm:mt-3 sm:text-base sm:leading-7', muted)}>{role.description}</p>
+              <div className="mt-4 space-y-3 sm:mt-6 sm:space-y-4">
+                {role.features.map(([title, detail], index) => (
+                  <div key={title} className={cn('items-start gap-2.5', index > 1 ? 'hidden sm:flex' : 'flex')}>
+                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100"><CheckCircle size={17} /></span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">{title}</p>
+                      <p className={cn('mt-0.5 hidden text-xs leading-5 sm:block sm:text-sm', muted)}>{detail}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+              <Link to={loginRoute} className={cn(primary, 'mt-5 w-full sm:mt-6 sm:w-auto')}>Open workspace <ArrowRight size={16} /></Link>
             </div>
-            <Link to={loginRoute} className={cn(primary, 'mt-5 w-full sm:mt-6 sm:w-auto')}>Open workspace <ArrowRight size={16} /></Link>
-          </div>
-          <div className="relative isolate min-w-0 py-1 sm:px-2 sm:py-5">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-4 inset-y-0 -z-10 hidden rotate-[3deg] rounded-[24px] border border-zinc-200/90 bg-white/70 shadow-[0_18px_40px_-25px_rgba(24,24,27,0.2)] dark:border-zinc-700 dark:bg-zinc-800 dark:shadow-none sm:block" />
-            <div className="relative overflow-hidden rounded-[20px] border border-white/80 bg-white/50 p-1.5 dark:border-zinc-700 dark:bg-zinc-900/50 sm:rounded-[25px] sm:p-2.5">
-              <RolePreview role={role} />
+            <div className="relative isolate min-w-0 py-1 sm:px-2 sm:py-5">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-4 inset-y-0 -z-10 hidden rotate-[3deg] rounded-[24px] border border-zinc-200/90 bg-white/70 shadow-[0_18px_40px_-25px_rgba(24,24,27,0.2)] dark:border-zinc-700 dark:bg-zinc-800 dark:shadow-none sm:block" />
+              <div className="relative overflow-hidden rounded-[20px] border border-white/80 bg-white/50 p-1.5 dark:border-zinc-700 dark:bg-zinc-900/50 sm:rounded-[25px] sm:p-2.5">
+                <RolePreview role={role} />
+              </div>
             </div>
-          </div>
-          <details className="rounded-xl border border-zinc-200 bg-white/90 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900 sm:hidden">
-            <summary className="cursor-pointer py-1 text-xs font-medium">More {role.label.toLowerCase()} features</summary>
-            <ul className="mt-2 space-y-2 pb-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-              {role.features.map(([title, detail]) => <li key={title}><strong className="text-zinc-900 dark:text-zinc-200">{title}:</strong> {detail}</li>)}
-            </ul>
-          </details>
-        </PaperSurface>
+          </PaperSurface>
+        </Reveal>
       </div>
     </section>
   );
 }
 
 /* ---------------------------------------------------------
-   ResearchFlow AI: feature explorer + illustrative conversation
+   ResearchFlow AI section
 ---------------------------------------------------------- */
 const aiFeatures = [
   {
@@ -878,15 +1016,15 @@ function AIResponsePreview({ data }) {
         <Status>Preview</Status>
       </header>
       <div className="space-y-3 p-3.5 sm:space-y-4 sm:p-5">
-        <div className="ml-auto max-w-[92%] rounded-2xl rounded-br-sm bg-[#3159d4] px-3.5 py-2.5 text-sm leading-6 text-white dark:bg-indigo-600">{data.prompt}</div>
+        <div className="ml-auto max-w-[92%] rounded-2xl rounded-br-sm bg-zinc-900 px-3.5 py-2.5 text-sm leading-6 text-white dark:bg-zinc-100 dark:text-zinc-950">{data.prompt}</div>
         <div className="flex items-start gap-2">
-          <ResearchFlowMark className="mt-0.5 h-7 w-7 rounded-lg" />
+          <ResearchFlowMark className="mt-0.5 h-7 w-7" />
           <p className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-zinc-50 px-3.5 py-2.5 text-sm leading-6 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">{data.reply}</p>
         </div>
         <div className="hidden divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800 sm:block">
           {data.actions.map(([title, detail]) => (
             <div key={title} className="flex items-center gap-3 px-3.5 py-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300"><Sparkles size={14} /></span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"><Sparkles size={14} /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold">{title}</p>
                 <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{detail}</p>
@@ -911,45 +1049,37 @@ function AISection() {
   return (
     <section id="researchflow-ai" className={cn('scroll-mt-24', sectionSpace)}>
       <div className={container}>
-        <SectionHeading centered title={<>An intelligent <span className="text-zinc-500 dark:text-zinc-400">academic assistant.</span></>} description="ResearchFlow AI helps you organize projects, prepare academic forms and navigate your workspace." />
-        <Selector items={aiFeatures} active={active} onSelect={setActive} label="ResearchFlow AI capabilities" className="mx-auto mt-5 grid-cols-2 sm:mt-7 sm:max-w-3xl sm:grid-cols-4" />
-        <PaperSurface className="mt-3 grid gap-6 p-4 sm:mt-5 sm:p-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:gap-12 lg:p-10">
-          <div className="min-w-0">
-            <IconTile icon={data.icon} className="mb-4 hidden h-12 w-12 rounded-[15px] bg-white text-indigo-600 shadow-sm dark:bg-zinc-800 dark:text-indigo-300 sm:grid" size={24} />
-            <h3 className="text-[23px] font-semibold leading-tight tracking-[-0.035em] sm:text-[32px]">{data.title}</h3>
-            <p className={cn('mt-2 text-sm leading-6 sm:mt-3 sm:text-base sm:leading-7', muted)}>{data.description}</p>
-            <ul className="mt-4 space-y-3 sm:mt-6">
-              {data.points.map((point, index) => (
-                <li key={point} className={cn('items-start gap-2.5 text-sm leading-5 text-zinc-700 dark:text-zinc-300 sm:leading-6', index > 1 ? 'hidden sm:flex' : 'flex')}>
-                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-indigo-600 shadow-sm dark:bg-zinc-800 dark:text-indigo-300"><CheckCircle size={17} /></span>
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-            <Link to={loginRoute} className={cn(primary, 'mt-5 w-full sm:mt-6 sm:w-auto')}>Open ResearchFlow AI <ArrowRight size={16} /></Link>
-          </div>
-          <div className="relative isolate min-w-0 sm:px-2 sm:py-4">
-            <div aria-hidden="true" className="absolute inset-x-4 inset-y-0 -z-10 hidden -rotate-[3deg] rounded-[24px] border border-zinc-200 bg-white/75 dark:border-zinc-700 dark:bg-zinc-800 sm:block" />
-            <AIResponsePreview data={data} />
-          </div>
-        </PaperSurface>
-        <div className="mt-3 hidden grid-cols-2 gap-3 sm:mt-4 sm:grid">
-          <div className={cn(panel, 'flex items-center gap-3.5 p-4 sm:p-5')}>
-            <IconTile icon={MessageSquare} className="h-11 w-11 bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300" />
-            <div><h3 className="text-sm font-semibold">Hindi &amp; English commands</h3><p className={cn('mt-1 text-sm leading-5', muted)}>Work with natural conversational prompts.</p></div>
-          </div>
-          <div className={cn(panel, 'flex items-center gap-3.5 p-4 sm:p-5')}>
-            <IconTile icon={ShieldCheck} className="h-11 w-11 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300" />
-            <div><h3 className="text-sm font-semibold">Role-aware actions</h3><p className={cn('mt-1 text-sm leading-5', muted)}>Use supported actions within your workspace permissions.</p></div>
-          </div>
-        </div>
+        <Reveal>
+          <SectionHeading centered title={<>An intelligent <span className="text-zinc-500 dark:text-zinc-400">academic assistant.</span></>} description="ResearchFlow AI helps you organize projects, prepare academic forms and navigate your workspace." />
+          <Selector items={aiFeatures} active={active} onSelect={setActive} label="ResearchFlow AI capabilities" className="mx-auto mt-5 grid-cols-2 rounded-2xl sm:mt-7 sm:max-w-3xl sm:grid-cols-4 sm:rounded-full" />
+          <PaperSurface className="mt-4 grid gap-6 p-4 sm:mt-6 sm:p-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:gap-12 lg:p-10">
+            <div className="min-w-0">
+              <IconTile icon={data.icon} className="mb-4 hidden h-12 w-12 rounded-[15px] bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100 sm:grid" size={24} />
+              <h3 className="text-[23px] font-semibold leading-tight tracking-[-0.035em] sm:text-[32px]">{data.title}</h3>
+              <p className={cn('mt-2 text-sm leading-6 sm:mt-3 sm:text-base sm:leading-7', muted)}>{data.description}</p>
+              <ul className="mt-4 space-y-3 sm:mt-6">
+                {data.points.map((point, index) => (
+                  <li key={point} className={cn('items-start gap-2.5 text-sm leading-5 text-zinc-700 dark:text-zinc-300 sm:leading-6', index > 1 ? 'hidden sm:flex' : 'flex')}>
+                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100"><CheckCircle size={17} /></span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link to={loginRoute} className={cn(primary, 'mt-5 w-full sm:mt-6 sm:w-auto')}>Open ResearchFlow AI <ArrowRight size={16} /></Link>
+            </div>
+            <div className="relative isolate min-w-0 sm:px-2 sm:py-4">
+              <div aria-hidden="true" className="absolute inset-x-4 inset-y-0 -z-10 hidden -rotate-[3deg] rounded-[24px] border border-zinc-200 bg-white/75 dark:border-zinc-700 dark:bg-zinc-800 sm:block" />
+              <AIResponsePreview data={data} />
+            </div>
+          </PaperSurface>
+        </Reveal>
       </div>
     </section>
   );
 }
 
 /* ---------------------------------------------------------
-   Workflows: three connected, illustrative academic processes
+   Workflows
 ---------------------------------------------------------- */
 const workflows = [
   {
@@ -957,7 +1087,7 @@ const workflows = [
     title: 'Project submission & review',
     description: 'Follow a project from its submitted draft through faculty review and the final decision.',
     nodes: [
-      { icon: FolderOpen, title: 'Submit project', detail: 'Student sends the project draft to the academic group.', type: 'Trigger', tone: 'indigo' },
+      { icon: FolderOpen, title: 'Submit project', detail: 'Student sends the project draft to the academic group.', type: 'Trigger', tone: 'neutral' },
       { icon: ClipboardCheck, title: 'Faculty review', detail: 'Faculty evaluates the project and records feedback.', type: 'Review', tone: 'blue' },
       { icon: Check, title: 'Review decision', detail: 'Approve work or request further changes.', type: 'Outcome', tone: 'green' },
     ],
@@ -967,7 +1097,7 @@ const workflows = [
     title: 'Supervision & follow-up',
     description: 'Keep meetings connected to the student project and the next steps discussed with the faculty guide.',
     nodes: [
-      { icon: CalendarDays, title: 'Schedule meeting', detail: 'Faculty sets a supervision or project review session.', type: 'Trigger', tone: 'indigo' },
+      { icon: CalendarDays, title: 'Schedule meeting', detail: 'Faculty sets a supervision or project review session.', type: 'Trigger', tone: 'neutral' },
       { icon: MessageSquare, title: 'Discuss progress', detail: 'Review the current work and record feedback.', type: 'Review', tone: 'blue' },
       { icon: ListTodo, title: 'Follow-up tasks', detail: 'Students organize the next set of deliverables.', type: 'Outcome', tone: 'green' },
     ],
@@ -977,7 +1107,7 @@ const workflows = [
     title: 'Feedback & revision cycle',
     description: 'Turn revision requests into clear next steps and keep project teams aligned during review rounds.',
     nodes: [
-      { icon: MessageSquare, title: 'Request changes', detail: 'Faculty identifies changes needed in submitted work.', type: 'Trigger', tone: 'indigo' },
+      { icon: MessageSquare, title: 'Request changes', detail: 'Faculty identifies changes needed in submitted work.', type: 'Trigger', tone: 'neutral' },
       { icon: Sparkles, title: 'Plan revisions', detail: 'AI assistance can help structure revision tasks.', type: 'Review', tone: 'blue' },
       { icon: FileText, title: 'Resubmit work', detail: 'Student updates and submits the revised project.', type: 'Outcome', tone: 'green' },
     ],
@@ -985,7 +1115,7 @@ const workflows = [
 ];
 
 const nodeTone = {
-  indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:border-indigo-500/25 dark:bg-indigo-500/10 dark:text-indigo-300',
+  neutral: 'bg-zinc-100 text-zinc-800 border-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
   blue: 'bg-blue-50 text-blue-700 border-blue-200 dark:border-blue-500/25 dark:bg-blue-500/10 dark:text-blue-300',
   green: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300',
 };
@@ -997,43 +1127,45 @@ function WorkflowSection() {
   return (
     <section id="automation" className={cn('scroll-mt-24', sectionSpace)}>
       <div className={container}>
-        <SectionHeading centered title={<>Connected by a <span className="text-zinc-500 dark:text-zinc-400">clear workflow.</span></>} description="Link the important stages of academic work, from the project submission to the next review." />
-        <Selector items={workflows} active={active} onSelect={setActive} label="Choose an academic workflow" className="mx-auto mt-5 grid-cols-3 sm:mt-7 sm:max-w-xl" />
-        <PaperSurface className="mt-3 p-3 sm:mt-5 sm:p-6 lg:p-8">
-          <div className={cn(miniCard, 'flex items-start justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5')}>
-            <div className="min-w-0">
-              <h3 className="text-base font-semibold tracking-tight sm:text-xl">{data.title}</h3>
-              <p className={cn('mt-1.5 text-sm leading-6', muted)}>{data.description}</p>
+        <Reveal>
+          <SectionHeading centered title={<>Connected by a <span className="text-zinc-500 dark:text-zinc-400">clear workflow.</span></>} description="Link the important stages of academic work, from the project submission to the next review." />
+          <Selector items={workflows} active={active} onSelect={setActive} label="Choose an academic workflow" className="mx-auto mt-5 grid-cols-3 sm:mt-7 sm:max-w-xl" />
+          <PaperSurface className="mt-4 p-3 sm:mt-6 sm:p-6 lg:p-8">
+            <div className={cn(miniCard, 'flex items-start justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5')}>
+              <div className="min-w-0">
+                <h3 className="text-base font-semibold tracking-tight sm:text-xl">{data.title}</h3>
+                <p className={cn('mt-1.5 text-sm leading-6', muted)}>{data.description}</p>
+              </div>
+              <IconTile icon={data.icon} className="hidden h-11 w-11 sm:grid" />
             </div>
-            <IconTile icon={data.icon} className="hidden h-11 w-11 bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300 sm:grid" />
-          </div>
-          <div className="relative grid grid-cols-1 gap-5 px-1 py-6 sm:grid-cols-3 sm:gap-8 sm:px-1 sm:py-10 lg:gap-12">
-            {data.nodes.map((node, index) => {
-              const Icon = node.icon;
-              return (
-                <div key={node.title} className="relative min-w-0">
-                  {index < data.nodes.length - 1 && (
-                    <div aria-hidden="true" className="pointer-events-none absolute left-[27px] top-full z-0 h-5 w-px bg-zinc-300 dark:bg-zinc-700 sm:left-full sm:top-1/2 sm:h-px sm:w-8 lg:w-12">
-                      <span className="absolute -bottom-1 -left-1 grid h-2 w-2 rotate-45 border-b-2 border-r-2 border-zinc-400 dark:border-zinc-500 sm:bottom-auto sm:left-auto sm:right-1 sm:top-[-3px] sm:rotate-[-45deg]" />
-                    </div>
-                  )}
-                  <div className={cn(raisedCard, 'relative z-10 flex min-h-full items-center gap-3 p-3 sm:block sm:p-5 lg:p-6')}>
-                    <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl border sm:h-12 sm:w-12', nodeTone[node.tone])}><Icon size={22} /></span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 sm:mt-4">{node.type}</p>
-                      <h4 className="mt-0.5 text-sm font-semibold tracking-tight sm:mt-1 sm:text-[17px]">{node.title}</h4>
-                      <p className={cn('mt-2 hidden text-sm leading-6 sm:block', muted)}>{node.detail}</p>
+            <div className="relative grid grid-cols-1 gap-5 px-1 py-6 sm:grid-cols-3 sm:gap-8 sm:px-1 sm:py-10 lg:gap-12">
+              {data.nodes.map((node, index) => {
+                const Icon = node.icon;
+                return (
+                  <div key={node.title} className="relative min-w-0">
+                    {index < data.nodes.length - 1 && (
+                      <div aria-hidden="true" className="pointer-events-none absolute left-[27px] top-full z-0 h-5 w-px bg-zinc-300 dark:bg-zinc-700 sm:left-full sm:top-1/2 sm:h-px sm:w-8 lg:w-12">
+                        <span className="absolute -bottom-1 -left-1 grid h-2 w-2 rotate-45 border-b-2 border-r-2 border-zinc-400 dark:border-zinc-500 sm:bottom-auto sm:left-auto sm:right-1 sm:top-[-3px] sm:rotate-[-45deg]" />
+                      </div>
+                    )}
+                    <div className={cn(raisedCard, 'relative z-10 flex min-h-full items-center gap-3 p-3 transition-transform duration-200 hover:-translate-y-0.5 sm:block sm:p-5 lg:p-6')}>
+                      <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl border sm:h-12 sm:w-12', nodeTone[node.tone])}><Icon size={22} /></span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 sm:mt-4">{node.type}</p>
+                        <h4 className="mt-0.5 text-sm font-semibold tracking-tight sm:mt-1 sm:text-[17px]">{node.title}</h4>
+                        <p className={cn('mt-2 hidden text-sm leading-6 sm:block', muted)}>{node.detail}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-          <div className={cn(miniCard, 'flex items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4')}>
-            <span className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400"><Workflow size={16} className="shrink-0 text-indigo-600 dark:text-indigo-300" /> Academic workflow example</span>
-            <Link to={loginRoute} className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold sm:text-sm', accentText, focus)}>Open workspace <ArrowRight size={14} /></Link>
-          </div>
-        </PaperSurface>
+                );
+              })}
+            </div>
+            <div className={cn(miniCard, 'flex items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4')}>
+              <span className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400"><Workflow size={16} className="shrink-0" /> Academic workflow example</span>
+              <Link to={loginRoute} className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100 sm:text-sm', focus)}>Open workspace <ArrowRight size={14} /></Link>
+            </div>
+          </PaperSurface>
+        </Reveal>
       </div>
     </section>
   );
@@ -1053,59 +1185,61 @@ function AccessSection() {
   return (
     <section className={sectionSpace}>
       <div className={container}>
-        <PaperSurface className="grid items-center gap-6 p-4 sm:p-8 lg:grid-cols-[0.76fr_1.24fr] lg:gap-10 lg:p-10">
-          <div className="min-w-0">
-            <IconTile icon={ShieldCheck} className="mb-4 hidden h-12 w-12 rounded-[15px] bg-white text-emerald-600 shadow-sm dark:bg-zinc-800 dark:text-emerald-300 sm:grid" size={24} />
-            <SectionHeading title={<>Collaborate with <span className="text-zinc-500 dark:text-zinc-400">clear access.</span></>} description="Keep student work, faculty reviews and coordinator responsibilities organized with role-based access." />
-            <ul className="mt-5 hidden space-y-3 sm:block">
-              {['Separate role-based workspaces', 'Branch and cohort organization', 'Confirmation for supported sensitive actions'].map((item) => (
-                <li key={item} className="flex items-center gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-emerald-600 shadow-sm dark:bg-zinc-800 dark:text-emerald-300"><CheckCircle size={17} /></span>{item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className={cn(raisedCard, 'overflow-hidden')}>
-            <div className={cn('flex items-center gap-3 border-b px-3.5 py-3.5 sm:px-5 sm:py-4', fineBorder)}>
-              <IconTile icon={Users} className="h-9 w-9 bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300" size={19} />
-              <h3 className="text-sm font-semibold">Workspace responsibilities</h3>
+        <Reveal>
+          <PaperSurface className="grid items-center gap-6 p-4 sm:p-8 lg:grid-cols-[0.76fr_1.24fr] lg:gap-10 lg:p-10">
+            <div className="min-w-0">
+              <IconTile icon={ShieldCheck} className="mb-4 hidden h-12 w-12 rounded-[15px] bg-white text-emerald-600 shadow-sm dark:bg-zinc-800 dark:text-emerald-300 sm:grid" size={24} />
+              <SectionHeading title={<>Collaborate with <span className="text-zinc-500 dark:text-zinc-400">clear access.</span></>} description="Keep student work, faculty reviews and coordinator responsibilities organized with role-based access." />
+              <ul className="mt-5 hidden space-y-3 sm:block">
+                {['Separate role-based workspaces', 'Branch and cohort organization', 'Confirmation for supported sensitive actions'].map((item) => (
+                  <li key={item} className="flex items-center gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-emerald-600 shadow-sm dark:bg-zinc-800 dark:text-emerald-300"><CheckCircle size={17} /></span>{item}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="hidden sm:block">
-              <table className="w-full table-fixed text-left text-xs">
-                <thead className="bg-zinc-50/80 dark:bg-zinc-950/50">
-                  <tr className={cn('border-b text-zinc-500 dark:text-zinc-400', fineBorder)}>
-                    <th scope="col" className="w-[31%] px-3 py-3 font-medium sm:px-4">Capability</th>
-                    {roles.map(({ label, icon: Icon }) => <th key={label} scope="col" className="px-2 py-3 font-medium"><span className="flex flex-col gap-1.5"><Icon size={17} className="text-indigo-600 dark:text-indigo-300" /><span className="break-words">{label}</span></span></th>)}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {permissions.map(({ title, values }) => (
-                    <tr key={title}>
-                      <th scope="row" className="px-3 py-3.5 font-medium sm:px-4">{title}</th>
-                      {values.map((value, index) => <td key={index} className="break-words px-2 py-3.5 text-xs text-zinc-600 dark:text-zinc-400">{value}</td>)}
+            <div className={cn(raisedCard, 'overflow-hidden')}>
+              <div className={cn('flex items-center gap-3 border-b px-3.5 py-3.5 sm:px-5 sm:py-4', fineBorder)}>
+                <IconTile icon={Users} className="h-9 w-9" size={19} />
+                <h3 className="text-sm font-semibold">Workspace responsibilities</h3>
+              </div>
+              <div className="hidden sm:block">
+                <table className="w-full table-fixed text-left text-xs">
+                  <thead className="bg-zinc-50/80 dark:bg-zinc-950/50">
+                    <tr className={cn('border-b text-zinc-500 dark:text-zinc-400', fineBorder)}>
+                      <th scope="col" className="w-[31%] px-3 py-3 font-medium sm:px-4">Capability</th>
+                      {roles.map(({ label, icon: Icon }) => <th key={label} scope="col" className="px-2 py-3 font-medium"><span className="flex flex-col gap-1.5"><Icon size={17} className="text-zinc-800 dark:text-zinc-200" /><span className="break-words">{label}</span></span></th>)}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    {permissions.map(({ title, values }) => (
+                      <tr key={title}>
+                        <th scope="row" className="px-3 py-3.5 font-medium sm:px-4">{title}</th>
+                        {values.map((value, index) => <td key={index} className="break-words px-2 py-3.5 text-xs text-zinc-600 dark:text-zinc-400">{value}</td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="divide-y divide-zinc-100 px-3.5 dark:divide-zinc-800 sm:hidden">
+                {roles.map(({ label, icon: Icon }, index) => (
+                  <div key={label} className="flex items-center gap-3 py-3">
+                    <IconTile icon={Icon} className="h-9 w-9 bg-zinc-50" size={17} />
+                    <div className="min-w-0"><p className="text-sm font-medium">{label}</p><p className={cn('mt-0.5 text-xs leading-5', muted)}>{['Projects, tasks and submissions', 'Groups, supervision and reviews', 'Academic cohorts and overview'][index]}</p></div>
+                  </div>
+                ))}
+              </div>
+              <p className="border-t border-zinc-100 bg-zinc-50/60 px-3.5 py-3 text-xs leading-5 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/40 dark:text-zinc-400 sm:px-5">Actual permissions depend on your account and assigned workspace.</p>
             </div>
-            <div className="divide-y divide-zinc-100 px-3.5 dark:divide-zinc-800 sm:hidden">
-              {roles.map(({ label, icon: Icon }, index) => (
-                <div key={label} className="flex items-center gap-3 py-3">
-                  <IconTile icon={Icon} className="h-9 w-9 bg-zinc-50" size={17} />
-                  <div className="min-w-0"><p className="text-sm font-medium">{label}</p><p className={cn('mt-0.5 text-xs leading-5', muted)}>{['Projects, tasks and submissions', 'Groups, supervision and reviews', 'Academic cohorts and overview'][index]}</p></div>
-                </div>
-              ))}
-            </div>
-            <p className="border-t border-zinc-100 bg-zinc-50/60 px-3.5 py-3 text-xs leading-5 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/40 dark:text-zinc-400 sm:px-5">Actual permissions depend on your account and assigned workspace.</p>
-          </div>
-        </PaperSurface>
+          </PaperSurface>
+        </Reveal>
       </div>
     </section>
   );
 }
 
 /* ---------------------------------------------------------
-   Frequently asked questions
+   FAQ
 ---------------------------------------------------------- */
 const faqs = [
   { q: 'What is Research Flow Workspace?', a: 'It is an academic project and research management workspace for students, faculty and coordinators. It brings projects, tasks, academic groups, supervision and submissions together.' },
@@ -1122,27 +1256,29 @@ function FAQSection() {
   return (
     <section id="faq" className={cn('scroll-mt-24', sectionSpace)}>
       <div className={container}>
-        <SectionHeading centered title={<>Frequently asked <span className="text-zinc-500 dark:text-zinc-400">questions.</span></>} description="Find answers about Research Flow Workspace, AI and collaboration." />
-        <PaperSurface className="mx-auto mt-6 max-w-4xl p-3 sm:mt-8 sm:p-5 lg:p-6">
-          <div className="grid gap-2.5">
-            {faqs.map(({ q, a }, index) => {
-              const open = active === index;
-              return (
-                <div key={q} className={cn(miniCard, 'overflow-hidden', open && 'border-indigo-200 dark:border-indigo-500/45')}>
-                  <button type="button" id={`landing-faq-button-${index}`} aria-expanded={open} aria-controls={`landing-faq-answer-${index}`} onClick={() => setActive(open ? null : index)} className={cn('flex min-h-14 w-full items-center justify-between gap-3 px-3.5 py-3.5 text-left text-sm font-medium sm:px-5 sm:py-4 sm:text-base', focus)}>
-                    <span>{q}</span>
-                    <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors', open ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300')}>
-                      <ChevronDown size={16} className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
-                    </span>
-                  </button>
-                  <div id={`landing-faq-answer-${index}`} role="region" aria-labelledby={`landing-faq-button-${index}`} hidden={!open}>
-                    <p className={cn('max-w-2xl px-3.5 pb-4 pr-8 text-sm leading-6 sm:px-5 sm:pb-5 sm:pr-12', muted)}>{a}</p>
+        <Reveal>
+          <SectionHeading centered title={<>Frequently asked <span className="text-zinc-500 dark:text-zinc-400">questions.</span></>} description="Find answers about Research Flow Workspace, AI and collaboration." />
+          <PaperSurface className="mx-auto mt-6 max-w-4xl p-3 sm:mt-8 sm:p-5 lg:p-6">
+            <div className="grid gap-2.5">
+              {faqs.map(({ q, a }, index) => {
+                const open = active === index;
+                return (
+                  <div key={q} className={cn(miniCard, 'overflow-hidden transition-colors', open && 'border-zinc-400 dark:border-zinc-600')}>
+                    <button type="button" id={`landing-faq-button-${index}`} aria-expanded={open} aria-controls={`landing-faq-answer-${index}`} onClick={() => setActive(open ? null : index)} className={cn('flex min-h-14 w-full items-center justify-between gap-3 px-3.5 py-3.5 text-left text-sm font-medium sm:px-5 sm:py-4 sm:text-base', focus)}>
+                      <span>{q}</span>
+                      <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors', open ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300')}>
+                        <ChevronDown size={16} className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
+                      </span>
+                    </button>
+                    <div id={`landing-faq-answer-${index}`} role="region" aria-labelledby={`landing-faq-button-${index}`} hidden={!open}>
+                      <p className={cn('max-w-2xl px-3.5 pb-4 pr-8 text-sm leading-6 sm:px-5 sm:pb-5 sm:pr-12', muted)}>{a}</p>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </PaperSurface>
+                );
+              })}
+            </div>
+          </PaperSurface>
+        </Reveal>
       </div>
     </section>
   );
@@ -1150,40 +1286,39 @@ function FAQSection() {
 
 function FinalCTA() {
   return (
-    <section className="px-3 pb-5 pt-3 sm:px-5 sm:pb-10 sm:pt-5 lg:px-6">
-      <div className="relative isolate mx-auto max-w-[1440px] overflow-hidden rounded-[26px] border border-zinc-200/90 bg-[#f7f8fa] px-5 py-10 dark:border-zinc-800 dark:bg-[#111216] sm:rounded-[34px] sm:px-10 sm:py-16">
-        <PaperTexture />
-        <div aria-hidden="true" className="pointer-events-none absolute left-[6%] top-[24%] hidden rotate-[-10deg] lg:block">
-          <div className="relative rounded-[22px] border border-zinc-200 bg-white p-4 shadow-[0_16px_36px_-20px_rgba(24,24,27,0.25)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
-            <span className="grid h-12 w-12 place-items-center rounded-[14px] bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"><GraduationCap size={28} /></span>
-            <span className="absolute -bottom-5 -right-5 grid h-11 w-11 rotate-[12deg] place-items-center rounded-[14px] border border-zinc-200 bg-white text-emerald-600 shadow-md dark:border-zinc-700 dark:bg-zinc-800 dark:text-emerald-300"><CheckCircle size={23} /></span>
+    <section className="px-2 pb-6 pt-3 sm:px-4 sm:pb-10 sm:pt-5">
+      <Reveal>
+        <div className="relative isolate mx-auto max-w-7xl overflow-hidden rounded-[26px] border border-zinc-200/90 bg-[#f7f8fa] px-5 py-10 dark:border-zinc-800 dark:bg-[#111216] sm:rounded-[34px] sm:px-10 sm:py-16">
+          <PaperTexture />
+          <div className="relative z-10 mx-auto flex max-w-[650px] flex-col items-center text-center">
+            <span className="grid h-16 w-16 place-items-center rounded-[21px] border border-white/80 bg-white shadow-[0_14px_30px_-12px_rgba(24,24,27,0.2)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
+              <ResearchFlowMark className="h-11 w-11" />
+            </span>
+            <h2 className="mt-5 text-[28px] font-semibold leading-[1.15] tracking-[-0.045em] sm:mt-6 sm:text-[42px] lg:text-[48px]">
+              Bring your academic work <span className="block text-zinc-500 dark:text-zinc-400">together.</span>
+            </h2>
+            <p className={cn('mt-3 max-w-md text-sm leading-6 sm:mt-4 sm:text-base sm:leading-7', muted)}>
+              Start with Research Flow Workspace and manage your projects from one place.
+            </p>
+            <div className="mt-6 flex w-full max-w-[340px] flex-wrap justify-center gap-2.5 sm:mt-7 sm:w-auto sm:max-w-none">
+              <Link to={registerRoute} className={cn(primary, 'min-h-12 flex-1 sm:flex-none sm:px-6')}>
+                Get started <ArrowRight size={16} />
+              </Link>
+              <Link to={loginRoute} className={cn(secondary, 'min-h-12 flex-1 bg-white/90 sm:flex-none sm:px-6')}>
+                Sign in
+              </Link>
+            </div>
           </div>
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute bottom-[18%] right-[7%] hidden rotate-[9deg] lg:block">
-          <div className="rounded-[21px] border border-zinc-200 bg-white p-4 shadow-[0_16px_36px_-20px_rgba(24,24,27,0.25)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none">
-            <span className="grid h-12 w-12 place-items-center rounded-[14px] bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300"><Workflow size={27} /></span>
-          </div>
-        </div>
-        <div className="relative z-10 mx-auto flex max-w-[650px] flex-col items-center text-center">
-          <span className="grid h-16 w-16 place-items-center rounded-[21px] border border-white/80 bg-white shadow-[0_14px_30px_-12px_rgba(24,24,27,0.24)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none"><ResearchFlowMark className="h-11 w-11 rounded-[14px]" /></span>
-          <h2 className="mt-5 text-[28px] font-semibold leading-[1.15] tracking-[-0.045em] sm:mt-6 sm:text-[42px] lg:text-[48px]">Bring your academic work <span className="block text-zinc-500 dark:text-zinc-400">together.</span></h2>
-          <p className={cn('mt-3 max-w-md text-sm leading-6 sm:mt-4 sm:text-base sm:leading-7', muted)}>Start with Research Flow Workspace and manage your projects from one place.</p>
-          <div className="mt-6 flex w-full max-w-[340px] flex-wrap justify-center gap-2.5 sm:mt-7 sm:w-auto sm:max-w-none">
-            <Link to={registerRoute} className={cn(primary, 'min-h-12 flex-1 sm:flex-none sm:px-6')}>Get started <ArrowRight size={16} /></Link>
-            <Link to={loginRoute} className={cn(secondary, 'min-h-12 flex-1 bg-white/90 sm:flex-none sm:px-6')}>Sign in</Link>
-          </div>
-        </div>
-      </div>
+      </Reveal>
     </section>
   );
 }
 
-/* ---------------------------------------------------------
-   Landing page entry
----------------------------------------------------------- */
 export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-clip bg-white text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+      <style>{landingStyles}</style>
       <PublicHeader />
       <main>
         <Hero />

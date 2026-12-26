@@ -1,4 +1,5 @@
 import { listNotifications } from '../services/workspaceService.js';
+import { uiContextSchema, uiWorkflowSchema, planUiRequest } from '../services/assistantUiAgent.js';
 import { groupActionSchema, groupActionInstructions, isGroupJoinCommand, parseCurrentGroupCommand, runStudentGroupAction } from '../services/assistantGroupActions.js';
 import { isProjectWriteRequest, parseDirectProjectCommand } from '../services/assistantCommandParser.js';
 import { Router } from 'express';
@@ -111,6 +112,8 @@ const FIELD_LABELS = {
 const inputSchema = z.object({
   page: z.enum(['dashboard', 'groups', 'projects', 'meetings', 'tasks', 'notifications', 'workspace']),
   locale: z.enum(['en', 'hi']),
+  uiContext: uiContextSchema.optional(),
+  uiWorkflow: uiWorkflowSchema.optional(),
   currentProjectId: z.string().uuid().optional(),
   currentGroupId: z.string().uuid().optional(),
   selectedGroupId: z.string().uuid().optional(),
@@ -432,10 +435,27 @@ router.post('/chat', requireAuth, chatLimiter, async (req, res) => {
     });
   }
 
-  const { page, locale, messages, currentProjectId, currentGroupId, selectedGroupId, selectedSubmissionProjectId } = parsed.data;
+  const { page, locale, messages, currentProjectId, currentGroupId, selectedGroupId, selectedSubmissionProjectId, uiContext, uiWorkflow } = parsed.data;
   const role = getRole(req.profile);
 
   const question = messages.at(-1).content;
+
+  // Workflow requests are isolated from every native mutation handler.
+  // Each batch is authenticated and uses the existing chat rate limiter.
+  if (uiWorkflow) {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+    if (!apiKey || !uiContext || uiWorkflow.goal !== question) {
+      return res.json({ mode: 'guide', reply: 'Workflow requires the original goal, a visible page and configured AI.' });
+    }
+    try {
+      const output = await planUiRequest({ apiKey, model, locale, messages, context: uiContext, workflow: uiWorkflow });
+      return res.json(output || { mode: 'gemini', reply: 'I could not prepare the next verified batch. Workflow stopped.' });
+    } catch {
+      return res.json({ mode: 'gemini', reply: 'The workflow planner is unavailable. No new actions were executed.' });
+    }
+  }
+
   const notifications = notificationRequest(question);
   if (notifications) {
     if (notifications.open && role === 'student') {
@@ -505,6 +525,13 @@ router.post('/chat', requireAuth, chatLimiter, async (req, res) => {
   }
 
   try {
+    // Direct validated handlers above remain intact. The separate UI planner
+    // cannot produce native backend mutation actions from untrusted page text.
+    if (uiContext) {
+      const uiResult = await planUiRequest({ apiKey, model, locale, messages, context: uiContext });
+      if (uiResult) return res.json(uiResult);
+    }
+
     const response = await fetch(`${GEMINI_BASE}/openai/chat/completions`, {
       method: 'POST',
       headers: {

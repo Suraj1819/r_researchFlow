@@ -1,0 +1,133 @@
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, X, Eye, EyeOff, Loader2 } from 'lucide-react';
+
+const LandingPage = lazy(() => import('./LandingPage'));
+
+const css = `
+.rf-recovery-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:clamp(9px,2vw,22px);background:rgba(18,20,29,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);font-family:Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden;isolation:isolate}
+.rf-recovery-backdrop *{box-sizing:border-box}
+.rf-recovery-dialog{position:relative;width:100%;max-width:520px;min-width:0;height:var(--rf-recovery-height,auto);max-height:calc(100vh - 2 * clamp(9px,2vw,22px));max-height:calc(100dvh - 2 * clamp(9px,2vw,22px));display:flex;flex-direction:column;background:#fff;color:#18181b;border:1px solid #e8e8ed;border-radius:28px;box-shadow:0 24px 70px -20px #171b3966;animation:rfRecoveryEnter .32s cubic-bezier(.22,1,.36,1);transition:height .34s cubic-bezier(.22,1,.36,1)}
+.dark .rf-recovery-dialog{background:#18181b;color:#fafafa;border-color:#3f3f46;box-shadow:0 25px 70px #0008}
+.rf-recovery-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;border-radius:inherit;scrollbar-width:thin}
+.rf-recovery-card{padding:27px 30px 24px;min-width:0}
+.rf-recovery-close{position:absolute;z-index:5;top:15px;right:15px;display:grid;place-items:center;width:36px;height:36px;border-radius:999px;border:1px solid #e7e7ec;background:#fff;color:#565662}
+.rf-recovery-close:hover{background:#f4f4f5;color:#18181b}
+.dark .rf-recovery-close{background:#27272a;color:#d4d4d8;border-color:#3f3f46}
+.rf-recovery-heading{display:flex;align-items:center;gap:12px;padding-right:35px;margin-bottom:24px}
+.rf-recovery-heading h1{font-size:clamp(1.55rem,4vw,2rem);line-height:1.15;letter-spacing:-.045em;font-weight:650;margin:0;overflow-wrap:anywhere}
+.rf-recovery-heading p{font-size:14px;line-height:1.45;margin:5px 0 0;overflow-wrap:anywhere}
+.rf-recovery-icon{display:grid;place-items:center;flex-shrink:0;width:46px;height:46px;border-radius:15px}
+.rf-recovery-content{animation:rfRecoveryContent .25s ease-out}
+.rf-recovery-background{pointer-events:none;user-select:none;min-width:0}
+.rf-recovery-field{--rf-field-active:#0284c7;--rf-field-neutral:#a1a1aa}
+.rf-recovery-field[data-tone="violet"]{--rf-field-active:#7c3aed}
+.dark .rf-recovery-field{--rf-field-active:#38bdf8;--rf-field-neutral:#71717a}
+.dark .rf-recovery-field[data-tone="violet"]{--rf-field-active:#a78bfa}
+.rf-recovery-field-icon{color:var(--rf-field-neutral);transition:color .18s ease}
+.rf-recovery-field input:not(:placeholder-shown) ~ .rf-recovery-field-icon{color:var(--rf-field-active)}
+@media(prefers-reduced-motion:reduce){.rf-recovery-field-icon{transition:none}}
+
+@keyframes rfRecoveryEnter{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes rfRecoveryContent{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:540px){.rf-recovery-dialog{border-radius:24px}.rf-recovery-card{padding:22px 18px 18px}.rf-recovery-heading{gap:10px;margin-bottom:19px;padding-right:30px}.rf-recovery-heading h1{font-size:clamp(1.4rem,5.5vw,1.8rem)}.rf-recovery-heading p{font-size:13px}.rf-recovery-icon{width:40px;height:40px;border-radius:13px}.rf-recovery-close{top:11px;right:11px;width:34px;height:34px}}
+@media(max-height:600px){.rf-recovery-card{padding-block:19px 16px}.rf-recovery-heading{margin-bottom:15px}}
+@media(prefers-reduced-motion:reduce){.rf-recovery-dialog,.rf-recovery-content{animation:none!important;transition:none!important}}
+`;
+
+const focusable = 'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+const useSafeLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+export const recoveryAction = 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#3159d4] bg-[#3159d4] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2749b9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400';
+export const recoveryLink = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white';
+
+export function loginDestination(tab, role) {
+  return tab === 'faculty-login' || ['faculty','coordinator','admin','staff'].includes(role)
+    ? '/auth?tab=faculty-login' : '/auth?tab=student-login';
+}
+
+export function RecoveryField({ id, label, error, icon: Icon, registration, defaultValue, type = 'text', placeholder, autoComplete, showToggle, visible, onToggle, disabled }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{label}</label>
+      <div className="rf-recovery-field relative mt-1.5" data-tone={showToggle ? 'violet' : 'sky'}>
+        <input id={id} {...registration} defaultValue={defaultValue} type={showToggle ? (visible ? 'text' : 'password') : type} placeholder={placeholder || ' '} autoComplete={autoComplete} disabled={disabled} aria-invalid={Boolean(error)} aria-describedby={error ? id + '-error' : undefined}
+          className={`min-h-12 w-full min-w-0 rounded-full border bg-zinc-50/85 py-2.5 pl-10 ${showToggle ? 'pr-12' : 'pr-4'} text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-500 focus:bg-white focus:ring-4 disabled:opacity-60 dark:bg-zinc-800 dark:text-white dark:focus:bg-zinc-800 sm:text-sm ${error ? 'border-rose-400 focus:ring-rose-500/15 dark:border-rose-500/60' : 'border-zinc-200 focus:border-[#3159d4] focus:ring-[#3159d4]/10 dark:border-zinc-700 dark:focus:border-indigo-400'}`}/>
+        <Icon size={17} aria-hidden="true" className="rf-recovery-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"/>
+        {showToggle && <button type="button" disabled={disabled} onClick={onToggle} aria-label={visible ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-zinc-500 hover:bg-zinc-200/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-700">{visible ? <EyeOff size={16}/> : <Eye size={16}/>}</button>}
+      </div>
+      {error && <p id={id + '-error'} role="alert" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
+    </div>
+  );
+}
+
+export function RecoverySubmit({ busy, children, waiting, disabled = false, icon: Icon }) {
+  return <button className={recoveryAction} type="submit" disabled={busy || disabled}>{busy ? <><Loader2 size={17} aria-hidden="true" className="motion-safe:animate-spin"/>{waiting}</> : <>{children}{Icon && <Icon size={17} aria-hidden="true"/>}</>}</button>;
+}
+
+export function RecoveryBack({ to, busy }) {
+  return <div className="mt-4 flex justify-center border-t border-zinc-100 pt-2 dark:border-zinc-800">{busy ? <span className={recoveryLink + ' opacity-50'}><ArrowLeft size={16}/> Back to sign in</span> : <Link to={to} className={recoveryLink}><ArrowLeft size={16}/> Back to sign in</Link>}</div>;
+}
+
+export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky', busy = false, onClose, children }) {
+  const dialogRef = useRef(null);
+  const backgroundRef = useRef(null);
+  const contentRef = useRef(null);
+  const closeRef = useRef(null);
+  const latest = useRef({ busy, onClose });
+  latest.current = { busy, onClose };
+
+  useSafeLayoutEffect(() => {
+    const dialog = dialogRef.current, content = contentRef.current;
+    if (!dialog || !content) return;
+    const measure = () => {
+      const next = Math.ceil(content.offsetHeight + 2) + 'px';
+      if (dialog.style.getPropertyValue('--rf-recovery-height') !== next) dialog.style.setProperty('--rf-recovery-height', next);
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(content);
+    window.addEventListener('resize', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement, body = document.body, background = backgroundRef.current;
+    const previous = { root: root.style.overflow, body: body.style.overflow, padding: body.style.paddingRight, inert: background?.inert, active: document.activeElement };
+    const scrollbar = Math.max(0, window.innerWidth - root.clientWidth);
+    if (scrollbar) body.style.paddingRight = ((parseFloat(window.getComputedStyle(body).paddingRight) || 0) + scrollbar) + 'px';
+    root.style.overflow = 'hidden'; body.style.overflow = 'hidden';
+    if (background) background.inert = true;
+    dialogRef.current?.focus({ preventScroll: true });
+    const onKey = (event) => {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      if (event.key === 'Escape') { event.preventDefault(); if (!latest.current.busy) latest.current.onClose(); return; }
+      if (event.key !== 'Tab') return;
+      const items = Array.from(dialog.querySelectorAll(focusable)).filter(el => el.getClientRects().length);
+      if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+      if (event.shiftKey && (document.activeElement === items[0] || !items.includes(document.activeElement))) { event.preventDefault(); items.at(-1).focus(); }
+      else if (!event.shiftKey && (document.activeElement === items.at(-1) || !items.includes(document.activeElement))) { event.preventDefault(); items[0].focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      root.style.overflow = previous.root; body.style.overflow = previous.body; body.style.paddingRight = previous.padding;
+      if (background) background.inert = previous.inert;
+      if (previous.active?.isConnected) previous.active.focus({ preventScroll: true });
+    };
+  }, []);
+
+  const popup = <div className="rf-recovery-backdrop" onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+    <style>{css}</style>
+    <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="rf-recovery-title" tabIndex={-1} className="rf-recovery-dialog">
+      <button ref={closeRef} type="button" disabled={busy} onClick={onClose} aria-label="Close password recovery" className="rf-recovery-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-40"><X size={19}/></button>
+      <div className="rf-recovery-scroll"><div ref={contentRef} className="rf-recovery-card">
+        <header className="rf-recovery-heading"><span className={'rf-recovery-icon ' + (tone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300')}><Icon size={23} aria-hidden="true"/></span><div className="min-w-0"><h1 id="rf-recovery-title">{title}</h1><p className="text-zinc-600 dark:text-zinc-400">{subtitle}</p></div></header>
+        <div key={title} className="rf-recovery-content">{children}</div>
+      </div></div>
+    </section>
+  </div>;
+  return <><div ref={backgroundRef} className="rf-recovery-background" aria-hidden="true"><Suspense fallback={<div className="min-h-svh bg-zinc-50 dark:bg-zinc-950"/>}><LandingPage/></Suspense></div>{typeof document === 'undefined' ? popup : createPortal(popup, document.body)}</>;
+}

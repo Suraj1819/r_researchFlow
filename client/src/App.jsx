@@ -1,4 +1,3 @@
-
 import {
   Routes,
   Route,
@@ -102,74 +101,27 @@ function AppLoadingScreen() {
     <div
       role="status"
       aria-live="polite"
-      className="
-        flex min-h-[100dvh] w-full
-        items-center justify-center
-        bg-white px-5
-        dark:bg-zinc-950
-      "
+      className="fixed inset-0 z-[9999] grid min-h-[100dvh] w-full place-items-center bg-white px-5 dark:bg-[#09090b]"
     >
-      <div className="flex flex-col items-center">
-
-        <div
-          className="
-            flex h-16 w-16 items-center
-            justify-center rounded-full
-            bg-black text-white
-            dark:bg-white dark:text-black
-          "
-        >
-          <svg
-            width="32"
-            height="32"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"
-              fill="currentColor"
-            />
-
-            <path
-              d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-
-        <div
-          className="
-            mt-6 h-6 w-6 animate-spin
-            rounded-full border-2
-            border-zinc-200 border-t-zinc-950
-            dark:border-zinc-800
-            dark:border-t-white
-          "
+      <div className="relative grid h-24 w-24 place-items-center rounded-full">
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full border-2 border-zinc-200/80 dark:border-zinc-800"
         />
-
-        <h2
-          className="
-            mt-5 text-sm font-semibold
-            text-zinc-900 dark:text-white
-          "
-        >
-          Research Flow Workspace
-        </h2>
-
-        <p
-          className="
-            mt-1.5 text-xs text-zinc-500
-            dark:text-zinc-400
-          "
-        >
-          Preparing your workspace...
-        </p>
-
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full border-2 border-transparent border-t-violet-600 border-r-violet-400 motion-safe:animate-spin dark:border-t-violet-400 dark:border-r-violet-300"
+        />
+        <div className="flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full bg-white">
+          <img
+            src="/researchFlow3.png"
+            alt=""
+            className="h-full w-full rounded-full object-contain"
+            draggable={false}
+          />
+        </div>
       </div>
+      <span className="sr-only">Loading Research Flow Workspace...</span>
     </div>
   );
 }
@@ -188,12 +140,10 @@ function PublicOnlyRoute({ children }) {
     loading,
   } = useAuth();
 
-  // Wait for authentication initialization.
   if (loading) {
     return <AppLoadingScreen />;
   }
 
-  // Authenticated users remain inside their workspace.
   if (user) {
     return (
       <Navigate
@@ -203,7 +153,6 @@ function PublicOnlyRoute({ children }) {
     );
   }
 
-  // Public pages are accessible to logged-out users.
   return children;
 }
 
@@ -249,8 +198,6 @@ function NotFoundPage({
     >
       <div className="mx-auto w-full max-w-md text-center">
 
-        {/* Error icon */}
-
         <div
           className="
             mx-auto mb-6 flex h-20 w-20
@@ -275,16 +222,11 @@ function NotFoundPage({
             aria-hidden="true"
           >
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-
             <path d="M14 2v6h6" />
-
             <path d="m9 13 6 6" />
-
             <path d="m15 13-6 6" />
           </svg>
         </div>
-
-        {/* Error status */}
 
         <span
           className="
@@ -300,11 +242,8 @@ function NotFoundPage({
           "
         >
           <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
-
           ERROR 404
         </span>
-
-        {/* Heading */}
 
         <h1
           className="
@@ -315,8 +254,6 @@ function NotFoundPage({
         >
           Page not found
         </h1>
-
-        {/* Description */}
 
         <p
           className="
@@ -330,8 +267,6 @@ function NotFoundPage({
           or is currently unavailable. Return to your
           workspace to continue.
         </p>
-
-        {/* Requested URL */}
 
         <div
           className="
@@ -353,10 +288,7 @@ function NotFoundPage({
           </span>
         </div>
 
-        {/* Navigation button */}
-
         <div className="mt-7">
-
           <Link
             to={destination}
             replace
@@ -387,11 +319,8 @@ function NotFoundPage({
               <path d="m12 19-7-7 7-7" />
               <path d="M19 12H5" />
             </svg>
-
             {buttonLabel}
-
           </Link>
-
         </div>
 
         <p
@@ -438,8 +367,6 @@ function AppRoutes() {
         }
       />
 
-      {/* Login redirect */}
-
       <Route
         path="/login"
         element={
@@ -451,8 +378,6 @@ function AppRoutes() {
           </PublicOnlyRoute>
         }
       />
-
-      {/* Registration redirect */}
 
       <Route
         path="/register"
@@ -466,8 +391,6 @@ function AppRoutes() {
         }
       />
 
-      {/* Password recovery */}
-
       <Route
         path="/forgot-password"
         element={
@@ -476,8 +399,6 @@ function AppRoutes() {
           </PublicOnlyRoute>
         }
       />
-
-      {/* Keep recovery routes accessible */}
 
       <Route
         path="/reset-password"
@@ -502,8 +423,6 @@ function AppRoutes() {
         }
       >
 
-        {/* Default workspace route */}
-
         <Route
           index
           element={
@@ -514,14 +433,10 @@ function AppRoutes() {
           }
         />
 
-        {/* Dashboard */}
-
         <Route
           path="dashboard"
           element={<StudentDashboard />}
         />
-
-        {/* Account */}
 
         <Route
           path="profile"
@@ -532,8 +447,6 @@ function AppRoutes() {
           path="settings"
           element={<SettingsPage />}
         />
-
-        {/* Billing is currently unavailable */}
 
         <Route
           path="billing"
@@ -549,6 +462,11 @@ function AppRoutes() {
 
         <Route
           path="ideas"
+          element={<IdeasPage />}
+        />
+
+        <Route
+          path="ideas/:ideaId"
           element={<IdeasPage />}
         />
 
@@ -624,8 +542,6 @@ function AppRoutes() {
           element={<NotificationsPage />}
         />
 
-        {/* Unknown student workspace routes */}
-
         <Route
           path="*"
           element={
@@ -653,8 +569,6 @@ function AppRoutes() {
         }
       >
 
-        {/* Default faculty route */}
-
         <Route
           index
           element={
@@ -665,35 +579,25 @@ function AppRoutes() {
           }
         />
 
-        {/* Faculty dashboard */}
-
         <Route
           path="dashboard"
           element={<FacultyDashboard />}
         />
-
-        {/* Student lookup */}
 
         <Route
           path="student-lookup"
           element={<StudentLookup />}
         />
 
-        {/* Faculty meetings */}
-
         <Route
           path="meetings"
           element={<MeetingsPage />}
         />
 
-        {/* Faculty profile */}
-
         <Route
           path="profile"
           element={<FacultyProfile />}
         />
-
-        {/* Submission groups */}
 
         <Route
           path="groups"
@@ -710,14 +614,10 @@ function AppRoutes() {
           element={<GroupDetailPage />}
         />
 
-        {/* Project reviews */}
-
         <Route
           path="reviews/:projectId"
           element={<ReviewDetailPage />}
         />
-
-        {/* Unknown faculty workspace routes */}
 
         <Route
           path="*"
@@ -773,10 +673,18 @@ function AppRoutes() {
         }
       />
 
+      <Route
+        path="/ideas/:ideaId"
+        element={
+          <Navigate
+            to="/app/ideas"
+            replace
+          />
+        }
+      />
+
       {/* ==================================================
           GLOBAL NOT FOUND
-
-          Never redirect unknown routes to landing page.
       ================================================== */}
 
       <Route

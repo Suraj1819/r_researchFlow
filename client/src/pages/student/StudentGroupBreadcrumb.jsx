@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../features/auth/AuthContext';
+import { useTheme } from '../../lib/ThemeContext';
 
 const BRAND = {
   name: 'Research Flow',
   tagline: 'Research & Project Workspace',
-  logoUrl: '',
+  logoUrl: '/researchFlow3.png',
 };
 
 const TRAIL_STORAGE_KEY = 'rf_student_breadcrumb_trail_v1';
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const breadcrumbStyles = `
   :where(main, [role="main"]):has(.student-breadcrumb),
@@ -22,7 +26,6 @@ const breadcrumbStyles = `
     padding-block-start: 0 !important;
   }
 
-  /* Prevent duplicate breadcrumb stacking if rendered twice on a page */
   .student-breadcrumb ~ .student-breadcrumb,
   :has(> .student-breadcrumb) ~ :has(> .student-breadcrumb) .student-breadcrumb {
     display: none !important;
@@ -32,6 +35,48 @@ const breadcrumbStyles = `
     inline-size: 100%;
     box-sizing: border-box;
     flex-shrink: 0;
+  }
+
+  .rf-crumb-outer {
+    padding-top: calc(10px + var(--rf-p, 0) * 4px);
+    padding-inline: calc(var(--rf-p, 0) * 20px);
+  }
+
+  .rf-crumb-shell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: calc(60px - var(--rf-p, 0) * 10px);
+    padding-inline: calc(18px - var(--rf-p, 0) * 2px);
+    padding-block: calc(7px - var(--rf-p, 0) * 2px);
+    border-radius: calc(28px + var(--rf-p, 0) * 71px);
+    background-color: rgba(255, 255, 255, calc(0.96 + var(--rf-p, 0) * 0.03));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    overflow: hidden;
+    transform: translate3d(0, calc(var(--rf-p, 0) * 2px), 0);
+    box-shadow:
+      0 calc(2px + var(--rf-p, 0) * 18px) calc(12px + var(--rf-p, 0) * 28px) calc(-4px - var(--rf-p, 0) * 8px) rgba(24, 24, 27, calc(0.06 + var(--rf-p, 0) * 0.14)),
+      0 0 0 1px rgba(24, 24, 27, calc(0.05 + var(--rf-p, 0) * 0.04));
+  }
+  :is(.dark .rf-crumb-shell) {
+    background-color: rgba(12, 12, 15, calc(0.93 + var(--rf-p, 0) * 0.05));
+    box-shadow:
+      0 calc(4px + var(--rf-p, 0) * 20px) calc(16px + var(--rf-p, 0) * 32px) -10px rgba(0, 0, 0, calc(0.45 + var(--rf-p, 0) * 0.25)),
+      0 0 0 1px rgba(255, 255, 255, calc(0.07 + var(--rf-p, 0) * 0.05));
+  }
+
+  .rf-brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 9999px;
+    padding: 3px 6px 3px 2px;
+    transition: opacity 200ms ease;
+  }
+  .rf-brand-link:hover {
+    opacity: 0.88;
   }
 
   .rf-crumb-scroll {
@@ -54,27 +99,58 @@ const breadcrumbStyles = `
     pointer-events: none;
     will-change: transform, width, height, opacity;
     transition:
-      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      width 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      height 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 160ms ease;
+      transform 260ms ${EASE},
+      width 260ms ${EASE},
+      height 260ms ${EASE},
+      opacity 170ms ease;
   }
 
   .rf-crumb-pill--hover {
     z-index: 0;
-    background: #f4f4f5;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    background: rgba(24, 24, 27, 0.06);
   }
   :is(.dark .rf-crumb-pill--hover) {
-    background: #27272a;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    background: rgba(255, 255, 255, 0.09);
   }
 
+  .rf-crumb-tagline-wrap {
+    max-height: calc((1 - var(--rf-p, 0)) * 18px);
+    opacity: calc(1 - var(--rf-p, 0) * 1.4);
+    overflow: hidden;
+    transform: translate3d(0, calc(var(--rf-p, 0) * -3px), 0);
+  }
 
+  .rf-crumb-logo {
+    transform: scale(calc(1 - var(--rf-p, 0) * 0.1));
+    transform-origin: center center;
+  }
+
+  .rf-crumb-active-enter {
+    animation: rfCrumbPop 320ms ${EASE} both;
+  }
+
+  @keyframes rfCrumbPop {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 2px, 0) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    .rf-crumb-pill {
-      transition: none;
+    .rf-crumb-outer,
+    .rf-crumb-shell,
+    .rf-crumb-pill,
+    .rf-crumb-tagline-wrap,
+    .rf-crumb-logo,
+    .rf-crumb-active-enter {
+      --rf-p: 0;
+      transform: none !important;
+      transition: none !important;
+      animation: none !important;
     }
   }
 `;
@@ -122,14 +198,16 @@ function BrandLogo({ src = BRAND.logoUrl, className = '' }) {
 
   return (
     <div
-      className={`relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-black ring-1 ring-zinc-500/15 sm:h-9 sm:w-9 dark:ring-white/10 ${className}`}
+      className={`rf-crumb-logo relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-black/5 dark:bg-white dark:ring-white/10 ${className}`}
     >
       {showImage ? (
         <img
           src={src}
           alt={BRAND.name}
           onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover"
+          className="h-full w-full scale-105 object-cover"
+          draggable={false}
+          decoding="async"
         />
       ) : (
         <OriginalBrandIcon size={36} />
@@ -278,6 +356,36 @@ function SolidDocumentIcon({ size = 15, className = '' }) {
         clipRule="evenodd"
         d="M6 2.5A2.5 2.5 0 0 0 3.5 5v14A2.5 2.5 0 0 0 6 21.5h12a2.5 2.5 0 0 0 2.5-2.5V8.41c0-.66-.26-1.3-.73-1.77l-3.41-3.41A2.5 2.5 0 0 0 14.59 2.5H6Zm2.5 8.25a.9.9 0 0 0 0 1.8h7a.9.9 0 1 0 0-1.8h-7Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z"
       />
+    </svg>
+  );
+}
+
+function SolidSunIcon({ size = 20, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 1.75a1.1 1.1 0 0 1 1.1 1.1v1.55a1.1 1.1 0 1 1-2.2 0V2.85A1.1 1.1 0 0 1 12 1.75Zm0 16.7a1.1 1.1 0 0 1 1.1 1.1v1.55a1.1 1.1 0 1 1-2.2 0v-1.55a1.1 1.1 0 0 1 1.1-1.1ZM4.75 4.75a1.1 1.1 0 0 1 1.56 0l1.1 1.1a1.1 1.1 0 1 1-1.56 1.56l-1.1-1.1a1.1 1.1 0 0 1 0-1.56Zm11.84 11.84a1.1 1.1 0 0 1 1.56 0l1.1 1.1a1.1 1.1 0 1 1-1.56 1.56l-1.1-1.1a1.1 1.1 0 0 1 0-1.56ZM1.75 12a1.1 1.1 0 0 1 1.1-1.1H4.4a1.1 1.1 0 1 1 0 2.2H2.85A1.1 1.1 0 0 1 1.75 12Zm16.7 0a1.1 1.1 0 0 1 1.1-1.1h1.55a1.1 1.1 0 1 1 0 2.2h-1.55a1.1 1.1 0 0 1-1.1-1.1ZM4.75 19.25a1.1 1.1 0 0 1 0-1.56l1.1-1.1a1.1 1.1 0 1 1 1.56 1.56l-1.1 1.1a1.1 1.1 0 0 1-1.56 0ZM16.59 7.41a1.1 1.1 0 0 1 0-1.56l1.1-1.1a1.1 1.1 0 1 1 1.56 1.56l-1.1 1.1a1.1 1.1 0 0 1-1.56 0Z" />
+    </svg>
+  );
+}
+function SolidMoonIcon({ size = 20, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M11.63 2.55a.9.9 0 0 1 .98 1.02 7.45 7.45 0 0 0 8.82 8.82.9.9 0 0 1 1.02.98A9.75 9.75 0 1 1 11.63 2.55Z" />
+    </svg>
+  );
+}
+function SolidLogoutIcon({ size = 20, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M5.75 3.25A2.75 2.75 0 0 0 3 6v12a2.75 2.75 0 0 0 2.75 2.75h5.5a1.1 1.1 0 1 0 0-2.2h-5.5a.55.55 0 0 1-.55-.55V6c0-.3.25-.55.55-.55h5.5a1.1 1.1 0 1 0 0-2.2h-5.5Zm10.42 4.17a1.1 1.1 0 0 1 1.56 0l3.48 3.48a1.55 1.55 0 0 1 0 2.2l-3.48 3.48a1.1 1.1 0 1 1-1.56-1.56l1.6-1.6H10.5a1.1 1.1 0 1 1 0-2.2h7.27l-1.6-1.6a1.1 1.1 0 0 1 0-1.56Z" />
+    </svg>
+  );
+}
+function SolidSpinnerIcon({ size = 18, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`animate-spin ${className || ''}`}>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3.2" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -432,12 +540,111 @@ function resolveSymmetricIcon(item) {
 }
 
 const crumb =
-  'relative z-10 inline-flex h-9 shrink-0 touch-manipulation items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold leading-none transition-colors duration-150 sm:text-[13.5px]';
-const current = 'cursor-default select-none bg-zinc-900 text-white dark:bg-zinc-200 dark:text-zinc-900';
+  'relative z-10 inline-flex h-9 shrink-0 touch-manipulation items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold leading-none transition-colors duration-200 sm:text-[13.5px]';
+const current = 'rf-crumb-active-enter cursor-default select-none bg-zinc-950 text-white dark:bg-white dark:text-zinc-950';
 const crumbLink =
-  'text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-300 dark:hover:text-white';
+  'text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-400 dark:hover:text-white';
 
 const EMPTY_BOX = { x: 0, y: 0, width: 0, height: 0, visible: false };
+
+/* Account controls use the existing workspace auth and theme providers. */
+function BreadcrumbAccountActions() {
+  const { profile, user, signOut, loading } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
+  const signOutLock = useRef(false);
+
+  const avatarUrl = profile?.avatar_url;
+  const displayName = profile?.full_name?.trim() || user?.email || 'Student';
+  const initial = Array.from(displayName)[0]?.toUpperCase() || '?';
+  const themeLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  const ThemeIcon = theme === 'dark' ? SolidSunIcon : SolidMoonIcon;
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
+
+  async function handleSignOut() {
+    if (signOutLock.current) return;
+    signOutLock.current = true;
+    setIsSigningOut(true);
+    setSignOutError('');
+    try {
+      const result = await signOut();
+      if (result?.error) throw result.error;
+      queryClient.removeQueries({ queryKey: ['notifications'] });
+      queryClient.removeQueries({ queryKey: ['invitations'] });
+      try {
+        window.sessionStorage.removeItem(TRAIL_STORAGE_KEY);
+      } catch {
+        // Storage can be unavailable in restricted environments.
+      }
+      navigate('/auth', { replace: true });
+    } catch {
+      signOutLock.current = false;
+      setIsSigningOut(false);
+      setSignOutError('Logout failed. Please try again.');
+    }
+  }
+
+  const iconButton = 'inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full border transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none';
+
+  return (
+    <div className="relative flex shrink-0 items-center gap-1.5" aria-label="Account actions">
+      <span aria-hidden="true" className="mr-1 h-6 w-px shrink-0 bg-zinc-200/80 dark:bg-zinc-800" />
+
+      <Link
+        to="/app/profile"
+        title={`View profile · ${displayName}`}
+        aria-label={`View profile: ${displayName}`}
+        className="group flex h-9 w-9 max-w-[10rem] shrink-0 items-center justify-center gap-2 rounded-full border border-zinc-200/90 bg-white p-0.5 pr-0.5 transition-colors hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800 2xl:w-auto 2xl:pr-2.5"
+      >
+        <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-900">
+          {avatarUrl && !avatarFailed ? (
+            <img
+              src={avatarUrl}
+              alt=""
+              className="h-full w-full object-cover"
+              onError={() => setAvatarFailed(true)}
+              decoding="async"
+              draggable={false}
+            />
+          ) : initial}
+        </span>
+        <span className="hidden min-w-0 truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200 2xl:block">{displayName}</span>
+      </Link>
+
+      <button
+        type="button"
+        onClick={toggleTheme}
+        title={themeLabel}
+        aria-label={themeLabel}
+        className={`${iconButton} border-zinc-200/90 bg-white text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white`}
+      >
+        <ThemeIcon size={17} />
+      </button>
+
+      <button
+        type="button"
+        onClick={handleSignOut}
+        disabled={loading || isSigningOut}
+        title={isSigningOut ? 'Logging out…' : 'Logout'}
+        aria-label={isSigningOut ? 'Logging out' : 'Logout'}
+        aria-busy={isSigningOut}
+        className={`${iconButton} border-rose-200/80 bg-rose-50 text-rose-600 hover:bg-rose-100 focus-visible:outline-rose-500 dark:border-rose-500/25 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-500/20`}
+      >
+        {isSigningOut ? <SolidSpinnerIcon size={16} /> : <SolidLogoutIcon size={17} />}
+      </button>
+      {signOutError && (
+        <span role="alert" className="max-w-[8rem] text-xs font-medium leading-tight text-rose-600 dark:text-rose-300">{signOutError}</span>
+      )}
+    </div>
+  );
+}
 
 export default function StudentGroupBreadcrumb({
   submission = false,
@@ -445,8 +652,11 @@ export default function StudentGroupBreadcrumb({
   currentLabel = null,
 }) {
   const location = useLocation();
+  const outerRef = useRef(null);
   const trackRef = useRef(null);
   const itemRefs = useRef(new Map());
+  const rafRef = useRef(0);
+  const currentProgressRef = useRef(0);
   const [historyTrail, setHistoryTrail] = useState(() => readStoredTrail());
   const [hoverBox, setHoverBox] = useState(EMPTY_BOX);
 
@@ -454,6 +664,39 @@ export default function StudentGroupBreadcrumb({
     () => buildPathHierarchy(location.pathname, submission, currentLabel),
     [location.pathname, submission, currentLabel],
   );
+
+  useEffect(() => {
+    const step = () => {
+      const target = Math.min(1, Math.max(0, (window.scrollY - 8) / 84));
+      const curr = currentProgressRef.current;
+      const next = curr + (target - curr) * 0.16;
+      const settled = Math.abs(target - next) < 0.001 ? target : next;
+      currentProgressRef.current = settled;
+
+      if (outerRef.current) {
+        outerRef.current.style.setProperty('--rf-p', settled.toFixed(4));
+      }
+
+      if (settled !== target) {
+        rafRef.current = window.requestAnimationFrame(step);
+      } else {
+        rafRef.current = 0;
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafRef.current) {
+        rafRef.current = window.requestAnimationFrame(step);
+      }
+    };
+
+    step();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const activeNode = hierarchyNodes[hierarchyNodes.length - 1];
@@ -516,7 +759,6 @@ export default function StudentGroupBreadcrumb({
     return () => window.removeEventListener('resize', reset);
   }, [location.pathname]);
 
-  // Hover pill only moves across previous/clickable items, never on the current page crumb
   const handlePreviousEnter = (key) => {
     const el = itemRefs.current.get(key);
     const box = measureElement(el);
@@ -530,121 +772,123 @@ export default function StudentGroupBreadcrumb({
   return (
     <>
       <style>{breadcrumbStyles}</style>
-      <header className="student-breadcrumb sticky top-[4.25rem] z-30 hidden lg:flex min-h-12 w-full min-w-0 items-center gap-2.5 overflow-visible rounded-full border border-zinc-200 bg-white px-2.5 py-1 shadow-2xs sm:min-h-14 sm:gap-3 sm:px-4 lg:top-2.5 dark:border-zinc-800 dark:bg-zinc-950">
-        <Link
-          to="/app/dashboard"
-          aria-label={BRAND.name}
-          title={BRAND.name}
-          className="shrink-0 touch-manipulation rounded-full"
-        >
-          <BrandLogo />
-        </Link>
+      <header
+        ref={outerRef}
+        className="student-breadcrumb rf-crumb-outer sticky top-0 z-30 hidden w-full min-w-0 lg:block"
+      >
+        <div className="rf-crumb-shell gap-3">
+          <Link to="/app/dashboard" aria-label={BRAND.name} title={BRAND.name} className="rf-brand-link shrink-0">
+            <BrandLogo />
+            <span className="hidden xl:block">
+              <span className="block text-sm font-bold leading-4 tracking-tight text-zinc-950 dark:text-white">
+                {BRAND.name}
+              </span>
+              <span className="rf-crumb-tagline-wrap block">
+                <span className="mt-0.5 block text-[11px] font-medium leading-4 text-zinc-500 dark:text-zinc-400">
+                  {BRAND.tagline}
+                </span>
+              </span>
+            </span>
+          </Link>
 
-        <div className="hidden shrink-0 md:block">
-          <p className="text-sm font-bold leading-4 tracking-tight text-zinc-950 dark:text-white">
-            {BRAND.name}
-          </p>
-          <p className="mt-0.5 text-[11px] font-medium leading-4 text-zinc-500 dark:text-zinc-400">
-            {BRAND.tagline}
-          </p>
-        </div>
+          <span aria-hidden="true" className="h-5 w-px shrink-0 bg-zinc-200/80 dark:bg-zinc-800" />
 
-        <span aria-hidden="true" className="hidden h-7 w-px shrink-0 bg-zinc-200 md:block dark:bg-zinc-800" />
-
-        <nav aria-label="Breadcrumb" className="rf-crumb-scroll min-w-0 flex-1 overflow-x-auto overflow-y-visible py-1">
-          <ol
-            ref={trackRef}
-            onMouseLeave={handleTrackLeave}
-            className="rf-crumb-track isolate flex w-max min-w-full items-center gap-1 py-0.5 text-zinc-600 dark:text-zinc-300"
-          >
-            {/* Smooth sliding hover pill ONLY on previous/clickable links */}
-            <span
-              aria-hidden="true"
-              className="rf-crumb-pill rf-crumb-pill--hover"
-              style={{
-                width: `${hoverBox.width}px`,
-                height: `${hoverBox.height}px`,
-                opacity: hoverBox.visible ? 1 : 0,
-                transform: `translate3d(${hoverBox.x}px, ${hoverBox.y}px, 0)`,
-              }}
-            />
-
-            <li className="flex shrink-0 items-center gap-1">
-              <Link
-                ref={(node) => {
-                  if (node) itemRefs.current.set('workspace', node);
-                  else itemRefs.current.delete('workspace');
+          <nav aria-label="Breadcrumb" className="rf-crumb-scroll min-w-0 flex-1 overflow-x-auto overflow-y-visible py-0.5">
+            <ol
+              ref={trackRef}
+              onMouseLeave={handleTrackLeave}
+              className="rf-crumb-track isolate flex w-fit max-w-full items-center gap-1.5 py-0.5 text-zinc-600 dark:text-zinc-400"
+            >
+              <span
+                aria-hidden="true"
+                className="rf-crumb-pill rf-crumb-pill--hover"
+                style={{
+                  width: `${hoverBox.width}px`,
+                  height: `${hoverBox.height}px`,
+                  opacity: hoverBox.visible ? 1 : 0,
+                  transform: `translate3d(${hoverBox.x}px, ${hoverBox.y}px, 0)`,
                 }}
-                onMouseEnter={() => handlePreviousEnter('workspace')}
-                onFocus={() => handlePreviousEnter('workspace')}
-                onBlur={handleTrackLeave}
-                onClick={handleTrackLeave}
-                to="/app/dashboard"
-                className={`${crumb} ${crumbLink} group`}
-              >
-                <SolidOverviewIcon
-                  size={15}
-                  className="shrink-0 text-zinc-500 transition-colors group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
-                />
-                <span>Workspace</span>
-              </Link>
-            </li>
+              />
 
-            {resolvedTrail.map((item, index) => {
-              const Icon = resolveSymmetricIcon(item);
-              const isLast = index === resolvedTrail.length - 1;
-              const key = `crumb-${index}`;
-
-              return (
-                <li
-                  key={`${item.to || item.label}-${index}`}
-                  className="flex shrink-0 items-center gap-1"
+              <li className="flex shrink-0 items-center gap-1.5">
+                <Link
+                  ref={(node) => {
+                    if (node) itemRefs.current.set('workspace', node);
+                    else itemRefs.current.delete('workspace');
+                  }}
+                  onMouseEnter={() => handlePreviousEnter('workspace')}
+                  onFocus={() => handlePreviousEnter('workspace')}
+                  onBlur={handleTrackLeave}
+                  onClick={handleTrackLeave}
+                  to="/app/dashboard"
+                  className={`${crumb} ${crumbLink} group`}
                 >
-                  <SolidChevronRightIcon
-                    size={14}
-                    className="shrink-0 text-zinc-400 dark:text-zinc-500"
+                  <SolidOverviewIcon
+                    size={15}
+                    className="shrink-0 text-zinc-500 transition-colors duration-200 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
                   />
-                  {isLast || !item.to ? (
-                    <span
-                      onMouseEnter={handleTrackLeave}
-                      aria-current={isLast ? 'page' : undefined}
-                      className={`${crumb} ${current}`}
-                    >
-                      {Icon && (
-                        <Icon
-                          size={15}
-                          className="shrink-0 text-current"
-                        />
-                      )}
-                      <span title={item.label}>{item.label}</span>
-                    </span>
-                  ) : (
-                    <Link
-                      ref={(node) => {
-                        if (node) itemRefs.current.set(key, node);
-                        else itemRefs.current.delete(key);
-                      }}
-                      onMouseEnter={() => handlePreviousEnter(key)}
-                      onFocus={() => handlePreviousEnter(key)}
-                      onBlur={handleTrackLeave}
-                      onClick={handleTrackLeave}
-                      to={item.to}
-                      className={`${crumb} ${crumbLink} group`}
-                    >
-                      {Icon && (
-                        <Icon
-                          size={15}
-                          className="shrink-0 text-zinc-500 transition-colors group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
-                        />
-                      )}
-                      <span>{item.label}</span>
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+                  <span>Workspace</span>
+                </Link>
+              </li>
+
+              {resolvedTrail.map((item, index) => {
+                const Icon = resolveSymmetricIcon(item);
+                const isLast = index === resolvedTrail.length - 1;
+                const key = `crumb-${index}`;
+
+                return (
+                  <li
+                    key={`${item.to || item.label}-${index}`}
+                    className="flex shrink-0 items-center gap-1.5"
+                  >
+                    <SolidChevronRightIcon
+                      size={14}
+                      className="shrink-0 text-zinc-400 dark:text-zinc-600"
+                    />
+                    {isLast || !item.to ? (
+                      <span
+                        key={item.label}
+                        onMouseEnter={handleTrackLeave}
+                        aria-current={isLast ? 'page' : undefined}
+                        className={`${crumb} ${current}`}
+                      >
+                        {Icon && (
+                          <Icon
+                            size={15}
+                            className="shrink-0 text-current"
+                          />
+                        )}
+                        <span title={item.label}>{item.label}</span>
+                      </span>
+                    ) : (
+                      <Link
+                        ref={(node) => {
+                          if (node) itemRefs.current.set(key, node);
+                          else itemRefs.current.delete(key);
+                        }}
+                        onMouseEnter={() => handlePreviousEnter(key)}
+                        onFocus={() => handlePreviousEnter(key)}
+                        onBlur={handleTrackLeave}
+                        onClick={handleTrackLeave}
+                        to={item.to}
+                        className={`${crumb} ${crumbLink} group`}
+                      >
+                        {Icon && (
+                          <Icon
+                            size={15}
+                            className="shrink-0 text-zinc-500 transition-colors duration-200 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
+                          />
+                        )}
+                        <span>{item.label}</span>
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+          <BreadcrumbAccountActions />
+        </div>
       </header>
     </>
   );
