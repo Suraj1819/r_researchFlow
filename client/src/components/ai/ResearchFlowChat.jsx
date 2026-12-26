@@ -24,9 +24,21 @@ import { classifyProjectWorkspace, workspaceProjectQuery } from '../../lib/proje
 import { useAuth } from '../../features/auth/AuthContext';
 import { publishPrefill } from '../../lib/assistantPrefill';
 import MarkdownText from '../MarkdownText';
-import { captureWorkspaceUi, describeUiPlan, executeUiPlan, canAutoApply, isTerminalClick, uiStructure, uiFormState, hasVisibleValidation, waitForUiChange } from '../../lib/uiAgent';
+import {
+  captureWorkspaceUi,
+  describeUiPlan,
+  executeUiPlan,
+  canAutoApply,
+  isTerminalClick,
+  uiStructure,
+  uiFormState,
+  hasVisibleValidation,
+  waitForUiChange,
+} from '../../lib/uiAgent';
 
 const MemoMarkdownText = memo(MarkdownText);
+
+const CHATBOT_LOGO_SRC = '/chatBot.png';
 
 const workspaceRoutes = {
   student: {
@@ -57,7 +69,6 @@ const requiredGroupFields = {
   branch: 'Branch',
 };
 
-/* ── Expanded suggestion pools ─────────────────────────────────────────── */
 const suggestions = {
   student: {
     dashboard: [
@@ -215,7 +226,6 @@ const alternateSuggestions = {
   },
 };
 
-/* Keyword → related prompt pools (context-aware follow-ups) */
 const relatedByKeyword = [
   {
     keys: ['idea', 'ideas', 'topic', 'topics', 'research topic', 'problem statement', 'project idea', 'आइडिया', 'टॉपिक', 'प्रोजेक्ट आइडिया'],
@@ -323,7 +333,6 @@ function chooseStarters(workspace, page, cycle) {
   return workspaceSet[page] || workspaceSet.dashboard;
 }
 
-/** Pick follow-ups that match the last user question; fall back to page starters. */
 function chooseRelatedStarters(workspace, page, cycle, lastUserText) {
   const base = chooseStarters(workspace, page, cycle);
   if (!lastUserText || !lastUserText.trim()) return base;
@@ -345,7 +354,6 @@ function chooseRelatedStarters(workspace, page, cycle, lastUserText) {
 
   if (matched.length === 0) return base;
 
-  // Prefer related items, then fill with page starters that are not duplicates
   const combined = [...matched];
   for (const item of base) {
     if (!seen.has(item.prompt) && combined.length < 8) {
@@ -363,22 +371,19 @@ function Mark({ size = 40, className = '' }) {
     <span
       aria-hidden="true"
       style={{ width: size, height: size }}
-      className={`grid shrink-0 place-items-center rounded-full bg-neutral-900 text-white shadow-xs dark:bg-neutral-100 dark:text-neutral-900 ${className}`}
+      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-xs ring-1 ring-zinc-200 dark:bg-zinc-100 dark:ring-white/25 ${className}`}
     >
-      <svg
-        viewBox="0 0 24 24"
-        width={size * 0.56}
-        height={size * 0.56}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="5.5" cy="17.5" r="1.9" fill="currentColor" stroke="none" />
-        <path d="M7.4 17.5h3.6a3 3 0 0 0 3-3v-1.8a3 3 0 0 1 3-3h1.2" />
-        <path d="M19 4.6v3.8M17.1 6.5h3.8" className="text-neutral-400 dark:text-neutral-500" />
-      </svg>
+      <img
+        src={CHATBOT_LOGO_SRC}
+        alt=""
+        draggable={false}
+        className="h-full w-full select-none object-contain p-[3px]"
+        onError={(e) => {
+          e.currentTarget.style.display = 'none';
+          e.currentTarget.parentElement.style.background =
+            'linear-gradient(135deg, #7c3aed, #4c1d95)';
+        }}
+      />
     </span>
   );
 }
@@ -387,7 +392,7 @@ function IconButton({ className = '', ...props }) {
   return (
     <button
       type="button"
-      className={`grid h-8 w-8 place-items-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:h-9 sm:w-9 dark:text-neutral-400 dark:hover:bg-[#2a2a2e] dark:hover:text-neutral-100 dark:focus-visible:outline-neutral-200 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`grid h-8 w-8 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 sm:h-9 sm:w-9 dark:text-zinc-300 dark:hover:bg-[#2d2d33] dark:hover:text-white dark:focus-visible:outline-violet-400 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     />
   );
@@ -409,12 +414,22 @@ const composerReset = `
 function WorkingRing({ active }) {
   if (!active) return null;
   return (
-    <svg aria-hidden="true" viewBox="0 0 44 44"
-      className="pointer-events-none absolute left-1/2 top-1/2 h-[calc(100%_+_8px)] w-[calc(100%_+_8px)] -translate-x-1/2 -translate-y-1/2 overflow-visible">
-      <circle cx="22" cy="22" r="20" fill="none" strokeWidth="2" className="stroke-violet-200 dark:stroke-violet-950" />
-      <circle cx="22" cy="22" r="20" fill="none" strokeWidth="2.6"
-        strokeDasharray="31 95" strokeLinecap="round"
-        className="origin-center animate-spin stroke-violet-600 motion-reduce:animate-none dark:stroke-violet-400" />
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 44 44"
+      className="pointer-events-none absolute left-1/2 top-1/2 h-[calc(100%_+_8px)] w-[calc(100%_+_8px)] -translate-x-1/2 -translate-y-1/2 overflow-visible"
+    >
+      <circle cx="22" cy="22" r="20" fill="none" strokeWidth="2" className="stroke-violet-200 dark:stroke-violet-900" />
+      <circle
+        cx="22"
+        cy="22"
+        r="20"
+        fill="none"
+        strokeWidth="2.6"
+        strokeDasharray="31 95"
+        strokeLinecap="round"
+        className="origin-center animate-spin stroke-violet-600 motion-reduce:animate-none dark:stroke-violet-400"
+      />
     </svg>
   );
 }
@@ -422,8 +437,11 @@ function WorkingRing({ active }) {
 function UnreadDot({ active, review }) {
   if (!active) return null;
   return (
-    <svg aria-hidden="true" viewBox="0 0 12 12"
-      className={`pointer-events-none absolute right-0 top-0 z-20 h-3.5 w-3.5 ${review ? 'text-amber-500' : 'text-violet-500'}`}>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 12 12"
+      className={`pointer-events-none absolute right-0 top-0 z-20 h-3.5 w-3.5 ${review ? 'text-amber-500' : 'text-violet-500'}`}
+    >
       <circle cx="6" cy="6" r="5" fill="currentColor" stroke="white" strokeWidth="1.5" className="dark:stroke-zinc-900" />
     </svg>
   );
@@ -444,11 +462,11 @@ function LauncherHint({ text }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute right-full top-1/2 z-10 mr-2.5 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium leading-none text-neutral-700 shadow-md sm:mr-3 sm:px-3.5 sm:py-2 sm:text-[12px] dark:border-[#323236] dark:bg-[#222225] dark:text-neutral-200"
+      className="absolute right-full top-1/2 z-10 mr-3 flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200/90 bg-white px-3.5 py-2 text-[12px] font-medium leading-none text-zinc-700 shadow-[0_8px_24px_-6px_rgba(0,0,0,0.16)] dark:border-zinc-700 dark:bg-[#242429] dark:text-zinc-100"
     >
-      <Smile size={13} strokeWidth={1.8} />
+      <Smile size={13} strokeWidth={1.9} className="text-violet-600 dark:text-violet-400" />
       <span>{text}</span>
-      <span className="h-2 w-px animate-pulse bg-neutral-400 motion-reduce:animate-none" />
+      <span className="h-2 w-px animate-pulse bg-zinc-400 motion-reduce:animate-none" />
     </span>
   );
 }
@@ -460,17 +478,23 @@ function CompletionBubble({ title, status = 'ready', mobile = false }) {
     : 'right-full top-1/2 mr-3 -translate-y-1/2';
   const dot = status === 'review' ? 'text-amber-500' : status === 'working' ? 'text-violet-500' : 'text-emerald-500';
   return (
-    <span aria-hidden="true"
-      className={`pointer-events-none absolute z-20 flex max-w-[min(240px,80vw)] items-center gap-2 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium leading-none text-neutral-800 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-neutral-100 ${position}`}>
-      <svg viewBox="0 0 12 12" className={`h-3 w-3 shrink-0 ${dot} ${status === 'working' ? 'animate-pulse motion-reduce:animate-none' : ''}`}><circle cx="6" cy="6" r="4" fill="currentColor" /></svg>
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute z-20 flex max-w-[min(240px,80vw)] items-center gap-2 whitespace-nowrap rounded-full border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium leading-none text-zinc-800 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 ${position}`}
+    >
+      <svg
+        viewBox="0 0 12 12"
+        className={`h-3 w-3 shrink-0 ${dot} ${status === 'working' ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+      >
+        <circle cx="6" cy="6" r="4" fill="currentColor" />
+      </svg>
       {title}
     </span>
   );
 }
 
 function groupChoiceNumber(message) {
-  const text = message.toLowerCase().trim().replace(/[०-९]/g,
-    (digit) => String(digit.charCodeAt(0) - 0x0966));
+  const text = message.toLowerCase().trim().replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x0966));
   const number = text.match(/^(?:(?:please|open|join|import|option|number|group|kro|karo|kholo|select|ओपन|जॉइन|करो|खोलो|नंबर|ऑप्शन|ग्रुप)\s+)*([0-9]+)(?:\s+(?:open|kro|karo|kholo|करो|खोलो|ओपन|वाला))*[.!?।]?$/u);
   if (number) return Number(number[1]);
   const word = text.match(/^(?:(?:open|option|number|ओपन|नंबर|ऑप्शन)\s+)?(one|two|three|four|five|six|seven|eight|एक|दो|तीन|चार|पाँच|छह|सात|आठ)(?:\s+(?:खोलो|करो))?[.!?।]?$/u);
@@ -480,9 +504,11 @@ function groupChoiceNumber(message) {
 
 function requestGroupForm(groupId, operation, snapshot) {
   let response;
-  window.dispatchEvent(new CustomEvent('researchflow:group-submit', {
-    detail: { groupId, operation, snapshot, respond: (value) => { response = value; } },
-  }));
+  window.dispatchEvent(
+    new CustomEvent('researchflow:group-submit', {
+      detail: { groupId, operation, snapshot, respond: (value) => { response = value; } },
+    }),
+  );
   return response || { error: 'Open the editable Group Submit page and try again.' };
 }
 
@@ -548,7 +574,8 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     setWorkflowStatus('');
     if (announce) {
       setMessages((previous) => [...previous, {
-        role: 'assistant', content: 'Workflow stopped. Previously applied changes have not been undone.',
+        role: 'assistant',
+        content: 'Workflow stopped. Previously applied changes have not been undone.',
       }]);
       if (!openRef.current) {
         setCompletion('Workflow stopped');
@@ -627,6 +654,15 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
   }, [open, expanded]);
 
   useEffect(() => {
+    if (!open || !isMobileViewport()) return undefined;
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (!open || !window.visualViewport) return undefined;
 
     const viewport = window.visualViewport;
@@ -649,8 +685,6 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     };
   }, [open]);
 
-  // Keep a long AI response readable from its beginning, rather than
-  // jumping straight to its last line when the answer arrives.
   useLayoutEffect(() => {
     const node = transcript.current;
     if (!node || !open) return;
@@ -691,7 +725,6 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     setSpeaking(false);
   }, []);
 
-  // Minimize only: keep approved jobs and pending review state alive.
   const close = useCallback(({ restoreFocus = true } = {}) => {
     cancelDictation();
     stopReply();
@@ -705,35 +738,52 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     button?.focus({ preventScroll: true });
   }, [cancelDictation, dockOnDesktop, mobileNav, stopReply]);
 
+  // Auto-close chat on ANY route/page change in mobile view (< 1024px)
   useLayoutEffect(() => {
     const previous = latestLocation.current;
     latestLocation.current = { key: locationKey, pathname, search };
     if (previous.key === locationKey && previous.pathname === pathname && previous.search === search) return;
 
-    const destination = assistantDestination.current;
     assistantDestination.current = null;
     if (previous.pathname === pathname && previous.search === search) return;
 
     setSubmitReview(null);
     setUiPlan(null);
-    // A workflow click can navigate; manual route changes while waiting for
-    // review invalidate the preview rather than silently executing elsewhere.
     if (workflowRef.current && !uiPlanInFlight.current) stopWorkflow();
-    if (destination?.pathname === pathname && destination.search === search
-      && openRef.current && isMobileViewport()) {
+
+    if (openRef.current && isMobileViewport()) {
       close({ restoreFocus: false });
     }
   }, [close, locationKey, pathname, search, stopWorkflow]);
 
+  // Also listen for explicit close-mobile-chat events dispatched by AppLayout
   useEffect(() => {
-    if (!open || !mobileNav) return undefined;
+    const onCloseMobileChat = () => {
+      if (openRef.current && isMobileViewport()) {
+        close({ restoreFocus: false });
+      }
+    };
+    window.addEventListener('rf:close-mobile-chat', onCloseMobileChat);
+    return () => window.removeEventListener('rf:close-mobile-chat', onCloseMobileChat);
+  }, [close]);
+
+  // Close on mobile dock/link/button navigation clicks
+  useEffect(() => {
+    if (!open || !isMobileViewport()) return undefined;
 
     function handleDockClick(event) {
-      if (!event.isTrusted || !(event.target instanceof Element) || event.button !== 0
-        || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (
+        !event.isTrusted ||
+        !(event.target instanceof Element) ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      ) return;
 
       const control = event.target.closest('a[href], button, [role="button"], [data-rf-chat-dismiss]');
-      if (!control || control === mobileLauncher.current || control.matches(':disabled, [aria-disabled="true"]')) return;
+      if (!control || control === mobileLauncher.current || control === launcher.current || control.matches(':disabled, [aria-disabled="true"]')) return;
 
       const dock = mobileLauncher.current?.closest('nav, [role="navigation"], [data-rf-chat-dock]');
       const isDockControl = dock?.contains(control);
@@ -752,17 +802,18 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
 
     document.addEventListener('click', handleDockClick, true);
     return () => document.removeEventListener('click', handleDockClick, true);
-  }, [close, mobileNav, open]);
+  }, [close, open]);
 
   useEffect(() => {
     function handleManualInteraction(event) {
       if (!workflowRef.current || !event.isTrusted || !(event.target instanceof Element)) return;
       if (event.target.closest('[data-rf-chat-ui]')) return;
-      // Passive viewing and scrolling are fine. Real page actions can invalidate
-      // the workflow and must stop it to avoid racing the user's changes.
-      if (event.type === 'input' || event.target.closest(
-        'a[href], button, input, select, textarea, [contenteditable="true"], [role="button"], [role="link"], [role="option"], [role="checkbox"], [role="radio"], [role="tab"]',
-      )) stopWorkflow();
+      if (
+        event.type === 'input' ||
+        event.target.closest(
+          'a[href], button, input, select, textarea, [contenteditable="true"], [role="button"], [role="link"], [role="option"], [role="checkbox"], [role="radio"], [role="tab"]',
+        )
+      ) stopWorkflow();
     }
     function handleBack() { if (workflowRef.current) stopWorkflow(); }
     document.addEventListener('pointerdown', handleManualInteraction, true);
@@ -783,6 +834,9 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     assistantDestination.current = target.pathname !== current.pathname || target.search !== current.search
       ? target
       : null;
+    if (openRef.current && isMobileViewport() && (target.pathname !== current.pathname || target.search !== current.search)) {
+      close({ restoreFocus: false });
+    }
     navigate(to, options);
   }
 
@@ -1030,7 +1084,8 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     try {
       await api.deleteProject(deleteTarget.projectId);
       setMessages((previous) => [...previous, {
-        role: 'assistant', content: `Deleted “${deleteTarget.title}”.`,
+        role: 'assistant',
+        content: `Deleted “${deleteTarget.title}”.`,
       }]);
       if (lastProjectId.current === deleteTarget.projectId) lastProjectId.current = null;
       if (latestLocation.current.pathname === `/app/projects/${deleteTarget.projectId}`) {
@@ -1084,7 +1139,8 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       announceCompletion(result.success ? 'Response generated' : 'Could not complete');
     } catch {
       setMessages((previous) => [...previous, {
-        role: 'assistant', content: 'The submission could not be confirmed. Check its status before retrying.',
+        role: 'assistant',
+        content: 'The submission could not be confirmed. Check its status before retrying.',
       }]);
     } finally {
       groupSubmitInFlight.current = false;
@@ -1124,7 +1180,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       job.batches++;
       const route = current.snapshot.path.split('/')[2] || 'workspace';
       const result = await api.askWorkspaceAssistant({
-        page: ['dashboard','groups','projects','meetings','tasks','notifications'].includes(route) ? route : 'workspace',
+        page: ['dashboard', 'groups', 'projects', 'meetings', 'tasks', 'notifications'].includes(route) ? route : 'workspace',
         locale: DEVANAGARI.test(job.goal) ? 'hi' : 'en',
         messages: [{ role: 'user', content: job.goal }],
         uiContext: current.snapshot,
@@ -1139,7 +1195,10 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       if (result.action.type === 'workspace_read') {
         setWorkflowStatus('Reading workspace data…');
         const text = await runWorkspaceRead(result.action, {
-          api, queryClient, workspace, currentProjectId: routeProjectId || lastProjectId.current,
+          api,
+          queryClient,
+          workspace,
+          currentProjectId: routeProjectId || lastProjectId.current,
           signal: job.controller.signal,
         });
         if (workflowRef.current === job && !job.controller.signal.aborted) finishWorkflow(job, text, { localOnly: true });
@@ -1149,7 +1208,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       if (uiFormState(current) !== uiFormState(captureWorkspaceUi({ shareDraftValues: job.shareDraftValues }))) throw new Error('The page changed while planning. Ask again.');
       const action = result.action;
       const preview = describeUiPlan(current, action);
-      const signature = JSON.stringify([uiFormState(current), preview.map(({kind,label,value}) => [kind,label,value])]);
+      const signature = JSON.stringify([uiFormState(current), preview.map(({ kind, label, value }) => [kind, label, value])]);
       if (job.seen.has(signature)) throw new Error('Repeated action detected. I stopped instead of retrying.');
       const plan = { context: current, action, preview, job, signature };
       if (canAutoApply(current, action) && job.approvedOnce && !job.forceReview) {
@@ -1183,7 +1242,9 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       });
       if (workflowRef.current !== job) return;
       job.completed.push(...preview.slice(0, result.completed).map((step) => ({
-        kind: step.kind, label: step.label, path: context.snapshot.path,
+        kind: step.kind,
+        label: step.label,
+        path: context.snapshot.path,
         result: step.kind === 'click' ? 'click_dispatched' : 'field_verified',
       })));
       if (result.error) {
@@ -1199,15 +1260,14 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         setWorkflowStatus('Checking navigation and form validation…');
         const baseline = clickBaseline || context;
         updated = await waitForUiChange(baseline, job.controller.signal, {
-          shareDraftValues: job.shareDraftValues, includeFormState: true,
+          shareDraftValues: job.shareDraftValues,
+          includeFormState: true,
         });
         if (workflowRef.current !== job) return;
         const latest = updated || captureWorkspaceUi({ shareDraftValues: job.shareDraftValues });
         const changedPage = uiStructure(baseline) !== uiStructure(latest);
         const blocked = !changedPage && hasVisibleValidation(latest);
         if (blocked) {
-          // A single bounded recovery per unchanged validation state.
-          // A fresh model plan and review are required; never repeat automatically.
           const recoveryKey = uiFormState(latest);
           if (job.recovered.has(recoveryKey)) {
             finishWorkflow(job, 'Validation is still blocking this form. Please review the remaining errors.');
@@ -1246,14 +1306,22 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     setVoiceError('');
     setInput('');
     setMessages((previous) => [...previous, { role: 'user', content: goal }]);
-    const job = { goal, completed: [], batches: 0, seen: new Set(), recovered: new Set(), controller: new AbortController(), approvedOnce: false, shareDraftValues };
+    const job = {
+      goal,
+      completed: [],
+      batches: 0,
+      seen: new Set(),
+      recovered: new Set(),
+      controller: new AbortController(),
+      approvedOnce: false,
+      shareDraftValues,
+    };
     workflowRef.current = job;
     void nextWorkflowBatch(job);
   }
 
   async function applyCurrentUiPlan() {
-    if (!uiPlan || uiPlanInFlight.current || pending.current ||
-      groupSubmitInFlight.current || deleteInFlight.current) return;
+    if (!uiPlan || uiPlanInFlight.current || pending.current || groupSubmitInFlight.current || deleteInFlight.current) return;
 
     const current = uiPlan;
     if (current.job) {
@@ -1338,11 +1406,14 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         locale: DEVANAGARI.test(content) ? 'hi' : 'en',
         messages: history.map((message) => ({
           role: message.role,
-          content: message.localOnly ? 'Workspace records were displayed locally; request the required data again if needed.' : String(message.content).slice(0, 2000),
+          content: message.localOnly
+            ? 'Workspace records were displayed locally; request the required data again if needed.'
+            : String(message.content).slice(0, 2000),
         })),
         uiContext: uiContext?.snapshot,
         currentGroupId: workspace === 'student'
-          ? (selected && projectChoiceGroup ? projectChoiceGroup : currentGroupId) : undefined,
+          ? (selected && projectChoiceGroup ? projectChoiceGroup : currentGroupId)
+          : undefined,
         selectedGroupId: projectChoiceGroup ? undefined : selected?.id,
         selectedSubmissionProjectId: projectChoiceGroup ? selected?.id : undefined,
         currentProjectId: workspace === 'student' ? routeProjectId || lastProjectId.current || undefined : undefined,
@@ -1355,7 +1426,10 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       if (action?.type === 'workspace_read') {
         try {
           const text = await runWorkspaceRead(action, {
-            api, queryClient, workspace, currentProjectId: routeProjectId || lastProjectId.current,
+            api,
+            queryClient,
+            workspace,
+            currentProjectId: routeProjectId || lastProjectId.current,
             signal: controller.signal,
           });
           if (!controller.signal.aborted) {
@@ -1392,16 +1466,18 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         setChoiceAllowsJoin(false);
         setProjectChoiceGroup(null);
       }
-      if (action?.type === 'student_group_result' && workspace === 'student' &&
-          /^[a-f\d-]{36}$/i.test(action.groupId)) {
+      if (
+        action?.type === 'student_group_result' &&
+        workspace === 'student' &&
+        /^[a-f\d-]{36}$/i.test(action.groupId)
+      ) {
         const to = `/app/groups/${encodeURIComponent(action.groupId)}`;
         if (action.refreshGroup) {
           void queryClient.invalidateQueries({ queryKey: ['group', action.groupId] });
           void queryClient.invalidateQueries({ queryKey: ['student-groups'] });
         }
 
-        const sameGroup = currentGroupId === action.groupId &&
-          latestLocation.current.key === requestLocationKey;
+        const sameGroup = currentGroupId === action.groupId && latestLocation.current.key === requestLocationKey;
         if (action.prepare && sameGroup) {
           const review = requestGroupForm(action.groupId, 'prepare');
           if (review.error) reply = review.error;
@@ -1414,8 +1490,12 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
           reply = draftResult.success ? 'Draft saved successfully.' : draftResult.error || 'Draft save could not be confirmed.';
         } else if (action.draft || action.anchor || action.groupId !== currentGroupId) {
           const target = action.anchor ? `${to}#${action.anchor}` : to;
-          navigateFromReply(target, action.draft
-            ? { state: { assistantSubmissionDraft: action.draft, assistantPrepareAfterDraft: action.prepareAfterDraft } } : undefined);
+          navigateFromReply(
+            target,
+            action.draft
+              ? { state: { assistantSubmissionDraft: action.draft, assistantPrepareAfterDraft: action.prepareAfterDraft } }
+              : undefined,
+          );
           if (action.prepare) reply = 'Open this group’s form, then ask me to submit it.';
           if (action.saveDraft) reply = 'Open this group’s form, then ask me to save the draft.';
         } else if (action.saveDraft) {
@@ -1448,8 +1528,6 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
             }
             const suffix = params.toString();
             const target = `/app/projects/${encodeURIComponent(projectId)}${suffix ? `?${suffix}` : ''}`;
-            // Never open a workspace based on the model's claim alone.
-            // Reuse the project cache, verifying unknown/stale status once.
             try {
               const response = await queryClient.fetchQuery(workspaceProjectQuery(api, projectId));
               if (controller.signal.aborted) return;
@@ -1562,12 +1640,11 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     ? 'Project'
     : page.charAt(0).toUpperCase() + page.slice(1);
 
-  /* Dock-aware mobile layout and wider reading mode on desktop. */
   const desktopSizeClasses = expanded
     ? 'lg:h-[min(46rem,calc(100dvh_-_7rem))] lg:w-[40rem]'
     : 'lg:h-[min(40rem,calc(100dvh_-_7rem))] lg:w-[32rem]';
 
-  const panelPosition = `fixed inset-x-2.5 bottom-[var(--rf-chat-bottom)] h-[min(36rem,calc(100dvh_-_var(--rf-chat-bottom)_-_1rem))] w-auto origin-bottom sm:inset-x-auto sm:right-5 sm:w-[min(30rem,calc(100vw_-_2rem))] lg:absolute lg:bottom-[4.5rem] lg:right-0 lg:origin-bottom-right ${desktopSizeClasses}`;
+  const panelPosition = `fixed inset-x-2.5 bottom-[var(--rf-chat-bottom)] max-h-[calc(100dvh_-_var(--rf-chat-bottom)_-_0.75rem)] h-[min(36rem,calc(100dvh_-_var(--rf-chat-bottom)_-_0.75rem))] w-auto origin-bottom sm:inset-x-auto sm:right-5 sm:w-[min(30rem,calc(100vw_-_2rem))] lg:absolute lg:bottom-[4.5rem] lg:right-0 lg:max-h-none lg:origin-bottom-right ${desktopSizeClasses}`;
 
   function toggleOpen() {
     if (open) {
@@ -1619,16 +1696,27 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       aria-expanded={open}
       aria-controls={panelId}
       onClick={toggleOpen}
-      className={`group relative flex min-h-[3.5rem] w-full touch-manipulation flex-col items-center justify-center gap-1 rounded-full px-0.5 pb-1.5 pt-1 text-[11px] font-medium leading-none transition-[background-color,color,box-shadow] duration-200 ease-out motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-500 ${dockOnDesktop ? '' : 'lg:hidden'} ${open ? 'bg-neutral-100 text-neutral-950 dark:bg-[#262629] dark:text-neutral-50' : 'text-neutral-600 dark:text-neutral-300'}`}
+      className={`group relative flex min-h-[3.5rem] min-w-[3.5rem] shrink-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-full px-2 pb-1.5 pt-1 text-[11px] font-medium leading-none transition-[background-color,color,box-shadow] duration-200 ease-out motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 ${dockOnDesktop ? '' : 'lg:hidden'} ${
+        open
+          ? 'bg-zinc-100 text-zinc-950 dark:bg-[#2a2a30] dark:text-white'
+          : 'text-zinc-600 dark:text-zinc-200'
+      }`}
     >
-      {/* External floating hints hidden on mobile dock — suggestions live inside chat panel */}
       <CompletionBubble title={visibleCompletion} status={noticeStatus} mobile />
       <UnreadDot active={showUnread} review={reviewPending} />
-      <span className="grid h-9 w-10 place-items-center transition-transform group-active:scale-90 motion-reduce:transition-none">
-        <span className="relative grid h-8 w-8 place-items-center rounded-full bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900">
-          <Mark size={26} />
-          <WorkingRing active={working} />
-        </span>
+      <span className="relative grid h-8 w-8 place-items-center rounded-full bg-white ring-1 ring-zinc-200 dark:bg-zinc-100 dark:ring-white/30">
+        <img
+          src={CHATBOT_LOGO_SRC}
+          alt=""
+          draggable={false}
+          className="h-full w-full select-none rounded-full object-contain p-[2px]"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+            e.currentTarget.parentElement.style.background =
+              'linear-gradient(135deg, #7c3aed, #4c1d95)';
+          }}
+        />
+        <WorkingRing active={working} />
       </span>
       <span className="leading-none">AI</span>
     </button>
@@ -1638,13 +1726,13 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     <div
       data-rf-chat-ui
       className={mobileNav
-        ? 'z-[45] lg:fixed lg:bottom-6 lg:right-5'
-        : 'fixed bottom-[calc(4.35rem+env(safe-area-inset-bottom))] right-3 z-[45] sm:right-5 lg:bottom-6'}
+        ? 'z-[60] lg:fixed lg:bottom-6 lg:right-5'
+        : 'fixed bottom-[calc(4.35rem+env(safe-area-inset-bottom))] right-3 z-[60] sm:right-5 lg:bottom-6'}
       style={{
         '--rf-chat-bottom': keyboardInset
           ? `calc(${keyboardInset}px + 0.5rem)`
           : mobileNav
-            ? 'calc(5.15rem + env(safe-area-inset-bottom))'
+            ? 'calc(5.25rem + env(safe-area-inset-bottom))'
             : 'calc(4.35rem + env(safe-area-inset-bottom))',
       }}
     >
@@ -1653,33 +1741,39 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       </span>
       <style>{composerReset}</style>
 
-      {/* Main Panel — larger, matte dark + light friendly */}
+      <div
+        aria-hidden="true"
+        onClick={() => close()}
+        className={`fixed inset-0 z-[55] bg-black/45 transition-opacity duration-200 lg:hidden ${
+          open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      />
+
       <section
         id={panelId}
         role="dialog"
         aria-label="ResearchFlow AI"
         aria-hidden={!open}
         onKeyDown={(event) => { if (event.key === 'Escape') close(); }}
-        className={`${panelPosition} z-[45] isolate flex flex-col overflow-hidden rounded-[26px] border border-neutral-200/90 bg-white text-neutral-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.22),0_4px_16px_-4px_rgba(0,0,0,0.06)] transition-[opacity,transform,visibility,width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity] motion-reduce:transition-none sm:rounded-[28px] dark:border-[#2c2c30] dark:bg-[#1a1a1d] dark:text-neutral-100 dark:shadow-[0_28px_70px_-14px_rgba(0,0,0,0.65)] ${
+        className={`${panelPosition} z-[60] isolate flex flex-col overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.28)] transition-[opacity,transform,visibility,width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity] motion-reduce:transition-none sm:rounded-[30px] dark:border-[#34343c] dark:bg-[#19191d] dark:text-zinc-100 dark:shadow-[0_28px_70px_-14px_rgba(0,0,0,0.75)] ${
           open
             ? 'pointer-events-auto visible translate-y-0 scale-100 opacity-100'
             : 'pointer-events-none invisible translate-y-4 scale-[0.96] opacity-0'
         }`}
       >
-        {/* Header */}
-        <header className="flex shrink-0 items-center justify-between gap-1.5 border-b border-zinc-200/70 bg-white px-3 py-2.5 sm:gap-2.5 sm:px-4 sm:py-3.5 dark:border-zinc-800 dark:bg-[#1a1a1d]">
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-200/80 bg-white px-3.5 py-2.5 sm:gap-3 sm:px-4 sm:py-3.5 dark:border-zinc-800 dark:bg-[#19191d]">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <Mark size={30} className="sm:h-[36px] sm:w-[36px]" />
+            <Mark size={34} className="sm:h-[38px] sm:w-[38px]" />
             <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                <h2 className="truncate text-[13.5px] font-semibold leading-4 tracking-tight text-neutral-900 sm:text-[15px] sm:leading-5 dark:text-neutral-100">
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 className="truncate text-[14px] font-semibold leading-5 tracking-[-0.01em] text-zinc-900 sm:text-[15px] dark:text-white">
                   ResearchFlow AI
                 </h2>
-                <span className="hidden shrink-0 items-center rounded-full border border-zinc-200/80 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600 sm:inline-flex dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                <span className="hidden shrink-0 items-center rounded-full border border-zinc-200/80 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600 sm:inline-flex dark:border-zinc-700/80 dark:bg-[#25252b] dark:text-zinc-200">
                   {contextLabel}
                 </span>
               </div>
-              <p className="flex items-center gap-1.5 truncate text-[11px] text-neutral-500 sm:text-[12px] dark:text-neutral-400">
+              <p className="flex items-center gap-1.5 truncate text-[11px] font-medium text-zinc-500 sm:text-[12px] dark:text-zinc-300">
                 <span
                   aria-hidden="true"
                   className={`h-1.5 w-1.5 shrink-0 rounded-full ${working ? 'animate-pulse bg-amber-500' : 'bg-emerald-500'}`}
@@ -1691,7 +1785,12 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
 
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             {messages.length > 0 && (
-              <IconButton aria-label="Start new chat" title="New conversation" onClick={resetChat} disabled={submittingGroup || deletingProject || applyingUiPlan}>
+              <IconButton
+                aria-label="Start new chat"
+                title="New conversation"
+                onClick={resetChat}
+                disabled={submittingGroup || deletingProject || applyingUiPlan}
+              >
                 <SquarePen size={15} className="sm:h-4 sm:w-4" />
               </IconButton>
             )}
@@ -1719,63 +1818,60 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
           </div>
         </header>
 
-        {/* Transcript / Empty State */}
         <div
           ref={transcript}
           role="log"
           aria-label="Chat messages"
           aria-live="polite"
           aria-relevant="additions text"
-          className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-3.5 [scrollbar-width:thin] sm:space-y-5 sm:px-4 sm:py-4 dark:bg-[#1a1a1d]"
+          className="min-h-0 flex-1 space-y-3.5 overflow-x-hidden overflow-y-auto overscroll-contain px-3.5 py-3.5 [scrollbar-width:thin] sm:space-y-4 sm:px-4 sm:py-4 dark:bg-[#19191d]"
         >
           {messages.length === 0 && (
-            <div className="flex h-full flex-col gap-2.5 py-0.5 sm:gap-4">
-              {/* Overview Card — desktop only; hidden on mobile so suggestions fill from top */}
-              <div className="hidden space-y-1.5 rounded-2xl border border-neutral-200/70 bg-neutral-50/90 p-3 sm:space-y-2 sm:p-3.5 lg:block dark:border-[#2e2e32] dark:bg-[#222226]">
-                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-neutral-900 sm:text-xs dark:text-neutral-100">
-                  <Sparkles size={13} className="text-neutral-500 sm:h-[14px] sm:w-[14px] dark:text-neutral-400" />
+            <div className="flex flex-col gap-3 py-0.5">
+              <div className="hidden space-y-1.5 rounded-3xl border border-zinc-200/80 bg-zinc-50/90 p-3.5 lg:block dark:border-[#2e2e36] dark:bg-[#222228]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  <Sparkles size={14} className="text-violet-600 dark:text-violet-400" />
                   <span>How can I help?</span>
                 </div>
-                <p className="text-[11.5px] leading-4.5 text-neutral-600 sm:text-xs sm:leading-5 dark:text-neutral-400">
-                  Ask about your projects, tasks or forms in English or Hindi.
+                <p className="text-[12.5px] leading-5 text-zinc-600 dark:text-zinc-300">
+                  Ask about your projects, tasks, or forms in English or Hindi.
                 </p>
               </div>
 
-              {/* Suggestion Cards — full list from top on mobile */}
-              <div className="min-h-0 flex-1 space-y-1.5 lg:space-y-2.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <h3 className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zinc-500 dark:text-zinc-400">
                     Suggested actions
                   </h3>
                   <button
                     type="button"
                     onClick={() => setSuggestionCycle((c) => c + 1)}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 sm:text-[11.5px] dark:text-neutral-400 dark:hover:bg-[#26262a] dark:hover:text-neutral-200"
+                    className="inline-flex items-center gap-1 rounded-full border border-transparent px-2.5 py-1 text-[11px] font-medium text-zinc-500 transition-colors hover:border-zinc-200 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-[#26262d] dark:hover:text-white"
                   >
                     <RefreshCw size={11} />
                     <span>Refresh</span>
                   </button>
                 </div>
 
-                <div className="grid gap-1.5 lg:gap-2">
+                <div className="grid gap-2">
                   {starters.map((item) => (
                     <button
                       key={item.prompt}
                       type="button"
                       onClick={() => send(item.prompt)}
                       disabled={busy || listening || transcribing || submittingGroup || deletingProject || applyingUiPlan}
-                      className="group flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-white px-3 py-2 text-left transition-colors hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 disabled:opacity-50 lg:gap-3 lg:rounded-2xl lg:px-3.5 lg:py-2.5 dark:border-zinc-800 dark:bg-[#222226] dark:hover:border-zinc-700 dark:hover:bg-[#28282d]"
+                      className="group flex min-h-12 w-full items-center justify-between gap-2.5 rounded-2xl border border-zinc-200/80 bg-white px-3.5 py-2.5 text-left transition-all hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 disabled:opacity-50 dark:border-zinc-800 dark:bg-[#222228] dark:hover:border-zinc-700 dark:hover:bg-[#2a2a31]"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium leading-4 text-neutral-900 lg:text-[13.5px] dark:text-neutral-100">
+                        <p className="truncate text-[13px] font-semibold leading-5 text-zinc-900 dark:text-zinc-100">
                           {item.title}
                         </p>
-                        <p className="truncate text-[10px] leading-4 text-neutral-500 lg:text-xs dark:text-neutral-400">
+                        <p className="truncate text-[11.5px] leading-4 text-zinc-500 dark:text-zinc-400">
                           {item.detail}
                         </p>
                       </div>
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-500 transition-colors group-hover:bg-neutral-200/80 group-hover:text-neutral-900 lg:h-8 lg:w-8 dark:bg-[#2b2b30] dark:text-neutral-400 dark:group-hover:bg-[#35353b] dark:group-hover:text-neutral-100">
-                        <ArrowUpRight aria-hidden="true" size={14} className="sm:h-3.5 sm:w-3.5" />
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-500 transition-colors group-hover:bg-zinc-200 group-hover:text-zinc-900 dark:bg-[#2e2e36] dark:text-zinc-300 dark:group-hover:bg-[#3a3a44] dark:group-hover:text-white">
+                        <ArrowUpRight aria-hidden="true" size={14} />
                       </span>
                     </button>
                   ))}
@@ -1794,9 +1890,9 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
                 onClick={() => copyMessage(content, index)}
                 aria-label={copyLabel}
                 title={copyLabel}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 active:scale-95 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 active:scale-95 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
               >
-                {copied ? <Check size={15} className="text-emerald-500" /> : <Copy size={14} />}
+                {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={13.5} />}
               </button>
             );
 
@@ -1808,11 +1904,11 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
                 className={`group flex min-w-0 flex-col ${isUser ? 'items-end' : 'w-full items-start'}`}
               >
                 {isUser ? (
-                  <div className="flex max-w-[92%] min-w-0 flex-row-reverse items-end gap-1">
-                    <p className="min-w-0 whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-zinc-900 px-3.5 py-2.5 text-[13px] leading-6 text-white sm:px-4 sm:text-sm dark:bg-[#303034] dark:text-zinc-100">
+                  <div className="flex max-w-[90%] min-w-0 flex-row-reverse items-end gap-1.5">
+                    <p className="min-w-0 whitespace-pre-wrap break-words rounded-[22px] rounded-br-md bg-zinc-900 px-4 py-2.5 text-[13px] leading-6 text-white shadow-xs dark:bg-[#32323a] dark:text-white">
                       {content}
                     </p>
-                    <div className="sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                    <div className="transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                       {copyButton}
                     </div>
                   </div>
@@ -1820,13 +1916,15 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
                   <>
                     <div className="mb-1.5 flex w-full min-w-0 items-center justify-between gap-2 px-0.5">
                       <div className="flex min-w-0 items-center gap-2">
-                        <Mark size={23} />
-                        <span className="truncate text-xs font-medium text-zinc-600 dark:text-zinc-300">ResearchFlow AI</span>
+                        <Mark size={24} />
+                        <span className="truncate text-[12px] font-semibold text-zinc-700 dark:text-zinc-200">
+                          ResearchFlow AI
+                        </span>
                       </div>
                       {copyButton}
                     </div>
-                    <div className="w-full min-w-0 rounded-2xl rounded-tl-md border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-3 sm:px-4 sm:py-3.5 dark:border-zinc-800 dark:bg-[#222226]">
-                      <MemoMarkdownText className="text-[13px] leading-6 sm:text-sm sm:leading-7">
+                    <div className="w-full min-w-0 rounded-[22px] rounded-tl-md border border-zinc-200/80 bg-zinc-50/80 px-4 py-3 dark:border-zinc-800 dark:bg-[#222228]">
+                      <MemoMarkdownText className="text-[13px] leading-6 text-zinc-800 dark:text-zinc-100">
                         {content}
                       </MemoMarkdownText>
                     </div>
@@ -1838,18 +1936,21 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
 
           {busy && (
             <div role="status" className="flex flex-col items-start">
-              <div className="mb-1 flex items-center gap-1.5 px-1 sm:mb-1.5">
-                <Mark size={15} className="sm:h-[17px] sm:w-[17px]" />
-                <span className="text-[10.5px] font-medium text-neutral-500 sm:text-[11.5px] dark:text-neutral-400">
+              <div className="mb-1.5 flex items-center gap-2 px-0.5">
+                <Mark size={20} />
+                <span className="text-[11.5px] font-medium text-zinc-500 dark:text-zinc-300">
                   Thinking…
                 </span>
               </div>
-              <span aria-hidden="true" className="flex items-center gap-1.5 rounded-[18px] rounded-tl-sm border border-neutral-200/80 bg-neutral-50 px-3.5 py-3 sm:rounded-[20px] sm:px-4 sm:py-3.5 dark:border-[#2e2e32] dark:bg-[#222226]">
+              <span
+                aria-hidden="true"
+                className="flex items-center gap-1.5 rounded-[22px] rounded-tl-md border border-zinc-200/80 bg-zinc-50 px-4 py-3.5 dark:border-zinc-800 dark:bg-[#222228]"
+              >
                 {[0, 150, 300].map((delay) => (
                   <span
                     key={delay}
                     style={{ animationDelay: `${delay}ms` }}
-                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-400 motion-reduce:animate-none dark:bg-neutral-500"
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-violet-500/80 motion-reduce:animate-none dark:bg-violet-400"
                   />
                 ))}
               </span>
@@ -1857,63 +1958,79 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
           )}
         </div>
 
-        {/* Active Chat Pill Suggestions — normal full labels, horizontal scroll if needed */}
         {messages.length > 0 && !busy && (
-          <section aria-label="Suggested follow-ups" className="shrink-0 border-t border-neutral-100 bg-neutral-50/50 px-2.5 py-1 lg:px-3.5 lg:py-2.5 dark:border-[#26262a] dark:bg-[#1a1a1d]">
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden">
+          <section
+            aria-label="Suggested follow-ups"
+            className="shrink-0 border-t border-zinc-100 bg-zinc-50/60 px-3 py-1.5 dark:border-zinc-800 dark:bg-[#19191d]"
+          >
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {starters.map((item) => (
                 <button
                   key={item.prompt}
                   type="button"
                   onClick={() => send(item.prompt)}
                   disabled={listening || transcribing || deletingProject || submittingGroup || applyingUiPlan}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-neutral-200/90 bg-white px-2 py-1 text-[11px] font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-500 disabled:opacity-50 lg:px-3 lg:py-1.5 lg:text-xs dark:border-[#303035] dark:bg-[#232327] dark:text-neutral-300 dark:hover:border-[#3e3e44] dark:hover:bg-[#2a2a2f]"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-zinc-200/90 bg-white px-3 py-1.5 text-[11.5px] font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-[#24242a] dark:text-zinc-200 dark:hover:bg-[#2e2e36]"
                 >
                   <span>{item.title}</span>
-                  <ArrowUpRight size={11} className="text-neutral-400 sm:h-3 sm:w-3" />
+                  <ArrowUpRight size={11.5} className="text-zinc-400" />
                 </button>
               ))}
             </div>
           </section>
         )}
 
-        {/* Generic UI action preview — no page actions run without approval. */}
         {uiPlan && !busy && (
-          <section aria-label="Review proposed page actions"
-            className="mx-3 mb-2 max-h-48 shrink-0 overflow-y-auto rounded-2xl border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-800/60 dark:bg-violet-950/25 sm:mx-4">
+          <section
+            aria-label="Review proposed page actions"
+            className="mx-3 mb-2 max-h-40 shrink-0 overflow-y-auto rounded-3xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-800/60 dark:bg-violet-950/30 sm:mx-4"
+          >
             <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Review page actions</p>
-            <ol className="my-2 space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
+            <ol className="my-2 space-y-1.5 text-xs text-zinc-700 dark:text-zinc-200">
               {uiPlan.preview.map((step, index) => (
                 <li key={step.id} className="flex items-start gap-2 break-words">
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-violet-100 text-[10px] font-medium text-violet-700 dark:bg-violet-900/50 dark:text-violet-200">{index + 1}</span>
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-violet-100 text-[10px] font-semibold text-violet-700 dark:bg-violet-900/60 dark:text-violet-200">
+                    {index + 1}
+                  </span>
                   <span className="min-w-0 flex-1">
-                    <span className="font-medium">{step.kind === 'click' ? 'Click' : step.kind === 'fill' ? 'Fill' : step.kind === 'select' ? 'Select' : 'Set'} {step.label}</span>
-                    {step.value !== undefined && <span className="block whitespace-pre-wrap break-words text-zinc-600 dark:text-zinc-400">{step.value}</span>}
+                    <span className="font-medium">
+                      {step.kind === 'click' ? 'Click' : step.kind === 'fill' ? 'Fill' : step.kind === 'select' ? 'Select' : 'Set'} {step.label}
+                    </span>
+                    {step.value !== undefined && (
+                      <span className="block whitespace-pre-wrap break-words text-zinc-600 dark:text-zinc-300">
+                        {step.value}
+                      </span>
+                    )}
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="mb-2 text-[11px] text-zinc-500 dark:text-zinc-400">Only approve actions you want. Changes may be saved by the page; native confirmation dialogs still apply.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={applyCurrentUiPlan} disabled={applyingUiPlan || deletingProject || submittingGroup}
-                className="rounded-full bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900">
+              <button
+                type="button"
+                onClick={applyCurrentUiPlan}
+                disabled={applyingUiPlan || deletingProject || submittingGroup}
+                className="rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
+              >
                 {uiPlan.job ? 'Apply & continue' : 'Apply actions'}
               </button>
-              <button type="button" onClick={() => uiPlan.job ? stopWorkflow() : setUiPlan(null)}
-                className="rounded-full border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+              <button
+                type="button"
+                onClick={() => (uiPlan.job ? stopWorkflow() : setUiPlan(null))}
+                className="rounded-full border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              >
                 Cancel
               </button>
             </div>
           </section>
         )}
 
-        {/* Contextual Action Banners */}
         {readyAction && !busy && (
-          <div className="mx-3 mb-2 sm:mx-3.5">
+          <div className="mx-3 mb-2 sm:mx-4">
             <button
               type="button"
               onClick={openReadyAction}
-              className="flex w-full items-center justify-between rounded-2xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11.5px] font-medium text-neutral-900 transition-colors hover:bg-neutral-100 sm:px-3.5 sm:py-2.5 sm:text-xs dark:border-[#303035] dark:bg-[#232327] dark:text-neutral-100 dark:hover:bg-[#2b2b30]"
+              className="flex w-full items-center justify-between rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-medium text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#24242a] dark:text-white"
             >
               <span>{readyAction.label}</span>
               <ArrowUpRight size={14} />
@@ -1922,23 +2039,26 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         )}
 
         {groupChoices.length > 0 && (
-          <section aria-label="Matching groups" className="mx-3 mb-2 max-h-32 shrink-0 space-y-1 overflow-y-auto rounded-2xl border border-neutral-200 bg-neutral-50/80 p-1.5 sm:mx-3.5 sm:max-h-40 dark:border-[#303035] dark:bg-[#222226]">
+          <section
+            aria-label="Matching groups"
+            className="mx-3 mb-2 max-h-36 shrink-0 space-y-1 overflow-y-auto rounded-3xl border border-zinc-200 bg-zinc-50/90 p-2 sm:mx-4 dark:border-zinc-800 dark:bg-[#222228]"
+          >
             {groupChoices.map((group, index) => (
               <button
                 key={group.id}
                 type="button"
                 disabled={busy || submittingGroup || deletingProject || applyingUiPlan}
                 onClick={() => send(`${projectChoiceGroup ? 'Import' : choiceAllowsJoin ? 'Join' : 'Open'} ${index + 1}`)}
-                className="flex w-full items-start gap-2 rounded-xl px-2.5 py-2 text-left text-[11.5px] transition-colors hover:bg-white disabled:opacity-50 sm:gap-2.5 sm:text-xs dark:hover:bg-[#2b2b30]"
+                className="flex w-full items-start gap-2.5 rounded-2xl px-3 py-2 text-left text-xs hover:bg-white disabled:opacity-50 dark:hover:bg-[#2c2c34]"
               >
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-neutral-200/80 text-[10.5px] font-semibold text-neutral-800 dark:bg-[#323237] dark:text-neutral-200">
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-zinc-200 text-[10.5px] font-semibold text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100">
                   {index + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block break-words font-medium text-neutral-900 dark:text-neutral-100">
+                  <span className="block break-words font-medium text-zinc-900 dark:text-white">
                     {projectChoiceGroup ? 'Import · ' : choiceAllowsJoin ? 'Join · ' : ''}{group.title}
                   </span>
-                  {group.details && <span className="block text-[10.5px] text-neutral-500 sm:text-[11.5px]">{group.details}</span>}
+                  {group.details && <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">{group.details}</span>}
                 </span>
               </button>
             ))}
@@ -1946,23 +2066,25 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         )}
 
         {submitReview && (
-          <section aria-label="Confirm group submission" className="mx-3 mb-2 rounded-2xl border border-neutral-200 bg-neutral-50/90 p-3 text-[11.5px] sm:mx-3.5 sm:p-3.5 sm:text-xs dark:border-[#303035] dark:bg-[#222226]">
-            <p className="font-semibold text-neutral-900 dark:text-neutral-100">Submit to faculty?</p>
-            <p className="mt-0.5 break-words text-neutral-600 dark:text-neutral-400">{submitReview.title}</p>
-            {submitReview.groupTitle && <p className="break-words text-[10.5px] text-neutral-500 sm:text-[11.5px]">{submitReview.groupTitle}</p>}
-            <div className="mt-2.5 flex flex-wrap gap-2">
+          <section
+            aria-label="Confirm group submission"
+            className="mx-3 mb-2 rounded-3xl border border-zinc-200 bg-zinc-50 p-3.5 text-xs sm:mx-4 dark:border-zinc-800 dark:bg-[#222228]"
+          >
+            <p className="font-semibold text-zinc-900 dark:text-white">Submit to faculty?</p>
+            <p className="mt-0.5 break-words text-zinc-600 dark:text-zinc-300">{submitReview.title}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={confirmGroupSubmission}
                 disabled={submittingGroup}
-                className="rounded-full bg-neutral-900 px-3.5 py-1.5 font-medium text-white transition-colors hover:bg-neutral-800 sm:px-4 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                className="rounded-full bg-zinc-900 px-4 py-1.5 font-medium text-white dark:bg-white dark:text-zinc-900"
               >
                 Yes, submit
               </button>
               <button
                 type="button"
                 onClick={() => setSubmitReview(null)}
-                className="rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 font-medium text-neutral-700 transition-colors hover:bg-neutral-50 sm:px-4 dark:border-[#343439] dark:bg-[#2a2a2f] dark:text-neutral-300 dark:hover:bg-[#323238]"
+                className="rounded-full border border-zinc-200 bg-white px-4 py-1.5 font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               >
                 No, keep editing
               </button>
@@ -1971,14 +2093,14 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         )}
 
         {deleteTarget && (
-          <div className="mx-3 mb-2 rounded-2xl border border-red-200 bg-red-50/60 p-3 text-[11.5px] sm:mx-3.5 sm:p-3.5 sm:text-xs dark:border-red-900/60 dark:bg-red-950/25">
+          <div className="mx-3 mb-2 rounded-3xl border border-red-200 bg-red-50/70 p-3.5 text-xs sm:mx-4 dark:border-red-900/60 dark:bg-red-950/30">
             <p className="font-medium text-red-950 dark:text-red-200">Delete “{deleteTarget.title}” permanently?</p>
-            <div className="mt-2.5 flex gap-2">
+            <div className="mt-3 flex gap-2">
               <button
                 type="button"
                 onClick={confirmProjectDelete}
                 disabled={deletingProject}
-                className="rounded-full bg-red-700 px-3.5 py-1.5 font-medium text-white transition-colors hover:bg-red-800 disabled:opacity-50 sm:px-4"
+                className="rounded-full bg-red-700 px-4 py-1.5 font-medium text-white disabled:opacity-50"
               >
                 {deletingProject ? 'Deleting…' : 'Delete project'}
               </button>
@@ -1986,7 +2108,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
                 type="button"
                 disabled={deletingProject}
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 font-medium text-neutral-700 sm:px-4 dark:border-[#343439] dark:bg-[#2a2a2f] dark:text-neutral-300"
+                className="rounded-full border border-zinc-200 bg-white px-4 py-1.5 font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               >
                 Cancel
               </button>
@@ -1994,44 +2116,59 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
           </div>
         )}
 
-        {/* Composer Footer */}
         <form
-          className="shrink-0 space-y-1.5 border-t border-neutral-100 bg-white px-3 pb-3 pt-2.5 sm:space-y-2 sm:px-3.5 sm:pb-4 sm:pt-3 dark:border-[#26262a] dark:bg-[#1a1a1d]"
+          className="shrink-0 space-y-2 border-t border-zinc-100 bg-white px-3.5 pb-3.5 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3 dark:border-zinc-800 dark:bg-[#19191d]"
           onSubmit={(event) => { event.preventDefault(); send(input); }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <button type="button" aria-pressed={workflowMode}
+            <button
+              type="button"
+              aria-pressed={workflowMode}
               disabled={Boolean(workflowStatus) || busy || applyingUiPlan || uiPlan !== null}
               onClick={() => { if (workflowMode) setShareDraftValues(false); setWorkflowMode((value) => !value); }}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${workflowMode ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/50 dark:text-violet-300' : 'border-neutral-200 text-neutral-500 dark:border-neutral-700 dark:text-neutral-400'}`}>
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+                workflowMode
+                  ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-300'
+                  : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-[#24242a]'
+              }`}
+            >
               <Sparkles size={13} /> Workflow {workflowMode ? 'on' : 'off'}
             </button>
-            {workflowStatus && <button type="button" onClick={() => stopWorkflow()}
-              className="flex items-center gap-1 rounded-full border border-red-200 px-3 py-1.5 text-[11px] font-medium text-red-600 dark:border-red-900 dark:text-red-400">
-              <Square size={11} /> Stop
-            </button>}
+            {workflowStatus && (
+              <button
+                type="button"
+                onClick={() => stopWorkflow()}
+                className="flex items-center gap-1 rounded-full border border-red-200 px-3 py-1.5 text-[11px] font-medium text-red-600 dark:border-red-900 dark:text-red-400"
+              >
+                <Square size={11} /> Stop
+              </button>
+            )}
           </div>
           {workflowMode && (
-            <label className="flex items-center gap-2 px-1 text-[11px] text-neutral-500 dark:text-neutral-400">
-              <input type="checkbox" checked={shareDraftValues} disabled={Boolean(workflowStatus) || busy || applyingUiPlan}
+            <label className="flex items-center gap-2 px-1 text-[11px] text-zinc-500 dark:text-zinc-300">
+              <input
+                type="checkbox"
+                checked={shareDraftValues}
+                disabled={Boolean(workflowStatus) || busy || applyingUiPlan}
                 onChange={(event) => setShareDraftValues(event.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-violet-600" />
-              <span title="Only bounded descriptive draft text is included. Sensitive fields are excluded.">Share draft text with AI (Gemini)</span>
+                className="h-3.5 w-3.5 rounded accent-violet-600"
+              />
+              <span>Share draft text with AI (Gemini)</span>
             </label>
           )}
-          {workflowStatus && <p role="status" className="text-xs text-violet-700 dark:text-violet-300">{workflowStatus}</p>}
-          {applyingUiPlan && !workflowStatus && <p role="status" className="text-xs text-zinc-500 dark:text-zinc-400">Applying approved page actions…</p>}
-          {error && <p role="alert" className="break-words text-[11.5px] font-medium text-red-600 sm:text-xs dark:text-red-400">{error}</p>}
-          {voiceError && <p role="alert" className="text-[11.5px] text-red-600 sm:text-xs dark:text-red-400">{voiceError}</p>}
-          {transcribing && <p role="status" className="text-[11.5px] font-medium text-neutral-500 sm:text-xs dark:text-neutral-400">Converting your voice to text…</p>}
+          {workflowStatus && <p role="status" className="text-xs font-medium text-violet-700 dark:text-violet-300">{workflowStatus}</p>}
+          {applyingUiPlan && !workflowStatus && <p role="status" className="text-xs text-zinc-500 dark:text-zinc-300">Applying approved page actions…</p>}
+          {error && <p role="alert" className="break-words text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
+          {voiceError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{voiceError}</p>}
+          {transcribing && <p role="status" className="text-xs font-medium text-zinc-500 dark:text-zinc-300">Converting your voice to text…</p>}
           {listening && (
-            <p role="status" className="flex items-center gap-2 text-[11.5px] font-medium text-neutral-900 sm:text-xs dark:text-neutral-300">
+            <p role="status" className="flex items-center gap-2 text-xs font-medium text-zinc-900 dark:text-zinc-200">
               <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-red-500 motion-reduce:animate-none" />
               {serverVoice || !SpeechRecognition ? 'Recording… Tap stop when finished.' : 'Listening… Tap stop when finished.'}
             </p>
           )}
 
-          <div className="rf-ai-composer overflow-hidden rounded-[20px] border border-zinc-200 bg-zinc-50/90 transition-[background-color,border-color,box-shadow] duration-150 focus-within:border-zinc-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-zinc-900/5 dark:border-zinc-800 dark:bg-[#232327] dark:focus-within:border-zinc-600 dark:focus-within:bg-[#26262b] dark:focus-within:ring-white/5">
+          <div className="rf-ai-composer overflow-hidden rounded-[24px] border border-zinc-200 bg-zinc-50/90 transition-[background-color,border-color,box-shadow] duration-150 focus-within:border-violet-400/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-violet-500/10 dark:border-zinc-700/80 dark:bg-[#24242a] dark:focus-within:border-violet-400/60 dark:focus-within:bg-[#282830]">
             <textarea
               ref={composer}
               value={input}
@@ -2048,9 +2185,9 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
                   send(input);
                 }
               }}
-              className="block max-h-[148px] min-h-[2.75rem] w-full resize-none whitespace-pre-wrap px-3.5 pb-1 pt-2.5 text-[16px] leading-5 text-zinc-900 placeholder:text-zinc-400 sm:min-h-[2.85rem] sm:px-4 sm:pb-1.5 sm:pt-3 sm:text-sm sm:leading-6 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="block max-h-[148px] min-h-[2.75rem] w-full resize-none whitespace-pre-wrap px-4 pb-1 pt-3 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 sm:min-h-[2.85rem] sm:text-[13.5px] sm:leading-6 dark:text-white dark:placeholder:text-zinc-400"
             />
-            <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-0.5 sm:px-2.5 sm:pb-2.5 sm:pt-1">
+            <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5 pt-1">
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -2059,7 +2196,11 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
                   aria-label={listening ? 'Stop voice input' : 'Start voice input'}
                   aria-pressed={listening}
                   title={voiceSupported ? 'Voice input' : 'Voice input is unavailable in this browser'}
-                  className={`grid h-8 w-8 place-items-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-900 disabled:opacity-35 sm:h-9 sm:w-9 dark:focus-visible:outline-neutral-200 ${listening ? 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400' : 'text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-[#303036] dark:hover:text-neutral-100'}`}
+                  className={`grid h-8 w-8 place-items-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 disabled:opacity-35 sm:h-9 sm:w-9 ${
+                    listening
+                      ? 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400'
+                      : 'text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-[#32323a] dark:hover:text-white'
+                  }`}
                 >
                   {listening ? <Square size={14} /> : <Mic size={16} />}
                 </button>
@@ -2069,7 +2210,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
                     value={voiceLanguage}
                     onChange={(event) => setVoiceLanguage(event.target.value)}
                     disabled={listening || busy || transcribing}
-                    className="rounded-full bg-transparent px-1.5 py-1 text-[11px] font-medium text-neutral-500 outline-none transition-colors hover:bg-neutral-200/50 hover:text-neutral-800 focus-visible:ring-2 focus-visible:ring-neutral-900 sm:px-2 sm:text-[12px] dark:text-neutral-400 dark:hover:bg-[#303036] dark:hover:text-neutral-200 dark:[color-scheme:dark] dark:focus-visible:ring-neutral-200"
+                    className="rounded-full bg-transparent px-2 py-1 text-[11.5px] font-medium text-zinc-500 outline-none hover:bg-zinc-200/50 hover:text-zinc-800 sm:text-[12px] dark:text-zinc-300 dark:hover:bg-[#32323a] dark:hover:text-white dark:[color-scheme:dark]"
                   >
                     <option value="hi-IN">Hindi</option>
                     <option value="en-IN">English</option>
@@ -2078,16 +2219,16 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="hidden text-[11px] text-neutral-400 lg:inline dark:text-neutral-500">
+                <span className="hidden text-[11px] font-medium text-zinc-400 lg:inline dark:text-zinc-400">
                   Enter ↵
                 </span>
                 <button
                   type="submit"
                   aria-label="Send message"
                   disabled={busy || listening || transcribing || submittingGroup || deletingProject || applyingUiPlan || !input.trim()}
-                  className="grid h-8 w-8 place-items-center rounded-full bg-neutral-900 text-white transition-[opacity,transform,background-color] hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 active:scale-95 disabled:opacity-30 motion-reduce:transition-none sm:h-9 sm:w-9 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white dark:focus-visible:outline-neutral-200"
+                  className="grid h-8 w-8 place-items-center rounded-full bg-zinc-900 text-white transition-[opacity,transform,background-color] hover:bg-zinc-800 active:scale-95 disabled:opacity-30 sm:h-9 sm:w-9 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
                 >
-                  <ArrowUp size={16} />
+                  <ArrowUp size={16} strokeWidth={2.2} />
                 </button>
               </div>
             </div>
@@ -2095,7 +2236,6 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         </form>
       </section>
 
-      {/* Desktop Floating Launcher — slightly larger */}
       <button
         ref={launcher}
         type="button"
@@ -2103,35 +2243,38 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         aria-controls={panelId}
         aria-label={launcherLabel}
         onClick={toggleOpen}
-        className={`relative ${mobileNav ? (dockOnDesktop ? 'hidden' : 'hidden lg:grid') : 'grid'} h-15 w-15 place-items-center rounded-full bg-neutral-900 text-white shadow-[0_12px_32px_-8px_rgba(0,0,0,0.35)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 active:scale-95 motion-reduce:transition-none dark:border dark:border-[#343439] dark:bg-[#222226] dark:text-neutral-100 dark:focus-visible:outline-neutral-200`}
+        className={`relative ${mobileNav ? (dockOnDesktop ? 'hidden' : 'hidden lg:grid') : 'grid'} place-items-center rounded-full border border-zinc-200 bg-white text-zinc-900 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.25)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_38px_-8px_rgba(0,0,0,0.32)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 active:scale-95 motion-reduce:transition-none dark:border-white/25 dark:bg-zinc-100 dark:text-zinc-900`}
         style={{ width: '3.75rem', height: '3.75rem' }}
       >
         <CompletionBubble title={visibleCompletion} status={noticeStatus} />
         <UnreadDot active={showUnread} review={reviewPending} />
-        {/* Desktop / tablet: hint appears to the LEFT of the floating chat button */}
         <span className="hidden lg:contents">
           <LauncherHint text={hint} />
         </span>
         <WorkingRing active={working} />
-        <span className={`absolute inset-0 grid place-items-center transition-[opacity,transform] duration-200 motion-reduce:transition-none ${open ? 'rotate-90 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100'}`}>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="26"
-            height="26"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="5.5" cy="17.5" r="1.9" fill="currentColor" stroke="none" />
-            <path d="M7.4 17.5h3.6a3 3 0 0 0 3-3v-1.8a3 3 0 0 1 3-3h1.2" />
-            <path d="M19 4.6v3.8M17.1 6.5h3.8" className="text-neutral-400 dark:text-neutral-500" />
-          </svg>
+        <span
+          className={`absolute inset-0 grid place-items-center overflow-hidden rounded-full transition-[opacity,transform] duration-200 motion-reduce:transition-none ${
+            open ? 'rotate-90 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100'
+          }`}
+        >
+          <img
+            src={CHATBOT_LOGO_SRC}
+            alt=""
+            draggable={false}
+            className="h-full w-full select-none object-contain p-1"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+              e.currentTarget.parentElement.style.background =
+                'linear-gradient(135deg, #7c3aed, #4c1d95)';
+            }}
+          />
         </span>
-        <span className={`absolute inset-0 grid place-items-center transition-[opacity,transform] duration-200 motion-reduce:transition-none ${open ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-75 opacity-0'}`}>
-          <X size={23} aria-hidden="true" />
+        <span
+          className={`absolute inset-0 grid place-items-center transition-[opacity,transform] duration-200 motion-reduce:transition-none ${
+            open ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-75 opacity-0'
+          }`}
+        >
+          <X size={22} aria-hidden="true" />
         </span>
       </button>
     </div>,
