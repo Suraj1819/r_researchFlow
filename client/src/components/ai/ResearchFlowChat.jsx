@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
+import { runWorkspaceRead } from '../../lib/assistantWorkspaceRead';
 import { classifyProjectWorkspace, workspaceProjectQuery } from '../../lib/projectWorkspaceAccess';
 import { useAuth } from '../../features/auth/AuthContext';
 import { publishPrefill } from '../../lib/assistantPrefill';
@@ -1093,7 +1094,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
 
   const WORKFLOW_BATCH_LIMIT = 4;
 
-  function finishWorkflow(job, message) {
+  function finishWorkflow(job, message, { localOnly = false } = {}) {
     if (workflowRef.current !== job) return;
     workflowRef.current = null;
     job.controller.abort();
@@ -1104,7 +1105,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     const summary = job.completed.length
       ? `\n\nVerified field changes: ${job.completed.filter((step) => step.result === 'field_verified').length}. Clicks dispatched: ${job.completed.filter((step) => step.result === 'click_dispatched').length}. Review the page for any server-side result.`
       : '';
-    setMessages((previous) => [...previous, { role: 'assistant', content: message + summary }]);
+    setMessages((previous) => [...previous, { role: 'assistant', content: message + summary, localOnly }]);
     announceCompletion('Workflow result ready');
   }
 
@@ -1133,6 +1134,15 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       setMode(result.mode);
       if (!result.action) {
         finishWorkflow(job, result.reply || 'No further verified actions were available.');
+        return;
+      }
+      if (result.action.type === 'workspace_read') {
+        setWorkflowStatus('Reading workspace data…');
+        const text = await runWorkspaceRead(result.action, {
+          api, queryClient, workspace, currentProjectId: routeProjectId || lastProjectId.current,
+          signal: job.controller.signal,
+        });
+        if (workflowRef.current === job && !job.controller.signal.aborted) finishWorkflow(job, text, { localOnly: true });
         return;
       }
       if (result.action.type !== 'ui_action') throw new Error('The server returned an unsupported workflow action. Update the server files.');
@@ -1328,7 +1338,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         locale: DEVANAGARI.test(content) ? 'hi' : 'en',
         messages: history.map((message) => ({
           role: message.role,
-          content: String(message.content).slice(0, 2000),
+          content: message.localOnly ? 'Workspace records were displayed locally; request the required data again if needed.' : String(message.content).slice(0, 2000),
         })),
         uiContext: uiContext?.snapshot,
         currentGroupId: workspace === 'student'
@@ -1342,6 +1352,24 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
       let reply = result.reply;
 
       const action = result.action;
+      if (action?.type === 'workspace_read') {
+        try {
+          const text = await runWorkspaceRead(action, {
+            api, queryClient, workspace, currentProjectId: routeProjectId || lastProjectId.current,
+            signal: controller.signal,
+          });
+          if (!controller.signal.aborted) {
+            setMessages([...history, { role: 'assistant', content: text, localOnly: true }]);
+            announceCompletion('Response ready');
+          }
+        } catch (readError) {
+          if (!controller.signal.aborted) {
+            setMessages([...history, { role: 'assistant', content: readError.message || 'Could not confirm workspace data.' }]);
+            announceCompletion('Could not complete');
+          }
+        }
+        return;
+      }
       if (action?.type === 'ui_action') {
         if (latestLocation.current.key !== requestLocationKey) {
           reply = 'The page changed while I was preparing your request. Ask again on the current page.';
