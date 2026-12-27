@@ -807,10 +807,15 @@ router.patch(
     if (!manual) return fail(res, 400, 'Manual participants require unique registration numbers, name and branch (maximum 100).', 'INVALID_MANUAL_PARTICIPANTS');
     if (hasManual) updates.manual_participants = manual;
 
-    // Editing adds registered invitees and never deletes existing responses.
+    // Explicit removals only; accepted responses are protected at write time.
+    const removals = body.remove_student_ids ?? [];
+    if (!Array.isArray(removals) || removals.some(id => !isValidId(id))) return fail(res, 400, 'Invalid removal student IDs.');
+    const removeIds = [...new Set(removals)];
+    const removeSet = new Set(removeIds);
+    if (removeIds.length && meeting.status !== 'scheduled') return fail(res, 409, 'Only scheduled meetings can have invitations removed.');
     const requested = body.student_ids ?? [];
     if (!Array.isArray(requested) || requested.some(id => !isValidId(id))) return fail(res, 400, 'Invalid student IDs.');
-    const ids = [...new Set(requested)];
+    const ids = [...new Set(requested)].filter(id => !removeSet.has(id));
     const newCandidates = ids.length ? await getStudentProfiles(ids, {activeOnly:true}) : [];
     if (newCandidates.length !== ids.length) return fail(res, 400, 'One or more selected student accounts are invalid.');
     if ((hasManual || ids.length) && manual.length) {
@@ -877,6 +882,18 @@ router.patch(
 
     if (error) throw error;
     let notification_warning = false;
+    const removed_student_ids = [];
+    for (let offset = 0; offset < removeIds.length; offset += 100) {
+      const { data: removed, error: removeError } = await supabaseAdmin
+        .from('supervision_meeting_participants')
+        .delete()
+        .eq('meeting_id', meeting.id)
+        .in('student_id', removeIds.slice(offset, offset + 100))
+        .or('response.is.null,response.in.(pending,declined)')
+        .select('student_id');
+      if (removeError) throw removeError;
+      removed_student_ids.push(...(removed ?? []).map(row => row.student_id));
+    }
     if (ids.length) {
       // Ignore existing invitations atomically, so their response/source remains intact.
       const {data: inserted, error: inviteError} = await supabaseAdmin
@@ -891,7 +908,7 @@ router.patch(
         if (notificationError) {notification_warning = true; console.error('[supervision:invite]',notificationError);}
       }
     }
-    return res.json({ meeting: data, notification_warning });
+    return res.json({ meeting: data, notification_warning, removed_student_ids });
   }),
 );
 

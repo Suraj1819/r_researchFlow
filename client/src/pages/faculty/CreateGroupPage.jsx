@@ -211,18 +211,6 @@ function formatSessionShort(raw) {
   return trimmed;
 }
 
-/* Canonical session key so "23-27", "2023-27", "2023 to 2027", and "2023-2027" all match identically */
-function canonicalSessionKey(raw) {
-  const trimmed = String(raw || '').trim().toLowerCase();
-  if (!trimmed) return '';
-  const nums = trimmed.match(/\d{2,4}/g);
-  if (nums && nums.length >= 2) {
-    const startYear = nums[0].length === 2 ? `20${nums[0]}` : nums[0];
-    const endYear = nums[1].length === 2 ? `20${nums[1]}` : nums[1];
-    return `${startYear}-${endYear}`;
-  }
-  return trimmed.replace(/\s+/g, '');
-}
 
 const card =
   'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[34px]';
@@ -418,14 +406,6 @@ function normalizeYear(v) {
   return s;
 }
 
-/* Branch code match against ProfilePage `branch` (stored via researchflow_active_department_options code) */
-function matchesBranch(profileBranch, selectedCode, selectedName) {
-  const pb = String(profileBranch || '').trim().toUpperCase();
-  if (!pb) return false;
-  const code = String(selectedCode || '').trim().toUpperCase();
-  const name = String(selectedName || '').trim().toUpperCase();
-  return pb === code || (name && pb === name);
-}
 
 async function loadActiveDepartments() {
   const { data, error } = await supabase.rpc('researchflow_active_department_options');
@@ -433,15 +413,6 @@ async function loadActiveDepartments() {
   return data || [];
 }
 
-async function loadStudentAcademicProfiles() {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, full_name, registration_number, roll_number, academic_year, semester, session_year, branch, role')
-    .eq('role', 'student');
-
-  if (error) throw error;
-  return data || [];
-}
 
 function toLocalDateTimeInput(iso) {
   if (!iso) return '';
@@ -480,16 +451,6 @@ export default function CreateGroupPage() {
     retry: false,
   });
 
-  const {
-    data: studentProfiles = [],
-    isFetching: loadingProfiles,
-  } = useQuery({
-    queryKey: ['researchflow-student-academic-profiles'],
-    queryFn: loadStudentAcademicProfiles,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    retry: false,
-  });
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -598,16 +559,6 @@ export default function CreateGroupPage() {
     }
   };
 
-  /* Session suggestions directly from existing student profiles + standard sessions */
-  const sessionOptions = useMemo(() => {
-    const setVals = new Set(DEFAULT_SESSIONS);
-    studentProfiles.forEach((p) => {
-      if (p.session_year && String(p.session_year).trim()) {
-        setVals.add(formatSessionShort(p.session_year));
-      }
-    });
-    return Array.from(setVals).sort();
-  }, [studentProfiles]);
 
   const selectedDepartment = useMemo(
     () =>
@@ -617,45 +568,6 @@ export default function CreateGroupPage() {
     [departments, form.branch],
   );
 
-  /* Exact 4-Field Student Profile Match (same schema as ProfilePage.jsx) */
-  const hasAllAcademicCriteria = Boolean(
-    form.academic_year.trim() &&
-      form.session_year.trim() &&
-      form.semester.trim() &&
-      form.branch.trim(),
-  );
-
-  const matchingStudents = useMemo(() => {
-    if (!hasAllAcademicCriteria) return [];
-
-    const targetYear = normalizeYear(form.academic_year);
-    const targetSession = canonicalSessionKey(form.session_year);
-    const targetSem = normalizeSemester(form.semester);
-
-    return studentProfiles.filter((student) => {
-      const sYear = normalizeYear(student.academic_year);
-      const sSession = canonicalSessionKey(student.session_year);
-      const sSem = normalizeSemester(student.semester);
-      const sBranch = student.branch;
-
-      if (!sYear || !sSession || !sSem || !sBranch) return false;
-
-      return (
-        sYear === targetYear &&
-        sSession === targetSession &&
-        sSem === targetSem &&
-        matchesBranch(sBranch, form.branch, selectedDepartment?.name)
-      );
-    });
-  }, [
-    hasAllAcademicCriteria,
-    studentProfiles,
-    form.academic_year,
-    form.session_year,
-    form.semester,
-    form.branch,
-    selectedDepartment,
-  ]);
 
   /* Readiness check for Review Summary "Ready" status */
   const hasValidSchedule =
@@ -738,7 +650,6 @@ export default function CreateGroupPage() {
       submission_deadline: form.submission_deadline
         ? new Date(form.submission_deadline).toISOString()
         : null,
-      target_student_ids: matchingStudents.map((s) => s.id),
       strict_profile_match: true,
     };
 
@@ -753,9 +664,7 @@ export default function CreateGroupPage() {
       }
 
       toast.success(
-        matchingStudents.length > 0
-          ? `Group created for ${form.branch} (Sem ${form.semester}) · ${matchingStudents.length} student(s) matched.`
-          : `Group created for ${form.branch} (Sem ${form.semester}).`,
+        `Group created for ${form.branch} (Sem ${form.semester}).`,
       );
       navigate(`/faculty/groups/${response.group.id}`);
     } catch (error) {
@@ -953,7 +862,7 @@ export default function CreateGroupPage() {
                   tone="amber"
                 />
                 <datalist id="session-year-options">
-                  {sessionOptions.map((sess) => (
+                  {DEFAULT_SESSIONS.map((sess) => (
                     <option key={sess} value={sess} />
                   ))}
                 </datalist>
@@ -1028,61 +937,6 @@ export default function CreateGroupPage() {
               </div>
             </div>
 
-            {/* Live Student Profile Match Preview */}
-            {hasAllAcademicCriteria && (
-              <div
-                className={cn(
-                  'rounded-2xl border p-3.5 sm:p-4',
-                  matchingStudents.length > 0
-                    ? 'border-emerald-200/80 bg-emerald-50/70 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06]'
-                    : 'border-amber-200/80 bg-amber-50/70 dark:border-amber-500/20 dark:bg-amber-500/[0.06]',
-                )}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className={cn(
-                        iconBox,
-                        'h-8 w-8',
-                        matchingStudents.length > 0 ? TONES.emerald : TONES.amber,
-                      )}
-                    >
-                      <Users size={15} />
-                    </span>
-                    <div>
-                      <p className="text-xs font-semibold text-zinc-900 dark:text-white sm:text-sm">
-                        {loadingProfiles
-                          ? 'Checking matching student profiles…'
-                          : `${matchingStudents.length} eligible student(s) matched`}
-                      </p>
-                      <p className={cn('text-xs', muted)}>
-                        {selectedDepartment ? `${selectedDepartment.name} (${form.branch})` : form.branch} · {selectedYearLabel} · Session {formatSessionShort(form.session_year)} · Sem {form.semester}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {matchingStudents.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {matchingStudents.slice(0, 8).map((st) => (
-                      <span
-                        key={st.id}
-                        className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-200 dark:ring-white/10"
-                      >
-                        {st.full_name || 'Student'}
-                        {st.registration_number ? ` (${st.registration_number})` : ''}
-                        {st.roll_number ? ` · Roll ${st.roll_number}` : ''}
-                      </span>
-                    ))}
-                    {matchingStudents.length > 8 && (
-                      <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
-                        +{matchingStudents.length - 8} more
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
           </section>
 
           {/* Section 03: Coordinator Details */}
@@ -1222,16 +1076,6 @@ export default function CreateGroupPage() {
             <SummaryItem icon={CalendarDays} label="Session year" value={formatSessionShort(form.session_year)} tone="sky" />
             <SummaryItem icon={Building2} label="Branch" value={selectedDepartment ? `${selectedDepartment.name} (${selectedDepartment.code})` : form.branch} tone="sky" />
             <SummaryItem icon={Layers} label="Semester" value={form.semester ? `Semester ${form.semester}` : ''} tone="violet" />
-            <SummaryItem
-              icon={Users}
-              label="Eligible students" filled={hasAllAcademicCriteria && !loadingProfiles}
-              value={
-                hasAllAcademicCriteria
-                  ? (loadingProfiles ? 'Checking…' : `${matchingStudents.length} student(s) matched`)
-                  : 'Not specified'
-              }
-              tone="emerald"
-            />
             <SummaryItem
               icon={UserRound}
               label="Coordinator"

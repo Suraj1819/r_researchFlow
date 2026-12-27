@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
 import { useTheme } from '../../lib/ThemeContext';
 import { cn } from '../../lib/utils';
 
@@ -8,11 +7,19 @@ const BRAND = {
   name: 'Research Flow',
   tagline: 'Research & Project Workspace',
   logoUrl: '/researchFlow3.png',
+  chatBotUrl: '/chatBot.png',
 };
 
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const headerStyles = `
+  .rf-header-lock,
+  .rf-header-lock * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   .rf-pub-pill {
     position: absolute;
     top: 0;
@@ -112,32 +119,11 @@ const headerStyles = `
 
 function OriginalBrandIcon({ size = 36 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      role="img"
-      aria-label={`${BRAND.name} logo`}
-      className="h-full w-full"
-    >
+    <svg width={size} height={size} viewBox="0 0 48 48" role="img" aria-label={`${BRAND.name} logo`} className="h-full w-full">
       <rect width="48" height="48" rx="24" fill="#000000" />
       <path d="M24 11 37 17.5 24 24 11 17.5 24 11Z" fill="#fff" />
-      <path
-        d="m11 24 13 6.5L37 24"
-        fill="none"
-        stroke="#e4e4e7"
-        strokeWidth="2.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="m11 30.5 13 6.5 13-6.5"
-        fill="none"
-        stroke="#a1a1aa"
-        strokeWidth="2.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d="m11 24 13 6.5L37 24" fill="none" stroke="#e4e4e7" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m11 30.5 13 6.5 13-6.5" fill="none" stroke="#a1a1aa" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -177,14 +163,7 @@ function BrandLogo({ src = BRAND.logoUrl, className = '' }) {
 const solid = (d) =>
   function SolidIcon({ size = 15, className = '' }) {
     return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-        className={cn('shrink-0', className)}
-      >
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={cn('shrink-0', className)}>
         <path fillRule="evenodd" clipRule="evenodd" d={d} />
       </svg>
     );
@@ -206,40 +185,131 @@ const FolderIcon = solid(
 const UsersIcon = solid(
   'M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z',
 );
-const DocIcon = solid(
-  'M6 2.5A2.5 2.5 0 0 0 3.5 5v14A2.5 2.5 0 0 0 6 21.5h12a2.5 2.5 0 0 0 2.5-2.5V8.41c0-.66-.26-1.3-.73-1.77l-3.41-3.41A2.5 2.5 0 0 0 14.59 2.5H6Zm2.5 8.25a.9.9 0 0 0 0 1.8h7a.9.9 0 1 0 0-1.8h-7Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z',
-);
 const ReviewIcon = solid(
   'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z',
-);
-const CalendarIcon = solid(
-  'M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 10v9h14v-9z',
 );
 const InboxIcon = solid(
   'M5 3h14l3 10v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6zm1.5 2-2 8H9a3 3 0 0 0 6 0h4.5l-2-8z',
 );
+const SunIcon = solid(
+  'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 1.75a1.1 1.1 0 0 1 1.1 1.1v1.55a1.1 1.1 0 1 1-2.2 0V2.85A1.1 1.1 0 0 1 12 1.75Zm0 16.7a1.1 1.1 0 0 1 1.1 1.1v1.55a1.1 1.1 0 1 1-2.2 0v-1.55a1.1 1.1 0 0 1 1.1-1.1ZM4.75 4.75a1.1 1.1 0 0 1 1.56 0l1.1 1.1a1.1 1.1 0 1 1-1.56 1.56l-1.1-1.1a1.1 1.1 0 0 1 0-1.56Zm11.84 11.84a1.1 1.1 0 0 1 1.56 0l1.1 1.1a1.1 1.1 0 1 1-1.56 1.56l-1.1-1.1a1.1 1.1 0 0 1 0-1.56ZM1.75 12a1.1 1.1 0 0 1 1.1-1.1H4.4a1.1 1.1 0 1 1 0 2.2H2.85A1.1 1.1 0 0 1 1.75 12Zm16.7 0a1.1 1.1 0 0 1 1.1-1.1h1.55a1.1 1.1 0 1 1 0 2.2h-1.55a1.1 1.1 0 0 1-1.1-1.1ZM4.75 19.25a1.1 1.1 0 0 1 0-1.56l1.1-1.1a1.1 1.1 0 1 1 1.56 1.56l-1.1 1.1a1.1 1.1 0 0 1-1.56 0ZM16.59 7.41a1.1 1.1 0 0 1 0-1.56l1.1-1.1a1.1 1.1 0 1 1 1.56 1.56l-1.1 1.1a1.1 1.1 0 0 1-1.56 0Z',
+);
+const MoonIcon = solid(
+  'M11.63 2.55a.9.9 0 0 1 .98 1.02 7.45 7.45 0 0 0 8.82 8.82.9.9 0 0 1 1.02.98A9.75 9.75 0 1 1 11.63 2.55Z',
+);
+const ArrowRightIcon = solid(
+  'M13.22 5.22a1.1 1.1 0 0 1 1.56 0l5.75 5.75a1.45 1.45 0 0 1 0 2.06l-5.75 5.75a1.1 1.1 0 0 1-1.56-1.56l3.87-3.87H4.5a1.1 1.1 0 1 1 0-2.2h12.59l-3.87-3.87a1.1 1.1 0 0 1 0-1.56Z',
+);
+const ChevronDownIcon = solid(
+  'M5.22 8.22a1.1 1.1 0 0 1 1.56 0L12 13.44l5.22-5.22a1.1 1.1 0 1 1 1.56 1.56l-6 6a1.1 1.1 0 0 1-1.56 0l-6-6a1.1 1.1 0 0 1 0-1.56Z',
+);
+const MenuIcon = solid(
+  'M3 6.25A1.25 1.25 0 0 1 4.25 5h15.5a1.25 1.25 0 1 1 0 2.5H4.25A1.25 1.25 0 0 1 3 6.25Zm0 5.75A1.25 1.25 0 0 1 4.25 10.75h15.5a1.25 1.25 0 1 1 0 2.5H4.25A1.25 1.25 0 0 1 3 12Zm1.25 4.5a1.25 1.25 0 1 0 0 2.5h15.5a1.25 1.25 0 1 0 0-2.5H4.25Z',
+);
+const CloseIcon = solid(
+  'M5.47 5.47a1.1 1.1 0 0 1 1.56 0L12 10.44l4.97-4.97a1.1 1.1 0 1 1 1.56 1.56L13.56 12l4.97 4.97a1.1 1.1 0 1 1-1.56 1.56L12 13.56l-4.97 4.97a1.1 1.1 0 0 1-1.56-1.56L10.44 12 5.47 7.03a1.1 1.1 0 0 1 0-1.56Z',
+);
+
+function AiSearchWaveMark({ size = 14, className = '' }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={cn('shrink-0', className)}
+    >
+      <circle cx="10.5" cy="10.5" r="6.25" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M15.2 15.2 20.5 20.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <path
+        d="M4.2 10.5c1.8-1.9 3.6-1.9 5.4 0s3.6 1.9 5.4 0 3.6-1.9 5.2 0"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ChatBotBadge({ size = 20, className = '' }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-zinc-950 ring-1 ring-zinc-200/90 dark:bg-white dark:text-zinc-950 dark:ring-white/25',
+        className,
+      )}
+      style={{ width: size, height: size }}
+    >
+      {!imgFailed ? (
+        <img
+          src={BRAND.chatBotUrl}
+          alt=""
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-cover"
+          draggable={false}
+          decoding="async"
+        />
+      ) : (
+        <AiSearchWaveMark size={Math.max(12, size - 6)} />
+      )}
+    </span>
+  );
+}
+
+const LEGACY_ANCHORS = {
+  features: 'modules',
+  workflow: 'how-it-works',
+};
 
 const features = [
-  { icon: FolderIcon, title: 'Project management', text: 'Milestones, tasks and owners in one place.', href: '/#modules' },
-  { icon: UsersIcon, title: 'Team collaboration', text: 'Invite members with role-based access.', href: '/#modules' },
-  { icon: DocIcon, title: 'Documents and files', text: 'Versioned files tied to every milestone.', href: '/#modules' },
+  { icon: FolderIcon, title: 'Workspace modules', text: 'Projects, tasks and milestones in one place.', href: '/#modules' },
+  { isAi: true, title: 'AI', text: 'Smart summaries, prompts and task help.', href: '/#researchflow-ai' },
+  { icon: FlowIcon, title: 'Automated workflows', text: 'Stage approvals, nudges and resubmissions.', href: '/#automation' },
   { icon: ReviewIcon, title: 'Faculty review', text: 'Approve, reject or request changes.', href: '/#modules' },
   { icon: InboxIcon, title: 'Submission groups', text: 'Group by year, branch and deadline.', href: '/#roles' },
-  { icon: CalendarIcon, title: 'Supervision meetings', text: 'Schedule sessions and keep notes.', href: '/#workflow' },
+  { icon: UsersIcon, title: 'Role workspaces', text: 'Dedicated views for students and faculty.', href: '/#roles' },
 ];
 
 const navItems = [
-  { label: 'How it works', to: '/#workflow', icon: FlowIcon },
+  { label: 'How it works', to: '/#how-it-works', icon: FlowIcon },
+  { label: 'AI', to: '/#researchflow-ai', isAi: true },
   { label: 'FAQ', to: '/#faq', icon: HelpIcon },
   { label: 'Ideas', to: '/ideas', icon: BulbIcon },
 ];
 
+function resolveAnchorId(rawHash) {
+  if (!rawHash) return null;
+  const clean = decodeURIComponent(String(rawHash).replace(/^#/, ''));
+  return Object.prototype.hasOwnProperty.call(LEGACY_ANCHORS, clean)
+    ? LEGACY_ANCHORS[clean]
+    : clean;
+}
+
+function preferredScrollBehavior() {
+  return typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? 'auto'
+    : 'smooth';
+}
+
+function scrollToSection(id) {
+  if (!id || typeof document === 'undefined') return false;
+  const el = document.getElementById(id);
+  if (!el) return false;
+  el.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' });
+  return true;
+}
+
 const pillItem =
-  'relative z-10 inline-flex h-9 shrink-0 touch-manipulation items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold leading-none transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 sm:text-[13.5px]';
+  'relative z-10 inline-flex h-9 shrink-0 select-none touch-manipulation items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold leading-none transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 sm:text-[13.5px]';
 const idle = 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white';
 const activePill = 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950';
 const roundButton =
-  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-700 transition-colors duration-200 hover:bg-zinc-200/80 hover:text-zinc-950 active:scale-95 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-white';
+  'flex h-9 w-9 shrink-0 select-none items-center justify-center rounded-full bg-zinc-100/90 text-zinc-700 transition-colors duration-200 hover:bg-zinc-200/80 hover:text-zinc-950 active:scale-95 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-white';
 
 const EMPTY_BOX = { x: 0, y: 0, width: 0, height: 0, visible: false };
 
@@ -247,20 +317,47 @@ export default function PublicHeader() {
   const location = useLocation();
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const [open, setOpen] = useState(null); // 'features' | 'mobile' | null
+  const [open, setOpen] = useState(null);
   const [scrolled, setScrolled] = useState(false);
   const [hoverBox, setHoverBox] = useState(EMPTY_BOX);
   const headerRef = useRef(null);
   const trackRef = useRef(null);
   const itemRefs = useRef(new Map());
   const rafRef = useRef(0);
+  const hoverCloseTimerRef = useRef(0);
   const dark = theme === 'dark';
-  const close = () => setOpen(null);
+
+  const clearHoverCloseTimer = () => {
+    if (hoverCloseTimerRef.current) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = 0;
+    }
+  };
+
+  const close = () => {
+    clearHoverCloseTimer();
+    setOpen(null);
+  };
+
+  const scheduleFeaturesClose = () => {
+    clearHoverCloseTimer();
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      setOpen((prev) => (prev === 'features' ? null : prev));
+    }, 140);
+  };
+
+  const openFeaturesOnHover = () => {
+    clearHoverCloseTimer();
+    setOpen((prev) => (prev === 'mobile' ? prev : 'features'));
+    handleItemEnter('Features');
+  };
 
   const activeKey =
     open === 'features'
       ? 'Features'
-      : navItems.find(({ to }) => to === location.pathname || to === `${location.pathname}${location.hash}`)?.label;
+      : location.pathname === '/ideas'
+        ? 'Ideas'
+        : null;
 
   const handleSmartNavigate = (e, to) => {
     if (!to) return;
@@ -268,14 +365,13 @@ export default function PublicHeader() {
 
     if (to.startsWith('/#')) {
       e.preventDefault();
-      const id = to.slice(2);
+      const id = resolveAnchorId(to.slice(1));
+      if (!id) return;
+
       if (location.pathname !== '/') {
         navigate(`/#${id}`);
-        window.setTimeout(() => {
-          document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 120);
       } else {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        scrollToSection(id);
         window.history.replaceState(null, '', `/#${id}`);
       }
       return;
@@ -283,10 +379,33 @@ export default function PublicHeader() {
 
     if (to === '/' && location.pathname === '/') {
       e.preventDefault();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: preferredScrollBehavior() });
       window.history.replaceState(null, '', '/');
     }
   };
+
+  useEffect(() => {
+    if (location.pathname !== '/') return undefined;
+    const id = resolveAnchorId(location.hash);
+    if (!id) return undefined;
+
+    if (scrollToSection(id)) return undefined;
+
+    let cancelled = false;
+    const observer =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => {
+            if (!cancelled && scrollToSection(id)) observer.disconnect();
+          })
+        : null;
+    observer?.observe(document.body, { childList: true, subtree: true });
+    const timer = window.setTimeout(() => observer?.disconnect(), 2500);
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     const updateScroll = () => {
@@ -307,7 +426,10 @@ export default function PublicHeader() {
     };
   }, []);
 
+  useEffect(() => () => clearHoverCloseTimer(), []);
+
   useEffect(() => {
+    clearHoverCloseTimer();
     setOpen(null);
     setHoverBox(EMPTY_BOX);
   }, [location.pathname, location.hash, location.search]);
@@ -320,8 +442,8 @@ export default function PublicHeader() {
 
   useEffect(() => {
     if (!open) return undefined;
-    const onPress = (e) => !headerRef.current?.contains(e.target) && setOpen(null);
-    const onKey = (e) => e.key === 'Escape' && setOpen(null);
+    const onPress = (e) => !headerRef.current?.contains(e.target) && close();
+    const onKey = (e) => e.key === 'Escape' && close();
     document.addEventListener('pointerdown', onPress);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -363,14 +485,19 @@ export default function PublicHeader() {
       <style>{headerStyles}</style>
       <header
         ref={headerRef}
+        onMouseLeave={scheduleFeaturesClose}
+        onMouseDown={(e) => {
+          if (e.detail > 1) e.preventDefault();
+        }}
+        onSelectStart={(e) => e.preventDefault()}
         className={cn(
-          'rf-header-outer sticky top-0 z-50 w-full',
+          'rf-header-outer rf-header-lock sticky top-0 z-50 w-full select-none',
           scrolled ? 'px-3 pt-2.5 sm:px-6' : 'px-0 pt-0',
         )}
       >
         <div
           className={cn(
-            'rf-header-shell mx-auto flex items-center gap-2.5 bg-white/90 backdrop-blur-xl dark:bg-zinc-950/90',
+            'rf-header-shell mx-auto flex select-none items-center gap-2.5 bg-white/90 backdrop-blur-xl dark:bg-zinc-950/90',
             scrolled
               ? 'min-h-12 max-w-5xl rounded-full px-3 py-1.5 shadow-xl shadow-black/10 sm:min-h-13 sm:px-4 dark:shadow-black/50'
               : 'min-h-14 max-w-7xl rounded-none px-4 py-2 sm:min-h-16 sm:px-6',
@@ -380,10 +507,10 @@ export default function PublicHeader() {
             to="/"
             onClick={(e) => handleSmartNavigate(e, '/')}
             aria-label={`${BRAND.name} home`}
-            className="flex min-w-0 shrink-0 touch-manipulation items-center gap-2.5 rounded-full"
+            className="flex min-w-0 shrink-0 select-none touch-manipulation items-center gap-2.5 rounded-full"
           >
             <BrandLogo className={cn(scrolled && 'scale-90')} />
-            <div className="min-w-0">
+            <div className="min-w-0 select-none">
               <p className="truncate text-sm font-bold leading-4 tracking-tight text-zinc-950 dark:text-white">
                 {BRAND.name}
               </p>
@@ -399,7 +526,7 @@ export default function PublicHeader() {
             ref={trackRef}
             aria-label="Primary"
             onMouseLeave={handleTrackLeave}
-            className="relative isolate ml-2 hidden items-center gap-1 py-0.5 lg:flex"
+            className="relative isolate ml-2 hidden select-none items-center gap-1 py-0.5 lg:flex"
           >
             <span
               aria-hidden="true"
@@ -416,10 +543,12 @@ export default function PublicHeader() {
               ref={setItemRef('Features')}
               type="button"
               aria-expanded={open === 'features'}
-              onMouseEnter={() => handleItemEnter('Features')}
-              onFocus={() => handleItemEnter('Features')}
-              onBlur={handleTrackLeave}
-              onClick={() => setOpen(open === 'features' ? null : 'features')}
+              onMouseEnter={openFeaturesOnHover}
+              onFocus={openFeaturesOnHover}
+              onClick={() => {
+                clearHoverCloseTimer();
+                setOpen(open === 'features' ? null : 'features');
+              }}
               className={cn(pillItem, 'group', activeKey === 'Features' ? activePill : idle)}
             >
               <GridIcon
@@ -431,68 +560,80 @@ export default function PublicHeader() {
                 )}
               />
               <span>Features</span>
-              <ChevronDown
+              <ChevronDownIcon
                 size={14}
                 className={cn('transition-transform duration-300', open === 'features' && 'rotate-180')}
               />
             </button>
 
-            {navItems.map(({ label, to, icon: Icon }) => {
+            {navItems.map(({ label, to, icon: Icon, isAi }) => {
               const isActive = activeKey === label;
+              const renderContent = () => (
+                <>
+                  {isAi ? (
+                    <ChatBotBadge size={20} />
+                  ) : (
+                    Icon && (
+                      <Icon
+                        className={cn(
+                          'transition-colors duration-200',
+                          isActive
+                            ? 'text-current'
+                            : 'text-zinc-500 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white',
+                        )}
+                      />
+                    )
+                  )}
+                  <span>{label}</span>
+                </>
+              );
+
               return to.includes('#') ? (
                 <a
                   key={label}
                   href={to}
                   ref={setItemRef(label)}
-                  onMouseEnter={() => handleItemEnter(label)}
+                  onMouseEnter={() => {
+                    clearHoverCloseTimer();
+                    setOpen((prev) => (prev === 'features' ? null : prev));
+                    handleItemEnter(label);
+                  }}
                   onFocus={() => handleItemEnter(label)}
                   onBlur={handleTrackLeave}
                   onClick={(e) => handleSmartNavigate(e, to)}
                   className={cn(pillItem, 'group', isActive ? activePill : idle)}
                 >
-                  <Icon
-                    className={cn(
-                      'transition-colors duration-200',
-                      isActive
-                        ? 'text-current'
-                        : 'text-zinc-500 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white',
-                    )}
-                  />
-                  <span>{label}</span>
+                  {renderContent()}
                 </a>
               ) : (
                 <Link
                   key={label}
                   to={to}
                   ref={setItemRef(label)}
-                  onMouseEnter={() => handleItemEnter(label)}
+                  onMouseEnter={() => {
+                    clearHoverCloseTimer();
+                    setOpen((prev) => (prev === 'features' ? null : prev));
+                    handleItemEnter(label);
+                  }}
                   onFocus={() => handleItemEnter(label)}
                   onBlur={handleTrackLeave}
                   onClick={close}
                   className={cn(pillItem, 'group', isActive ? activePill : idle)}
                 >
-                  <Icon
-                    className={cn(
-                      'transition-colors duration-200',
-                      isActive
-                        ? 'text-current'
-                        : 'text-zinc-500 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white',
-                    )}
-                  />
-                  <span>{label}</span>
+                  {renderContent()}
                 </Link>
               );
             })}
           </nav>
 
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 select-none items-center gap-2">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
               className={roundButton}
             >
-              {dark ? <Sun size={16} /> : <Moon size={16} />}
+              {dark ? <SunIcon size={16} /> : <MoonIcon size={16} />}
             </button>
             <Link
               to="/auth?tab=student-login"
@@ -509,8 +650,8 @@ export default function PublicHeader() {
                 'hidden bg-zinc-950 text-white hover:bg-zinc-800 sm:inline-flex dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200',
               )}
             >
-              Get started
-              <ArrowRight size={14} />
+              <span>Get started</span>
+              <ArrowRightIcon size={14} />
             </Link>
             <button
               type="button"
@@ -519,28 +660,36 @@ export default function PublicHeader() {
               aria-label="Menu"
               className={cn(roundButton, 'lg:hidden')}
             >
-              {open === 'mobile' ? <X size={17} /> : <Menu size={17} />}
+              {open === 'mobile' ? <CloseIcon size={17} /> : <MenuIcon size={17} />}
             </button>
           </div>
         </div>
 
-        {/* Desktop Centered Features Dropdown */}
         <div
           data-open={open === 'features' ? 'true' : 'false'}
-          className="rf-overlay-collapse absolute inset-x-0 top-full z-50 mt-2 hidden px-4 lg:grid"
+          onMouseEnter={clearHoverCloseTimer}
+          onMouseLeave={scheduleFeaturesClose}
+          className="rf-overlay-collapse absolute inset-x-0 top-full z-50 hidden select-none px-4 pt-2 lg:grid"
         >
           <div className="rf-overlay-inner mx-auto w-full max-w-3xl rounded-3xl bg-white/95 p-3 shadow-2xl shadow-black/15 backdrop-blur-xl dark:bg-zinc-950/95 dark:shadow-black/60">
             <div className="grid gap-1 sm:grid-cols-2">
-              {features.map(({ icon: Icon, title, text, href }) => (
+              {features.map(({ icon: Icon, title, text, href, isAi }) => (
                 <a
                   key={title}
                   href={href}
                   onClick={(e) => handleSmartNavigate(e, href)}
                   className="group flex items-center gap-3 rounded-2xl p-2.5 transition-colors duration-200 hover:bg-zinc-100 dark:hover:bg-zinc-900"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 transition-colors duration-200 group-hover:bg-zinc-950 group-hover:text-white dark:bg-zinc-900 dark:text-zinc-300 dark:group-hover:bg-white dark:group-hover:text-zinc-950">
-                    <Icon size={16} />
-                  </span>
+                  {isAi ? (
+                    <ChatBotBadge
+                      size={36}
+                      className="transition-transform duration-200 group-hover:scale-105"
+                    />
+                  ) : (
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 transition-colors duration-200 group-hover:bg-zinc-950 group-hover:text-white dark:bg-zinc-900 dark:text-zinc-300 dark:group-hover:bg-white dark:group-hover:text-zinc-950">
+                      <Icon size={16} />
+                    </span>
+                  )}
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold text-zinc-950 dark:text-white">{title}</span>
                     <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{text}</span>
@@ -551,40 +700,46 @@ export default function PublicHeader() {
           </div>
         </div>
 
-        {/* Minimal Mobile Navigation Menu */}
         <nav
           aria-label="Mobile"
           data-open={open === 'mobile' ? 'true' : 'false'}
-          className="rf-overlay-collapse absolute inset-x-0 top-full z-50 mt-2 px-3 lg:hidden"
+          className="rf-overlay-collapse absolute inset-x-0 top-full z-50 select-none px-3 pt-2 lg:hidden"
         >
           <div className="rf-overlay-inner mx-auto flex w-full max-w-md flex-col gap-1 rounded-2xl bg-white/95 p-2.5 shadow-2xl shadow-black/15 backdrop-blur-xl dark:bg-zinc-950/95 dark:shadow-black/60">
-            {navItems.map(({ label, to, icon: Icon }) =>
-              to.includes('#') ? (
-                <a
-                  key={label}
-                  href={to}
-                  onClick={(e) => handleSmartNavigate(e, to)}
-                  className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-900"
-                >
-                  <Icon className="text-zinc-500 dark:text-zinc-400" />
-                  {label}
-                </a>
-              ) : (
-                <Link
-                  key={label}
-                  to={to}
-                  onClick={close}
-                  className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-900"
-                >
-                  <Icon className="text-zinc-500 dark:text-zinc-400" />
-                  {label}
-                </Link>
-              ),
-            )}
+            <div className="grid grid-cols-2 gap-1">
+              {navItems.map(({ label, to, icon: Icon, isAi }) => {
+                const isActive = activeKey === label;
+                const itemCls = cn(
+                  'flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                    : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-900',
+                );
+                const content = (
+                  <>
+                    {isAi ? (
+                      <ChatBotBadge size={20} />
+                    ) : (
+                      Icon && <Icon className={isActive ? 'text-current' : 'text-zinc-500 dark:text-zinc-400'} />
+                    )}
+                    <span className="truncate">{label}</span>
+                  </>
+                );
+                return to.includes('#') ? (
+                  <a key={label} href={to} onClick={(e) => handleSmartNavigate(e, to)} className={itemCls}>
+                    {content}
+                  </a>
+                ) : (
+                  <Link key={label} to={to} onClick={close} className={itemCls}>
+                    {content}
+                  </Link>
+                );
+              })}
+            </div>
             <Link
               to="/auth?tab=student-login"
               onClick={close}
-              className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-900"
+              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-900"
             >
               <UsersIcon className="text-zinc-500 dark:text-zinc-400" />
               Sign in
@@ -595,8 +750,8 @@ export default function PublicHeader() {
                 onClick={close}
                 className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
-                Create account
-                <ArrowRight size={14} />
+                <span>Create account</span>
+                <ArrowRightIcon size={14} />
               </Link>
             </div>
           </div>

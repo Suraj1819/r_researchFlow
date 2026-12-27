@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { toast } from 'sonner';
 import {
   useEffect,
   useLayoutEffect,
@@ -52,6 +53,11 @@ import { useAuth } from '../../features/auth/AuthContext';
 import FacultyWorkspaceStrip from '../../components/layout/FacultyWorkspaceStrip';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
+
+function notifyCopy(message, error = false) {
+  if (error) toast.error(message);
+  else toast.success(message);
+}
 
 function solidIcon(path, rule = 'evenodd') {
   return function SolidIcon({ size = 16, className, ...props }) {
@@ -173,29 +179,25 @@ const fullWidthStyles = `
   .faculty-meeting-tabs .section-long {display:none;}
   @container faculty-page (min-width: 560px) {.faculty-meeting-tabs .section-long {display:inline;}.faculty-meeting-tabs .section-short {display:none;}}
   .faculty-meeting-grid > article {height:100%;container:meeting-card / inline-size;}
-  .faculty-meeting-footer {display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;}
-  .faculty-meeting-footer > button, .faculty-meeting-footer > .meeting-state, .faculty-meeting-actions > button {display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;height:36px;min-height:36px;white-space:nowrap;padding:0 8px;font-size:11px;min-width:0;}
-  .faculty-meeting-footer .meeting-id {flex:1 1 0;min-width:0;justify-content:center;}
-  .faculty-meeting-footer .meeting-id .meeting-id-text {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .faculty-meeting-actions {display:flex;align-items:center;flex:0 0 auto;gap:5px;min-width:0;}
-  .faculty-meeting-actions > button, .faculty-meeting-actions > .meeting-state {flex:0 0 auto;}
+  .faculty-meeting-footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-width:0;}
+  .faculty-meeting-footer .meeting-id {display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;max-width:100%;min-height:32px;padding:5px 10px;font-size:11px;border:0;font-weight:500;}
+  .faculty-meeting-footer .meeting-id-text {white-space:nowrap;}
+  .faculty-meeting-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;min-width:0;margin-inline-start:auto;}
+  .faculty-meeting-actions > button, .faculty-meeting-actions > .meeting-state {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 11px;font-size:12px;white-space:nowrap;border-radius:999px;font-weight:500;}
   .faculty-meeting-footer svg {flex-shrink:0;margin:0;}
-  .faculty-meeting-actions > .meeting-state {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:36px;height:36px;padding:0 8px;font-size:11px;white-space:nowrap;border-radius:999px;}
-  @container meeting-card (max-width:410px) {
-    .faculty-meeting-footer {padding-inline:10px;gap:5px;}
-    .faculty-meeting-actions {gap:4px;}
-    .faculty-meeting-footer > button, .faculty-meeting-actions > button, .faculty-meeting-actions > .meeting-state {padding-inline:6px;}
-    .faculty-meeting-actions .meeting-edit, .faculty-meeting-actions .meeting-delete {width:34px;padding:0;}
-    .faculty-meeting-actions .meeting-edit .meeting-action-label, .faculty-meeting-actions .meeting-delete .meeting-action-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+  @container meeting-card (max-width:560px) {
+    .faculty-meeting-actions {width:100%;justify-content:flex-end;}
+    .faculty-meeting-actions:has(.meeting-complete) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+    .faculty-meeting-actions:has(.meeting-complete) > button {padding-inline:3px;font-size:11px;gap:4px;}
   }
-  @container meeting-card (max-width:315px) {
-    .faculty-meeting-footer {gap:4px;padding-inline:8px;}
-    .faculty-meeting-footer .meeting-id {font-size:10px;}
-    .faculty-meeting-footer .meeting-id > svg:first-child {display:none;}
-    .faculty-meeting-actions .meeting-complete, .faculty-meeting-actions .meeting-state {width:34px;padding:0;}
-    .faculty-meeting-actions .meeting-complete .meeting-action-label,.faculty-meeting-actions .meeting-state .meeting-action-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+  @container meeting-card (max-width:340px) {
+    .faculty-meeting-actions:has(.meeting-complete) {grid-template-columns:repeat(2,minmax(0,1fr));}
   }
-  .faculty-meeting-modal {container:meeting-modal / inline-size;}
+  .faculty-meeting-modal {container:meeting-modal / inline-size; border-radius:32px; overflow:hidden; isolation:isolate; animation:rf-meeting-modal-enter 180ms cubic-bezier(.2,.75,.25,1) both;}
+  .faculty-meeting-modal-body {min-height:0; overflow-y:auto; overscroll-behavior:contain;}
+  @keyframes rf-meeting-modal-enter {from {opacity:0; transform:translateY(10px) scale(.985);} to {opacity:1; transform:translateY(0) scale(1);}}
+  @media(max-width:639px){.faculty-meeting-modal {border-radius:26px;}}
+  @media(prefers-reduced-motion:reduce){.faculty-meeting-modal {animation:none;}}
   .faculty-meeting-modal .meeting-detail-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
   @container meeting-modal (min-width:660px){.faculty-meeting-modal .meeting-detail-grid {grid-template-columns:repeat(2,minmax(0,1fr));}}
   .meeting-responses {min-width:0;}
@@ -219,32 +221,32 @@ const fullWidthStyles = `
   .meeting-avatar-profile .profile-name {width:100%;overflow-wrap:anywhere;line-height:1.3;font-size:12px;}
   .meeting-avatar-profile .profile-reg {overflow-wrap:anywhere;font-size:11px;line-height:1.2;}
   .meeting-avatar-profile .profile-remove {position:absolute;right:-3px;top:-3px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid #e4e4e7;}
-  .meeting-count-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #e4e4e7;border-radius:24px;overflow:hidden;}
-  .dark .meeting-count-strip {border-color:#3f3f46;}
-  .meeting-count-cell {display:flex;align-items:center;gap:5px;min-width:0;padding:10px 8px;font-size:11px;}
+  .meeting-count-strip {--count-divider:#e4e4e7;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border:1px solid var(--count-divider);border-radius:18px;overflow:hidden;}
+  .dark .meeting-count-strip {--count-divider:#3f3f46;}
+  .meeting-count-cell {grid-column:span 6;display:flex;align-items:center;gap:7px;min-width:0;padding:11px 12px;font-size:12px;}
   .meeting-count-cell > svg {flex-shrink:0;}
-  .meeting-count-cell > span:last-child {margin-inline-start:auto;}
-  @container meeting-modal (max-width:420px) { .meeting-count-cell {padding:9px 6px;gap:4px;} .meeting-count-cell > svg {display:none;} }
-  .meeting-count-cell:nth-child(3n+2),.meeting-count-cell:nth-child(3n+3) {border-inline-start:1px solid #e4e4e7;}
-  .meeting-count-cell:nth-child(n+4) {border-top:1px solid #e4e4e7;}
-  .dark .meeting-count-cell {border-color:#3f3f46;}
+  .meeting-count-cell > span:nth-child(2) {overflow-wrap:anywhere;}
+  .meeting-count-cell > span:last-child {margin-inline-start:auto;flex-shrink:0;}
+  .meeting-count-cell:nth-child(even) {border-inline-start:1px solid var(--count-divider);}
+  .meeting-count-cell:nth-child(n+3) {border-top:1px solid var(--count-divider);}
+  .meeting-count-cell:last-child {grid-column:1 / -1;}
   @container meeting-modal (min-width:660px) {
-    .meeting-count-strip {grid-template-columns:repeat(6,minmax(0,1fr));border-radius:999px;}
-    .meeting-count-cell {padding:11px 9px;}
-    .meeting-count-cell:nth-child(n+4) {border-top:0;}
-    .meeting-count-cell:not(:first-child) {border-inline-start:1px solid #e4e4e7;}
-    .dark .meeting-count-cell:not(:first-child) {border-color:#3f3f46;}
+    .meeting-count-cell {grid-column:span 3;padding:10px 14px;border:0;}
+    .meeting-count-cell:nth-child(n) {border:0;}
+    .meeting-count-cell:nth-child(n+5) {grid-column:span 4;border-top:1px solid var(--count-divider);}
+    .meeting-count-cell:is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(6),:nth-child(7)) {border-inline-start:1px solid var(--count-divider);}
   }
+  @container meeting-modal (max-width:350px) { .meeting-count-cell {padding:9px 8px;gap:5px;font-size:11px;} }
   .meeting-participant {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0;border-radius:28px;}
   .meeting-participant-badge {justify-self:end;max-width:100%;min-width:0;}
-  .meeting-detail-actions {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;width:100%;padding-top:12px;}
-  .meeting-detail-actions > button {display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:42px;white-space:nowrap;padding:0 7px;font-size:12px;}
+  .meeting-detail-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:8px;width:100%;padding-top:12px;}
+  .meeting-detail-actions > button {display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;white-space:normal;padding:8px 12px;font-size:13px;text-align:center;}
   .meeting-detail-actions > button svg {flex-shrink:0;}
   @container meeting-modal (min-width:660px) {
     .meeting-roster-grid {grid-template-columns:repeat(auto-fill,minmax(112px,1fr));}
     .meeting-source-long {display:inline;}.meeting-source-short {display:none;}
     .meeting-source-stat {justify-content:flex-start;padding-inline:10px;}
-    .meeting-detail-actions {max-width:640px;margin-inline-start:auto;}
+    .meeting-detail-actions {max-width:none;margin-inline-start:auto;}
   }
   @container meeting-modal (max-width:480px) {
     .meeting-responses {padding:12px!important;}
@@ -257,7 +259,7 @@ const fullWidthStyles = `
     .meeting-detail-actions {gap:5px;}
     .meeting-detail-actions > button {padding:0 5px;gap:3px;font-size:11px;}
     .meeting-detail-actions > button svg {width:13px;height:13px;}
-    .meeting-detail-actions[data-count="5"] > button svg {display:none;}
+    .meeting-detail-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
     .meeting-participant {gap:8px;padding:11px;}
   }
   @container meeting-modal (max-width:350px) {
@@ -267,7 +269,7 @@ const fullWidthStyles = `
     .meeting-source-stat svg {display:none;}
     .meeting-detail-actions {gap:4px;}
     .meeting-detail-actions > button {font-size:10px;padding-inline:2px;}
-    .meeting-detail-actions > button svg {display:none;}
+    .meeting-detail-actions > button svg {display:block;}
     .meeting-participant {column-gap:6px;padding:9px;}
     .meeting-participant-badge > span {font-size:10px;padding-inline:6px;}
     .meeting-participant-badge svg {width:10px;height:10px;}
@@ -346,23 +348,11 @@ const labelClass =
 const buttonBase =
   'inline-flex min-h-9 max-w-full min-w-0 touch-manipulation items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:px-4 sm:text-sm';
 
-const primaryBtn = cn(
-  buttonBase,
-  'border-[#3D5875] bg-[#3D5875] text-white  dark:border-[#6885A5] dark:bg-[#4B6582] ',
-);
-const secondaryBtn = cn(
-  buttonBase,
-  'border-zinc-200/90 bg-white text-zinc-700   dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ',
-);
+const secondaryBtn = cn(buttonBase, 'border-zinc-200/90 bg-white text-zinc-700 font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800');
+const primaryBtn = cn(secondaryBtn, '[&>svg]:text-[#3D5875] dark:[&>svg]:text-sky-400');
 const smallBtn = cn(secondaryBtn, 'min-h-8 px-3 text-xs');
-const dangerBtn = cn(
-  buttonBase,
-  'border-rose-200/90 bg-rose-50/80 text-rose-700  dark:border-rose-500/25 dark:bg-rose-500/15 dark:text-rose-300 ',
-);
-const successBtn = cn(
-  buttonBase,
-  'border-emerald-600 bg-emerald-600 text-white  dark:border-emerald-500 dark:bg-emerald-600 ',
-);
+const dangerBtn = cn(secondaryBtn, '[&>svg]:text-rose-600 dark:[&>svg]:text-rose-400');
+const successBtn = cn(secondaryBtn, '[&>svg]:text-emerald-600 dark:[&>svg]:text-emerald-400');
 
 // Refresh + Schedule share one size.
 const heroBtn = 'min-h-11 w-full min-w-0 px-2 text-xs sm:text-sm whitespace-nowrap';
@@ -843,6 +833,7 @@ function FacultyParticipantProfile({person, status, source, onRemove, removeDisa
     </div>
     <p className={cn('profile-name',heading)}>{name}</p>
     <p className={cn('profile-reg tabular-nums',muted)}><span aria-hidden="true" className="font-semibold text-violet-600 dark:text-violet-400"># </span>{registration}</p>
+    {source && <span className={cn('text-[10px] font-medium text-center', source === 'Joined by ID' ? 'text-indigo-600 dark:text-indigo-400' : muted)}>{source}</span>}
     {status && <span className={cn('inline-flex items-center gap-1 text-[10px] font-medium',colors[status] || muted)}><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"/>{labels[status] || status}</span>}
   </article>;
 }
@@ -940,21 +931,21 @@ function EmptyState({
 
 /* ---------- Anchored Popovers (Delete + Complete share one positioning hook) ---------- */
 
-function DeleteConfirmation({ title, pending, error, onCancel, onConfirm }) {
+function DeleteConfirmation({ title, pending, error, onCancel, onConfirm, cancelMeeting = false }) {
   return (
-    <Modal centered closeDisabled={pending} id="delete-meeting-confirmation" icon={ProjectTrash2} tone="red"
-      title="Delete meeting?" subtitle="This action removes the meeting and cannot be undone." onClose={onCancel}>
+    <Modal centered closeDisabled={pending} id={cancelMeeting ? "cancel-meeting-confirmation" : "delete-meeting-confirmation"} icon={cancelMeeting ? ProjectCancel : ProjectTrash2} tone="red"
+      title={cancelMeeting ? "Cancel meeting?" : "Delete meeting?"} subtitle={cancelMeeting ? "The meeting will be marked cancelled and its record retained." : "This action removes the meeting and cannot be undone."} onClose={onCancel}>
       <div className="space-y-4">
-        <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 p-3 dark:border-zinc-700">
+        <div className="flex items-center gap-3 rounded-[24px] border border-zinc-200 bg-zinc-50/50 p-3.5 dark:border-zinc-700 dark:bg-zinc-800/40">
           <IconTile icon={ProjectCalendarDays} tone="red" size="small" />
           <p className={cn('min-w-0 break-words text-sm', heading)}>{title || 'Meeting'}</p>
         </div>
         <InlineAlert message={error} />
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={onCancel} disabled={pending} className={secondaryBtn}>Cancel</button>
-          <button type="button" onClick={onConfirm} disabled={pending} className={cn(buttonBase,'border-rose-600 bg-rose-600 text-white dark:bg-rose-600 dark:text-white')}>
-            {pending ? <Loader2 size={15} className="animate-spin" /> : <ProjectTrash2 size={15}/>}
-            {pending ? 'Deleting…' : 'Delete'}
+          <button type="button" onClick={onConfirm} disabled={pending} className={dangerBtn}>
+            {pending ? <Loader2 size={15} className="animate-spin" /> : <>{cancelMeeting ? <ProjectCancel size={15}/> : <ProjectTrash2 size={15}/>}</>}
+            {pending ? (cancelMeeting ? 'Cancelling…' : 'Deleting…') : (cancelMeeting ? 'Cancel meeting' : 'Delete')}
           </button>
         </div>
       </div>
@@ -1054,7 +1045,7 @@ function Modal({
   }, []);
 
   useLayoutEffect(() => {
-    if (dialog.current) dialog.current.scrollTop = 0;
+    if (dialog.current) { const body = dialog.current.querySelector('.faculty-meeting-modal-body'); if (body) body.scrollTop = 0; }
     closeButton.current?.focus({ preventScroll: true });
   }, [id]);
 
@@ -1095,7 +1086,7 @@ function Modal({
         centered ? 'z-[120] items-center p-4' : elevated ? 'z-[120]' : 'z-[100]',
         centered ? '' : compactTop
           ? 'items-start p-3 pt-14 sm:p-4 sm:pt-16'
-          : 'items-end p-0 sm:items-center sm:p-4',
+          : 'items-center p-3 sm:p-5',
       )}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !closeDisabled) onClose();
@@ -1109,18 +1100,18 @@ function Modal({
         aria-hidden={inactive || undefined}
         aria-labelledby={id}
         className={cn(
-          'faculty-meeting-modal w-full overscroll-contain overflow-y-auto faculty-meeting-scroll border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900',
+          'faculty-meeting-modal flex min-h-0 w-full flex-col overflow-hidden border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900',
           centered ? 'max-h-[90dvh] max-w-md rounded-[32px]' : compactTop
             ? 'max-h-[82dvh] max-w-md rounded-[28px]'
             : cn(
-                'max-h-[92dvh] rounded-t-[36px] sm:rounded-[36px]',
+                'max-h-[calc(100dvh-32px)] rounded-[32px]',
                 wide ? 'max-w-5xl' : 'max-w-2xl',
               ),
         )}
       >
         <div
           className={cn(
-            'sticky top-0 z-10 flex items-center justify-between gap-2.5 border-b',
+            'relative z-10 flex shrink-0 items-center justify-between gap-3 border-b',
             compactTop ? 'px-4 py-3' : 'p-4 sm:p-5',
             insetSurface,
           )}
@@ -1155,7 +1146,7 @@ function Modal({
           </button>
         </div>
 
-        <div className={compactTop ? 'p-4' : 'p-4 sm:p-6'}>{children}</div>
+        <div className={cn('faculty-meeting-modal-body faculty-meeting-scroll', compactTop ? 'p-4' : 'p-4 sm:p-6')}>{children}</div>
       </div>
     </div>,
     document.body,
@@ -1393,7 +1384,7 @@ function MeetingForm({
   );
   const [selectedStudents, setSelectedStudents] = useState(() => {
     if (!meeting) return [];
-    const existing = meeting.participants || meeting.students || [];
+    const existing = toArray(meeting.participants || meeting.students || [], 'participants');
     return existing
       .map((p) => {
         const st = p.student || p.profile || p;
@@ -1412,9 +1403,11 @@ function MeetingForm({
   const [manualOpen, setManualOpen] = useState(false);
   const [selectedPage,setSelectedPage] = useState(1);
   const [manualError, setManualError] = useState('');
-  const existingIds = useMemo(() => new Set((meeting?.participants || meeting?.students || []).map(p => p.student_id || p.student?.id || p.profile?.id || p.id).filter(Boolean)), [meeting]);
+  const existingResponses = useMemo(() => new Map(toArray(meeting?.participants || meeting?.students || [], 'participants').map(p => [p.student_id || p.student?.id || p.profile?.id || p.id, String(p.response || '').trim().toLowerCase()])), [meeting]);
+  const existingIds = new Set(existingResponses.keys());
+  const canRemoveStudent = id => !existingIds.has(id) || ['pending', 'awaiting', 'declined', 'rejected'].includes(existingResponses.get(id));
   const selectedProfiles = [
-    ...selectedStudents.map(person=>({key:'registered:'+person.id,person,status:existingIds.has(person.id)?'invited':'selected',onRemove:existingIds.has(person.id)?null:()=>removeStudent(person.id)})),
+    ...selectedStudents.map(person => ({key:'registered:'+person.id, person, status: existingIds.has(person.id) ? ({accepted:'accepted', pending:'pending', awaiting:'pending', declined:'declined', rejected:'declined'}[existingResponses.get(person.id)] || 'invited') : 'selected', onRemove: canRemoveStudent(person.id) ? () => removeStudent(person.id) : null})),
     ...manualParticipants.map(person=>({key:'manual:'+registrationKey(person.registration_number),person,status:'added',onRemove:()=>setManualParticipants(current=>current.filter(p=>registrationKey(p.registration_number)!==registrationKey(person.registration_number)))}))
   ];
   const selectedCurrentPage = Math.min(selectedPage,Math.max(1,Math.ceil(selectedProfiles.length/PROFILE_PAGE_SIZE)));
@@ -1497,7 +1490,7 @@ function MeetingForm({
   }
 
   function removeStudent(studentId) {
-    if (existingIds.has(studentId)) return;
+    if (!canRemoveStudent(studentId)) return;
     setSelectedStudents(current => current.filter(p => p.id !== studentId));
   }
 
@@ -1533,9 +1526,10 @@ function MeetingForm({
     try {
       await navigator.clipboard.writeText(form.meetingCode);
       setCodeCopied(true);
+      notifyCopy('Meeting ID copied');
       setTimeout(() => setCodeCopied(false), 1800);
     } catch {
-      // ignore clipboard errors
+      notifyCopy('Unable to copy meeting ID', true);
     }
   }
 
@@ -1601,6 +1595,7 @@ function MeetingForm({
         }),
       ),
       student_ids: selectedStudents.filter(student => !existingIds.has(student.id)).map(student => student.id),
+      ...(meeting ? { remove_student_ids: [...existingIds].filter(id => canRemoveStudent(id) && !selectedStudents.some(p => p.id === id)) } : {}),
       manual_participants: manualParticipants,
       meeting_date: form.meetingDate,
       start_time: form.startTime,
@@ -1666,10 +1661,7 @@ function MeetingForm({
                 className="rounded-full p-1 text-zinc-500 transition   dark:text-zinc-400  "
               >
                 {codeCopied ? (
-                  <Check
-                    size={14}
-                    className="text-emerald-600 dark:text-emerald-400"
-                  />
+                  <span className="text-xs font-medium">Copied</span>
                 ) : (
                   <ProjectCopy size={14} />
                 )}
@@ -1970,10 +1962,10 @@ function MeetingForm({
               <button
                 type="button"
                 className={smallBtn}
-                disabled={loading || !selectedStudents.some(p => !existingIds.has(p.id))}
-                onClick={() => setSelectedStudents(current => current.filter(p => existingIds.has(p.id)))}
+                disabled={loading || !selectedStudents.some(p => canRemoveStudent(p.id))}
+                onClick={() => setSelectedStudents(current => current.filter(p => !canRemoveStudent(p.id)))}
               >
-                {meeting ? 'Clear new selections' : 'Clear selected'}
+                {meeting ? 'Remove unaccepted' : 'Clear selected'}
               </button>
               <button
                 type="button"
@@ -2119,7 +2111,7 @@ function MessageComposer({ onSend, loading, disabled = false }) {
         type="submit"
         disabled={!message.trim() || loading || disabled}
         aria-label="Send message"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#3D5875] text-white transition  disabled:opacity-40 dark:bg-[#4B6582] "
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-[#3D5875] transition hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-sky-400 "
       >
         {loading ? (
           <Loader2 size={16} className="animate-spin" />
@@ -2400,6 +2392,7 @@ function MeetingCard({
   meeting,
   onOpen,
   onComplete,
+  onCancelMeeting,
   onEdit,
   onDelete,
   isDeleting,
@@ -2433,9 +2426,10 @@ function MeetingCard({
     try {
       await navigator.clipboard.writeText(meetingCode);
       setCopiedId(true);
+      notifyCopy('Meeting ID copied');
       setTimeout(() => setCopiedId(false), 1800);
     } catch {
-      // ignore
+      notifyCopy('Unable to copy meeting ID', true);
     }
   }
 
@@ -2590,7 +2584,7 @@ function MeetingCard({
       </div>
 
       {/* Footer: Meeting ID + Complete, Edit & anchored Delete */}
-      <div className="faculty-meeting-footer border-t border-zinc-100 bg-white px-3 py-3 dark:border-zinc-800 dark:bg-zinc-800/40 sm:px-4">
+      <div className="faculty-meeting-footer border-t border-zinc-100 bg-zinc-50/70 px-3 py-3 dark:border-zinc-800 dark:bg-zinc-800/40 sm:px-4">
         <button
           type="button"
           onClick={handleCopyMeetingId}
@@ -2601,7 +2595,7 @@ function MeetingCard({
           <ProjectHash size={12} className="text-indigo-600 dark:text-indigo-400" />
           <span className="meeting-id-text">{meetingCode}</span>
           {copiedId ? (
-            <ProjectCheck size={12} className="text-emerald-600 dark:text-emerald-400" />
+            <span className="font-sans text-xs">Copied</span>
           ) : (
             <ProjectCopy size={12} className="text-sky-600 dark:text-sky-400" />
           )}
@@ -2626,12 +2620,13 @@ function MeetingCard({
                   event.stopPropagation();
                   onComplete(meeting, event.currentTarget);
                 }}
-                className="meeting-complete inline-flex min-h-9 justify-center items-center gap-1 rounded-full border border-emerald-200/90 bg-emerald-50/80 px-2.5 text-xs font-semibold text-emerald-700 transition  dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 "
+                className="meeting-complete border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50"
               >
-                <ProjectCheckCircle2 size={12} />
+                <ProjectCheckCircle2 size={14} className="text-emerald-600 dark:text-emerald-400" />
                 <span className="meeting-action-label">Complete</span>
               </button>
             )}
+            {status === 'scheduled' && <button type="button" title="Cancel meeting" aria-label="Cancel meeting" className="meeting-cancel border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800" onClick={event=>{event.preventDefault();event.stopPropagation();onCancelMeeting(meeting);}}><ProjectCancel size={14} className="text-rose-500"/><span className="meeting-action-label">Cancel</span></button>}
             {status === "completed" && <span className="meeting-state border border-emerald-200 bg-emerald-50 font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300" title="Completed"><ProjectCheckCircle2 size={13}/><span className="meeting-action-label">Completed</span></span>}
             {status === "cancelled" && <span className="meeting-state border border-rose-200 bg-rose-50 font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300" title="Cancelled"><ProjectCancel size={13}/><span className="meeting-action-label">Cancelled</span></span>}
 
@@ -2644,11 +2639,11 @@ function MeetingCard({
                 event.stopPropagation();
                 onEdit(meeting);
               }}
-              className="meeting-edit inline-flex rounded-full border border-violet-200 bg-violet-50 font-semibold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300"
+              className="meeting-edit border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50"
             >
               <ProjectEdit3
-                size={12}
-                className="text-indigo-600 dark:text-indigo-400"
+                size={14}
+                className="text-violet-600 dark:text-violet-400"
               />
               <span className="meeting-action-label">Edit</span>
             </button>
@@ -2664,9 +2659,9 @@ function MeetingCard({
                 event.stopPropagation();
                 onDelete(meeting, event.currentTarget);
               }}
-              className="meeting-delete inline-flex rounded-full border border-rose-200 bg-rose-50 font-semibold text-rose-700 disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300"
+              className="meeting-delete border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50"
             >
-              <ProjectTrash2 size={12} className="text-rose-500" />
+              <ProjectTrash2 size={14} className="text-rose-500" />
               <span className="meeting-action-label">Delete</span>
             </button>
           </div>
@@ -2683,9 +2678,15 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
   const { user, role } = useAuth();
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [completeTarget, setCompleteTarget] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(false);
   const queryClient = useQueryClient();
   const [noteOpen, setNoteOpen] = useState(false);
   const [linkMessage, setLinkMessage] = useState('');
+  useEffect(() => {
+    if (!linkMessage) return;
+    const timer = setTimeout(() => setLinkMessage(''), 2400);
+    return () => clearTimeout(timer);
+  }, [linkMessage]);
   const [studentFilter, setStudentFilter] = useState('');
   const [rosterPage, setRosterPage] = useState(1);
 
@@ -2693,11 +2694,12 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
     queryKey: ['supervision-meeting', meeting.id, user?.id],
     queryFn: () => api.getSupervisionMeeting(meeting.id),
     enabled: Boolean(user?.id && meeting.id),
-    staleTime: 120_000,
+    staleTime: 0,
     retry: false,
-    refetchOnReconnect: false,
-    refetchInterval: false,
-    refetchOnWindowFocus: false,
+    refetchOnMount: true,
+    refetchOnReconnect: true,
+    refetchInterval: meetingRefreshInterval,
+    refetchOnWindowFocus: true,
   });
 
   const detail = detailQuery.data?.meeting || detailQuery.data || meeting;
@@ -2733,6 +2735,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
         }),
       ]);
       setCompleteTarget(null);
+      setCancelTarget(false);
     },
   });
 
@@ -2755,7 +2758,10 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
     canManage || (Boolean(user) && detail.supervisor_id === user.id);
   const searchTerm = studentFilter.trim().toLowerCase();
   const responseOf = p => String(p.response || 'pending').trim().toLowerCase();
-  const sourceOf = p => String(p.join_source || '').trim().toLowerCase();
+  const sourceOf = p => {
+    const source = String(p.join_source || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    return ['code', 'id', 'meeting_id', 'meeting_code', 'join_by_id', 'joined_by_id', 'join_by_code'].includes(source) ? 'code' : source;
+  };
   const acceptedCount = participants.filter(p=>responseOf(p)==='accepted').length;
   const declinedCount = participants.filter(p=>['declined','rejected'].includes(responseOf(p))).length;
   const pendingCount = participants.length-acceptedCount-declinedCount;
@@ -2780,7 +2786,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
   const currentRosterPage=Math.min(rosterPage,Math.max(1,Math.ceil(filteredProfiles.length/PROFILE_PAGE_SIZE)));
   const shownProfiles=filteredProfiles.slice((currentRosterPage-1)*PROFILE_PAGE_SIZE,currentRosterPage*PROFILE_PAGE_SIZE);
   const isScheduled = String(detail.status || 'scheduled').toLowerCase() === 'scheduled';
-  const actionCount = 1 + (canManage ? 2 + (isScheduled ? 1 : 0) : 0) + (canAddNote ? 1 : 0);
+  const actionCount = 1 + (canManage ? 2 + (isScheduled ? 2 : 0) : 0) + (canAddNote ? 1 : 0);
   const meetingLink = /^https?:\/\//i.test(detail.meeting_link || '')
     ? detail.meeting_link
     : null;
@@ -2789,8 +2795,9 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
     try {
       await navigator.clipboard.writeText(text);
       setLinkMessage(msg);
+      notifyCopy(msg);
     } catch {
-      setLinkMessage('Copy failed. Select manually.');
+      notifyCopy('Copy failed. Select manually.', true);
     }
   }
 
@@ -2845,7 +2852,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
             >
               <ProjectHash size={12} className="text-indigo-600 dark:text-indigo-400" />
               {meetingCode}
-              <ProjectCopy size={12} className="text-sky-600 dark:text-sky-400" />
+              {linkMessage === 'Meeting ID copied.' ? <span className="font-sans text-xs">Copied</span> : <ProjectCopy size={12} className="text-sky-600 dark:text-sky-400" />}
             </button>
           </div>
 
@@ -2869,7 +2876,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
         <div className="meeting-detail-grid">
           <section className={cn(card, 'p-4')}>
             <h3 className={cn('mb-2 flex items-center gap-2 text-sm', heading)}><IconTile icon={ProjectCalendarDays} tone="blue" size="small"/> Meeting information</h3>
-            <MeetingInfoRow icon={ProjectHash} label="Meeting ID" value={meetingCode} tone="text-violet-600 dark:text-violet-400" action={<button type="button" aria-label="Copy meeting ID" onClick={() => copyText(meetingCode, 'Meeting ID copied.')} className="ml-2 inline-flex text-sky-600"><ProjectCopy size={13}/></button>}/>
+            <MeetingInfoRow icon={ProjectHash} label="Meeting ID" value={meetingCode} tone="text-violet-600 dark:text-violet-400" action={<button type="button" aria-label="Copy meeting ID" onClick={() => copyText(meetingCode, 'Meeting ID copied.')} className="ml-2 inline-flex text-zinc-500 dark:text-zinc-400">{linkMessage === 'Meeting ID copied.' ? <span className="text-xs">Copied</span> : <ProjectCopy size={13}/>}</button>}/>
             <MeetingInfoRow icon={ProjectCalendarDays} label="Date" value={detail.meeting_date ? formatDate(detail.meeting_date) : null}/>
             <MeetingInfoRow icon={ProjectClock3} label="Time" value={detail.start_time ? [formatTime(detail.start_time), detail.end_time && formatTime(detail.end_time)].filter(Boolean).join(' – ') : null} tone="text-amber-600 dark:text-amber-400"/>
             <MeetingInfoRow icon={isInPerson ? MapPin : Video} label="Format" value={detail.meeting_mode ? (isInPerson ? 'In person' : 'Online') : null} tone="text-emerald-600 dark:text-emerald-400"/>
@@ -2956,15 +2963,11 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
                     }
                     className={secondaryBtn}
                   >
-                    <Clipboard size={14} aria-hidden="true" /> Copy link
+                    {linkMessage === 'Meeting link copied.' ? <><ProjectCheck size={15} /> Copied</> : <><Clipboard size={14} aria-hidden="true" /> Copy link</>}
                   </button>
                 </div>
               )}
-              {linkMessage && (
-                <p role="status" className={cn('text-xs', muted)}>
-                  {linkMessage}
-                </p>
-              )}
+
             </div>
           </section>
         </div>
@@ -2992,11 +2995,12 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
             {[
               ['Total',profiles.length,ProjectUsers,'text-zinc-700 dark:text-zinc-200'],
               ['Invited',invitedCount,ProjectUsers,'text-sky-600 dark:text-sky-400'],
+              ['Joined by ID',participants.filter(p=>sourceOf(p)==='code').length,ProjectHash,'text-indigo-600 dark:text-indigo-400'],
               ['Added',uniqueManual.length,ProjectPlus,'text-violet-600 dark:text-violet-400'],
               ['Accepted',acceptedCount,ProjectCheckCircle2,'text-emerald-600 dark:text-emerald-400'],
               ['Awaiting',pendingCount,ProjectClock3,'text-amber-600 dark:text-amber-400'],
               ['Declined',declinedCount,ProjectCancel,'text-rose-600 dark:text-rose-400']
-            ].map(([label,count,Icon,color])=><div key={label} className="meeting-count-cell"><Icon size={13} className={color}/><span className={muted}>{label}</span><span className={cn('font-semibold tabular-nums',color)}>{count}</span></div>)}
+            ].map(([label,count,Icon,color])=><div key={label} className="meeting-count-cell"><Icon size={13} className={count > 0 ? color : 'text-zinc-400 dark:text-zinc-500'}/><span className={muted}>{label}</span><span className={cn('font-semibold tabular-nums',count > 0 ? color : 'text-zinc-400 dark:text-zinc-500')}>{count}</span></div>)}
           </div>
           {profiles.length>0 && <div className="relative min-w-0">
             <ProjectSearch size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"/>
@@ -3008,7 +3012,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
               {shownProfiles.map(({key,...profile})=><FacultyParticipantProfile key={key} {...profile}/>)}
             </div>
             <ProfilePager page={currentRosterPage} count={filteredProfiles.length} onChange={setRosterPage}/>
-          </>:<p className={cn('py-5 text-center text-xs',muted)}>{profiles.length?'No matching students.':detailQuery.isPending?'Loading participants…':'No participants available.'}</p>}
+          </>:<div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-zinc-200 py-5 text-center dark:border-zinc-700"><ProjectUsers size={22} className="text-zinc-400"/><p className={cn('text-xs font-medium',muted)}>{profiles.length?'No matching students.':detailQuery.isPending?'Loading participants…':'No participants available.'}</p></div>}
         </section>
 
         <footer className="border-t border-zinc-100 dark:border-zinc-800">
@@ -3020,6 +3024,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
                 <ProjectCheckCircle2 size={14} aria-hidden="true"/><span>Complete</span>
               </button>
             )}
+            {canManage && isScheduled && <button type="button" disabled={statusMutation.isPending} className={dangerBtn} onClick={()=>{statusMutation.reset();setCancelTarget(true);}}><ProjectCancel size={14}/><span>Cancel meeting</span></button>}
             {canManage && (
               <button type="button" onClick={()=>{onClose();onRequestEdit(detail);}} className={secondaryBtn}>
                 <ProjectEdit3 size={14} className="text-violet-600 dark:text-violet-400"/><span>Edit</span>
@@ -3050,6 +3055,7 @@ function MeetingDetails({ meeting, onClose, onRequestEdit }) {
         />
       )}
 
+      {cancelTarget && canManage && <DeleteConfirmation cancelMeeting title={detail.title} pending={statusMutation.isPending} error={statusMutation.isError ? getErrorMessage(statusMutation.error) : ''} onCancel={()=>{if(!statusMutation.isPending){statusMutation.reset();setCancelTarget(false);}}} onConfirm={()=>{if(!statusMutation.isPending)statusMutation.mutate({status:'cancelled'});}}/>}
       {completeTarget && canManage && (
         <CompleteConfirmation
           anchor={completeTarget}
@@ -3101,6 +3107,7 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
   const [selectedMeeting, setSelectedMeeting] = useState(null);
   const [editingMeeting, setEditingMeeting] = useState(null);
   const [completingMeeting, setCompletingMeeting] = useState(null);
+  const [cancellingMeeting, setCancellingMeeting] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteError, setDeleteError] = useState('');
   const [filter, setFilter] = useState('all');
@@ -3176,13 +3183,14 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
         return Array.isArray(previous) ? next : {...previous, meetings: next};
       });
       await Promise.all([
-        queryClient.invalidateQueries({queryKey:['supervision-meeting',id,user?.id],refetchType:'none'}),
+        queryClient.invalidateQueries({queryKey:['supervision-meeting',id,user?.id]}),
         queryClient.invalidateQueries({
           queryKey: ['supervision-meetings'],
         }),
       ]);
       setEditingMeeting(null);
       setCompletingMeeting(null);
+      setCancellingMeeting(null);
       setMutationError(result?.notification_warning ? 'Meeting saved, but invitation notifications could not be sent.' : '');
     },
   });
@@ -3399,6 +3407,7 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
                 editMutation.reset();
                 setCompletingMeeting({ ...item, anchor });
               }}
+              onCancelMeeting={(item)=>{editMutation.reset();setCancellingMeeting(item);}}
               onEdit={(item) => {
                 editMutation.reset();
                 setEditingMeeting(item);
@@ -3458,6 +3467,7 @@ function MeetingsTab({ createOpen, setCreateOpen }) {
         />
       )}
 
+      {cancellingMeeting && <DeleteConfirmation cancelMeeting title={cancellingMeeting.title} pending={editMutation.isPending} error={editMutation.isError ? getErrorMessage(editMutation.error) : ''} onCancel={()=>{if(!editMutation.isPending){editMutation.reset();setCancellingMeeting(null);}}} onConfirm={()=>{if(!editMutation.isPending)editMutation.mutate({id:cancellingMeeting.id,payload:{status:'cancelled'}});}}/>}
       {/* Complete popover (same style as Delete, with optional note) */}
       {completingMeeting && (
         <CompleteConfirmation
