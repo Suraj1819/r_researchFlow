@@ -11,48 +11,115 @@ import { toast } from 'sonner';
 import { useAuth } from '../../features/auth/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
-import { AUTH_MOTION, authMotionDuration, beginAuthRouteReveal, FeedbackOrb } from './AuthFeedback';
+import { AUTH_MOTION, authMotionDuration, beginAuthRouteReveal, FeedbackOrb, authModalLink } from './AuthFeedback';
 /* Load the background only when the auth route is opened. */
 const LandingPage = lazy(() => import('./LandingPage'));
+
+// Public registration preflight. Unlike the authenticated API helper, this
+// endpoint does not require an existing user session or send the password.
+const REGISTRATION_API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+
+async function prepareRegistration(email) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const response = await fetch(`${REGISTRATION_API_BASE}/auth/prepare-registration`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) {
+      const error = new Error(body?.error?.message || 'Unable to check registration. Please try again.');
+      error.code = body?.error?.code;
+      throw error;
+    }
+    if (!['signup', 'verify_email'].includes(body?.next)) {
+      throw new Error('Unable to check registration. Please try again.');
+    }
+    return body.next;
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error('Registration check timed out. Please try again.');
+    }
+    if (error instanceof TypeError) {
+      throw new Error('Unable to reach the registration server. Please try again.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function verificationDestination(email, authTab = 'student-login', requested = true) {
+  return {
+    destination: '/verify-email',
+    state: {
+      email,
+      authTab,
+      ...(requested ? { verificationRequestAt: Date.now() } : {}),
+    },
+    verifyEmail: true,
+  };
+}
+
 
 /* -------------------------------------------------------
    Solid-Filled Geometric Icons (matching ProjectsPage)
 ------------------------------------------------------- */
-function solidIcon(path, rule = 'evenodd') {
-  return function SolidIcon({ size = 16, className, ...props }) {
+const AUTH_ICON_BASE = '/researchFlowIcons';
+
+function solidIcon(path, rule = 'evenodd', file = null) {
+  return function SolidIcon({ size = 16, className, style, ...props }) {
+    const [failed, setFailed] = useState(false);
+
+    // Preserve the original glyph if a shared asset is missing.
+    if (!file || failed) {
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24"
+          fill="currentColor" aria-hidden="true" focusable="false"
+          className={cn('auth-glyph shrink-0', className)} style={style} {...props}>
+          <path fillRule={rule} clipRule={rule} d={path} />
+        </svg>
+      );
+    }
+
+    const src = `${AUTH_ICON_BASE}/${file}`;
     return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-        className={cn('auth-glyph shrink-0', className)}
-        {...props}
-      >
-        <path fillRule={rule} clipRule={rule} d={path} />
-      </svg>
+      <span aria-hidden="true" data-icon={file}
+        className={cn('auth-glyph rf-auth-png relative inline-block shrink-0', className)}
+        style={{ width: size, height: size, '--rf-auth-icon-url': `url("${src}")`, ...style }}
+        {...props}>
+        <img src={src} alt="" width={size} height={size} draggable={false}
+          decoding="async" className="rf-auth-png-image" onError={() => setFailed(true)} />
+        <span className="rf-auth-png-mask" />
+      </span>
     );
   };
 }
 
-const CloseIcon = solidIcon('M6.4 4.98a1 1 0 0 0-1.42 1.42L10.58 12l-5.6 5.6a1 1 0 1 0 1.42 1.42l5.6-5.6 5.6 5.6a1 1 0 0 0 1.42-1.42L13.42 12l5.6-5.6a1 1 0 0 0-1.42-1.42L12 10.58 6.4 4.98Z');
-const ArrowRight = solidIcon('M13.22 5.47a1.1 1.1 0 0 1 1.56 0l5.5 5.5a1.1 1.1 0 0 1 0 1.56l-5.5 5.5a1.1 1.1 0 1 1-1.56-1.56l3.62-3.62H4.5a1.1 1.1 0 1 1 0-2.2h12.34l-3.62-3.62a1.1 1.1 0 0 1 0-1.56Z');
-const Check = solidIcon('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
-const ChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
-const ClipboardCheck = solidIcon('M5.25 3.25A2.75 2.75 0 0 0 2.5 6v12a2.75 2.75 0 0 0 2.75 2.75h13.5A2.75 2.75 0 0 0 21.5 18V6a2.75 2.75 0 0 0-2.75-2.75H5.25Zm5.28 5.22a.9.9 0 0 1 0 1.28l-2.3 2.3a.9.9 0 0 1-1.28 0l-1.1-1.1a.9.9 0 1 1 1.28-1.28l.46.46 1.66-1.66a.9.9 0 0 1 1.28 0Zm2.22.63a.9.9 0 0 1 .9-.9h4.5a.9.9 0 1 1 0 1.8h-4.5a.9.9 0 0 1-.9-.9Zm-2.22 4.62a.9.9 0 0 1 0 1.28l-2.3 2.3a.9.9 0 0 1-1.28 0l-1.1-1.1a.9.9 0 1 1 1.28-1.28l.46.46 1.66-1.66a.9.9 0 0 1 1.28 0Zm2.22.63a.9.9 0 0 1 .9-.9h4.5a.9.9 0 1 1 0 1.8h-4.5a.9.9 0 0 1-.9-.9Z');
-const Contact = solidIcon('M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm5 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm-4 10h8c0-2-1.8-3.3-4-3.3S5 15 5 17Zm10-8h4V7h-4v2Zm0 5h4v-2h-4v2Z');
-const Eye = solidIcon('M12 4.5C6.7 4.5 3 8.2 1 12c2 3.8 5.7 7.5 11 7.5S21 15.8 23 12c-2-3.8-5.7-7.5-11-7.5Zm0 3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z');
-const EyeOff = solidIcon('M3 2 22 21l-1.5 1.5-4-4A11 11 0 0 1 12 19.5C6.7 19.5 3 15.8 1 12a17 17 0 0 1 4.1-5.1L1.5 3.5 3 2Zm5.3 8.1A4.5 4.5 0 0 0 14 15.8l-1.6-1.6a2.5 2.5 0 0 1-2.5-2.5l-1.6-1.6ZM12 4.5c5.3 0 9 3.7 11 7.5a16 16 0 0 1-3.1 4.2l-3.4-3.4A4.5 4.5 0 0 0 11.2 7.5L8.6 5A11 11 0 0 1 12 4.5Z', 'nonzero');
-const GraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z', 'nonzero');
-const Hash = solidIcon('M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
-const Info = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
+const CloseIcon = solidIcon('M6.4 4.98a1 1 0 0 0-1.42 1.42L10.58 12l-5.6 5.6a1 1 0 1 0 1.42 1.42l5.6-5.6 5.6 5.6a1 1 0 0 0 1.42-1.42L13.42 12l5.6-5.6a1 1 0 0 0-1.42-1.42L12 10.58 6.4 4.98Z', 'evenodd', 'rf-close.png');
+const ArrowRight = solidIcon('M13.22 5.47a1.1 1.1 0 0 1 1.56 0l5.5 5.5a1.1 1.1 0 0 1 0 1.56l-5.5 5.5a1.1 1.1 0 1 1-1.56-1.56l3.62-3.62H4.5a1.1 1.1 0 1 1 0-2.2h12.34l-3.62-3.62a1.1 1.1 0 0 1 0-1.56Z', 'evenodd', 'rf-arrow-right.png');
+const Check = solidIcon('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z', 'evenodd', 'rf-check.png');
+const ChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z', 'evenodd', 'rf-chevron-down.png');
+const Contact = solidIcon('M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm5 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm-4 10h8c0-2-1.8-3.3-4-3.3S5 15 5 17Zm10-8h4V7h-4v2Zm0 5h4v-2h-4v2Z', 'evenodd', 'rf-contact.png');
+const Eye = solidIcon('M12 4.5C6.7 4.5 3 8.2 1 12c2 3.8 5.7 7.5 11 7.5S21 15.8 23 12c-2-3.8-5.7-7.5-11-7.5Zm0 3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z', 'evenodd', 'rf-eye.png');
+const EyeOff = solidIcon('M3 2 22 21l-1.5 1.5-4-4A11 11 0 0 1 12 19.5C6.7 19.5 3 15.8 1 12a17 17 0 0 1 4.1-5.1L1.5 3.5 3 2Zm5.3 8.1A4.5 4.5 0 0 0 14 15.8l-1.6-1.6a2.5 2.5 0 0 1-2.5-2.5l-1.6-1.6ZM12 4.5c5.3 0 9 3.7 11 7.5a16 16 0 0 1-3.1 4.2l-3.4-3.4A4.5 4.5 0 0 0 11.2 7.5L8.6 5A11 11 0 0 1 12 4.5Z', 'nonzero', 'rf-eye-off.png');
+const GraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z', 'nonzero', 'rf-layers.png');
+const Hash = solidIcon('M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z', 'evenodd', 'rf-hash.png');
+const Info = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z', 'evenodd', 'rf-info.png');
 const Loader2 = solidIcon('M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z');
-const LockKeyhole = solidIcon('M8.5 7.5a3.5 3.5 0 1 1 7 0V9h.75A2.75 2.75 0 0 1 19 11.75v6.5A2.75 2.75 0 0 1 16.25 21h-8.5A2.75 2.75 0 0 1 5 18.25v-6.5A2.75 2.75 0 0 1 7.75 9H8.5V7.5Zm2 1.5h3V7.5a1.5 1.5 0 0 0-3 0V9Zm1.5 4.25a1.25 1.25 0 0 1 .75 2.25v1.25a.75.75 0 0 1-1.5 0V15.5a1.25 1.25 0 0 1 .75-2.25Z');
-const Mail = solidIcon('M4 4h16a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 20 20H4a2.5 2.5 0 0 1-2.5-2.5v-11A2.5 2.5 0 0 1 4 4Zm.5 3.5L12 13l7.5-5.5-1-1.5-6.5 4.8L5.5 6l-1 1.5Z');
-const ShieldCheck = solidIcon('M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z');
-const User = solidIcon('M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z', 'nonzero');
-const UserPlus = solidIcon('M8.75 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM2 19c0-3.4 2.9-5.5 6.75-5.5 1.85 0 3.45.48 4.65 1.34V21H3.5A1.5 1.5 0 0 1 2 19.5V19Zm15-7h2v3.5h3.5v2H19V21h-2v-3.5h-3.5v-2H17V12Z', 'nonzero');
+const LockKeyhole = solidIcon('M8.5 7.5a3.5 3.5 0 1 1 7 0V9h.75A2.75 2.75 0 0 1 19 11.75v6.5A2.75 2.75 0 0 1 16.25 21h-8.5A2.75 2.75 0 0 1 5 18.25v-6.5A2.75 2.75 0 0 1 7.75 9H8.5V7.5Zm2 1.5h3V7.5a1.5 1.5 0 0 0-3 0V9Zm1.5 4.25a1.25 1.25 0 0 1 .75 2.25v1.25a.75.75 0 0 1-1.5 0V15.5a1.25 1.25 0 0 1 .75-2.25Z', 'evenodd', 'rf-lock.png');
+const Mail = solidIcon('M4 4h16a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 20 20H4a2.5 2.5 0 0 1-2.5-2.5v-11A2.5 2.5 0 0 1 4 4Zm.5 3.5L12 13l7.5-5.5-1-1.5-6.5 4.8L5.5 6l-1 1.5Z', 'evenodd', 'rf-mail.png');
+const ShieldCheck = solidIcon('M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z', 'evenodd', 'rf-shield-check.png');
+const User = solidIcon('M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z', 'nonzero', 'rf-user.png');
+const UserPlus = solidIcon('M8.75 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM2 19c0-3.4 2.9-5.5 6.75-5.5 1.85 0 3.45.48 4.65 1.34V21H3.5A1.5 1.5 0 0 1 2 19.5V19Zm15-7h2v3.5h3.5v2H19V21h-2v-3.5h-3.5v-2H17V12Z', 'nonzero', 'rf-register.png');
+
+const StudentRoleIcon = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z', 'nonzero', 'rf-student.png');
+const FacultyRoleIcon = solidIcon('M5.25 3.25A2.75 2.75 0 0 0 2.5 6v12a2.75 2.75 0 0 0 2.75 2.75h13.5A2.75 2.75 0 0 0 21.5 18V6a2.75 2.75 0 0 0-2.75-2.75H5.25Zm5.28 5.22a.9.9 0 0 1 0 1.28l-2.3 2.3a.9.9 0 0 1-1.28 0l-1.1-1.1a.9.9 0 1 1 1.28-1.28l.46.46 1.66-1.66a.9.9 0 0 1 1.28 0Zm2.22.63a.9.9 0 0 1 .9-.9h4.5a.9.9 0 1 1 0 1.8h-4.5a.9.9 0 0 1-.9-.9Zm-2.22 4.62a.9.9 0 0 1 0 1.28l-2.3 2.3a.9.9 0 0 1-1.28 0l-1.1-1.1a.9.9 0 1 1 1.28-1.28l.46.46 1.66-1.66a.9.9 0 0 1 1.28 0Zm2.22.63a.9.9 0 0 1 .9-.9h4.5a.9.9 0 1 1 0 1.8h-4.5a.9.9 0 0 1-.9-.9Z', 'evenodd', 'rf-faculty.png');
+const SignInIcon = solidIcon('M13 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7v-2h7V5h-7V3ZM11 6l6 6-6 6-1.5-1.5L13 13H2v-2h11L9.5 7.5 11 6Z', 'evenodd', 'rf-login.png');
 
 /* -------------------------------------------------------
    Validation & Data
@@ -105,19 +172,20 @@ const registerSchema = z
    Design Tokens
 ------------------------------------------------------- */
 const TONES = {
-  sky: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+  sky: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
+  teal: 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300',
   emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
   amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
-  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
+  violet: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
   red: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
   neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
 };
 
 const ICON_COLOR = {
-  sky: 'text-sky-600 dark:text-sky-400',
+  sky: 'text-blue-600 dark:text-blue-400',
   emerald: 'text-emerald-600 dark:text-emerald-400',
   amber: 'text-amber-600 dark:text-amber-400',
-  violet: 'text-violet-600 dark:text-violet-400',
+  violet: 'text-blue-600 dark:text-blue-400',
   red: 'text-rose-600 dark:text-rose-400',
   neutral: 'text-zinc-400 dark:text-zinc-500',
 };
@@ -125,11 +193,11 @@ const ICON_COLOR = {
 const muted = 'text-zinc-600 dark:text-zinc-400';
 
 const buttonBase =
-  'inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50';
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3159d4] bg-[#3159d4] text-white enabled:hover:bg-[#2749b9] dark:border-indigo-500 dark:bg-indigo-500 dark:enabled:hover:bg-indigo-400',
+  'border border-[#3159d4] bg-[#3159d4] text-white enabled:hover:bg-[#2749b9] dark:border-[#4567d8] dark:bg-[#4567d8] dark:enabled:hover:bg-[#3858c4]',
 );
 
 function inputClasses(hasError) {
@@ -137,7 +205,7 @@ function inputClasses(hasError) {
     'min-h-12 w-full min-w-0 rounded-full border bg-zinc-50/85 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-500 focus:bg-white focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:bg-zinc-800 sm:text-sm',
     hasError
       ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15 dark:border-rose-500/60 dark:focus:border-rose-400'
-      : 'border-zinc-200 hover:border-zinc-300 focus:border-[#3159d4] focus:ring-[#3159d4]/10 dark:border-zinc-700 dark:hover:border-zinc-600 dark:focus:border-indigo-400',
+      : 'border-zinc-200 hover:border-zinc-300 focus:border-[#3159d4] focus:ring-[#3159d4]/10 dark:border-zinc-700 dark:hover:border-zinc-600 dark:focus:border-blue-400',
   );
 }
 
@@ -147,7 +215,7 @@ const tabs = {
     subtitle: 'Sign in to your Research Flow Workspace.',
     heading: 'Student login',
     note: 'Your tasks, files, and supervisor feedback are waiting for you.',
-    icon: GraduationCap,
+    icon: StudentRoleIcon,
     tone: 'sky',
   },
   'student-register': {
@@ -163,8 +231,8 @@ const tabs = {
     subtitle: 'For faculty and authorized admin accounts.',
     heading: 'Faculty login',
     note: 'Faculty and Admin accounts use this shared sign-in.',
-    icon: ClipboardCheck,
-    tone: 'emerald',
+    icon: FacultyRoleIcon,
+    tone: 'teal',
   },
 
 };
@@ -173,9 +241,9 @@ const tabs = {
    Theme Toggle
 ------------------------------------------------------- */
 const workspaceOptions = [
-  { id: 'student-login', label: 'Student Login', icon: GraduationCap },
+  { id: 'student-login', label: 'Student Login', icon: StudentRoleIcon },
   { id: 'student-register', label: 'Register', icon: UserPlus },
-  { id: 'faculty-login', label: 'Faculty Login', icon: ClipboardCheck },
+  { id: 'faculty-login', label: 'Faculty Login', icon: FacultyRoleIcon },
 ];
 
 function RoleSelector({ activeTab, onSelectTab, disabled }) {
@@ -183,12 +251,12 @@ function RoleSelector({ activeTab, onSelectTab, disabled }) {
   return (
     <div role="group" aria-label="Choose account access" className="rf-auth-tabs grid grid-cols-3 gap-1.5 rounded-full border border-zinc-200/90 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-950">
       <div className="rf-tab-indicator-track" aria-hidden="true">
-        <span className="rf-tab-indicator" style={{ '--rf-tab-index': activeIndex }} />
+        <span className="rf-tab-indicator" data-role={activeTab} style={{ '--rf-tab-index': activeIndex }} />
       </div>
       {workspaceOptions.map(({id,label,icon:Icon})=>{
         const selected=activeTab===id;
         return <button key={id} type="button" disabled={disabled} aria-pressed={selected} onClick={()=>onSelectTab(id)}
-          className={cn('rf-tab-button flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-xs font-semibold leading-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 sm:gap-1.5 sm:px-2.5 sm:text-[13px]', selected ? 'text-[#3159d4] dark:text-indigo-300' : 'text-zinc-600 dark:text-zinc-400')}>
+          className={cn('rf-tab-button flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-xs font-semibold leading-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-60 sm:gap-1.5 sm:px-2.5 sm:text-[13px]', selected ? (id === 'faculty-login' ? 'text-teal-700 dark:text-teal-300' : 'text-[#3159d4] dark:text-blue-300') : 'text-zinc-600 dark:text-zinc-400')}>
           <Icon size={17} className="hidden shrink-0 min-[640px]:block"/><span className="min-w-0 text-center">{label}</span>
         </button>;
       })}
@@ -277,7 +345,7 @@ function PasswordField({
         type="button"
         onClick={onToggle}
         aria-label={visible ? 'Hide password' : 'Show password'}
-        className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-white"
+        className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-white"
       >
         {visible ? <EyeOff size={15} /> : <Eye size={15} />}
       </button>
@@ -299,7 +367,7 @@ function PasswordStrength({ value = '' }) {
     { label: 'Password strength', bar: 'bg-zinc-300 dark:bg-zinc-700' },
     { label: 'Weak', bar: 'bg-rose-500 dark:bg-rose-400' },
     { label: 'Fair', bar: 'bg-amber-500 dark:bg-amber-400' },
-    { label: 'Good', bar: 'bg-sky-500 dark:bg-sky-400' },
+    { label: 'Good', bar: 'bg-blue-500 dark:bg-blue-400' },
     { label: 'Strong', bar: 'bg-emerald-500 dark:bg-emerald-400' },
   ][score];
 
@@ -504,9 +572,9 @@ function BranchDropdown({ value, onChange, departments, loading, disabled, hasEr
                     buttonRef.current?.focus({preventScroll:true});
                   }}
                   className={cn(
-                    'flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium leading-5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500',
+                    'flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium leading-5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500',
                     active
-                      ? 'bg-indigo-50 text-[#3159d4] dark:bg-indigo-500/15 dark:text-indigo-300'
+                      ? 'bg-blue-50 text-[#3159d4] dark:bg-blue-500/15 dark:text-blue-300'
                       : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800',
                   )}
                 >
@@ -532,6 +600,17 @@ function normalizeAuthTab(tab) {
 }
 
 const authStyles = `
+/* Shared ResearchFlow PNG system: currentColor keeps form and status icons consistent. */
+.rf-auth-png{vertical-align:middle;}
+.rf-auth-png-image,.rf-auth-png-mask{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.rf-auth-png-image{object-fit:contain;opacity:0;}
+.rf-auth-png-mask{background:currentColor;transform:scale(1.16);-webkit-mask:var(--rf-auth-icon-url) center / contain no-repeat;mask:var(--rf-auth-icon-url) center / contain no-repeat;}
+.rf-auth-png:is([data-icon="rf-student.png"],[data-icon="rf-faculty.png"])>.rf-auth-png-mask{display:none;}
+.rf-auth-png[data-icon="rf-student.png"]>.rf-auth-png-image{opacity:1;transform:scale(1.22);filter:hue-rotate(-45deg) saturate(.85) brightness(1.12);}
+.rf-auth-png[data-icon="rf-faculty.png"]>.rf-auth-png-image{opacity:1;transform:scale(1.22);filter:hue-rotate(-90deg) saturate(.88) brightness(1.1);}
+.dark .rf-auth-png[data-icon="rf-student.png"]>.rf-auth-png-image{filter:hue-rotate(-45deg) saturate(.82) brightness(1.35);}
+.dark .rf-auth-png[data-icon="rf-faculty.png"]>.rf-auth-png-image{filter:hue-rotate(-90deg) saturate(.85) brightness(1.35);}
+
 .rf-auth-background {width:100%;min-width:0;pointer-events:none;user-select:none}
 .rf-auth-page {
   --rf-modal-edge:clamp(9px,2vw,22px);
@@ -569,16 +648,18 @@ const authStyles = `
 .dark .rf-auth-close:hover{background:#3f3f46}
 .rf-auth-card{min-width:0;padding:27px 30px 24px}
 .rf-auth-heading{display:flex;align-items:center;gap:12px;padding-right:36px;margin-bottom:21px;min-height:50px}
-.rf-auth-heading .rf-heading-icon{width:46px;height:46px;flex-shrink:0;border-radius:15px}
+.rf-auth-heading .rf-heading-icon{width:46px;height:46px;flex-shrink:0;border-radius:50%}
 .rf-auth-heading h1{font-size:clamp(1.55rem,4vw,2rem);font-weight:650;line-height:1.15;letter-spacing:-.045em;margin:0}
 .rf-auth-heading p{font-size:14px;line-height:1.45;margin-top:5px}
 .rf-auth-tabs{position:relative;isolation:isolate;margin-bottom:20px}
 .rf-tab-indicator-track{position:absolute;inset:4px;pointer-events:none;z-index:0;}
-.rf-tab-indicator{position:absolute;inset-block:0;left:0;width:calc((100% - 12px)/3);border-radius:999px;background:#fff;box-shadow:0 1px 5px #18181b12,inset 0 0 0 1px #e4e4e7;transform:translateX(calc(var(--rf-tab-index,0) * (100% + 6px)));transition:transform 400ms cubic-bezier(.22,1,.36,1);}
-.dark .rf-tab-indicator{background:#27272a;box-shadow:0 1px 5px #0003,inset 0 0 0 1px #3f3f46;}
+.rf-tab-indicator{position:absolute;inset-block:0;left:0;width:calc((100% - 12px)/3);border-radius:999px;background:#eaf0ff;box-shadow:0 1px 5px #18181b0a,inset 0 0 0 1px #d5e1fd;transform:translateX(calc(var(--rf-tab-index,0) * (100% + 6px)));transition:transform 400ms cubic-bezier(.22,1,.36,1),background-color 220ms ease,box-shadow 220ms ease;}
+.dark .rf-tab-indicator{background:#22314b;box-shadow:0 1px 5px #0003,inset 0 0 0 1px #354d75;}
+.rf-tab-indicator[data-role="faculty-login"]{background:#e2f5f0;box-shadow:0 1px 5px #18181b0a,inset 0 0 0 1px #cae8df;}
+.dark .rf-tab-indicator[data-role="faculty-login"]{background:#153c39;box-shadow:0 1px 5px #0003,inset 0 0 0 1px #245451;}
 .rf-tab-button{position:relative;z-index:1;transition:color 200ms ease;}
 .rf-tab-button[aria-pressed="false"]:hover{color:#3159d4;}
-.dark .rf-tab-button[aria-pressed="false"]:hover{color:#a5b4fc;}
+.dark .rf-tab-button[aria-pressed="false"]:hover{color:#93b4ff;}
 .rf-tab-panel{min-width:0;}
 .rf-auth-dialog[data-tab-switching="true"] .rf-submit-morph:disabled{opacity:1;cursor:wait;}
 
@@ -607,7 +688,7 @@ const authStyles = `
   .rf-auth-dialog{border-radius:24px}
   .rf-auth-card,.rf-auth-register .rf-auth-card{padding:22px 18px 18px}
   .rf-auth-heading{gap:10px;padding-right:30px;margin-bottom:16px}
-  .rf-auth-heading .rf-heading-icon{width:40px;height:40px;border-radius:13px}
+  .rf-auth-heading .rf-heading-icon{width:40px;height:40px;border-radius:50%}
   .rf-auth-heading h1{font-size:clamp(1.4rem,5.5vw,1.8rem)}
   .rf-auth-heading p{font-size:13px}
   .rf-auth-close{top:11px;right:11px;width:34px;height:34px}
@@ -1023,8 +1104,12 @@ export default function AuthPage() {
       if (!departments.some(({ code }) => code === values.branch)) {
         throw new Error('Select an available branch before registering.');
       }
+      const email = values.email.trim().toLowerCase();
+      const next = await prepareRegistration(email);
+      if (next === 'verify_email') return verificationDestination(email);
+
       const { data, error } = await signUp({
-        email: values.email.trim(),
+        email,
         password: values.password,
         metadata: {
           full_name: values.fullName.trim(),
@@ -1034,9 +1119,21 @@ export default function AuthPage() {
           branch: values.branch,
         },
       });
+      // Supabase enforces uniqueness, including registrations racing with
+      // the preflight. Recheck ambiguous/duplicate responses on the server,
+      // rather than treating an obfuscated user as a new account.
+      const duplicateError = error && ['user_already_exists', 'email_exists'].includes(error.code);
+      const ambiguous = !error && !data?.session &&
+        Array.isArray(data?.user?.identities) && data.user.identities.length === 0;
+
+      if (duplicateError || ambiguous) {
+        const retryNext = await prepareRegistration(email);
+        if (retryNext === 'verify_email') return verificationDestination(email);
+        throw new Error('Unable to complete registration. Please try again.');
+      }
       if (error) throw error;
       if (!data?.session) {
-        return { destination: '/verify-email', state: { email: values.email.trim() }, verifyEmail: true };
+        return verificationDestination(email);
       }
       // Preserve the existing additional profile update. A profile update
       // failure must not be portrayed as a failed account creation.
@@ -1063,6 +1160,15 @@ export default function AuthPage() {
       portal: isFaculty ? 'faculty' : 'student',
     });
     if (error) {
+      // A password sign-in explicitly rejected for unconfirmed email can
+      // continue to verification without creating or replacing an account.
+      if (error.code === 'email_not_confirmed') {
+        return {
+          destination: '/verify-email',
+          state: { email: values.email.trim(), authTab: isFaculty ? 'faculty-login' : 'student-login' },
+          verifyEmail: true,
+        };
+      }
       const invalid = ['invalid_credentials', 'PORTAL_ROLE_MISMATCH'].includes(error.code);
       throw new Error(invalid ? 'Invalid credentials.' : error.message || 'Unable to sign in.');
     }
@@ -1144,7 +1250,7 @@ export default function AuthPage() {
     try { beginAuthRouteReveal(dialog); } catch { /* Never block authentication for visual effects. */ }
     navigate(destination, { replace: true, state });
     if (warning) toast(warning);
-    if (verifyEmail) toast('Account created. Please verify your email.');
+    if (verifyEmail) toast('Check your email or request a new verification link.');
   };
 
   const currentContent = tabs[activeTab] || tabs['student-login'];
@@ -1172,7 +1278,7 @@ export default function AuthPage() {
         <FeedbackOrb />
         {isSubmitting && <span className="sr-only" role="status" aria-live="polite">{phase === 'sad' ? 'Authentication failed' : phase === 'smile' ? 'Authentication successful' : phase === 'logo' ? 'Opening Research Flow Workspace' : phase === 'restore' ? 'Returning to form' : 'Verifying account'}</span>}
         <div ref={formRef} className="rf-morph-form" aria-hidden={isSubmitting ? true : undefined}>
-        <button ref={closeRef} type="button" disabled={isSubmitting} aria-label="Close authentication" title="Close" onClick={closePopup} className="rf-auth-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-40"><CloseIcon size={19} /></button>
+        <button ref={closeRef} type="button" disabled={isSubmitting} aria-label="Close authentication" title="Close" onClick={closePopup} className="rf-auth-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-40"><CloseIcon size={19} /></button>
         <div ref={scrollRef} className={cn("rf-auth-scroll", !isRegister && overflowNeeded && "rf-overflow-needed")}>
           <div ref={contentRef} className="rf-auth-card">
             <div ref={headingRef} className="rf-auth-heading">
@@ -1242,7 +1348,7 @@ export default function AuthPage() {
                           label="Registration no."
                           error={errors.registration_number}
                           icon={Contact}
-                          activeTone="emerald"
+                          activeTone="sky"
                           hasValue={Boolean(String(regNoValue || '').trim())}
                           optional
                         >
@@ -1308,7 +1414,7 @@ export default function AuthPage() {
                           <button
                             type="button"
                             onClick={() => reloadDepartments()}
-                            className="font-semibold underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500"
+                            className="font-semibold underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
                           >
                             Retry
                           </button>
@@ -1383,7 +1489,8 @@ export default function AuthPage() {
                         <Link
                           to="/forgot-password"
                           state={{ authTab: activeTab, email: emailValue || '' }}
-                          className="text-xs font-semibold text-[#3159d4] underline-offset-4 transition-colors hover:underline dark:text-indigo-300"
+                          onClick={(event) => authModalLink(event, navigate, '/forgot-password', { state: { authTab: activeTab, email: emailValue || '' } }, 'recovery')}
+                          className="text-xs font-semibold text-[#3159d4] underline-offset-4 transition-colors hover:underline dark:text-blue-300"
                         >
                           Forgot password?
                         </Link>
@@ -1398,7 +1505,7 @@ export default function AuthPage() {
                     aria-label={isSubmitting ? (isRegister ? 'Creating account' : 'Signing in') : submitLabel}
                     className={cn(primaryButton, 'group min-h-12 w-full rf-submit-morph')}
                   >
-                    <span className="rf-submit-label">{submitLabel}<ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></span>
+                    <span className="rf-submit-label">{isRegister ? <UserPlus size={16}/> : <SignInIcon size={16}/>} {submitLabel}<ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></span>
                   </button>
                 </form>
 
@@ -1411,7 +1518,7 @@ export default function AuthPage() {
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => switchTab('student-login')}
-                        className="font-semibold text-[#3159d4] underline-offset-4 hover:underline dark:text-indigo-300"
+                        className="font-semibold text-[#3159d4] underline-offset-4 hover:underline dark:text-blue-300"
                       >
                         Sign in
                       </button>
@@ -1423,7 +1530,7 @@ export default function AuthPage() {
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => switchTab(isFaculty ? 'student-login' : 'student-register')}
-                        className="font-semibold text-[#3159d4] underline-offset-4 hover:underline dark:text-indigo-300"
+                        className="font-semibold text-[#3159d4] underline-offset-4 hover:underline dark:text-blue-300"
                       >
                         {isFaculty ? 'Student login' : 'Create an account'}
                       </button>

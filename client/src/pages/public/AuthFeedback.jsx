@@ -33,6 +33,7 @@ export const feedbackStyles = `/* Independent card and circular feedback: the ca
 .rf-recovery-dialog .rf-orb{isolation:isolate;}
 .rf-recovery-dialog .rf-orb::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:#fff;border:1px solid #e8e8ed;box-shadow:0 18px 55px -14px #12152c55;transition:background-color 220ms ease,border-color 220ms ease,box-shadow 220ms ease;}
 .rf-recovery-dialog[data-phase="press"] .rf-orb::before{background:#3159d4;border-color:transparent;box-shadow:none;}
+.dark .rf-recovery-dialog[data-phase="press"] .rf-orb::before{background:#4567d8;border-color:transparent;box-shadow:none;}
 .rf-recovery-dialog[data-phase="press"] .rf-orb{left:var(--rf-button-x,50%);top:var(--rf-button-y,50%);opacity:1;transition:opacity 130ms ease 90ms;}
 .rf-recovery-dialog:is([data-phase="collapse"],[data-phase="pending"],[data-phase="smile"],[data-phase="sad"],[data-phase="logo"]) .rf-orb{opacity:1;left:50%;top:50%;}
 .rf-recovery-dialog[data-phase="restore"]{--rf-orb-size:108px;}
@@ -177,6 +178,160 @@ export function beginAuthRouteReveal(dialog) {
   timer = window.setTimeout(cleanup, 1200);
   reveal();
 
+}
+
+/* Route-to-route modal motion. This is intentionally separate from the
+   submit/orb animation: only an explicit auth/recovery navigation uses it.
+   Native snapshots keep the backdrop and the card on screen, even though
+   React Router unmounts the outgoing portal. No router upgrade is required. */
+const AUTH_ROUTE_STYLE_ID = 'rf-auth-route-motion';
+let authRouteTransition = null;
+
+const authRouteMotionCSS = `
+html[data-rf-auth-route-motion] :is(.rf-auth-dialog,.rf-recovery-dialog) {
+  view-transition-name: rf-auth-modal;
+  animation: none !important;
+  transition: none !important;
+}
+html[data-rf-auth-route-motion] :is(.rf-auth-dialog,.rf-recovery-dialog) > .rf-morph-form {
+  view-transition-name: rf-auth-content;
+}
+html[data-rf-auth-route-motion] .rf-recovery-content { animation: none !important; }
+
+html[data-rf-auth-route-motion]::view-transition-group(root) {
+  animation-duration: 420ms;
+  z-index: 0;
+}
+html[data-rf-auth-route-motion]::view-transition-old(root) {
+  animation: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+}
+html[data-rf-auth-route-motion]::view-transition-new(root) {
+  animation: rfRouteFadeIn 300ms 120ms ease both;
+  mix-blend-mode: normal;
+}
+html[data-rf-auth-route-motion]::view-transition-group(rf-auth-modal),
+html[data-rf-auth-route-motion]::view-transition-group(rf-auth-content) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(.22,1,.36,1);
+}
+html[data-rf-auth-route-motion]::view-transition-group(rf-auth-modal) { z-index: 1; }
+html[data-rf-auth-route-motion]::view-transition-group(rf-auth-content) { z-index: 2; }
+html[data-rf-auth-route-motion]::view-transition-old(rf-auth-modal),
+html[data-rf-auth-route-motion]::view-transition-new(rf-auth-modal),
+html[data-rf-auth-route-motion]::view-transition-old(rf-auth-content),
+html[data-rf-auth-route-motion]::view-transition-new(rf-auth-content) {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  mix-blend-mode: normal;
+}
+html[data-rf-auth-route-motion]::view-transition-old(rf-auth-modal) {
+  animation: none;
+  opacity: 1;
+}
+html[data-rf-auth-route-motion]::view-transition-new(rf-auth-modal) {
+  animation: rfRouteFadeIn 420ms ease both;
+}
+html[data-rf-auth-route-motion]::view-transition-old(rf-auth-content) {
+  animation: rfRouteFadeOut 140ms ease both;
+}
+html[data-rf-auth-route-motion]::view-transition-new(rf-auth-content) {
+  animation: rfRouteFadeIn 240ms 180ms ease both;
+}
+@keyframes rfRouteFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rfRouteFadeOut { from { opacity: 1; } to { opacity: 0; } }
+`;
+
+export function navigateAuthModal(navigate, to, options = {}, destination = 'auth') {
+  const next = () => navigate(to, options);
+  if (typeof document === 'undefined') return next();
+
+  const root = document.documentElement;
+  const source = document.querySelector('.rf-auth-dialog[data-phase="idle"],.rf-recovery-dialog[data-phase="idle"]');
+  const selector = destination === 'recovery' ? '.rf-recovery-dialog' : '.rf-auth-dialog';
+  if (!source || source.matches(selector) ||
+      typeof document.startViewTransition !== 'function' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return next();
+
+  if (authRouteTransition) return; // Ignore duplicate clicks during a route handoff.
+
+  const style = document.createElement('style');
+  style.id = AUTH_ROUTE_STYLE_ID;
+  style.textContent = authRouteMotionCSS;
+  document.head.append(style);
+  root.setAttribute('data-rf-auth-route-motion', '');
+
+  let navigated = false;
+  let transition;
+  const navigateOnce = () => {
+    if (navigated) return;
+    navigated = true;
+    return next();
+  };
+  const cleanup = () => {
+    if (authRouteTransition === transition) authRouteTransition = null;
+    root.removeAttribute('data-rf-auth-route-motion');
+    style.remove();
+  };
+
+  try {
+    transition = document.startViewTransition(async () => {
+      // BrowserRouter and DataRouter can commit at different times. Wait for
+      // the actual destination portal, not an arbitrary animation delay.
+      flushSync(() => { navigateOnce(); });
+      await new Promise(resolve => {
+        let observer;
+        let timeout;
+        const settle = () => {
+          observer?.disconnect();
+          window.clearTimeout(timeout);
+          resolve();
+        };
+        const check = () => {
+          const target = document.querySelector(selector);
+          if (!target || target === source || source.isConnected) return false;
+          // Prevent the destination's normal mount animation from starting
+          // again when the temporary View Transition stylesheet is removed.
+          target.style.animationName = 'none';
+          const content = target.querySelector('.rf-recovery-content');
+          if (content) content.style.animationName = 'none';
+          settle();
+          return true;
+        };
+        if (check()) return;
+        observer = new MutationObserver(check);
+        observer.observe(document.body, { childList: true, subtree: true });
+        timeout = window.setTimeout(() => {
+          // Lazy or redirected routes must never leave the UI frozen.
+          transition?.skipTransition();
+          settle();
+        }, 600);
+        check();
+      });
+    });
+    authRouteTransition = transition;
+    // A browser may skip snapshots (background tabs, resize, unsupported
+    // capture). Its update callback still navigates normally.
+    transition.ready.catch(() => {});
+    transition.updateCallbackDone.catch(() => {});
+    transition.finished.then(cleanup, cleanup);
+    return transition.finished.catch(() => {});
+  } catch {
+    cleanup();
+    return navigateOnce();
+  }
+}
+
+export function authModalLink(event, navigate, to, options, destination) {
+  // Preserve normal link behavior: opening in another tab/window, keyboard
+  // activation, browser context menus, and modified clicks.
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+      event.ctrlKey || event.shiftKey || event.altKey ||
+      (event.currentTarget.target && event.currentTarget.target !== '_self')) return;
+  event.preventDefault();
+  return navigateAuthModal(navigate, to, options, destination);
 }
 
 // Request and animation start together. An API result never skips a feedback phase.

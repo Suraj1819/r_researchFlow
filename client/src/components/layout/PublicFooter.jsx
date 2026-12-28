@@ -16,12 +16,92 @@ const footerStyles = `
     user-select: none;
     -webkit-touch-callout: none;
   }
+
+  /* Neutral navigation glyphs: preserve geometry and adapt contrast by theme. */
+  .rf-footer-icon-image { filter: grayscale(1) brightness(1.28); }
+  .dark .rf-footer-icon-image { filter: grayscale(1) brightness(2.45); }
+  .rf-footer-link[aria-current] .rf-footer-icon-image:not(.rf-footer-ai-image) {
+    filter: hue-rotate(-45deg) saturate(0.78) brightness(1.12);
+  }
+  .dark .rf-footer-link[aria-current] .rf-footer-icon-image:not(.rf-footer-ai-image) {
+    filter: hue-rotate(-45deg) saturate(0.75) brightness(1.72);
+  }
+
+  /* Show the supplied AI logo without applying the purple icon filter. */
+  .rf-footer-ai-image,
+  .dark .rf-footer-ai-image {
+    background: white;
+    border-radius: 50%;
+    transform: scale(1.12);
+    filter: none;
+  }
+
+  /* White glyph on the primary royal blue CTA, in either theme. */
+  .rf-footer-icon-primary .rf-footer-icon-image,
+  .dark .rf-footer-icon-primary .rf-footer-icon-image {
+    filter: brightness(0) invert(1);
+  }
+
+  .rf-footer-link {
+    position: relative;
+    isolation: isolate;
+  }
+  .rf-footer-link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 999px;
+    background: rgba(49, 89, 212, 0.07);
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 160ms ease, transform 240ms cubic-bezier(.22,1,.36,1);
+    pointer-events: none;
+  }
+  .rf-footer-link[aria-current]::before,
+  .rf-footer-link:focus-visible::before {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .dark .rf-footer-link::before { background: rgba(147, 180, 255, 0.10); }
+  @media (hover: hover) {
+    .rf-footer-link:hover::before {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    .rf-footer-link:hover .rf-footer-arrow {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  .rf-footer-link:focus-visible .rf-footer-arrow,
+  .rf-footer-link[aria-current] .rf-footer-arrow {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rf-footer-lock *, .rf-footer-lock *::before {
+      transition: none !important;
+    }
+  }
 `;
 
 const focus =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500';
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500';
 
-const muted = 'text-zinc-500 dark:text-zinc-400';
+const muted = 'text-zinc-600 dark:text-zinc-400';
+
+// Same brand palette as PublicHeader.
+const primaryButton = 'border-transparent bg-[#3159d4] text-white hover:bg-[#2749b9] dark:bg-[#4567d8] dark:text-white dark:hover:bg-[#3858c4]';
+const secondaryButton = 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
+
+const footerTones = {
+  sky: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+  violet: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
+  emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+  neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+};
 
 const routes = {
   home: '/',
@@ -133,48 +213,59 @@ function AiSearchWaveMark({ size = 15, className = '' }) {
   );
 }
 
-function ChatBotBadge({ size = 28, className = '' }) {
-  const [imgFailed, setImgFailed] = useState(false);
+// Files live in client/public/researchFlowIcons and are served at /researchFlowIcons/.
+const ICON_BASE = '/researchFlowIcons';
+
+function FooterIcon({ file, fallback: Fallback, tone = 'neutral', size = 32, className = '', primary = false }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => setFailed(false), [file]);
 
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-200/90 bg-white text-zinc-950 shadow-2xs dark:border-white/25 dark:bg-white dark:text-zinc-950',
+        'grid shrink-0 place-items-center overflow-hidden rounded-full',
+        primary && 'rf-footer-icon-primary text-white',
+        file === 'rf-ai.png' && 'bg-white',
+        failed && !primary && (footerTones[tone] || footerTones.neutral),
         className,
       )}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, ...(file === 'rf-ai.png' ? { borderRadius: '50%', overflow: 'hidden', clipPath: 'circle(50%)' } : {}) }}
     >
-      {!imgFailed ? (
+      {!failed ? (
         <img
-          src={BRAND.chatBotUrl}
+          src={`${ICON_BASE}/${file}`}
           alt=""
-          onError={() => setImgFailed(true)}
-          className="h-full w-full scale-105 object-cover"
-          draggable={false}
+          width={size}
+          height={size}
+          className={cn('rf-footer-icon-image block h-full w-full object-contain', file === 'rf-ai.png' && 'rf-footer-ai-image')}
+          loading="lazy"
           decoding="async"
+          draggable={false}
+          onError={() => setFailed(true)}
         />
-      ) : (
-        <AiSearchWaveMark size={Math.max(13, Math.round(size * 0.56))} />
-      )}
+      ) : Fallback ? (
+        <Fallback size={Math.max(12, Math.round(size * 0.5))} />
+      ) : null}
     </span>
   );
 }
 
 const exploreLinks = [
-  { to: '/#modules', label: 'Features', icon: SolidProjectsIcon },
-  { to: '/#how-it-works', label: 'How it works', icon: SolidWorkflowIcon },
-  { to: '/#researchflow-ai', label: 'ResearchFlow AI', isAi: true },
-  { to: '/#automation', label: 'Workflows', icon: SolidSubmissionIcon },
-  { to: '/#faq', label: 'FAQ', icon: SolidHelpIcon },
-  { to: routes.ideas, label: 'Project ideas', icon: SolidBookIcon },
+  { to: '/#modules', label: 'Features', file: 'rf-features.png', icon: SolidProjectsIcon, tone: 'sky' },
+  { to: '/#how-it-works', label: 'How it works', file: 'rf-how-it-works.png', icon: SolidWorkflowIcon, tone: 'neutral' },
+  { to: '/#researchflow-ai', label: 'ResearchFlow AI', file: 'rf-ai.png', icon: AiSearchWaveMark, tone: 'violet' },
+  { to: '/#automation', label: 'Workflows', file: 'rf-workflows.png', icon: SolidSubmissionIcon, tone: 'emerald' },
+  { to: '/#faq', label: 'FAQ', file: 'rf-faq.png', icon: SolidHelpIcon, tone: 'neutral' },
+  { to: routes.ideas, label: 'Project ideas', file: 'rf-project-ideas.png', icon: SolidBookIcon, tone: 'violet' },
 ];
 
 const workspaceLinks = [
-  { to: '/#roles', label: 'Workspaces', icon: SolidOverviewIcon },
-  { to: routes.student, label: 'Student sign in', icon: SolidLoginIcon },
-  { to: routes.faculty, label: 'Faculty sign in', icon: SolidSubmissionIcon },
-  { to: routes.register, label: 'Register', icon: SolidUserPlusIcon },
+  { to: '/#roles', label: 'Workspaces', file: 'rf-workspaces.png', icon: SolidOverviewIcon, tone: 'neutral' },
+  { to: routes.student, label: 'Student sign in', file: 'rf-login.png', icon: SolidLoginIcon, tone: 'sky' },
+  { to: routes.faculty, label: 'Faculty sign in', file: 'rf-login.png', icon: SolidLoginIcon, tone: 'emerald' },
+  { to: routes.register, label: 'Register', file: 'rf-register.png', icon: SolidUserPlusIcon, tone: 'violet' },
 ];
 
 const landingAnchors = new Set([
@@ -327,7 +418,23 @@ function useFooterNavigation() {
   const getLinkState = (to) =>
     to.startsWith('/#') ? undefined : { researchFlowFooterTop: true };
 
-  return { handleLinkClick, getLinkState };
+  const getCurrentLink = (to) => {
+    if (to.startsWith('/#')) {
+      const anchor = getLandingAnchor(to.slice(1));
+      return location.pathname === '/' && anchor === getLandingAnchor(location.hash)
+        ? 'location'
+        : undefined;
+    }
+    const target = to.split('?');
+    if (location.pathname !== target[0]) return undefined;
+    if (!target[1]) return 'page';
+    const expectedTab = new URLSearchParams(target[1]).get('tab');
+    return new URLSearchParams(location.search).get('tab') === expectedTab
+      ? 'page'
+      : undefined;
+  };
+
+  return { handleLinkClick, getLinkState, getCurrentLink };
 }
 
 function OriginalBrandIcon() {
@@ -375,151 +482,143 @@ function FooterNav({
   items,
   handleLinkClick,
   getLinkState,
+  getCurrentLink,
   explore = false,
 }) {
   return (
     <nav aria-label={title} className="min-w-0">
-      <h2 className="mb-2.5 px-1 text-[12px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+      <h2 className="mb-2 px-2 text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
         {title}
       </h2>
 
-      <ul
-        className={cn(
-          'grid min-w-0 gap-1',
-          explore ? 'grid-cols-2 gap-x-2' : 'grid-cols-2 gap-x-2 sm:grid-cols-1',
-        )}
-      >
-        {items.map(({ to, label, icon: Icon, isAi }) => (
-          <li key={to} className="min-w-0">
-            <Link
-              to={to}
-              state={getLinkState(to)}
-              onClick={(event) => handleLinkClick(event, to)}
-              className={cn(
-                'group flex min-h-10 w-full min-w-0 items-center justify-between gap-1.5 rounded-full px-1 py-1 text-[12.5px] font-medium text-zinc-600 transition-colors hover:bg-zinc-100/90 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-white sm:px-1.5 sm:text-[13px]',
-                focus,
-              )}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                {isAi ? (
-                  <ChatBotBadge
-                    size={28}
-                    className="transition-transform duration-200 group-hover:scale-105 sm:h-8 sm:w-8"
-                  />
-                ) : (
-                  <span
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-zinc-200/80 bg-white text-zinc-700 shadow-2xs transition-colors group-hover:border-zinc-300 group-hover:bg-zinc-900 group-hover:text-white dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:group-hover:border-zinc-700 dark:group-hover:bg-white dark:group-hover:text-zinc-950 sm:h-8 sm:w-8"
-                    aria-hidden="true"
-                  >
-                    <Icon size={15} />
-                  </span>
+      <ul className={cn(
+        'grid min-w-0 grid-cols-2 gap-x-1.5 gap-y-0.5',
+        !explore && 'lg:grid-cols-1',
+      )}>
+        {items.map(({ to, label, file, icon: Icon, tone = 'neutral' }) => {
+          const current = getCurrentLink(to);
+          return (
+            <li key={to} className="min-w-0">
+              <Link
+                to={to}
+                state={getLinkState(to)}
+                onClick={(event) => handleLinkClick(event, to)}
+                aria-current={current}
+                className={cn(
+                  'rf-footer-link group flex min-h-10 w-full min-w-0 items-center gap-2 rounded-full px-1.5 py-1.5 text-xs font-medium leading-4 touch-manipulation transition-colors sm:min-h-11 sm:px-2 sm:text-[13px]',
+                  current
+                    ? 'text-blue-800 dark:text-blue-200'
+                    : 'text-zinc-600 hover:text-blue-800 dark:text-zinc-400 dark:hover:text-blue-200',
+                  focus,
                 )}
-                <span className="truncate">{label}</span>
-              </span>
-              <SolidArrowRightIcon
-                size={13}
-                className="mr-1 hidden shrink-0 text-zinc-400 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100 dark:text-zinc-500 sm:block"
-              />
-            </Link>
-          </li>
-        ))}
+              >
+                <FooterIcon file={file} fallback={Icon} tone={tone} size={32} />
+                <span className="min-w-0 flex-1 break-words leading-4">{label}</span>
+                <SolidArrowRightIcon
+                  size={12}
+                  className="rf-footer-arrow hidden shrink-0 -translate-x-1 text-zinc-400 opacity-0 transition-[opacity,transform] duration-200 dark:text-zinc-500 xl:block"
+                />
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
 }
 
 export default function PublicFooter() {
-  const { handleLinkClick, getLinkState } = useFooterNavigation();
+  const { handleLinkClick, getLinkState, getCurrentLink } = useFooterNavigation();
+  const navigation = { handleLinkClick, getLinkState, getCurrentLink };
 
   return (
     <>
       <style>{footerStyles}</style>
+
       <footer
-        onMouseDown={(e) => {
-          if (e.detail > 1) e.preventDefault();
+        onMouseDown={(event) => {
+          if (event.detail > 1) event.preventDefault();
         }}
-        onSelectStart={(e) => e.preventDefault()}
-        className="rf-footer-lock mx-auto w-full max-w-[1312px] select-none px-3 pb-5 pt-4 text-zinc-950 dark:text-zinc-100 sm:px-5 sm:pb-8 sm:pt-6"
+        onSelectStart={(event) => event.preventDefault()}
+        className="rf-footer-lock mx-auto w-full max-w-[1312px] select-none px-3 pb-5 pt-4 text-zinc-950 dark:text-zinc-100 sm:px-5 sm:pb-7 sm:pt-5"
       >
-        <div className="overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_12px_36px_-22px_rgba(24,24,27,0.18)] dark:border-zinc-800 dark:bg-[#0e0e11] dark:shadow-none sm:rounded-[32px]">
-          <div className="grid min-w-0 grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:gap-6 sm:p-7 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.35fr)_minmax(0,0.85fr)] lg:items-start lg:gap-8 lg:p-8">
+        <div className="overflow-hidden rounded-[26px] border border-zinc-200/90 bg-white shadow-[0_12px_36px_-26px_rgba(24,24,27,0.20)] dark:border-zinc-800 dark:bg-[#18181b] dark:shadow-none sm:rounded-[28px]">
+          <div className="grid min-w-0 grid-cols-1 gap-5 p-4 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] sm:gap-5 sm:p-6 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,1.42fr)_minmax(0,0.82fr)] lg:items-start lg:gap-7 lg:p-7">
+
+            {/* ResearchFlow brand and account actions */}
             <div className="min-w-0 sm:col-span-2 lg:col-span-1">
               <Link
                 to={routes.home}
                 state={getLinkState(routes.home)}
                 onClick={(event) => handleLinkClick(event, routes.home)}
-                className={cn('inline-flex max-w-full items-center gap-3 rounded-full py-0.5', focus)}
+                className={cn('inline-flex max-w-full min-w-0 items-center gap-2.5 rounded-full', focus)}
                 aria-label="Research Flow home"
               >
-                <BrandLogo />
+                <BrandLogo className="h-11 w-11 sm:h-12 sm:w-12" />
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-bold tracking-tight text-zinc-950 dark:text-white">
+                  <span className="block text-[17px] font-semibold leading-6 tracking-[-0.035em] text-zinc-950 dark:text-white">
                     {BRAND.name}
                   </span>
-                  <span className={cn('mt-0.5 block truncate text-xs font-medium', muted)}>
+                  <span className={cn('mt-0.5 block text-xs leading-4', muted)}>
                     {BRAND.tagline}
                   </span>
                 </span>
               </Link>
 
-              <p className={cn('mt-3 max-w-xs text-sm leading-6 sm:mt-4', muted)}>
+              <p className={cn('mt-3 max-w-xs text-sm leading-[1.6]', muted)}>
                 Manage academic projects, organise team submissions and track faculty feedback in one workspace.
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5">
+              <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
                 <Link
                   to={routes.register}
                   state={getLinkState(routes.register)}
                   onClick={(event) => handleLinkClick(event, routes.register)}
                   className={cn(
-                    'inline-flex h-10 items-center gap-2 rounded-full bg-zinc-950 px-4 text-[13px] font-semibold text-white shadow-2xs transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200',
+                    'group inline-flex min-h-10 min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition-colors',
+                    primaryButton,
                     focus,
                   )}
                 >
-                  <span>Create an account</span>
-                  <SolidArrowRightIcon size={15} />
+                  <FooterIcon file="rf-register.png" fallback={SolidUserPlusIcon} tone="violet" size={23} primary />
+                  <span>Create account</span>
                 </Link>
+
                 <Link
                   to={routes.student}
                   state={getLinkState(routes.student)}
                   onClick={(event) => handleLinkClick(event, routes.student)}
                   className={cn(
-                    'inline-flex h-10 items-center rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white',
+                    'inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full border px-4 text-[13px] font-semibold transition-colors',
+                    secondaryButton,
                     focus,
                   )}
                 >
+                  <FooterIcon file="rf-login.png" fallback={SolidLoginIcon} tone="sky" size={23} />
                   Sign in
                 </Link>
               </div>
             </div>
 
-            <div className="min-w-0 border-t border-zinc-200/80 pt-4 dark:border-zinc-800/80 sm:pt-5 lg:border-t-0 lg:pt-0">
-              <FooterNav
-                title="Explore"
-                items={exploreLinks}
-                handleLinkClick={handleLinkClick}
-                getLinkState={getLinkState}
-                explore
-              />
+            {/* Navigation: compact two-column links on mobile, separated
+                groups on desktop. No truncated mobile labels. */}
+            <div className="min-w-0 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+              <FooterNav title="Explore" items={exploreLinks} explore {...navigation} />
             </div>
 
-            <div className="min-w-0 border-t border-zinc-200/80 pt-4 dark:border-zinc-800/80 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-5 lg:pt-0">
-              <FooterNav
-                title="Your workspace"
-                items={workspaceLinks}
-                handleLinkClick={handleLinkClick}
-                getLinkState={getLinkState}
-              />
+            <div className="min-w-0 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+              <FooterNav title="Your workspace" items={workspaceLinks} {...navigation} />
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-zinc-200/85 bg-zinc-50/70 px-4 py-3.5 dark:border-zinc-800/85 dark:bg-zinc-900/40 sm:px-7 lg:px-8">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {/* Quiet bottom row, without an extra heavy surface. */}
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-zinc-100 px-4 py-3 dark:border-zinc-700/60 sm:px-6 lg:px-7">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               <p className={cn('text-xs font-medium', muted)}>
                 © {new Date().getFullYear()} {BRAND.name}
               </p>
-              <span aria-hidden="true" className="hidden h-3.5 w-px bg-zinc-300 dark:bg-zinc-700 sm:inline-block" />
-              <span className={cn('hidden text-xs sm:inline', muted)}>
+              <span aria-hidden="true" className="hidden h-3 w-px bg-zinc-200 dark:bg-zinc-700 sm:inline-block" />
+              <span className="hidden text-xs text-zinc-500 dark:text-zinc-400 sm:inline">
                 Academic research &amp; supervision
               </span>
             </div>
@@ -528,12 +627,13 @@ export default function PublicFooter() {
               type="button"
               onClick={() => scrollToTop()}
               className={cn(
-                'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-700 shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white',
+                'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors',
+                secondaryButton,
                 focus,
               )}
             >
               <span>Back to top</span>
-              <SolidArrowUpIcon size={14} />
+              <FooterIcon file="rf-back-to-top.png" fallback={SolidArrowUpIcon} size={21} />
             </button>
           </div>
         </div>

@@ -1,12 +1,53 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, X, Eye, EyeOff } from 'lucide-react';
-import { FeedbackOrb, feedbackStyles } from './AuthFeedback';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, X, Eye, EyeOff, Mail, MailCheck, KeyRound, RefreshCw, LockKeyhole, Check, ShieldCheck, LogIn } from 'lucide-react';
+import { FeedbackOrb, feedbackStyles, authModalLink } from './AuthFeedback';
 
 const LandingPage = lazy(() => import('./LandingPage'));
 
+/* Use the shared PNG set, retaining the original icon as an asset-failure fallback. */
+const recoveryIcons = new Map([
+  [ArrowLeft, 'rf-arrow-right.png'],
+  [ArrowRight, 'rf-arrow-right.png'],
+  [X, 'rf-close.png'],
+  [Eye, 'rf-eye.png'],
+  [EyeOff, 'rf-eye-off.png'],
+  [Mail, 'rf-mail.png'],
+  [MailCheck, 'rf-mail-check.png'],
+  [KeyRound, 'rf-key.png'],
+  [RefreshCw, 'rf-reset.png'],
+  [LockKeyhole, 'rf-lock.png'],
+  [Check, 'rf-check.png'],
+  [ShieldCheck, 'rf-shield-check.png'],
+  [LogIn, 'rf-login.png'],
+]);
+
+export function RecoveryGlyph({ icon: Icon, size = 16, className = '', style, ...props }) {
+  const file = recoveryIcons.get(Icon);
+  const [failedFile, setFailedFile] = useState(null);
+  if (!Icon) return null;
+  if (!file || failedFile === file) {
+    return <Icon size={size} className={className} style={style} aria-hidden="true" {...props}/>;
+  }
+  const src = '/researchFlowIcons/' + file;
+  return (
+    <span aria-hidden="true" className={`rf-recovery-glyph ${className}`}
+      style={{ width: size, height: size, '--rf-recovery-icon-url': `url("${src}")`,
+        '--rf-recovery-icon-angle': Icon === ArrowLeft ? '180deg' : '0deg', ...style }} {...props}>
+      <img src={src} alt="" width={size} height={size} draggable={false} decoding="async"
+        onError={() => setFailedFile(file)} />
+      <span className="rf-recovery-glyph-mask" />
+    </span>
+  );
+}
+
 const css = `
+.rf-recovery-glyph{display:inline-grid;grid-template:100% / 100%;flex-shrink:0;vertical-align:middle;pointer-events:none}
+.rf-recovery-glyph>img,.rf-recovery-glyph-mask{grid-area:1/1;width:100%;height:100%;pointer-events:none}
+.rf-recovery-glyph>img{opacity:0;object-fit:contain}
+.rf-recovery-glyph-mask{background:currentColor;transform:rotate(var(--rf-recovery-icon-angle,0deg)) scale(1.16);-webkit-mask:var(--rf-recovery-icon-url) center / contain no-repeat;mask:var(--rf-recovery-icon-url) center / contain no-repeat}
+
 .rf-recovery-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:clamp(9px,2vw,22px);background:rgba(18,20,29,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);font-family:Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden;isolation:isolate}
 .rf-recovery-backdrop *{box-sizing:border-box}
 .rf-recovery-dialog{position:relative;width:100%;max-width:520px;min-width:0;height:var(--rf-recovery-height,auto);max-height:calc(100vh - 2 * clamp(9px,2vw,22px));max-height:calc(100dvh - 2 * clamp(9px,2vw,22px));display:flex;flex-direction:column;background:#fff;color:#18181b;border:1px solid #e8e8ed;border-radius:28px;box-shadow:0 24px 70px -20px #171b3966;animation:rfRecoveryEnter .32s cubic-bezier(.22,1,.36,1);transition:height .34s cubic-bezier(.22,1,.36,1)}
@@ -19,20 +60,20 @@ const css = `
 .rf-recovery-heading{display:flex;align-items:center;gap:12px;padding-right:35px;margin-bottom:24px}
 .rf-recovery-heading h1{font-size:clamp(1.55rem,4vw,2rem);line-height:1.15;letter-spacing:-.045em;font-weight:650;margin:0;overflow-wrap:anywhere}
 .rf-recovery-heading p{font-size:14px;line-height:1.45;margin:5px 0 0;overflow-wrap:anywhere}
-.rf-recovery-icon{display:grid;place-items:center;flex-shrink:0;width:46px;height:46px;border-radius:15px}
+.rf-recovery-icon{display:grid;place-items:center;flex-shrink:0;width:46px;height:46px;border-radius:50%}
 .rf-recovery-content{animation:rfRecoveryContent .25s ease-out}
 .rf-recovery-background{pointer-events:none;user-select:none;min-width:0}
-.rf-recovery-field{--rf-field-active:#0284c7;--rf-field-neutral:#a1a1aa}
-.rf-recovery-field[data-tone="violet"]{--rf-field-active:#7c3aed}
-.dark .rf-recovery-field{--rf-field-active:#38bdf8;--rf-field-neutral:#71717a}
-.dark .rf-recovery-field[data-tone="violet"]{--rf-field-active:#a78bfa}
+.rf-recovery-field{--rf-field-active:#3159d4;--rf-field-neutral:#a1a1aa}
+.rf-recovery-field[data-tone="violet"]{--rf-field-active:#3159d4}
+.dark .rf-recovery-field{--rf-field-active:#93b4ff;--rf-field-neutral:#71717a}
+.dark .rf-recovery-field[data-tone="violet"]{--rf-field-active:#93b4ff}
 .rf-recovery-field-icon{color:var(--rf-field-neutral);transition:color .18s ease}
 .rf-recovery-field input:not(:placeholder-shown) ~ .rf-recovery-field-icon{color:var(--rf-field-active)}
 @media(prefers-reduced-motion:reduce){.rf-recovery-field-icon{transition:none}}
 
 @keyframes rfRecoveryEnter{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes rfRecoveryContent{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:540px){.rf-recovery-dialog{border-radius:24px}.rf-recovery-card{padding:22px 18px 18px}.rf-recovery-heading{gap:10px;margin-bottom:19px;padding-right:30px}.rf-recovery-heading h1{font-size:clamp(1.4rem,5.5vw,1.8rem)}.rf-recovery-heading p{font-size:13px}.rf-recovery-icon{width:40px;height:40px;border-radius:13px}.rf-recovery-close{top:11px;right:11px;width:34px;height:34px}}
+@media(max-width:540px){.rf-recovery-dialog{border-radius:24px}.rf-recovery-card{padding:22px 18px 18px}.rf-recovery-heading{gap:10px;margin-bottom:19px;padding-right:30px}.rf-recovery-heading h1{font-size:clamp(1.4rem,5.5vw,1.8rem)}.rf-recovery-heading p{font-size:13px}.rf-recovery-icon{width:40px;height:40px;border-radius:50%}.rf-recovery-close{top:11px;right:11px;width:34px;height:34px}}
 @media(max-height:600px){.rf-recovery-card{padding-block:19px 16px}.rf-recovery-heading{margin-bottom:15px}}
 @media(prefers-reduced-motion:reduce){.rf-recovery-dialog,.rf-recovery-content{animation:none!important;transition:none!important}}
 `;
@@ -40,8 +81,8 @@ const css = `
 const focusable = 'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 const useSafeLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export const recoveryAction = 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#3159d4] bg-[#3159d4] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2749b9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400';
-export const recoveryLink = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white';
+export const recoveryAction = 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#3159d4] bg-[#3159d4] px-5 text-sm font-semibold text-white transition-colors enabled:hover:bg-[#2749b9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#4567d8] dark:bg-[#4567d8] dark:enabled:hover:bg-[#3858c4]';
+export const recoveryLink = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white';
 
 export function loginDestination(tab, role) {
   return ['faculty-login','staff-login','admin-login'].includes(tab) || ['faculty','coordinator','admin','staff','reviewer'].includes(role)
@@ -54,9 +95,9 @@ export function RecoveryField({ id, label, error, icon: Icon, registration, defa
       <label htmlFor={id} className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{label}</label>
       <div className="rf-recovery-field relative mt-1.5" data-tone={showToggle ? 'violet' : 'sky'}>
         <input id={id} {...registration} defaultValue={defaultValue} type={showToggle ? (visible ? 'text' : 'password') : type} placeholder={placeholder || ' '} autoComplete={autoComplete} disabled={disabled} aria-invalid={Boolean(error)} aria-describedby={error ? id + '-error' : undefined}
-          className={`min-h-12 w-full min-w-0 rounded-full border bg-zinc-50/85 py-2.5 pl-10 ${showToggle ? 'pr-12' : 'pr-4'} text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-500 focus:bg-white focus:ring-4 disabled:opacity-60 dark:bg-zinc-800 dark:text-white dark:focus:bg-zinc-800 sm:text-sm ${error ? 'border-rose-400 focus:ring-rose-500/15 dark:border-rose-500/60' : 'border-zinc-200 focus:border-[#3159d4] focus:ring-[#3159d4]/10 dark:border-zinc-700 dark:focus:border-indigo-400'}`}/>
-        <Icon size={17} aria-hidden="true" className="rf-recovery-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"/>
-        {showToggle && <button type="button" disabled={disabled} onClick={onToggle} aria-label={visible ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-zinc-500 hover:bg-zinc-200/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-700">{visible ? <EyeOff size={16}/> : <Eye size={16}/>}</button>}
+          className={`min-h-12 w-full min-w-0 rounded-full border bg-zinc-50/85 py-2.5 pl-10 ${showToggle ? 'pr-12' : 'pr-4'} text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-500 focus:bg-white focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-800 dark:text-white dark:focus:bg-zinc-800 sm:text-sm ${error ? 'border-rose-400 focus:ring-rose-500/15 dark:border-rose-500/60' : 'border-zinc-200 focus:border-[#3159d4] focus:ring-[#3159d4]/10 dark:border-zinc-700 dark:focus:border-blue-400'}`}/>
+        <RecoveryGlyph icon={Icon} size={17} className="rf-recovery-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"/>
+        {showToggle && <button type="button" disabled={disabled} onClick={onToggle} aria-label={visible ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-zinc-500 hover:bg-zinc-200/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:text-zinc-400 dark:hover:bg-zinc-700">{visible ? <RecoveryGlyph icon={EyeOff} size={16}/> : <RecoveryGlyph icon={Eye} size={16}/>}</button>}
       </div>
       {error && <p id={id + '-error'} role="alert" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
     </div>
@@ -64,11 +105,12 @@ export function RecoveryField({ id, label, error, icon: Icon, registration, defa
 }
 
 export function RecoverySubmit({ busy, children, waiting, disabled = false, icon: Icon }) {
-  return <button className={recoveryAction + ' rf-submit-morph'} type="submit" disabled={busy || disabled} aria-label={busy ? waiting : undefined}><span className="rf-submit-label">{children}{Icon && <Icon size={17} aria-hidden="true"/>}</span></button>;
+  return <button className={recoveryAction + ' rf-submit-morph'} type="submit" disabled={busy || disabled} aria-label={busy ? waiting : undefined}><span className="rf-submit-label">{children}{Icon && <RecoveryGlyph icon={Icon} size={17}/>}</span></button>;
 }
 
 export function RecoveryBack({ to, busy }) {
-  return <div className="mt-4 flex justify-center border-t border-zinc-100 pt-2 dark:border-zinc-800">{busy ? <span className={recoveryLink + ' opacity-50'}><ArrowLeft size={16}/> Back to sign in</span> : <Link to={to} className={recoveryLink}><ArrowLeft size={16}/> Back to sign in</Link>}</div>;
+  const navigate = useNavigate();
+  return <div className="mt-4 flex justify-center border-t border-zinc-100 pt-2 dark:border-zinc-800">{busy ? <span className={recoveryLink + ' opacity-50'}><RecoveryGlyph icon={ArrowLeft} size={16}/> Back to sign in</span> : <Link to={to} onClick={event => authModalLink(event, navigate, to, {}, 'auth')} className={recoveryLink}><RecoveryGlyph icon={ArrowLeft} size={16}/> Back to sign in</Link>}</div>;
 }
 
 export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky', busy = false, phase = 'idle', onClose, children }) {
@@ -158,9 +200,9 @@ export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky
       <FeedbackOrb />
       {busy && <span className="sr-only" role="status" aria-live="polite">{phase === 'sad' ? 'Request failed' : phase === 'smile' ? 'Request successful' : phase === 'logo' ? 'Finishing request' : 'Processing request'}</span>}
       <div ref={panelRef} className="rf-morph-form" aria-hidden={busy ? true : undefined}>
-      <button ref={closeRef} type="button" disabled={busy} onClick={onClose} aria-label="Close authentication" className="rf-recovery-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-40"><X size={19}/></button>
+      <button ref={closeRef} type="button" disabled={busy} onClick={onClose} aria-label="Close authentication" className="rf-recovery-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40"><RecoveryGlyph icon={X} size={19}/></button>
       <div className="rf-recovery-scroll"><div ref={contentRef} className="rf-recovery-card">
-        {title && <header className="rf-recovery-heading">{Icon && <span className={'rf-recovery-icon ' + (tone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300')}><Icon size={23} aria-hidden="true"/></span>}<div className="min-w-0"><h1 id="rf-recovery-title">{title}</h1><p className="text-zinc-600 dark:text-zinc-400">{subtitle}</p></div></header>}
+        {title && <header className="rf-recovery-heading">{Icon && <span className={'rf-recovery-icon ' + (tone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300')}><RecoveryGlyph icon={Icon} size={23}/></span>}<div className="min-w-0"><h1 id="rf-recovery-title">{title}</h1><p className="text-zinc-600 dark:text-zinc-400">{subtitle}</p></div></header>}
         <div key={title} className="rf-recovery-content">{children}</div>
       </div></div>
       </div>

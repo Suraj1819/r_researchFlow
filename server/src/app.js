@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { config } from './config/index.js';
 import routes from './routes/index.js';
+import registrationRoutes from './routes/registration.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -39,6 +40,9 @@ const limiter = rateLimit({
   },
 });
 app.use(limiter);
+
+// Public registration endpoint (before protected routes and 404).
+app.use('/api/v1/auth', registrationRoutes);
 
 // API routes
 app.use('/api/v1', routes);

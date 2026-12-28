@@ -9,10 +9,72 @@ const BRAND = {
   name: 'Research Flow',
   tagline: 'Research & Project Workspace',
   logoUrl: '/researchFlow3.png',
-  chatBotUrl: '/chatBot.png',
+  chatBotUrl: '/researchFlowIcons/rf-ai.png',
 };
 
 const landingStyles = `
+  .rf-landing-glyph {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+  }
+  .rf-landing-glyph-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scale(1.22);
+    pointer-events: none;
+  }
+  /* Neutral icons are the default; only roles, statuses and actions receive accent color. */
+  .rf-landing-glyph-image { filter: grayscale(1) brightness(1.28); }
+  .dark .rf-landing-glyph-image { filter: grayscale(1) brightness(2.45); }
+  .rf-landing-selected .rf-landing-glyph-image {
+    filter: hue-rotate(-45deg) saturate(0.78) brightness(1.12);
+  }
+  .dark .rf-landing-selected .rf-landing-glyph-image {
+    filter: hue-rotate(-45deg) saturate(0.75) brightness(1.72);
+  }
+  .rf-landing-inverse .rf-landing-glyph-image,
+  .dark .rf-landing-inverse .rf-landing-glyph-image {
+    filter: brightness(0) invert(1);
+  }
+  .rf-landing-glyph-mask {
+    display: none;
+    width: 100%;
+    height: 100%;
+    transform: scale(1.22);
+    background-color: currentColor;
+    -webkit-mask: var(--rf-icon-url) center / contain no-repeat;
+    mask: var(--rf-icon-url) center / contain no-repeat;
+  }
+  /* Keep semantic status glyphs green, amber and red where the original UI uses them. */
+  :is([class*="text-emerald-"], [class*="text-amber-"], [class*="text-rose-"]) > .rf-landing-glyph > .rf-landing-glyph-image,
+  .rf-landing-glyph:is([class*="text-emerald-"], [class*="text-amber-"], [class*="text-rose-"]) > .rf-landing-glyph-image { display: none; }
+  :is([class*="text-emerald-"], [class*="text-amber-"], [class*="text-rose-"]) > .rf-landing-glyph > .rf-landing-glyph-mask,
+  .rf-landing-glyph:is([class*="text-emerald-"], [class*="text-amber-"], [class*="text-rose-"]) > .rf-landing-glyph-mask { display: block; }
+
+  .rf-landing-glyph[data-icon="rf-student.png"] > .rf-landing-glyph-image {
+    display: block;
+    filter: hue-rotate(-45deg) saturate(.85) brightness(1.12);
+  }
+  .rf-landing-glyph[data-icon="rf-faculty.png"] > .rf-landing-glyph-image {
+    display: block;
+    filter: hue-rotate(-90deg) saturate(.88) brightness(1.10);
+  }
+  .dark .rf-landing-glyph[data-icon="rf-student.png"] > .rf-landing-glyph-image {
+    filter: hue-rotate(-45deg) saturate(.82) brightness(1.35);
+  }
+  .dark .rf-landing-glyph[data-icon="rf-faculty.png"] > .rf-landing-glyph-image {
+    filter: hue-rotate(-90deg) saturate(.85) brightness(1.35);
+  }
+  .rf-landing-glyph:is([data-icon="rf-student.png"], [data-icon="rf-faculty.png"]) > .rf-landing-glyph-mask {
+    display: none;
+  }
+
   @keyframes rf-float-slow {
     0%, 100% { transform: translateY(0px) rotate(var(--rf-rot, 0deg)); }
     50% { transform: translateY(-9px) rotate(var(--rf-rot, 0deg)); }
@@ -99,7 +161,7 @@ const landingStyles = `
     border-radius: 22px;
   }
   .rf-timeline-button:focus-visible {
-    outline: 2px solid #7c3aed;
+    outline: 2px solid #3159d4;
     outline-offset: 4px;
   }
   .rf-timeline-marker {
@@ -119,14 +181,14 @@ const landingStyles = `
     box-shadow: 0 0 0 4px #131318;
   }
   .rf-timeline-marker[data-selected="true"] {
-    border-color: #a78bfa;
-    background: #f5f0ff;
-    box-shadow: 0 0 0 4px #f7f7fa, 0 0 0 6px #c4b5fd;
+    border-color: #93b4ff;
+    background: #eef3ff;
+    box-shadow: 0 0 0 4px #f7f7fa, 0 0 0 6px #c9d9ff;
   }
   .dark .rf-timeline-marker[data-selected="true"] {
-    border-color: #a78bfa;
-    background: #302447;
-    box-shadow: 0 0 0 4px #131318, 0 0 0 6px #6d48ac;
+    border-color: #93b4ff;
+    background: #202c45;
+    box-shadow: 0 0 0 4px #131318, 0 0 0 6px #4162af;
   }
   .rf-timeline-card {
     display: flex;
@@ -149,12 +211,12 @@ const landingStyles = `
   .rf-timeline-button:hover .rf-timeline-card { border-color: #a1a1aa; }
   .dark .rf-timeline-button:hover .rf-timeline-card { border-color: #71717a; }
   .rf-timeline-card[data-selected="true"] {
-    border-color: #8b5cf6;
-    box-shadow: 0 0 0 1px #8b5cf6, 0 10px 25px -22px rgba(124,58,237,.34);
+    border-color: #6384e5;
+    box-shadow: 0 0 0 1px #6384e5, 0 10px 25px -22px rgba(49,89,212,.25);
   }
   .dark .rf-timeline-card[data-selected="true"] {
-    border-color: #a78bfa;
-    box-shadow: 0 0 0 1px #a78bfa;
+    border-color: #93b4ff;
+    box-shadow: 0 0 0 1px #93b4ff;
   }
   .rf-timeline-meta { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; }
   @container (min-width: 735px) {
@@ -191,10 +253,10 @@ const landingStyles = `
     .rf-timeline-card { padding: 24px; }
   }
   .rf-showcase {
-    background: linear-gradient(145deg, rgba(255,255,255,.85), rgba(237,234,249,.82));
+    background: linear-gradient(145deg, rgba(255,255,255,.85), rgba(235,241,250,.82));
   }
   .dark .rf-showcase {
-    background: linear-gradient(145deg, #25242d, #191a22);
+    background: linear-gradient(145deg, #22262d, #191c23);
   }
   .rf-preview { container-type: inline-size; }
   .rf-strip-wrap { container-type: inline-size; min-width: 0; }
@@ -354,111 +416,141 @@ function Reveal({ children, className, delay = 0 }) {
   );
 }
 
-function SolidGlyph({ children, size = 20, className }) {
+const LANDING_ICON_BASE = '/researchFlowIcons';
+
+function SolidGlyph({ file, children, size = 20, className }) {
+  const [failed, setFailed] = useState(false);
+  const src = `${LANDING_ICON_BASE}/${file}`;
+  useEffect(() => setFailed(false), [file]);
+
+  if (!file || failed) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className={className}>
+        {children}
+      </svg>
+    );
+  }
+
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className={className}>
-      {children}
-    </svg>
+    <span
+      aria-hidden="true"
+      data-icon={file}
+      className={cn('rf-landing-glyph', className)}
+      style={{ width: size, height: size, '--rf-icon-url': `url("${src}")` }}
+    >
+      <img src={src} alt="" width={size} height={size} className="rf-landing-glyph-image" decoding="async" draggable={false} onError={() => setFailed(true)} />
+      <span className="rf-landing-glyph-mask" />
+    </span>
   );
 }
 
 const Users = (p) => (
-  <SolidGlyph {...p}><path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-users.png"><path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" /></SolidGlyph>
 );
 const FolderOpen = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-projects.png"><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></SolidGlyph>
 );
 const CheckCircle = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-check-circle.png"><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></SolidGlyph>
 );
 const Clock = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-clock.png"><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></SolidGlyph>
 );
 const ShieldCheck = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" clipRule="evenodd" d="M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-shield-check.png"><path fillRule="evenodd" clipRule="evenodd" d="M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z" /></SolidGlyph>
 );
 const GraduationCap = (p) => (
-  <SolidGlyph {...p}><path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-student.png"><path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" /></SolidGlyph>
 );
 const CalendarDays = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-calendar.png"><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></SolidGlyph>
 );
 const MessageSquare = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" clipRule="evenodd" d="M4.5 3.75A2.75 2.75 0 0 0 1.75 6.5v8.25A2.75 2.75 0 0 0 4.5 17.5h2.1l3.65 3.1a1.1 1.1 0 0 0 1.8-.84V17.5h7.45a2.75 2.75 0 0 0 2.75-2.75V6.5a2.75 2.75 0 0 0-2.75-2.75h-15Zm3 5.25a.9.9 0 0 0 0 1.8h9a.9.9 0 1 0 0-1.8h-9Zm0 3.5a.9.9 0 0 0 0 1.8h5.5a.9.9 0 1 0 0-1.8h-5.5Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-messages.png"><path fillRule="evenodd" clipRule="evenodd" d="M4.5 3.75A2.75 2.75 0 0 0 1.75 6.5v8.25A2.75 2.75 0 0 0 4.5 17.5h2.1l3.65 3.1a1.1 1.1 0 0 0 1.8-.84V17.5h7.45a2.75 2.75 0 0 0 2.75-2.75V6.5a2.75 2.75 0 0 0-2.75-2.75h-15Zm3 5.25a.9.9 0 0 0 0 1.8h9a.9.9 0 1 0 0-1.8h-9Zm0 3.5a.9.9 0 0 0 0 1.8h5.5a.9.9 0 1 0 0-1.8h-5.5Z" /></SolidGlyph>
 );
 const Search = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-search.png"><path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" /></SolidGlyph>
 );
 const Layers3 = (p) => (
-  <SolidGlyph {...p}><path d="M11.48 3.12a1.15 1.15 0 0 1 1.04 0l8.25 4.25a1 1 0 0 1 0 1.78l-8.25 4.25a1.15 1.15 0 0 1-1.04 0L3.23 9.15a1 1 0 0 1 0-1.78l8.25-4.25Zm-7.3 9.65 7.3 3.76a1.15 1.15 0 0 0 1.04 0l7.3-3.76 1.05.54a1 1 0 0 1 0 1.78l-8.35 4.3a1.15 1.15 0 0 1-1.04 0l-8.35-4.3a1 1 0 0 1 0-1.78l1.05-.54Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-layers.png"><path d="M11.48 3.12a1.15 1.15 0 0 1 1.04 0l8.25 4.25a1 1 0 0 1 0 1.78l-8.25 4.25a1.15 1.15 0 0 1-1.04 0L3.23 9.15a1 1 0 0 1 0-1.78l8.25-4.25Zm-7.3 9.65 7.3 3.76a1.15 1.15 0 0 0 1.04 0l7.3-3.76 1.05.54a1 1 0 0 1 0 1.78l-8.35 4.3a1.15 1.15 0 0 1-1.04 0l-8.35-4.3a1 1 0 0 1 0-1.78l1.05-.54Z" /></SolidGlyph>
 );
 const ArrowRight = (p) => (
-  <SolidGlyph {...p}><path d="M13.22 5.47a1.1 1.1 0 0 1 1.56 0l5.5 5.5a1.1 1.1 0 0 1 0 1.56l-5.5 5.5a1.1 1.1 0 0 1-1.56-1.56l3.62-3.62H4.5a1.1 1.1 0 1 1 0-2.2h12.34l-3.62-3.62a1.1 1.1 0 0 1 0-1.56Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-arrow-right.png"><path d="M13.22 5.47a1.1 1.1 0 0 1 1.56 0l5.5 5.5a1.1 1.1 0 0 1 0 1.56l-5.5 5.5a1.1 1.1 0 0 1-1.56-1.56l3.62-3.62H4.5a1.1 1.1 0 1 1 0-2.2h12.34l-3.62-3.62a1.1 1.1 0 0 1 0-1.56Z" /></SolidGlyph>
 );
 const ArrowUpRight = (p) => (
-  <SolidGlyph {...p}><path d="M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-arrow-up-right.png"><path d="M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z" /></SolidGlyph>
 );
 const Check = (p) => (
-  <SolidGlyph {...p}><path d="M19.28 6.72a1.15 1.15 0 0 1 0 1.62l-8.5 8.5a1.15 1.15 0 0 1-1.62 0l-4-4a1.15 1.15 0 1 1 1.62-1.62l3.19 3.19 7.69-7.69a1.15 1.15 0 0 1 1.62 0Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-check.png"><path d="M19.28 6.72a1.15 1.15 0 0 1 0 1.62l-8.5 8.5a1.15 1.15 0 0 1-1.62 0l-4-4a1.15 1.15 0 1 1 1.62-1.62l3.19 3.19 7.69-7.69a1.15 1.15 0 0 1 1.62 0Z" /></SolidGlyph>
 );
 const Sparkles = (p) => (
-  <SolidGlyph {...p}><path d="M12 2.5c.35 0 .66.22.77.55l1.48 4.45 4.45 1.48a.81.81 0 0 1 0 1.54l-4.45 1.48-1.48 4.45a.81.81 0 0 1-1.54 0l-1.48-4.45-4.45-1.48a.81.81 0 0 1 0-1.54l4.45-1.48 1.48-4.45A.81.81 0 0 1 12 2.5Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-sparkles.png"><path d="M12 2.5c.35 0 .66.22.77.55l1.48 4.45 4.45 1.48a.81.81 0 0 1 0 1.54l-4.45 1.48-1.48 4.45a.81.81 0 0 1-1.54 0l-1.48-4.45-4.45-1.48a.81.81 0 0 1 0-1.54l4.45-1.48 1.48-4.45A.81.81 0 0 1 12 2.5Z" /></SolidGlyph>
 );
 const Workflow = (p) => (
-  <SolidGlyph {...p}><path d="M5.5 3.25A2.25 2.25 0 0 0 3.25 5.5v3A2.25 2.25 0 0 0 5.5 10.75h3A2.25 2.25 0 0 0 10.75 8.5V7.75h2.5v4.5H10.75V11.5A2.25 2.25 0 0 0 8.5 9.25h-3A2.25 2.25 0 0 0 3.25 11.5v3A2.25 2.25 0 0 0 5.5 16.75h3a2.25 2.25 0 0 0 2.25-2.25v-.75h2.5v1.75A2.25 2.25 0 0 0 15.5 17.75h3a2.25 2.25 0 0 0 2.25-2.25v-3A2.25 2.25 0 0 0 18.5 10.25h-3a2.25 2.25 0 0 0-2.25 2.25v.75h-2.5v-4.5h2.5V9.5A2.25 2.25 0 0 0 15.5 11.75h3A2.25 2.25 0 0 0 20.75 9.5v-3A2.25 2.25 0 0 0 18.5 4.25h-3A2.25 2.25 0 0 0 13.25 6.5v.25h-2.5V5.5A2.25 2.25 0 0 0 8.5 3.25h-3Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-workflows.png"><path d="M5.5 3.25A2.25 2.25 0 0 0 3.25 5.5v3A2.25 2.25 0 0 0 5.5 10.75h3A2.25 2.25 0 0 0 10.75 8.5V7.75h2.5v4.5H10.75V11.5A2.25 2.25 0 0 0 8.5 9.25h-3A2.25 2.25 0 0 0 3.25 11.5v3A2.25 2.25 0 0 0 5.5 16.75h3a2.25 2.25 0 0 0 2.25-2.25v-.75h2.5v1.75A2.25 2.25 0 0 0 15.5 17.75h3a2.25 2.25 0 0 0 2.25-2.25v-3A2.25 2.25 0 0 0 18.5 10.25h-3a2.25 2.25 0 0 0-2.25 2.25v.75h-2.5v-4.5h2.5V9.5A2.25 2.25 0 0 0 15.5 11.75h3A2.25 2.25 0 0 0 20.75 9.5v-3A2.25 2.25 0 0 0 18.5 4.25h-3A2.25 2.25 0 0 0 13.25 6.5v.25h-2.5V5.5A2.25 2.25 0 0 0 8.5 3.25h-3Z" /></SolidGlyph>
 );
 const FileText = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" d="M6 2.5h8.15c.4 0 .78.16 1.06.44l4.35 4.35c.28.28.44.66.44 1.06V19A2.5 2.5 0 0 1 17.5 21.5H6A2.5 2.5 0 0 1 3.5 19V5A2.5 2.5 0 0 1 6 2.5Zm7.5 1.9V8h3.6l-3.6-3.6ZM8 11.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8Z" clipRule="evenodd" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-file.png"><path fillRule="evenodd" d="M6 2.5h8.15c.4 0 .78.16 1.06.44l4.35 4.35c.28.28.44.66.44 1.06V19A2.5 2.5 0 0 1 17.5 21.5H6A2.5 2.5 0 0 1 3.5 19V5A2.5 2.5 0 0 1 6 2.5Zm7.5 1.9V8h3.6l-3.6-3.6ZM8 11.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H8Zm0 4a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H8Z" clipRule="evenodd" /></SolidGlyph>
 );
 const BookOpen = (p) => (
-  <SolidGlyph {...p}><path d="M3.2 4.3c3.5-.6 6.3.2 7.8 1.7v14.1c-2.2-1.6-5-2-8.1-1.4A1.6 1.6 0 0 1 1 17.1V6.7c0-1.2.9-2.2 2.2-2.4ZM20.8 4.3c-3.5-.6-6.3.2-7.8 1.7v14.1c2.2-1.6 5-2 8.1-1.4a1.6 1.6 0 0 0 1.9-1.6V6.7c0-1.2-.9-2.2-2.2-2.4Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-faculty.png"><path d="M3.2 4.3c3.5-.6 6.3.2 7.8 1.7v14.1c-2.2-1.6-5-2-8.1-1.4A1.6 1.6 0 0 1 1 17.1V6.7c0-1.2.9-2.2 2.2-2.4ZM20.8 4.3c-3.5-.6-6.3.2-7.8 1.7v14.1c2.2-1.6 5-2 8.1-1.4a1.6 1.6 0 0 0 1.9-1.6V6.7c0-1.2-.9-2.2-2.2-2.4Z" /></SolidGlyph>
 );
 const ClipboardCheck = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" d="M8 3.5A2.5 2.5 0 0 1 10.5 1h3A2.5 2.5 0 0 1 16 3.5h2A2.5 2.5 0 0 1 20.5 6v13A2.5 2.5 0 0 1 18 21.5H6A2.5 2.5 0 0 1 3.5 19V6A2.5 2.5 0 0 1 6 3.5h2Zm2.5-.5a.5.5 0 0 0-.5.5V5h4V3.5a.5.5 0 0 0-.5-.5h-3Zm5.58 7.74a1 1 0 0 0-1.42-1.4l-4 4.03-1.66-1.65a1 1 0 1 0-1.41 1.42l2.37 2.35a1 1 0 0 0 1.41 0l4.71-4.75Z" clipRule="evenodd" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-review.png"><path fillRule="evenodd" d="M8 3.5A2.5 2.5 0 0 1 10.5 1h3A2.5 2.5 0 0 1 16 3.5h2A2.5 2.5 0 0 1 20.5 6v13A2.5 2.5 0 0 1 18 21.5H6A2.5 2.5 0 0 1 3.5 19V6A2.5 2.5 0 0 1 6 3.5h2Zm2.5-.5a.5.5 0 0 0-.5.5V5h4V3.5a.5.5 0 0 0-.5-.5h-3Zm5.58 7.74a1 1 0 0 0-1.42-1.4l-4 4.03-1.66-1.65a1 1 0 1 0-1.41 1.42l2.37 2.35a1 1 0 0 0 1.41 0l4.71-4.75Z" clipRule="evenodd" /></SolidGlyph>
 );
 const ListTodo = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" d="M4 3a2 2 0 0 0-2 2v3.5a2 2 0 0 0 2 2h3.5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H4Zm3.9 2.35a.8.8 0 0 0-1.13 0L5.3 6.8l-.55-.55a.8.8 0 0 0-1.13 1.13l1.12 1.12c.31.31.82.31 1.13 0l2.03-2.02a.8.8 0 0 0 0-1.13ZM4 13.5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h3.5a2 2 0 0 0 2-2v-3.5a2 2 0 0 0-2-2H4Zm.3 2.3v2.9h2.9v-2.9H4.3ZM12 5h8.5a1.25 1.25 0 1 1 0 2.5H12A1.25 1.25 0 1 1 12 5Zm0 10.5h8.5a1.25 1.25 0 1 1 0 2.5H12a1.25 1.25 0 1 1 0-2.5Z" clipRule="evenodd" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-tasks.png"><path fillRule="evenodd" d="M4 3a2 2 0 0 0-2 2v3.5a2 2 0 0 0 2 2h3.5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H4Zm3.9 2.35a.8.8 0 0 0-1.13 0L5.3 6.8l-.55-.55a.8.8 0 0 0-1.13 1.13l1.12 1.12c.31.31.82.31 1.13 0l2.03-2.02a.8.8 0 0 0 0-1.13ZM4 13.5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h3.5a2 2 0 0 0 2-2v-3.5a2 2 0 0 0-2-2H4Zm.3 2.3v2.9h2.9v-2.9H4.3ZM12 5h8.5a1.25 1.25 0 1 1 0 2.5H12A1.25 1.25 0 1 1 12 5Zm0 10.5h8.5a1.25 1.25 0 1 1 0 2.5H12a1.25 1.25 0 1 1 0-2.5Z" clipRule="evenodd" /></SolidGlyph>
 );
 const LayoutDashboard = (p) => (
-  <SolidGlyph {...p}><rect x="2.5" y="2.5" width="8.5" height="12" rx="2.2" /><rect x="13" y="2.5" width="8.5" height="7.5" rx="2.2" /><rect x="2.5" y="16.5" width="8.5" height="5" rx="2" /><rect x="13" y="12" width="8.5" height="9.5" rx="2.2" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-dashboard.png"><rect x="2.5" y="2.5" width="8.5" height="12" rx="2.2" /><rect x="13" y="2.5" width="8.5" height="7.5" rx="2.2" /><rect x="2.5" y="16.5" width="8.5" height="5" rx="2" /><rect x="13" y="12" width="8.5" height="9.5" rx="2.2" /></SolidGlyph>
 );
 const Mic = (p) => (
-  <SolidGlyph {...p}><rect x="8" y="2" width="8" height="13" rx="4" /><path d="M5.5 10a1 1 0 0 1 1 1v.5a5.5 5.5 0 0 0 11 0V11a1 1 0 1 1 2 0v.5a7.5 7.5 0 0 1-6.5 7.43V21h2a1 1 0 1 1 0 2H9a1 1 0 1 1 0-2h2v-2.07a7.5 7.5 0 0 1-6.5-7.43V11a1 1 0 0 1 1-1Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-mic.png"><rect x="8" y="2" width="8" height="13" rx="4" /><path d="M5.5 10a1 1 0 0 1 1 1v.5a5.5 5.5 0 0 0 11 0V11a1 1 0 1 1 2 0v.5a7.5 7.5 0 0 1-6.5 7.43V21h2a1 1 0 1 1 0 2H9a1 1 0 1 1 0-2h2v-2.07a7.5 7.5 0 0 1-6.5-7.43V11a1 1 0 0 1 1-1Z" /></SolidGlyph>
 );
 const Play = (p) => (
-  <SolidGlyph {...p}><path d="M7 3.8a1.6 1.6 0 0 0-2.4 1.38v13.64a1.6 1.6 0 0 0 2.4 1.38l12-6.82a1.6 1.6 0 0 0 0-2.76L7 3.8Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-play.png"><path d="M7 3.8a1.6 1.6 0 0 0-2.4 1.38v13.64a1.6 1.6 0 0 0 2.4 1.38l12-6.82a1.6 1.6 0 0 0 0-2.76L7 3.8Z" /></SolidGlyph>
 );
 const Pause = (p) => (
-  <SolidGlyph {...p}><rect x="5" y="3" width="5" height="18" rx="1.6" /><rect x="14" y="3" width="5" height="18" rx="1.6" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-pause.png"><rect x="5" y="3" width="5" height="18" rx="1.6" /><rect x="14" y="3" width="5" height="18" rx="1.6" /></SolidGlyph>
 );
 const RotateCcw = (p) => (
-  <SolidGlyph {...p}><path d="M12 3.5a8.5 8.5 0 1 1-8.3 10.4 1.2 1.2 0 0 0-2.34.53A10.9 10.9 0 1 0 12 1.1c-2.7 0-5.17.98-7.1 2.59V1.8a1.2 1.2 0 1 0-2.4 0V7c0 .66.54 1.2 1.2 1.2h5.2a1.2 1.2 0 1 0 0-2.4H6.55A8.43 8.43 0 0 1 12 3.5Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-reset.png"><path d="M12 3.5a8.5 8.5 0 1 1-8.3 10.4 1.2 1.2 0 0 0-2.34.53A10.9 10.9 0 1 0 12 1.1c-2.7 0-5.17.98-7.1 2.59V1.8a1.2 1.2 0 1 0-2.4 0V7c0 .66.54 1.2 1.2 1.2h5.2a1.2 1.2 0 1 0 0-2.4H6.55A8.43 8.43 0 0 1 12 3.5Z" /></SolidGlyph>
 );
 const ArrowUp = (p) => (
-  <SolidGlyph {...p}><path d="M11.15 3.7a1.2 1.2 0 0 1 1.7 0l5.75 5.75a1.2 1.2 0 0 1-1.7 1.7L13.2 7.46v12.1a1.2 1.2 0 0 1-2.4 0V7.46l-3.7 3.69a1.2 1.2 0 0 1-1.7-1.7l5.75-5.75Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-arrow-up.png"><path d="M11.15 3.7a1.2 1.2 0 0 1 1.7 0l5.75 5.75a1.2 1.2 0 0 1-1.7 1.7L13.2 7.46v12.1a1.2 1.2 0 0 1-2.4 0V7.46l-3.7 3.69a1.2 1.2 0 0 1-1.7-1.7l5.75-5.75Z" /></SolidGlyph>
 );
 const ChevronDown = (p) => (
-  <SolidGlyph {...p}><path d="M5.3 8.2a1.35 1.35 0 0 1 1.9 0l4.8 4.8 4.8-4.8a1.35 1.35 0 0 1 1.9 1.9l-5.75 5.75a1.35 1.35 0 0 1-1.9 0L5.3 10.1a1.35 1.35 0 0 1 0-1.9Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-chevron-down.png"><path d="M5.3 8.2a1.35 1.35 0 0 1 1.9 0l4.8 4.8 4.8-4.8a1.35 1.35 0 0 1 1.9 1.9l-5.75 5.75a1.35 1.35 0 0 1-1.9 0L5.3 10.1a1.35 1.35 0 0 1 0-1.9Z" /></SolidGlyph>
 );
 const ChevronRight = (p) => (
-  <SolidGlyph {...p}><path d="M8.2 5.3a1.35 1.35 0 0 1 1.9 0l5.75 5.75a1.35 1.35 0 0 1 0 1.9L10.1 18.7a1.35 1.35 0 0 1-1.9-1.9L13 12 8.2 7.2a1.35 1.35 0 0 1 0-1.9Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-chevron-right.png"><path d="M8.2 5.3a1.35 1.35 0 0 1 1.9 0l5.75 5.75a1.35 1.35 0 0 1 0 1.9L10.1 18.7a1.35 1.35 0 0 1-1.9-1.9L13 12 8.2 7.2a1.35 1.35 0 0 1 0-1.9Z" /></SolidGlyph>
 );
 const Lock = (p) => (
-  <SolidGlyph {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25A4.75 4.75 0 0 0 7.25 7v2.5H6A2.75 2.75 0 0 0 3.25 12.25v6.5A2.75 2.75 0 0 0 6 21.5h12a2.75 2.75 0 0 0 2.75-2.75v-6.5A2.75 2.75 0 0 0 18 9.5h-1.25V7A4.75 4.75 0 0 0 12 2.25Zm2.75 7.25V7a2.75 2.75 0 1 0-5.5 0v2.5h5.5ZM12 13.75a1.25 1.25 0 0 1 .75 2.25v1.5a.75.75 0 0 1-1.5 0V16a1.25 1.25 0 0 1 .75-2.25Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-lock.png"><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25A4.75 4.75 0 0 0 7.25 7v2.5H6A2.75 2.75 0 0 0 3.25 12.25v6.5A2.75 2.75 0 0 0 6 21.5h12a2.75 2.75 0 0 0 2.75-2.75v-6.5A2.75 2.75 0 0 0 18 9.5h-1.25V7A4.75 4.75 0 0 0 12 2.25Zm2.75 7.25V7a2.75 2.75 0 1 0-5.5 0v2.5h5.5ZM12 13.75a1.25 1.25 0 0 1 .75 2.25v1.5a.75.75 0 0 1-1.5 0V16a1.25 1.25 0 0 1 .75-2.25Z" /></SolidGlyph>
 );
 const Sliders = (p) => (
-  <SolidGlyph {...p}><path d="M4.5 6.25a1.25 1.25 0 1 0 0 2.5h6.6a2.75 2.75 0 0 0 5.3 0h3.1a1.25 1.25 0 1 0 0-2.5h-3.1a2.75 2.75 0 0 0-5.3 0H4.5Zm0 9a1.25 1.25 0 1 0 0 2.5h3.1a2.75 2.75 0 0 0 5.3 0h6.6a1.25 1.25 0 1 0 0-2.5h-6.6a2.75 2.75 0 0 0-5.3 0H4.5Z" /></SolidGlyph>
+  <SolidGlyph {...p} file="rf-sliders.png"><path d="M4.5 6.25a1.25 1.25 0 1 0 0 2.5h6.6a2.75 2.75 0 0 0 5.3 0h3.1a1.25 1.25 0 1 0 0-2.5h-3.1a2.75 2.75 0 0 0-5.3 0H4.5Zm0 9a1.25 1.25 0 1 0 0 2.5h3.1a2.75 2.75 0 0 0 5.3 0h6.6a1.25 1.25 0 1 0 0-2.5h-6.6a2.75 2.75 0 0 0-5.3 0H4.5Z" /></SolidGlyph>
+);
+
+const SignInIcon = (p) => (
+  <SolidGlyph {...p} file="rf-login.png"><path d="M13 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7v-2h7V5h-7V3ZM11 6l6 6-6 6-1.5-1.5L13 13H2v-2h11L9.5 7.5 11 6Z" /></SolidGlyph>
+);
+const RegisterIcon = (p) => (
+  <SolidGlyph {...p} file="rf-register.png"><path d="M9 2a5 5 0 1 0 0 10A5 5 0 0 0 9 2ZM1 20c0-4 3.6-6 8-6 2 0 3.8.4 5.2 1.2A5.4 5.4 0 0 0 14 21H1v-1Zm17-8h2v4h4v2h-4v4h-2v-4h-4v-2h4v-4Z" /></SolidGlyph>
+);
+const WorkspaceIcon = (p) => (
+  <SolidGlyph {...p} file="rf-workspaces.png"><path fillRule="evenodd" d="M4 3h14a2 2 0 0 1 2 2v12H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 5v7h14V8H4ZM6 19h15V7h1v12a2 2 0 0 1-2 2H6v-2Z" /></SolidGlyph>
 );
 
 const container = 'mx-auto w-full max-w-[1312px] px-3 sm:px-4';
 const panel =
-  'min-w-0 rounded-[24px] border border-zinc-200/90 bg-white shadow-[0_4px_14px_-10px_rgba(24,24,27,0.17)] transition-colors duration-200 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none dark:hover:border-zinc-700';
+  'min-w-0 rounded-[24px] border border-zinc-200/90 bg-white shadow-[0_4px_14px_-10px_rgba(24,24,27,0.17)] transition-colors duration-200 hover:border-blue-200 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none dark:hover:border-blue-500/40';
 
 const muted = 'text-zinc-600 dark:text-zinc-400';
 const primary =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white';
+  'rf-landing-inverse inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#3159d4] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2749b9] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:bg-[#4567d8] dark:text-white dark:hover:bg-[#3858c4]';
 const secondary =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-100 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-blue-500/30 dark:hover:bg-blue-500/10';
 const loginRoute = '/auth?tab=student-login';
 const registerRoute = '/auth?tab=student-register';
 
@@ -509,7 +601,7 @@ function AiBotMark({ className, size = 18 }) {
           src={BRAND.chatBotUrl}
           alt=""
           onError={() => setImgFailed(true)}
-          className="h-full w-full scale-105 object-cover"
+          className="block h-full w-full rounded-full object-contain"
           draggable={false}
           decoding="async"
         />
@@ -521,9 +613,9 @@ function AiBotMark({ className, size = 18 }) {
 }
 
 const destinations = [
-  { label: 'Sign in', icon: ArrowUpRight, type: 'route', target: loginRoute, terms: /\b(login|log\s*in|sign\s*in|signin|auth)\b|लॉगिन|लॉग इन/ },
-  { label: 'Create an account', icon: ArrowUpRight, type: 'route', target: registerRoute, terms: /\b(register|registration|sign\s*up|signup|create\s+an?\s+account|create\s+account)\b|रजिस्टर|साइन अप/ },
-  { label: 'Workspace', icon: Layers3, type: 'scroll', target: 'roles', terms: /\b(workspace|roles?|students?|faculty|cohorts?|projects?|groups?|kanban|tasks?|meetings?|personal space)\b|वर्कस्पेस|प्रोजेक्ट|छात्र|फैकल्टी/ },
+  { label: 'Sign in', icon: SignInIcon, type: 'route', target: loginRoute, terms: /\b(login|log\s*in|sign\s*in|signin|auth)\b|लॉगिन|लॉग इन/ },
+  { label: 'Create an account', icon: RegisterIcon, type: 'route', target: registerRoute, terms: /\b(register|registration|sign\s*up|signup|create\s+an?\s+account|create\s+account)\b|रजिस्टर|साइन अप/ },
+  { label: 'Workspace', icon: WorkspaceIcon, type: 'scroll', target: 'roles', terms: /\b(workspace|roles?|students?|faculty|cohorts?|projects?|groups?|kanban|tasks?|meetings?|personal space)\b|वर्कस्पेस|प्रोजेक्ट|छात्र|फैकल्टी/ },
   { label: 'ResearchFlow AI', isAi: true, type: 'scroll', target: 'researchflow-ai', terms: /\b(ai|researchflow|assistant|voice)\b|एआई|असिस्टेंट/ },
   { label: 'Workflow', icon: Workflow, type: 'scroll', target: 'automation', terms: /\b(workflows?|automation|triggers?|reviews?|submissions?)\b|वर्कफ्लो|ऑटोमेशन/ },
   { label: 'Help & FAQ', icon: MessageSquare, type: 'scroll', target: 'faq', terms: /\b(faq|questions?|help)\b|मदद|सवाल/ },
@@ -544,28 +636,31 @@ function navigateToSection(id) {
 }
 
 const fineBorder = 'border-zinc-200/90 dark:border-zinc-800';
-const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500';
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500';
 const sectionSpace = 'py-5 sm:py-14 lg:py-[72px]';
 
 const iconTones = {
+  teal: 'text-teal-700 dark:text-teal-300',
   neutral: 'text-zinc-400 dark:text-zinc-500',
-  violet: 'text-violet-600 dark:text-violet-400',
+  violet: 'text-blue-600 dark:text-blue-400',
   blue: 'text-blue-600 dark:text-blue-400',
   amber: 'text-amber-600 dark:text-amber-400',
   green: 'text-emerald-600 dark:text-emerald-400',
   red: 'text-rose-600 dark:text-rose-400',
 };
 const tileTones = {
+  teal: 'border-teal-100 bg-teal-50 text-teal-700 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300',
   neutral: 'border-zinc-200 bg-white text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400',
-  violet: 'border-zinc-200 bg-white text-violet-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-violet-400',
+  violet: 'border-zinc-200 bg-white text-blue-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-blue-400',
   blue: 'border-zinc-200 bg-white text-blue-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-blue-400',
   amber: 'border-zinc-200 bg-white text-amber-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-amber-400',
   green: 'border-zinc-200 bg-white text-emerald-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-emerald-400',
   red: 'border-zinc-200 bg-white text-rose-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-rose-400',
 };
 const barTones = {
+  teal: 'bg-teal-600 dark:bg-teal-400',
   neutral: 'bg-zinc-300 dark:bg-zinc-600',
-  violet: 'bg-violet-600 dark:bg-violet-400',
+  violet: 'bg-blue-600 dark:bg-blue-400',
   blue: 'bg-blue-600 dark:bg-blue-400',
   amber: 'bg-amber-500 dark:bg-amber-400',
   green: 'bg-emerald-500 dark:bg-emerald-400',
@@ -693,7 +788,7 @@ function MobileDisclosure({ id, label, icon: Icon = ChevronDown, isAi = false, c
         {isAi ? (
           <AiBotMark size={15} className="h-7 w-7" />
         ) : (
-          <Icon size={17} className="shrink-0 text-violet-600 dark:text-violet-400" />
+          <Icon size={17} className="shrink-0 text-blue-600 dark:text-blue-400" />
         )}
         <span className="min-w-0 flex-1">{open ? label.replace(/^(View|Try|Explore)\s+/i, 'Hide ') : label}</span>
         <ChevronDown size={16} className={cn('shrink-0 text-zinc-400 transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
@@ -710,7 +805,7 @@ function SectionHeading({ eyebrow, title, description, children, className, cent
     <div className={cn('flex flex-col gap-3', centered ? 'items-center text-center' : 'sm:flex-row sm:items-end sm:justify-between', className)}>
       <div className="max-w-2xl">
         {eyebrow && (
-          <p className={cn('mb-1.5 text-[11px] font-semibold tracking-[0.055em] text-violet-700 dark:text-violet-300 sm:mb-2.5 sm:text-xs', centered && 'mx-auto')}>
+          <p className={cn('mb-1.5 text-[11px] font-semibold tracking-[0.055em] text-zinc-500 dark:text-zinc-400 sm:mb-2.5 sm:text-xs', centered && 'mx-auto')}>
             {eyebrow}
           </p>
         )}
@@ -728,7 +823,7 @@ function Status({ children, tone = 'neutral' }) {
     blue: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
     green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
     amber: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300',
-    violet: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+    violet: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
     red: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
   };
   return <span className={cn('inline-flex max-w-full shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium leading-4', tones[tone])}>{children}</span>;
@@ -829,7 +924,7 @@ function NavigatorCard() {
               {history.length > 0 ? 'Your chat' : 'Example chat'}
               <span className="h-px flex-1 bg-zinc-100 dark:bg-zinc-800" />
             </div>
-            <div className="ml-auto max-w-[86%] rounded-full bg-zinc-900 px-4 py-2.5 text-sm leading-6 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-950">
+            <div className="ml-auto max-w-[86%] rounded-full bg-[#3159d4] px-4 py-2.5 text-sm leading-6 text-white shadow-sm dark:bg-[#4567d8] dark:text-white">
               {displayed.prompt}
             </div>
             <div className="flex items-start gap-2.5">
@@ -857,7 +952,7 @@ function NavigatorCard() {
             <div className="hidden gap-1.5 sm:flex" aria-label="Preview examples">
               {navigatorExamples.map((item, index) => (
                 <button key={item.label} type="button" onClick={() => { setExampleIndex(index); setPlaying(false); setHistory([]); }} aria-label={`Preview: ${item.label}`} aria-pressed={history.length === 0 && index === exampleIndex} className={cn('grid h-7 w-7 place-items-center rounded-full', focus)}>
-                  <span className={cn('h-1.5 rounded-full transition-all', history.length === 0 && index === exampleIndex ? 'w-4 bg-zinc-900 dark:bg-zinc-100' : 'w-1.5 bg-zinc-300 dark:bg-zinc-700')} />
+                  <span className={cn('h-1.5 rounded-full transition-all', history.length === 0 && index === exampleIndex ? 'w-4 bg-[#3159d4] dark:bg-[#93b4ff]' : 'w-1.5 bg-zinc-300 dark:bg-zinc-700')} />
                 </button>
               ))}
             </div>
@@ -877,7 +972,7 @@ function NavigatorCard() {
         </div>
 
         <form onSubmit={submit} className={cn('border-t bg-zinc-50 px-4 py-3 dark:bg-zinc-950/80 sm:px-5', fineBorder)}>
-          <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white py-1.5 pl-4 pr-1.5 shadow-2xs focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-violet-500/20 dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white py-1.5 pl-4 pr-1.5 shadow-2xs focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-900">
             <input
               value={input}
               onFocus={() => setPlaying(false)}
@@ -893,7 +988,7 @@ function NavigatorCard() {
               type="submit"
               disabled={!input.trim()}
               aria-label="Send command"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-900 text-white transition-all hover:bg-zinc-800 disabled:bg-zinc-300 disabled:text-zinc-600 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full rf-landing-inverse bg-[#3159d4] text-white transition-all hover:bg-[#2749b9] disabled:bg-blue-200 disabled:text-blue-600 dark:bg-[#4567d8] dark:text-white dark:hover:bg-[#3858c4] dark:disabled:bg-zinc-700"
             >
               <ArrowUp size={16} />
             </button>
@@ -923,7 +1018,7 @@ function HeroProjectCard() {
         ))}
       </div>
       <div className="mt-3 flex items-center justify-between text-[10px] font-medium text-zinc-500 dark:text-zinc-400"><span>Project progress</span><span className="text-zinc-800 dark:text-zinc-200">68%</span></div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full w-[68%] rounded-full bg-zinc-900 dark:bg-zinc-200" /></div>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full w-[68%] rounded-full bg-[#3159d4] dark:bg-[#93b4ff]" /></div>
       <div className="absolute -right-4 -top-5 grid h-12 w-12 place-items-center rounded-full border border-zinc-200/90 bg-white text-emerald-600 shadow-lg shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-emerald-400 dark:shadow-none">
         <CheckCircle size={24} />
       </div>
@@ -990,7 +1085,7 @@ function HeroWorkflowCard() {
 function Hero() {
   return (
     <section className="px-3 pt-1 sm:px-4 sm:pt-2">
-      <div className="relative isolate mx-auto flex min-h-0 max-w-7xl items-center justify-center overflow-hidden rounded-[26px] border border-zinc-200/90 bg-[#f7f8fa] px-4 py-8 dark:border-zinc-800 dark:bg-[#111216] sm:min-h-[520px] sm:rounded-[32px] sm:px-10 sm:py-20 xl:min-h-[610px]">
+      <div className="relative isolate mx-auto flex min-h-0 max-w-7xl items-center justify-center overflow-hidden rounded-[26px] border border-zinc-200/90 bg-[#f6f8fb] px-4 py-8 dark:border-zinc-800 dark:bg-[#13161c] sm:min-h-[520px] sm:rounded-[32px] sm:px-10 sm:py-20 xl:min-h-[610px]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.29] dark:opacity-[0.14]" style={{ backgroundImage: 'radial-gradient(circle, #a1a1aa 0.62px, transparent 0.75px)', backgroundSize: '5px 5px' }} />
         <div aria-hidden="true" className="pointer-events-none absolute inset-[5%] -z-10 rounded-full bg-white/55 blur-3xl dark:bg-zinc-800/25" />
 
@@ -1026,10 +1121,10 @@ function Hero() {
           </p>
           <div className="mt-5 flex w-full max-w-[340px] flex-wrap justify-center gap-2 sm:mt-8 sm:w-auto sm:max-w-none sm:gap-2.5">
             <Link to={registerRoute} className={cn(primary, 'min-h-12 flex-1 sm:flex-none sm:px-6')}>
-              Get started <ArrowRight size={17} />
+              <RegisterIcon size={16} /> Get started
             </Link>
-            <Link to={loginRoute} className={cn(secondary, 'min-h-12 flex-1 bg-white/90 sm:flex-none sm:px-6')}>
-              Sign in
+            <Link to={loginRoute} className={cn(secondary, 'min-h-12 flex-1 sm:flex-none sm:px-6')}>
+              <SignInIcon size={16} /> Sign in
             </Link>
           </div>
           <div className="mt-6 hidden flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 sm:flex">
@@ -1045,7 +1140,7 @@ function Hero() {
 
 const highlights = [
   { icon: GraduationCap, label: 'Student', value: 'Projects', tone: 'violet' },
-  { icon: BookOpen, label: 'Faculty', value: 'Supervision', tone: 'blue' },
+  { icon: BookOpen, label: 'Faculty', value: 'Supervision', tone: 'teal' },
   { isAi: true, label: 'ResearchFlow AI', value: 'Hindi & English', tone: 'violet' },
   { icon: Lock, label: 'Access', value: 'Role-based', tone: 'green' },
 ];
@@ -1067,7 +1162,7 @@ const steps = [
     id: 'setup', icon: Users, title: 'Set up your academic cohort',
     description: 'Faculty create semester submission groups organized by branch, year, and academic session.',
     mobileDescription: 'Faculty creates a semester group.',
-    role: 'Faculty', roleIcon: BookOpen, tone: 'blue', meta: 'Structured onboarding',
+    role: 'Faculty', roleIcon: BookOpen, tone: 'teal', meta: 'Structured onboarding',
   },
   {
     id: 'build', icon: FolderOpen, title: 'Build projects & track tasks',
@@ -1140,7 +1235,7 @@ function ProcessTimeline({ items, label, selectedIndex, onSelect }) {
                           <span className="h-1.5 w-1.5 rounded-full bg-current" /> Selected step
                         </span>
                       ) : <span className="text-zinc-500 dark:text-zinc-400">View details</span>}
-                      <ArrowRight size={15} className={selected ? 'text-violet-600 dark:text-violet-400' : 'text-zinc-400 dark:text-zinc-500'} />
+                      <ArrowRight size={15} className={selected ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-400 dark:text-zinc-500'} />
                     </span>
                   ) : (
                     <>
@@ -1228,7 +1323,7 @@ const modules = [
 ];
 
 function FeatureIllustration({ index }) {
-  const boardClass = 'relative isolate hidden h-[176px] items-center justify-center overflow-hidden rounded-[20px] border border-zinc-200/75 bg-[#f7f8fa] dark:border-zinc-800 dark:bg-[#131419] sm:flex';
+  const boardClass = 'relative isolate hidden h-[176px] items-center justify-center overflow-hidden rounded-[20px] border border-zinc-200/75 bg-[#f6f8fb] dark:border-zinc-800 dark:bg-[#131419] sm:flex';
   const labelClass = 'text-[11px] font-semibold text-zinc-800 dark:text-zinc-100';
   const smallClass = 'text-[10px] leading-4 text-zinc-500 dark:text-zinc-400';
 
@@ -1242,7 +1337,7 @@ function FeatureIllustration({ index }) {
             <div className="min-w-0 flex-1"><p className={labelClass}>Research project</p><p className={smallClass}>Planning &amp; milestones</p></div>
             <Status tone="blue">68%</Status>
           </div>
-          <div className="mt-3 h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full w-[68%] rounded-full bg-zinc-900 dark:bg-zinc-200" /></div>
+          <div className="mt-3 h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full w-[68%] rounded-full bg-[#3159d4] dark:bg-[#93b4ff]" /></div>
         </div>
       )}
       {index === 1 && (
@@ -1340,7 +1435,7 @@ function FeatureOverview() {
                       label={title}
                       items={[
                         { icon: GraduationCap, label: 'Student', value: student, tone: 'violet' },
-                        { icon: BookOpen, label: 'Faculty', value: faculty, tone: 'blue' },
+                        { icon: BookOpen, label: 'Faculty', value: faculty, tone: 'teal' },
                       ]}
                     />
                   </div>
@@ -1606,7 +1701,7 @@ function RolePreview({ role, onOpenAi }) {
                   'grid h-8 w-8 place-items-center rounded-full transition-all',
                   focus,
                   active
-                    ? 'bg-zinc-950 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-950'
+                    ? 'rf-landing-selected bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-200'
                     : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white',
                 )}
               >
@@ -1630,7 +1725,7 @@ function RolePreview({ role, onOpenAi }) {
               <span className="hidden items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 sm:inline-flex">
                 Workspace <ChevronRight size={12} />
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-950 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3159d4] px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-[#4567d8] dark:text-white">
                 {currentTab.label}
               </span>
             </div>
@@ -1651,7 +1746,7 @@ function RolePreview({ role, onOpenAi }) {
                 className={cn(
                   'shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors',
                   activeTab === id
-                    ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                    ? 'rf-landing-selected bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-200'
                     : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400',
                 )}
               >
@@ -1741,7 +1836,9 @@ function Selector({ items, active, onSelect, label, className }) {
               'flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-center text-xs font-semibold transition-all sm:gap-2 sm:px-3.5 sm:text-sm',
               focus,
               selected
-                ? 'bg-zinc-900 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-950'
+                ? (item.id === 'faculty'
+                    ? 'rf-landing-selected bg-teal-50 text-teal-800 dark:bg-teal-500/15 dark:text-teal-200'
+                    : 'rf-landing-selected bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-200')
                 : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white',
             )}
           >
@@ -1771,7 +1868,7 @@ function RolesSection() {
           <Selector items={roles} active={active} onSelect={setActive} label="Choose workspace role" className="mx-auto mt-3 w-full max-w-sm grid-cols-2 sm:mt-7" />
           <PaperSurface className="mt-3 grid gap-3 p-3.5 sm:mt-6 sm:gap-5 sm:p-7 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-center lg:gap-8 lg:p-8">
             <div className="min-w-0 sm:px-1">
-              <IconTile icon={role.icon} tone={role.id === 'students' ? 'violet' : 'blue'} className="mb-4 hidden h-12 w-12 sm:grid" size={24} />
+              <IconTile icon={role.icon} tone={role.id === 'students' ? 'blue' : 'teal'} className="mb-4 hidden h-12 w-12 sm:grid" size={24} />
               <h3 className="text-[20px] font-semibold leading-tight tracking-[-0.035em] sm:text-[32px]">{role.title}</h3>
               <p className={cn('mt-2 text-[13px] leading-5 sm:mt-3 sm:text-base sm:leading-7', muted)}>{role.description}</p>
               <div className="mt-3 grid grid-cols-1 gap-2 min-[370px]:grid-cols-2 sm:mt-6 sm:block sm:space-y-4">
@@ -1785,7 +1882,7 @@ function RolesSection() {
                   </div>
                 ))}
               </div>
-              <Link to={loginRoute} className={cn(primary, 'mt-4 w-full sm:mt-6 sm:w-auto')}>Sign in to workspace <ArrowRight size={16} /></Link>
+              <Link to={loginRoute} className={cn(primary, 'mt-4 w-full sm:mt-6 sm:w-auto')}><SignInIcon size={16} /> Sign in to workspace</Link>
             </div>
             <MobileDisclosure id="role-preview" label={`View ${role.label.toLowerCase()} preview`} icon={LayoutDashboard}>
               <div className="rf-showcase min-w-0 rounded-[26px] border border-white/80 p-2 dark:border-zinc-700 sm:p-3">
@@ -1868,7 +1965,7 @@ function AIResponsePreview({ data }) {
         <Status>Preview</Status>
       </header>
       <div className="space-y-3 p-3.5 sm:space-y-4 sm:p-5">
-        <div className="ml-auto max-w-[92%] rounded-full bg-zinc-900 px-4 py-2.5 text-sm leading-6 text-white dark:bg-zinc-100 dark:text-zinc-950">{data.prompt}</div>
+        <div className="ml-auto max-w-[92%] rounded-full bg-[#3159d4] px-4 py-2.5 text-sm leading-6 text-white dark:bg-[#4567d8] dark:text-white">{data.prompt}</div>
         <div className="flex items-start gap-2">
           <AiBotMark className="mt-0.5 h-7 w-7" />
           <p className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-zinc-50 px-3.5 py-2.5 text-sm leading-6 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">{data.reply}</p>
@@ -2067,7 +2164,7 @@ function AccessSection() {
                 className="mt-5"
                 label="Workspace responsibilities"
                 compact
-                items={accessHighlights.map(({ icon, title, description }) => ({ icon, label: title, value: description, tone: title === 'Student' ? 'violet' : 'blue' }))}
+                items={accessHighlights.map(({ icon, title, description }) => ({ icon, label: title, value: description, tone: title === 'Student' ? 'blue' : 'teal' }))}
               />
               <ul className="mt-5 hidden space-y-3 sm:block">
                 {['Separate role-based workspaces', 'Branch and cohort organization', 'Confirmation for supported sensitive actions'].map((item) => (
@@ -2222,7 +2319,7 @@ function FAQSection() {
                   <div key={q} className={cn(miniCard, 'overflow-hidden rounded-[22px] transition-colors', index >= 3 && !showAll && 'hidden sm:block', open && 'border-zinc-400 dark:border-zinc-600')}>
                     <button type="button" id={`landing-faq-button-${index}`} aria-expanded={open} aria-controls={`landing-faq-answer-${index}`} onClick={() => setActive(open ? null : index)} className={cn('flex min-h-12 w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-[13px] font-medium sm:min-h-14 sm:gap-3 sm:px-5 sm:py-4 sm:text-base', focus)}>
                       <span>{q}</span>
-                      <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors', open ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300')}>
+                      <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors', open ? 'rf-landing-selected bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-200' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300')}>
                         <ChevronDown size={16} className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
                       </span>
                     </button>
@@ -2253,7 +2350,7 @@ function FinalCTA() {
   return (
     <section className={cn(container, 'pb-8 pt-3 sm:pb-12 sm:pt-5')}>
       <Reveal>
-        <div className="relative isolate mx-auto max-w-7xl overflow-hidden rounded-[26px] border border-zinc-200/90 bg-[#f7f8fa] px-4 py-6 dark:border-zinc-800 dark:bg-[#111216] sm:rounded-[32px] sm:px-10 sm:py-16">
+        <div className="relative isolate mx-auto max-w-7xl overflow-hidden rounded-[26px] border border-zinc-200/90 bg-[#f6f8fb] px-4 py-6 dark:border-zinc-800 dark:bg-[#13161c] sm:rounded-[32px] sm:px-10 sm:py-16">
           <PaperTexture />
           <div className="relative z-10 mx-auto flex max-w-[650px] flex-col items-center text-center">
             <span className="hidden h-16 w-16 place-items-center rounded-full border border-white/80 bg-white shadow-[0_14px_30px_-12px_rgba(24,24,27,0.2)] dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-none sm:grid">
@@ -2267,10 +2364,10 @@ function FinalCTA() {
             </p>
             <div className="mt-4 flex w-full max-w-[340px] flex-wrap justify-center gap-2.5 sm:mt-7 sm:w-auto sm:max-w-none">
               <Link to={registerRoute} className={cn(primary, 'min-h-12 flex-1 sm:flex-none sm:px-6')}>
-                Get started <ArrowRight size={16} />
+                <RegisterIcon size={16} /> Get started
               </Link>
-              <Link to={loginRoute} className={cn(secondary, 'min-h-12 flex-1 bg-white/90 sm:flex-none sm:px-6')}>
-                Sign in
+              <Link to={loginRoute} className={cn(secondary, 'min-h-12 flex-1 sm:flex-none sm:px-6')}>
+                <SignInIcon size={16} /> Sign in
               </Link>
             </div>
           </div>
