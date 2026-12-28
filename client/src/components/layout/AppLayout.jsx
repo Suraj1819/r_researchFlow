@@ -1037,17 +1037,17 @@ export default function AppLayout() {
   }, [sidebarWidth]);
 
   useEffect(() => {
-  setMobileOpen(false);
-  setProfileMenuOpen(false);
-  setNotifOpen(false);
-  setInviteOpen(false);
-  setDrawerDragX(0);
-  setIsSwipingDrawer(false);
+    setMobileOpen(false);
+    setProfileMenuOpen(false);
+    setNotifOpen(false);
+    setInviteOpen(false);
+    setDrawerDragX(0);
+    setIsSwipingDrawer(false);
 
-  if (window.innerWidth < 1024) {
-    window.dispatchEvent(new CustomEvent('rf:close-mobile-chat'));
-  }
-}, [location.pathname, location.search]);
+    if (window.innerWidth < 1024) {
+      window.dispatchEvent(new CustomEvent('rf:close-mobile-chat'));
+    }
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
@@ -1625,24 +1625,7 @@ export default function AppLayout() {
                     : 'mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8',
               )}
             >
-              {location.pathname.replace(/\/$/, '') === '/app/billing' ? (
-                <section className="mx-auto flex min-h-[65vh] max-w-lg flex-col items-center justify-center px-5 text-center">
-                  <div className="mb-5 grid h-16 w-16 place-items-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
-                    <SolidCreditCardIcon size={28} />
-                  </div>
-                  <p className="text-sm font-semibold text-zinc-500">404</p>
-                  <h1 className="mt-2 text-2xl font-bold">Page not found</h1>
-                  <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">The billing page is not available.</p>
-                  <Link
-                    to="/app/dashboard"
-                    className="mt-6 rounded-full bg-zinc-900 px-5 py-3 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  >
-                    Back to overview
-                  </Link>
-                </section>
-              ) : (
-                <Outlet />
-              )}
+              <Outlet />
             </div>
           </main>
         </div>

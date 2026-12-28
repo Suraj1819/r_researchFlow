@@ -45,6 +45,7 @@ import MeetingRoomDetailsPage from './pages/student/MeetingRoomDetailsPage';
 import NotificationsPage from './pages/student/NotificationsPage';
 import StudentGroupsPage from './pages/student/StudentGroupsPage';
 import GroupSubmitPage from './pages/student/GroupSubmitPage';
+import StudentBillingPage from './pages/student/StudentBillingPage';
 
 /* =========================================================
    FACULTY WORKSPACE
@@ -60,12 +61,14 @@ import CreateGroupPage from './pages/faculty/CreateGroupPage';
 import GroupDetailPage from './pages/faculty/GroupDetailPage';
 import ReviewDetailPage from './pages/faculty/ReviewDetailPage';
 import MeetingsPage from './pages/faculty/MeetingsPage';
+// import FacultyBillingPage from './pages/faculty/FacultyBillingPage';
 
 /* =========================================================
    ADMIN WORKSPACE
 ========================================================= */
 
 import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminBillingPage from './pages/admin/AdminBillingPage';
 
 /* =========================================================
    ROLE CONFIGURATION
@@ -457,12 +460,7 @@ function AppRoutes() {
 
         <Route
           path="billing"
-          element={
-            <NotFoundPage
-              backTo="/app/dashboard"
-              backLabel="Back to overview"
-            />
-          }
+          element={<StudentBillingPage />}
         />
 
         {/* Ideas library */}
@@ -606,6 +604,11 @@ function AppRoutes() {
           element={<FacultyProfile />}
         />
 
+        {/* <Route
+          path="billing"
+          element={<FacultyBillingPage />}
+        /> */}
+
         <Route
           path="groups"
           element={<GroupsPage />}
@@ -643,6 +646,23 @@ function AppRoutes() {
       ================================================== */}
 
       <Route
+        path="/admin"
+        element={
+          <ProtectedRoute
+            allowedRoles={[
+              'coordinator',
+              'admin',
+            ]}
+          >
+            <Navigate
+              to="/admin/dashboard"
+              replace
+            />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
         path="/admin/dashboard"
         element={
           <ProtectedRoute
@@ -652,6 +672,20 @@ function AppRoutes() {
             ]}
           >
             <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/billing"
+        element={
+          <ProtectedRoute
+            allowedRoles={[
+              'coordinator',
+              'admin',
+            ]}
+          >
+            <AdminBillingPage />
           </ProtectedRoute>
         }
       />
