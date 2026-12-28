@@ -1,22 +1,22 @@
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, MailCheck } from 'lucide-react';
-import ResearchFlowAuthFrame, { AuthHeading, authAction } from './ResearchFlowAuthFrame';
+import { MailCheck, ArrowRight } from 'lucide-react';
+import ResearchFlowAuthFrame, { authAction, BrandMark } from './ResearchFlowAuthFrame';
+import { loginDestination } from './RecoveryModal';
 
 export default function VerifyEmailPage() {
   const { state } = useLocation();
-  const email = state?.email;
-
+  const email = typeof state?.email === 'string' ? state.email : '';
+  const returnTo = loginDestination(state?.authTab, null);
   return (
-    <ResearchFlowAuthFrame>
-      <AuthHeading icon={MailCheck} title="Check your email">
-        Open the verification link {email ? <>sent to <strong>{email}</strong></> : 'in your inbox'} to activate your account.
-      </AuthHeading>
-      <p className="mb-5 rounded-2xl bg-slate-50 p-3.5 text-sm leading-6 text-slate-600 dark:bg-white/5 dark:text-slate-300">
-        If the email is missing, check your spam or junk folder.
-      </p>
-      <Link to="/login" className={`${authAction} w-full hover:bg-indigo-700`}>
-        Back to sign in <ArrowRight size={16} aria-hidden="true" />
-      </Link>
+    <ResearchFlowAuthFrame title="Check your email" subtitle="Open the verification link to activate your account." icon={MailCheck} tone="emerald">
+      <div className="space-y-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/60">
+          <BrandMark size={40}/>
+          <div className="min-w-0"><p className="text-sm font-semibold text-zinc-900 dark:text-white">ResearchFlow Workspace</p><p className="mt-1 break-words [overflow-wrap:anywhere] text-sm text-zinc-600 dark:text-zinc-400">{email || 'Your registered email address'}</p></div>
+        </div>
+        <p className="rounded-2xl bg-zinc-50 p-3.5 text-sm leading-6 text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">If the email is missing, check your spam or junk folder. Sign in after verifying your email.</p>
+        <Link to={returnTo} className={authAction}>Back to sign in <ArrowRight size={16} aria-hidden="true"/></Link>
+      </div>
     </ResearchFlowAuthFrame>
   );
 }

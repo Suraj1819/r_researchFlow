@@ -37,47 +37,169 @@ const breadcrumbStyles = `
     flex-shrink: 0;
   }
 
+  /* Keep the sticky area's height constant so collapsing never jumps the page. */
   .rf-crumb-outer {
-    padding-top: calc(10px + var(--rf-p, 0) * 4px);
-    padding-inline: calc(var(--rf-p, 0) * 20px);
+    padding-top: 10px;
+    min-height: 70px;
+    pointer-events: none;
+    overflow-anchor: none;
   }
 
+  /* One continuous pill. Never interpolate its radius to a percentage:
+     that produces the unwanted flattened ellipse while the width changes. */
   .rf-crumb-shell {
     position: relative;
     display: flex;
     align-items: center;
+    box-sizing: border-box;
     width: 100%;
-    min-height: calc(60px - var(--rf-p, 0) * 10px);
-    padding-inline: calc(18px - var(--rf-p, 0) * 2px);
-    padding-block: calc(7px - var(--rf-p, 0) * 2px);
-    border-radius: calc(28px + var(--rf-p, 0) * 71px);
-    background-color: rgba(255, 255, 255, calc(0.96 + var(--rf-p, 0) * 0.03));
+    max-width: 100%;
+    height: 60px;
+    min-width: 0;
+    gap: 12px;
+    padding-inline: 16px;
+    border-radius: 9999px;
+    background-color: rgba(255,255,255,.97);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     overflow: hidden;
-    transform: translate3d(0, calc(var(--rf-p, 0) * 2px), 0);
-    box-shadow:
-      0 calc(2px + var(--rf-p, 0) * 18px) calc(12px + var(--rf-p, 0) * 28px) calc(-4px - var(--rf-p, 0) * 8px) rgba(24, 24, 27, calc(0.06 + var(--rf-p, 0) * 0.14)),
-      0 0 0 1px rgba(24, 24, 27, calc(0.05 + var(--rf-p, 0) * 0.04));
+    pointer-events: auto;
+    transform-origin: left center;
+    box-shadow: 0 2px 12px -4px rgba(24,24,27,.08), 0 0 0 1px rgba(24,24,27,.05);
+    transition: width 460ms ${EASE}, height 460ms ${EASE},
+      padding 460ms ${EASE}, gap 460ms ${EASE}, box-shadow 460ms ${EASE};
   }
-  :is(.dark .rf-crumb-shell) {
-    background-color: rgba(12, 12, 15, calc(0.93 + var(--rf-p, 0) * 0.05));
-    box-shadow:
-      0 calc(4px + var(--rf-p, 0) * 20px) calc(16px + var(--rf-p, 0) * 32px) -10px rgba(0, 0, 0, calc(0.45 + var(--rf-p, 0) * 0.25)),
-      0 0 0 1px rgba(255, 255, 255, calc(0.07 + var(--rf-p, 0) * 0.05));
+  .dark .rf-crumb-shell {
+    background-color: rgba(12,12,15,.97);
+    box-shadow: 0 4px 16px -6px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-shell {
+    width: 184px;
+    height: 50px;
+    gap: 0;
+    padding-inline: 8px;
+    box-shadow: 0 8px 24px -7px rgba(24,24,27,.23), 0 0 0 1px rgba(24,24,27,.08);
+  }
+  .dark .rf-crumb-outer[data-collapsed="true"] .rf-crumb-shell {
+    box-shadow: 0 8px 24px -7px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.09);
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-shell:has(.rf-account-error) {
+    width: 310px;
   }
 
   .rf-brand-link {
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    flex-shrink: 0;
     border-radius: 9999px;
-    padding: 3px 6px 3px 2px;
-    transition: opacity 200ms ease;
+    padding: 0;
+    transition: gap 460ms ${EASE}, opacity 180ms ease;
   }
-  .rf-brand-link:hover {
-    opacity: 0.88;
+  .rf-brand-link:hover { opacity: .88; }
+  .rf-brand-link:focus-visible { outline: 2px solid #6885a5; outline-offset: 3px; }
+
+  .rf-brand-copy {
+    max-width: 210px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 1;
+    transform: translateX(0);
+    transform-origin: left center;
+    transition: max-width 460ms ${EASE}, opacity 240ms ease 100ms, transform 460ms ${EASE};
   }
+  /* Only the middle navigation rolls away. Account actions remain visible. */
+  .rf-crumb-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1 1 0%;
+    overflow: hidden;
+    opacity: 1;
+    visibility: visible;
+    transform: perspective(600px) rotateY(0deg) translateX(0);
+    transform-origin: left center;
+    transition: opacity 240ms ease 100ms, transform 460ms ${EASE}, visibility 0s;
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-brand-link { gap: 0; }
+  .rf-crumb-outer[data-collapsed="true"] .rf-brand-copy {
+    max-width: 0;
+    opacity: 0;
+    transform: translateX(-12px) scaleX(.8);
+    transition: max-width 460ms ${EASE}, opacity 130ms ease, transform 460ms ${EASE};
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-content {
+    opacity: 0;
+    transform: perspective(600px) rotateY(-34deg) translateX(-16px);
+    pointer-events: none;
+    visibility: hidden;
+    transition: opacity 150ms ease, transform 460ms ${EASE}, visibility 0s 460ms;
+  }
+
+  .rf-crumb-account {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 6px;
+    margin-left: 0;
+    transition: margin-left 460ms ${EASE};
+  }
+  .rf-crumb-account .rf-account-divider {
+    position: absolute;
+    left: -7px;
+    width: 1px;
+    margin-right: 0;
+    opacity: 1;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  /* Width follows the actual name; short names never leave a blank pill. */
+  .rf-crumb-account .rf-account-profile {
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 36px;
+    max-width: 36px;
+    height: 36px;
+    gap: 0;
+    padding: 2px;
+    overflow: hidden;
+    transition: max-width 460ms ${EASE}, padding 460ms ${EASE}, gap 460ms ${EASE}, background-color 180ms ease;
+  }
+  .rf-crumb-account .rf-account-avatar { width: 26px; height: 26px; }
+  .rf-crumb-account .rf-account-name {
+    max-width: 0;
+    opacity: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    transition: max-width 460ms ${EASE}, opacity 180ms ease;
+  }
+  @media(min-width:1536px) {
+    .rf-crumb-account .rf-account-profile {
+      max-width: 132px;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 3px 9px 3px 4px;
+    }
+    .rf-crumb-account .rf-account-name { max-width: 84px; opacity: 1; }
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account { margin-left: 8px; }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account .rf-account-profile {
+    max-width: 36px;
+    justify-content: center;
+    gap: 0;
+    padding: 2px;
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account .rf-account-name {
+    max-width: 0;
+    opacity: 0;
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account .rf-account-divider {
+    opacity: 0;
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account .rf-account-error { max-width: 112px; }
 
   .rf-crumb-scroll {
     scrollbar-width: none;
@@ -114,15 +236,19 @@ const breadcrumbStyles = `
   }
 
   .rf-crumb-tagline-wrap {
-    max-height: calc((1 - var(--rf-p, 0)) * 18px);
-    opacity: calc(1 - var(--rf-p, 0) * 1.4);
+    display: block;
     overflow: hidden;
-    transform: translate3d(0, calc(var(--rf-p, 0) * -3px), 0);
+    white-space: nowrap;
   }
 
   .rf-crumb-logo {
-    transform: scale(calc(1 - var(--rf-p, 0) * 0.1));
-    transform-origin: center center;
+    transform: scale(1);
+    transform-origin: center;
+    transition: transform 460ms ${EASE};
+  }
+
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-logo {
+    transform: rotate(360deg);
   }
 
   .rf-crumb-active-enter {
@@ -141,18 +267,22 @@ const breadcrumbStyles = `
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .rf-crumb-outer,
     .rf-crumb-shell,
+    .rf-brand-link,
+    .rf-brand-copy,
+    .rf-crumb-content,
     .rf-crumb-pill,
-    .rf-crumb-tagline-wrap,
+    .rf-crumb-account,
+    .rf-account-profile,
+    .rf-account-name,
+    .rf-account-divider,
     .rf-crumb-logo,
     .rf-crumb-active-enter {
-      --rf-p: 0;
-      transform: none !important;
       transition: none !important;
       animation: none !important;
     }
   }
+
 `;
 
 function OriginalBrandIcon({ size = 36 }) {
@@ -594,16 +724,16 @@ function BreadcrumbAccountActions() {
   const iconButton = 'inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full border transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none';
 
   return (
-    <div className="relative flex shrink-0 items-center gap-1.5" aria-label="Account actions">
-      <span aria-hidden="true" className="mr-1 h-6 w-px shrink-0 bg-zinc-200/80 dark:bg-zinc-800" />
+    <div className="rf-crumb-account relative" aria-label="Account actions">
+      <span aria-hidden="true" className="rf-account-divider h-6 w-px shrink-0 bg-zinc-200/80 dark:bg-zinc-800" />
 
       <Link
         to="/app/profile"
         title={`View profile · ${displayName}`}
         aria-label={`View profile: ${displayName}`}
-        className="group flex h-9 w-9 max-w-[10rem] shrink-0 items-center justify-center gap-2 rounded-full border border-zinc-200/90 bg-white p-0.5 pr-0.5 transition-colors hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800 2xl:w-auto 2xl:pr-2.5"
+        className="rf-account-profile group flex shrink-0 items-center justify-center rounded-full border border-zinc-200/90 bg-white hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800"
       >
-        <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-900">
+        <span className="rf-account-avatar grid shrink-0 place-items-center overflow-hidden rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-900">
           {avatarUrl && !avatarFailed ? (
             <img
               src={avatarUrl}
@@ -615,7 +745,7 @@ function BreadcrumbAccountActions() {
             />
           ) : initial}
         </span>
-        <span className="hidden min-w-0 truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200 2xl:block">{displayName}</span>
+        <span className="rf-account-name min-w-0 truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200" aria-hidden="true">{displayName}</span>
       </Link>
 
       <button
@@ -640,10 +770,38 @@ function BreadcrumbAccountActions() {
         {isSigningOut ? <SolidSpinnerIcon size={16} /> : <SolidLogoutIcon size={17} />}
       </button>
       {signOutError && (
-        <span role="alert" className="max-w-[8rem] text-xs font-medium leading-tight text-rose-600 dark:text-rose-300">{signOutError}</span>
+        <span role="alert" className="rf-account-error max-w-[8rem] text-xs font-medium leading-tight text-rose-600 dark:text-rose-300">{signOutError}</span>
       )}
     </div>
   );
+}
+
+function findBreadcrumbScrollRoot(element) {
+  let fallback = null;
+  for (let parent = element?.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    if (!/(auto|scroll|overlay)/.test(window.getComputedStyle(parent).overflowY)) continue;
+    fallback ||= parent;
+    if (parent.scrollHeight > parent.clientHeight + 1) return parent;
+  }
+  return fallback;
+}
+
+function nextBreadcrumbScrollState(state, rawY, hasFocusedControls = false) {
+  const y = Math.max(0, Number(rawY) || 0);
+  if (y <= 8) return { y, direction: 0, travel: 0, collapsed: false };
+  const delta = y - state.y;
+  if (Math.abs(delta) < 0.5) return state;
+  const direction = delta > 0 ? 1 : -1;
+  let travel = state.direction === direction ? state.travel + Math.abs(delta) : Math.abs(delta);
+  let collapsed = state.collapsed;
+  if (direction === -1 && travel >= 10) {
+    collapsed = false;
+    travel = 0;
+  } else if (direction === 1 && y >= 44 && travel >= 14 && !hasFocusedControls) {
+    collapsed = true;
+    travel = 0;
+  }
+  return { y, direction, travel, collapsed };
 }
 
 export default function StudentGroupBreadcrumb({
@@ -655,8 +813,8 @@ export default function StudentGroupBreadcrumb({
   const outerRef = useRef(null);
   const trackRef = useRef(null);
   const itemRefs = useRef(new Map());
-  const rafRef = useRef(0);
-  const currentProgressRef = useRef(0);
+  const contentRef = useRef(null);
+  const [collapsed, setCollapsed] = useState(false);
   const [historyTrail, setHistoryTrail] = useState(() => readStoredTrail());
   const [hoverBox, setHoverBox] = useState(EMPTY_BOX);
 
@@ -666,37 +824,39 @@ export default function StudentGroupBreadcrumb({
   );
 
   useEffect(() => {
-    const step = () => {
-      const target = Math.min(1, Math.max(0, (window.scrollY - 8) / 84));
-      const curr = currentProgressRef.current;
-      const next = curr + (target - curr) * 0.16;
-      const settled = Math.abs(target - next) < 0.001 ? target : next;
-      currentProgressRef.current = settled;
+    const scrollRoot = findBreadcrumbScrollRoot(outerRef.current);
+    const readY = () => scrollRoot && scrollRoot.scrollHeight > scrollRoot.clientHeight + 1
+      ? scrollRoot.scrollTop
+      : window.scrollY || document.documentElement.scrollTop || 0;
+    let state = { y: Math.max(0, readY()), direction: 0, travel: 0, collapsed: false };
+    let frame = 0;
+    setCollapsed(false);
 
-      if (outerRef.current) {
-        outerRef.current.style.setProperty('--rf-p', settled.toFixed(4));
+    const update = () => {
+      frame = 0;
+      const controlFocused = Boolean(contentRef.current?.contains(document.activeElement));
+      const next = nextBreadcrumbScrollState(state, readY(), controlFocused);
+      if (next.collapsed !== state.collapsed) {
+        setCollapsed(next.collapsed);
+        if (next.collapsed) setHoverBox(EMPTY_BOX);
       }
-
-      if (settled !== target) {
-        rafRef.current = window.requestAnimationFrame(step);
-      } else {
-        rafRef.current = 0;
-      }
+      state = next;
     };
-
     const onScroll = () => {
-      if (!rafRef.current) {
-        rafRef.current = window.requestAnimationFrame(step);
-      }
+      if (!frame) frame = window.requestAnimationFrame(update);
     };
-
-    step();
     window.addEventListener('scroll', onScroll, { passive: true });
+    scrollRoot?.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
-      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      scrollRoot?.removeEventListener('scroll', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (contentRef.current) contentRef.current.inert = collapsed;
+  }, [collapsed]);
 
   useEffect(() => {
     const activeNode = hierarchyNodes[hierarchyNodes.length - 1];
@@ -774,12 +934,13 @@ export default function StudentGroupBreadcrumb({
       <style>{breadcrumbStyles}</style>
       <header
         ref={outerRef}
+        data-collapsed={collapsed}
         className="student-breadcrumb rf-crumb-outer sticky top-0 z-30 hidden w-full min-w-0 lg:block"
       >
-        <div className="rf-crumb-shell gap-3">
+        <div className="rf-crumb-shell">
           <Link to="/app/dashboard" aria-label={BRAND.name} title={BRAND.name} className="rf-brand-link shrink-0">
             <BrandLogo />
-            <span className="hidden xl:block">
+            <span className="rf-brand-copy hidden xl:block" aria-hidden="true">
               <span className="block text-sm font-bold leading-4 tracking-tight text-zinc-950 dark:text-white">
                 {BRAND.name}
               </span>
@@ -791,6 +952,7 @@ export default function StudentGroupBreadcrumb({
             </span>
           </Link>
 
+          <div ref={contentRef} className="rf-crumb-content" aria-hidden={collapsed || undefined}>
           <span aria-hidden="true" className="h-5 w-px shrink-0 bg-zinc-200/80 dark:bg-zinc-800" />
 
           <nav aria-label="Breadcrumb" className="rf-crumb-scroll min-w-0 flex-1 overflow-x-auto overflow-y-visible py-0.5">
@@ -887,6 +1049,7 @@ export default function StudentGroupBreadcrumb({
               })}
             </ol>
           </nav>
+          </div>
           <BreadcrumbAccountActions />
         </div>
       </header>

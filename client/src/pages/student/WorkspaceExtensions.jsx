@@ -142,21 +142,23 @@ function PendingLabel({ pending, label, children }) {
 }
 
 function InlineDeleteButton({ id, armedId, setArmedId, busy, onConfirm, ariaLabel = 'Delete', size = 15, compact = true }) {
-    const armed = armedId === id;
-    const anchor = useRef(null);
-    const panel = useRef(null);
-    const [position, setPosition] = useState(null);
-    useEffect(() => {
-        if (!armed) return;
-        const place = () => { const r = anchor.current?.getBoundingClientRect(); if(r) setPosition({left: Math.max(8, Math.min(innerWidth-220,r.right-210)), top: r.top > 105 ? r.top-8 : r.bottom+8, above:r.top>105}); };
-        place();
-        const outside = e => { if (!busy && !anchor.current?.contains(e.target) && !panel.current?.contains(e.target)) setArmedId(null); };
-        const key = e => { if(e.key==='Escape' && !busy) setArmedId(null); };
-        document.addEventListener('pointerdown',outside); document.addEventListener('keydown',key); window.addEventListener('resize',place); window.addEventListener('scroll',place,true);
-        return () => {document.removeEventListener('pointerdown',outside); document.removeEventListener('keydown',key); window.removeEventListener('resize',place); window.removeEventListener('scroll',place,true);};
+    const armed=armedId===id;
+    const compactRef=useRef(null);
+    useEffect(()=>{
+        if(!armed)return;
+        const outside=e=>{if(!busy&&!compactRef.current?.contains(e.target))setArmedId(null);};
+        const key=e=>{if(e.key==='Escape'&&!busy){e.preventDefault();setArmedId(null);}};
+        document.addEventListener('pointerdown',outside);
+        document.addEventListener('keydown',key);
+        return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);};
     },[armed,busy,setArmedId]);
-    return <><button ref={anchor} type="button" aria-label={ariaLabel} aria-expanded={armed} disabled={!!busy} className={action + (compact ? ' !px-3' : ' !min-h-8 !px-2.5') + ' !text-rose-600 dark:!text-rose-400'} onClick={e=>{e.stopPropagation();setArmedId(armed?null:id);}}><Trash2 size={size}/></button>
-    {armed && position && createPortal(<div ref={panel} role="alertdialog" aria-label="Confirm deletion" onClick={e=>e.stopPropagation()} style={{position:'fixed',left:position.left,top:position.top,transform:position.above?'translateY(-100%)':undefined,zIndex:9999,width:210}} className="rounded-2xl border border-zinc-200 bg-white p-3 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"><p className="text-xs font-semibold text-zinc-800 dark:text-white">Delete this item?</p><div className="mt-2 flex justify-end gap-2"><button type="button" disabled={!!busy} className={action+' !min-h-8 !px-3'} onClick={()=>setArmedId(null)}>No</button><button type="button" disabled={!!busy} className="rounded-full bg-rose-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50" onClick={onConfirm}><PendingLabel pending={busy} label="Deleting…">Yes</PendingLabel></button></div></div>,anchor.current?.closest('dialog') || document.body)}</>;
+    return <span ref={compactRef} className="inline-flex max-w-full flex-wrap items-center gap-1.5" onClick={e=>e.stopPropagation()}>
+        {!armed?<button type="button" aria-label={ariaLabel} aria-expanded={false} disabled={Boolean(busy)} className={action+(compact?' !px-3':' !min-h-8 !px-2.5')+' !text-rose-600 dark:!text-rose-400'} onClick={()=>setArmedId(id)}><Trash2 size={size}/></button>:
+        <span role="group" aria-label="Confirm deletion" className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800">
+            <button type="button" disabled={Boolean(busy)} aria-label="Cancel deletion" className={action+' !min-h-8 !px-2.5 !text-xs'} onClick={()=>setArmedId(null)}>Cancel</button>
+            <button type="button" disabled={Boolean(busy)} aria-label="Confirm deletion" className="rounded-full bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" onClick={onConfirm}><PendingLabel pending={busy} label="Deleting…">Delete</PendingLabel></button>
+        </span>}
+    </span>;
 }
 
 function CompactSearch({ value, onChange, placeholder, label }) {
@@ -282,6 +284,7 @@ export function useWorkspaceItems(projectId, userId, enabled) {
     });
 
     const save = async (value, id) => {
+        await client.cancelQueries({queryKey:key,exact:true});
         const q = supabase.from('project_workspace_items');
         const row = checked(
             await (id
@@ -289,11 +292,12 @@ export function useWorkspaceItems(projectId, userId, enabled) {
                 : q.insert({ ...value, project_id: projectId, created_by: userId })
             ).select(ITEM_COLUMNS).single()
         );
-        client.setQueryData(key, old => [...(old || []).filter(r => r.id !== row.id), row]);
+        client.setQueryData(key, old => {const rows=old||[];return rows.some(r=>r.id===row.id)?rows.map(r=>r.id===row.id?row:r):[...rows,row];});
         return row;
     };
 
     const remove = async (id) => {
+        await client.cancelQueries({queryKey:key,exact:true});
         checked(
             await supabase
                 .from('project_workspace_items')
@@ -328,53 +332,104 @@ export async function transferLeadership(projectId, studentId) {
    Modal & Shared UI
 ------------------------------------------------------- */
 
-function Modal({ title, children, onClose, wide = false, busy = false, icon: Icon, tone = 'violet' }) {
-    const ref = useRef(null);
+const taskDialogStyles = `
+dialog.rf-ws-dialog[data-rf-task-dialog="true"][data-rf-dialog-size="wide"][open] {
+    position:fixed; inset:0; margin:auto; box-sizing:border-box;
+    display:flex; flex-direction:column; overflow:hidden;
+    width:min(1180px,calc(100vw - 40px)); max-width:min(1180px,calc(100vw - 40px));
+    max-height:min(90dvh, 900px); border-radius:30px; padding:0;
+}
+dialog[data-rf-task-dialog="true"] > header { min-height:64px; padding:14px 20px; }
+dialog[data-rf-task-dialog="true"] > header h2 { font-size:17px; }
+dialog[data-rf-task-dialog="true"] > header > button:focus-visible { outline:2px solid #9ca3af; outline-offset:2px; }
+dialog.rf-ws-dialog[data-rf-task-dialog="true"] > .rf-ws-dialog-body {
+    flex:1 1 auto; min-height:0; min-width:0; width:100%; box-sizing:border-box;
+    overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+    scrollbar-width:thin; scrollbar-gutter:stable; padding:18px;
+}
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid {
+    display:grid; grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);
+    align-items:start; gap:16px; min-width:0;
+}
+dialog[data-rf-task-dialog="true"] .rf-task-main { display:flex; flex-direction:column; min-width:0; gap:14px; }
+dialog.rf-ws-dialog[data-rf-task-dialog="true"] .rf-ws-surface {
+    border-radius:25px; padding:18px; box-shadow:none; min-width:0;
+}
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid h3 { font-size:15px; line-height:1.4; }
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid label { min-width:0; overflow-wrap:anywhere; }
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]) {
+    min-width:0; max-width:100%; box-sizing:border-box;
+}
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid :is(input,select):not([type="checkbox"]):not([type="radio"]) { min-height:42px; }
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):focus {
+    outline:none!important; border-color:#6885a5; box-shadow:0 0 0 2px rgb(104 133 165 / .18)!important;
+}
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid textarea { border-radius:19px; resize:vertical; }
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid .rf-task-description { min-height:112px; }
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid form.flex > :is(input,select) { flex:1 1 0; min-width:0; }
+dialog[data-rf-task-dialog="true"] .rf-task-details-grid .rf-task-aside { min-width:0; align-self:start; }
+dialog[data-rf-task-dialog="true"] .rf-task-footer { padding:10px 18px; }
+@media(max-width:767px) {
+    dialog.rf-ws-dialog[data-rf-task-dialog="true"][data-rf-dialog-size="wide"][open] {
+        width:calc(100vw - 20px); max-width:calc(100vw - 20px); max-height:calc(100dvh - 20px); border-radius:22px;
+    }
+    dialog[data-rf-task-dialog="true"] > header { min-height:56px; padding:10px 14px; }
+    dialog.rf-ws-dialog[data-rf-task-dialog="true"] > .rf-ws-dialog-body { padding:12px; scrollbar-gutter:auto; }
+    dialog[data-rf-task-dialog="true"] .rf-task-details-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+    dialog[data-rf-task-dialog="true"] .rf-task-main { display:contents; }
+    dialog[data-rf-task-dialog="true"] #rf-task-core { order:0; }
+    dialog[data-rf-task-dialog="true"] .rf-task-aside { order:1; }
+    dialog[data-rf-task-dialog="true"] .rf-task-main > :not(#rf-task-core) { order:2; }
+    dialog.rf-ws-dialog[data-rf-task-dialog="true"] .rf-ws-surface { padding:14px; border-radius:20px; }
+    dialog[data-rf-task-dialog="true"] .rf-task-details-grid :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]) { font-size:16px; }
+    dialog[data-rf-task-dialog="true"] .rf-task-footer { padding:9px 12px; }
+}
+@media(max-width:360px) {
+    dialog[data-rf-task-dialog="true"] .rf-task-details-grid form.flex { flex-wrap:wrap; }
+    dialog[data-rf-task-dialog="true"] .rf-task-details-grid form.flex > :is(input,select) { flex-basis:100%; }
+}
+`;
+
+function Modal({ title, children, onClose, wide = false, busy = false, icon: Icon, tone = 'violet', footer, taskDetails = false }) {
+    const ref = useRef(null), body = useRef(null), closeTimer = useRef(null);
+    const [closing, setClosing] = useState(false);
     useEffect(() => {
         const d = ref.current;
-        const previous = document.body.style.overflow;
-        d.showModal();
+        if (!d) return;
+        const previous = document.activeElement;
+        const overflow = document.body.style.overflow;
+        if (!d.open) d.showModal();
         document.body.style.overflow = 'hidden';
+        d.querySelector('[aria-label="Close"]')?.focus({ preventScroll:true });
+        if (body.current) body.current.scrollTop = 0;
         return () => {
-            d.close();
-            document.body.style.overflow = previous;
+            clearTimeout(closeTimer.current);
+            if (d.open) d.close();
+            document.body.style.overflow = overflow;
+            if (previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true});
         };
     }, []);
-
+    const close = () => {
+        if (busy || closing) return;
+        setClosing(true);
+        closeTimer.current = setTimeout(onClose, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150);
+    };
     return (
-        <dialog
-            ref={ref}
-            aria-label={title}
-            onCancel={e => {
-                e.preventDefault();
-                if (!busy) onClose();
-            }}
-            className={
-                'rf-ws-dialog m-auto max-h-[92dvh] w-[calc(100%_-_1.5rem)] overflow-auto rounded-[28px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/50 backdrop:backdrop-blur-xs dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white sm:rounded-[34px] ' +
-                (wide ? 'max-w-6xl' : 'max-w-lg')
-            }
-        >
-            <style>{'@media(prefers-reduced-motion:no-preference){.rf-ws-dialog[open]{animation:rfWsEnter .22s cubic-bezier(.16,1,.3,1)}@keyframes rfWsEnter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}}'}</style>
-            <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-100 bg-white px-5 py-4 dark:border-zinc-700/60 dark:bg-zinc-900 sm:px-6">
-                <div className="flex min-w-0 items-center gap-3">
-                    {Icon && (
-                        <span className={`${iconBox} h-10 w-10 ${TONES[tone]}`}>
-                            <Icon size={18} />
-                        </span>
-                    )}
-                    <h2 className="truncate text-lg font-bold tracking-tight text-zinc-950 dark:text-white">{title}</h2>
+        <dialog ref={ref} aria-label={title} aria-busy={Boolean(busy)||undefined}
+            data-rf-dialog-size={wide?'wide':'compact'} data-rf-task-dialog={taskDetails? 'true':undefined} data-closing={closing}
+            onCancel={e=>{e.preventDefault();close();}}
+            onClick={e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}}
+            className="rf-ws-dialog border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white">
+            {taskDetails&&<style>{taskDialogStyles}</style>}
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-100 bg-white px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 sm:px-5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                    {Icon && <span className={`${iconBox} h-9 w-9 ${TONES[tone]}`}><Icon size={17}/></span>}
+                    <h2 className="truncate text-base font-bold tracking-tight text-zinc-950 dark:text-white">{title}</h2>
                 </div>
-                <button
-                    type="button"
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 disabled:opacity-50"
-                    disabled={busy}
-                    onClick={onClose}
-                    aria-label="Close"
-                >
-                    <X size={17} />
-                </button>
+                <button type="button" className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 disabled:opacity-50" disabled={Boolean(busy)||closing} onClick={close} aria-label="Close"><X size={16}/></button>
             </header>
-            <div className="space-y-5 p-4 sm:p-6">{children}</div>
+            <div ref={body} className="rf-ws-dialog-body space-y-3 p-4 sm:p-5">{children}</div>
+            {footer&&<footer className={(taskDetails?'rf-task-footer ':'')+'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-zinc-200 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900 sm:px-5'}>{typeof footer==='function'?footer(close):footer}</footer>}
         </dialog>
     );
 }
@@ -451,90 +506,6 @@ function ThemePicker({ store }) {
    WorkspaceTopNav (Default: Summary, List, Board, Forms + Add to navigation popover)
 ------------------------------------------------------- */
 
-const VIEW_PICKER_MOBILE_WIDTH = 768;
-
-function getViewPickerPlacement(rect, viewport) {
-    const gap = 12;
-    const leftEdge = viewport.left + gap;
-    const rightEdge = viewport.left + viewport.width - gap;
-    const topEdge = viewport.top + gap;
-    const bottomEdge = viewport.top + viewport.height - gap;
-    const width = Math.max(0, Math.min(620, rightEdge - leftEdge));
-    const below = bottomEdge - rect.bottom - 8;
-    const above = rect.top - topEdge - 8;
-    const preferredHeight = Math.min(380, bottomEdge - topEdge);
-    const openAbove = below < preferredHeight && above > below;
-    const height = Math.max(0, Math.min(preferredHeight, Math.max(below, above)));
-    const top = openAbove ? rect.top - 8 - height : rect.bottom + 8;
-    return {
-        position: 'fixed',
-        left: Math.max(leftEdge, Math.min(rect.right - width, rightEdge - width)),
-        top: Math.max(topEdge, Math.min(top, bottomEdge - height)),
-        width,
-        height,
-        maxHeight: height,
-    };
-}
-
-// Illustrative catalog preview, not a loading skeleton or a data request.
-function ViewCatalogPreview({ item, compact = false }) {
-    const PreviewIcon = item.icon;
-    const accent = {
-        sky:'bg-sky-200 dark:bg-sky-500/35',
-        emerald:'bg-emerald-200 dark:bg-emerald-500/35',
-        amber:'bg-amber-200 dark:bg-amber-500/35',
-        violet:'bg-violet-200 dark:bg-violet-500/35',
-        neutral:'bg-zinc-300 dark:bg-zinc-600',
-    }[item.tone] || 'bg-sky-200 dark:bg-sky-500/35';
-    return (
-        <div className={'rounded-[22px] border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950/60 '+(compact?'p-3':'p-4')}>
-            <div className="flex min-w-0 items-center justify-between gap-2">
-                <span className={iconBox+' '+(compact?'h-9 w-9':'h-11 w-11')+' '+(TONES[item.tone]||TONES.neutral)}>
-                    <PreviewIcon size={compact?17:19}/>
-                </span>
-                <span className="max-w-full rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">{extraTypes[item.viewType] || 'View'}</span>
-            </div>
-            <div aria-hidden="true" className={(compact?'mt-2 space-y-1.5':'mt-4 space-y-2')}>
-                <div className="h-2 w-4/5 rounded-full bg-zinc-200 dark:bg-zinc-700"/>
-                <div className="h-2 w-3/5 rounded-full bg-zinc-200 dark:bg-zinc-700"/>
-                <div className={'h-2 w-2/3 rounded-full '+accent}/>
-            </div>
-        </div>
-    );
-}
-
-function ReactViewPicker({ mobile, pickerRef, position, onClose, children }) {
-    const panelClass = 'min-w-0 box-border overflow-hidden rounded-[26px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-white';
-    const inner = <div className={'flex min-h-0 min-w-0 flex-col overflow-hidden '+(mobile?'h-full':'')} style={mobile?undefined:{maxHeight:position?.maxHeight}}>{children}</div>;
-    if (mobile) {
-        return (
-            <dialog
-                ref={pickerRef}
-                data-rf-view-picker
-                aria-label="Views catalog"
-                onCancel={e=>{e.preventDefault();onClose();}}
-                onClick={e=>{if(e.target===e.currentTarget)onClose();}}
-                className={panelClass+' m-auto backdrop:bg-zinc-950/45'}
-                style={{
-                    position:'fixed', inset:0, margin:'auto',
-                    width:'min(460px, calc(100% - 24px))',
-                    maxWidth:'calc(100% - 24px)',
-                    height:'min(640px, calc(100dvh - 32px))',
-                    maxHeight:'calc(100dvh - 32px)',
-                }}
-            >
-                {inner}
-            </dialog>
-        );
-    }
-    return (
-        <div ref={pickerRef} data-rf-view-picker role="dialog" aria-label="Views catalog"
-            className={panelClass} style={{...position,height:'auto',zIndex:10000,visibility:position?'visible':'hidden'}}>
-            {inner}
-        </div>
-    );
-}
-
 export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
     const [pickerOpen, setPickerOpen] = useState(false);
     const [selectedKey, setSelectedKey] = useState('archived');
@@ -546,76 +517,33 @@ export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
     const [armedDelete, setArmedDelete] = useState(null);
     const pickerRef = useRef(null);
     const plusRef = useRef(null);
-    const scrollRef = useRef(null);
-    const pan = useRef(null);
-    const [mobilePicker, setMobilePicker] = useState(() => typeof window !== 'undefined' && window.innerWidth < VIEW_PICKER_MOBILE_WIDTH);
-    const [pickerPosition, setPickerPosition] = useState(null);
-
-    function togglePicker() {
-        if (pickerOpen) {
-            setPickerOpen(false);
-            return;
-        }
-        setMobilePicker(window.innerWidth < VIEW_PICKER_MOBILE_WIDTH);
-        const rect = plusRef.current?.getBoundingClientRect();
-        if (rect) setPickerPosition(getViewPickerPlacement(rect, {left:0, top:0, width:window.innerWidth, height:window.innerHeight}));
-        setPickerOpen(true);
-    }
-
+    const [pickerPosition,setPickerPosition] = useState({left:8,top:0,width:320});
     useEffect(() => {
         if (!pickerOpen) return;
         const update = () => {
-            const mobile = window.innerWidth < VIEW_PICKER_MOBILE_WIDTH;
-            setMobilePicker(mobile);
-            if (mobile) return;
-            const rect = plusRef.current?.getBoundingClientRect();
-            if (!rect) return;
-            const vv = window.visualViewport;
-            setPickerPosition(getViewPickerPlacement(rect, {
-                left: vv?.offsetLeft ?? 0,
-                top: vv?.offsetTop ?? 0,
-                width: vv?.width ?? window.innerWidth,
-                height: vv?.height ?? window.innerHeight,
-            }));
+            const r = plusRef.current?.getBoundingClientRect();
+            if (!r) return;
+            const mobile = window.innerWidth < 640;
+            const width = Math.min(620, window.innerWidth - 24);
+            setPickerPosition(mobile ? {position:'fixed', left:'50%', top:'50%', transform:'translate(-50%, -50%)', width, maxHeight:'calc(100dvh - 32px)'} : {position:'absolute', left:Math.max(12,Math.min(r.right-width,window.innerWidth-width-12))+window.scrollX, top:r.bottom+window.scrollY+8,width});
         };
         update();
         window.addEventListener('resize', update);
-        window.addEventListener('scroll', update, true);
-        window.visualViewport?.addEventListener('resize', update);
-        window.visualViewport?.addEventListener('scroll', update);
-        return () => {
-            window.removeEventListener('resize', update);
-            window.removeEventListener('scroll', update, true);
-            window.visualViewport?.removeEventListener('resize', update);
-            window.visualViewport?.removeEventListener('scroll', update);
-        };
+        const el = scrollRef.current;
+        el?.addEventListener('scroll', update);
+        return () => {window.removeEventListener('resize', update);el?.removeEventListener('scroll', update);};
     }, [pickerOpen]);
+    const scrollRef = useRef(null);
+    const pan = useRef(null);
 
-    // Native mobile dialog lives in the browser's top layer, not inside
-    // the horizontally scrolling project navigation or transformed ancestors.
-    useEffect(() => {
-        if (!pickerOpen || !mobilePicker) return;
-        const dialog = pickerRef.current;
-        if (!dialog || typeof dialog.showModal !== 'function') return;
-        const previous = document.body.style.overflow;
-        if (!dialog.open) dialog.showModal();
-        document.body.style.overflow = 'hidden';
-        return () => {
-            if (dialog.open) dialog.close();
-            document.body.style.overflow = previous;
-        };
-    }, [pickerOpen, mobilePicker]);
 
     useEffect(() => {
-        if (!pickerOpen || mobilePicker) return;
+        if (!pickerOpen) return;
         const onDown = (e) => {
-            if (!pickerRef.current?.contains(e.target) && !plusRef.current?.contains(e.target)) setPickerOpen(false);
+            if (!pickerRef.current?.contains(e.target) && !e.target.closest?.('[data-rf-view-picker]')) setPickerOpen(false);
         };
         const onKey = (e) => {
-            if (e.key === 'Escape') {
-                setPickerOpen(false);
-                plusRef.current?.focus({preventScroll:true});
-            }
+            if (e.key === 'Escape') setPickerOpen(false);
         };
         document.addEventListener('pointerdown', onDown);
         document.addEventListener('keydown', onKey);
@@ -623,7 +551,7 @@ export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
             document.removeEventListener('pointerdown', onDown);
             document.removeEventListener('keydown', onKey);
         };
-    }, [pickerOpen, mobilePicker]);
+    }, [pickerOpen]);
 
     const views = store.items.filter(r => r.kind === 'view');
     const allTabs = [
@@ -643,26 +571,17 @@ export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
     const [over,setOver] = useState(null);
     const [confirmRemove,setConfirmRemove] = useState(false);
     const tabs = [...allTabs].filter(t=>!(nav.hidden||[]).includes(t[0])).sort((a,b)=>{const rank=id=>{const i=(nav.order||[]).indexOf(id);return i<0?10000:i;};return rank(a[0])-rank(b[0]);}).map(t=>[t[0],nav.labels?.[t[0]]||t[1],t[2]]);
-    async function saveNav(next, busyKey='navigation') { if(busy)return false; setBusy(busyKey); try {await store.save({...(themeRow?{}:{kind:'theme'}),title:'Workspace appearance',data:{...themeRow?.data,navigation:{...nav,...next}}},themeRow?.id);return true;} catch(e){report(e);return false;} finally{setBusy(false);} }
+    async function saveNav(next) { if(busy)return false; setBusy('navigation'); try {await store.save({...(themeRow?{}:{kind:'theme'}),title:'Workspace appearance',data:{...themeRow?.data,navigation:{...nav,...next}}},themeRow?.id);return true;} catch(e){report(e);return false;} finally{setBusy(false);} }
     async function move(id,target) {const order=tabs.map(t=>t[0]);const from=order.indexOf(id);if(from<0||target<0||target>=order.length||from===target)return;order.splice(target,0,order.splice(from,1)[0]);await saveNav({order});setMenu(null);}
     useEffect(()=>{if(!menu)return;const close=e=>{if(!e.target.closest('[data-rf-tab-menu]')){setMenu(null);setConfirmRemove(false);}};const key=e=>{if(e.key==='Escape'){setMenu(null);setConfirmRemove(false);}};document.addEventListener('pointerdown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);};},[menu]);
     const activeCatalog = NAV_CATALOG.find(c => c.key === selectedKey) || NAV_CATALOG[0];
+    const ActivePreviewIcon = activeCatalog.icon;
     const catalogTabIds = item => [
         ...(item.key === 'list' ? ['list'] : []),
         ...views.filter(r => r.data?.catalog_key ? r.data.catalog_key === item.key : r.title.toLowerCase() === item.label.toLowerCase()).map(r => 'view-' + r.id)
     ];
     const visibleCatalogTab = item => catalogTabIds(item).find(id => tabs.some(t => t[0] === id));
     const alreadyInNav = !!visibleCatalogTab(activeCatalog);
-
-    async function removeCatalogFromNav() {
-        const id = visibleCatalogTab(activeCatalog);
-        if (!isLeader || busy || !id || tabs.length <= 1) return;
-        const fallback = tabs.find(t => t[0] !== id)?.[0];
-        // Hide the navigation entry only. The saved view and its contents remain intact.
-        if (await saveNav({hidden:[...new Set([...(nav.hidden || []), id])]}, 'catalog-remove')) {
-            if (tab === id && fallback) onSelect(fallback);
-        }
-    }
 
     async function addCatalogToNav() {
         if (busy) return;
@@ -725,95 +644,108 @@ export function WorkspaceTopNav({ tab, onSelect, store, isLeader }) {
     const current = views.find(r => 'view-' + r.id === tab);
 
     return (
-        <section className={surface + ' relative !p-2'}>
-            <div className="flex min-w-0 items-center gap-2">
-            <div ref={scrollRef} onWheel={e=>{if(e.shiftKey && Math.abs(e.deltaY)>Math.abs(e.deltaX)) e.currentTarget.scrollLeft+=e.deltaY;}} onPointerDown={e=>{if(e.pointerType==='mouse' && !e.target.closest('button,[draggable="true"]')){pan.current={x:e.clientX,left:e.currentTarget.scrollLeft};e.currentTarget.setPointerCapture(e.pointerId);}}} onPointerMove={e=>{if(pan.current)e.currentTarget.scrollLeft=pan.current.left+pan.current.x-e.clientX;}} onPointerUp={()=>{pan.current=null;}} onPointerCancel={()=>{pan.current=null;}} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <nav aria-label="Project views" className="flex w-max items-center gap-1 sm:gap-1.5">
+        <section ref={pickerRef} className={surface + ' relative !p-2'}>
+            <div ref={scrollRef} onWheel={e=>{if(e.shiftKey && Math.abs(e.deltaY)>Math.abs(e.deltaX)) e.currentTarget.scrollLeft+=e.deltaY;}} onPointerDown={e=>{if(e.pointerType==='mouse' && !e.target.closest('button,[draggable="true"]')){pan.current={x:e.clientX,left:e.currentTarget.scrollLeft};e.currentTarget.setPointerCapture(e.pointerId);}}} onPointerMove={e=>{if(pan.current)e.currentTarget.scrollLeft=pan.current.left+pan.current.x-e.clientX;}} onPointerUp={()=>{pan.current=null;}} onPointerCancel={()=>{pan.current=null;}} className="min-w-0 w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <nav aria-label="Project views" className="flex w-max min-w-full items-center gap-1 sm:gap-1.5">
                     {tabs.map(([id,label,Icon],index)=><div key={id} draggable={!!isLeader&&!busy && typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches} onDragStart={e=>{setDrag(id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',id);}} onDragEnd={()=>{setDrag(null);setOver(null);}} onDragOver={e=>{if(drag&&isLeader){e.preventDefault();setOver(id);const el=scrollRef.current;if(el){const r=el.getBoundingClientRect();if(e.clientX<r.left+36)el.scrollLeft-=14;else if(e.clientX>r.right-36)el.scrollLeft+=14;}}}} onDrop={e=>{e.preventDefault();if(drag&&isLeader)move(drag,index);setDrag(null);setOver(null);}} className={'group flex shrink-0 items-center rounded-full transition-all duration-200 '+(tab===id?'bg-[#DADBDD] dark:bg-[#505359] ':'')+(drag===id?'scale-95 opacity-50 ':'')+(over===id&&drag!==id?'ring-2 ring-sky-400 ':'')}>
                     <div className="relative hidden sm:grid ml-2 h-7 w-7 shrink-0 place-items-center"><Icon size={15} className={isLeader?'group-hover:opacity-0 group-focus-within:opacity-0':''}/>{isLeader&&<button type="button" data-rf-tab-menu aria-label={'Options for '+label} className="absolute inset-0 grid place-items-center rounded-full text-zinc-500 opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-zinc-200 dark:hover:bg-zinc-700" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setConfirmRemove(false);setMenu(menu?.id===id?null:{id,label,index,left:Math.max(8,Math.min(innerWidth-205,r.left)),top:Math.min(r.bottom+6,innerHeight-220)});}}>•••</button>}</div>
                     <button type="button" onClick={()=>onSelect(id)} aria-label={label} title={label} aria-current={tab===id?'page':undefined} className="inline-flex h-11 w-11 shrink-0 justify-center items-center whitespace-nowrap rounded-full p-0 sm:h-10 sm:w-auto sm:min-w-0 sm:pl-1 sm:pr-3 text-sm font-semibold text-zinc-700 dark:text-zinc-200"><Icon size={19} className="sm:hidden"/><span className="hidden sm:inline">{label}</span></button></div>)}
                 {isLeader && <ThemePicker store={store} />}
-                </nav>
-                </div>
                 <button
                     type="button"
                     ref={plusRef}
                     aria-label="Add view to navigation"
                     aria-expanded={pickerOpen}
-                    aria-haspopup="dialog"
                     title="Add view to navigation"
                     className={action + ' shrink-0 !h-11 !w-11 !p-0'}
                     disabled={store.isError || store.isLoading}
-                    onClick={togglePicker}
+                    onClick={() => setPickerOpen(v => !v)}
                 >
                     <Plus size={16} />
                 </button>
+                </nav>
             </div>
 
             {menu && createPortal(<div data-rf-tab-menu role="dialog" aria-label="Tab options" style={{position:'fixed',left:menu.left,top:Math.max(8,menu.top),zIndex:9999,width:195}} className="space-y-1 rounded-2xl border border-zinc-200 bg-white p-2 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">{[['Rename',()=>{setRename({id:menu.id,value:menu.label});setMenu(null);},false],['Move tab left',()=>move(menu.id,menu.index-1),menu.index===0],['Move tab right',()=>move(menu.id,menu.index+1),menu.index===tabs.length-1]].map(([label,fn,disabled])=><button key={label} type="button" disabled={disabled||!!busy} onClick={fn} className="block w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800">{label}</button>)}<div className="border-t border-zinc-200 pt-1 dark:border-zinc-700"><button type="button" disabled={tabs.length<=1||!!busy} onClick={async()=>{const id=menu.id;if(await saveNav({hidden:[...new Set([...(nav.hidden||[]),id])]})){if(tab===id)onSelect(tabs.find(t=>t[0]!==id)?.[0]||'overview');setMenu(null);}}} className="w-full rounded-xl px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-40"><PendingLabel pending={busy==='navigation'} label="Removing…">Remove</PendingLabel></button></div></div>,document.body)}
             {rename&&<Modal title="Rename tab" busy={!!busy} onClose={()=>setRename(null)}><form onSubmit={async e=>{e.preventDefault();if(rename.value.trim()&&await saveNav({labels:{...nav.labels,[rename.id]:rename.value.trim()}}))setRename(null);}}><input className={field} maxLength={80} required value={rename.value} onChange={e=>setRename({...rename,value:e.target.value})}/><button className={primary+' mt-3'} disabled={!!busy||!rename.value.trim()}><PendingLabel pending={busy==='navigation'} label="Saving…">Save</PendingLabel></button></form></Modal>}
             {pickerOpen && createPortal(
-                <ReactViewPicker mobile={mobilePicker} pickerRef={pickerRef} position={pickerPosition} onClose={()=>setPickerOpen(false)}>
-                        <>
-                            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-100 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
-                                <h2 className="flex min-w-0 items-center gap-2 text-base font-bold text-zinc-950 dark:text-white">
-                                    <Layers size={18} className="text-zinc-500 dark:text-zinc-400" />
-                                    Add a view
-                                </h2>
-                                <button type="button" onClick={()=>setPickerOpen(false)} aria-label="Close views" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
-                                    <X size={15}/>
+                <>
+                <div className="fixed inset-0 z-[9999] bg-black/25 sm:hidden" onClick={()=>setPickerOpen(false)} aria-hidden="true" />
+                <div data-rf-view-picker ref={pickerRef}
+                    role="dialog"
+                    aria-label="Views catalog"
+                    style={pickerPosition} className="z-[10000] grid min-w-0 max-h-[65dvh] overflow-y-auto overscroll-contain rounded-[24px] border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:grid-cols-[225px_1fr] rf-ws-view"
+                >
+                    <div className="min-h-0 max-h-[42dvh] sm:max-h-72 overflow-y-auto border-b border-zinc-100 p-2 dark:border-zinc-800 sm:border-b-0 sm:border-r">
+                        <p className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">Views</p>
+                        {allTabs.filter(t=>(nav.hidden||[]).includes(t[0]) && !NAV_CATALOG.some(item => catalogTabIds(item).includes(t[0]))).map(([id,label,Icon])=><button key={id} disabled={!isLeader||!!busy} type="button" className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800" onClick={async()=>{if(await saveNav({hidden:nav.hidden.filter(x=>x!==id)})){onSelect(id);setPickerOpen(false);}}}><Icon size={15}/>Restore {nav.labels?.[id]||label}</button>)}
+                        {NAV_CATALOG.map(item => {
+                            const Icon = item.icon;
+                            const selected = item.key === activeCatalog.key;
+                            const added = !!visibleCatalogTab(item);
+                            return (
+                                <button
+                                    key={item.key}
+                                    type="button"
+                                    onClick={() => setSelectedKey(item.key)}
+                                    className={
+                                        'flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors ' +
+                                        (selected
+                                            ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
+                                            : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800')
+                                    }
+                                >
+                                    <span className="flex min-w-0 items-center gap-2.5">
+                                        <Icon size={15} />
+                                        <span className="truncate">{item.label}</span>
+                                    </span>
+                                    {added && <span className="shrink-0 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Added</span>}
                                 </button>
-                            </div>
-                            <div className={'grid min-h-0 flex-1 overflow-hidden '+(mobilePicker?'grid-rows-[minmax(0,1fr)_minmax(0,auto)]':'grid-cols-[minmax(0,225px)_minmax(0,1fr)]')}>
-                                <div className={'min-h-0 min-w-0 overflow-y-auto overscroll-contain p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden '+(mobilePicker?'':'[contain:size] border-r border-zinc-100 dark:border-zinc-800')}>
-                                    <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Views</p>
-                                    {allTabs.filter(t=>(nav.hidden||[]).includes(t[0]) && !NAV_CATALOG.some(item => catalogTabIds(item).includes(t[0]))).map(([id,label,Icon])=>(
-                                        <button key={id} disabled={!isLeader||!!busy} type="button" className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-200 dark:hover:bg-zinc-800" onClick={async()=>{if(await saveNav({hidden:nav.hidden.filter(x=>x!==id)})){onSelect(id);setPickerOpen(false);}}}>
-                                            <Icon size={16}/><span className="min-w-0 break-words">Restore {nav.labels?.[id]||label}</span>
-                                        </button>
-                                    ))}
-                                    {NAV_CATALOG.map(item => {
-                                        const Icon = item.icon;
-                                        const selected = item.key === activeCatalog.key;
-                                        const added = !!visibleCatalogTab(item);
-                                        return (
-                                            <button key={item.key} type="button" aria-pressed={selected} onClick={()=>setSelectedKey(item.key)}
-                                                className={'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-sm font-medium transition-colors '+(selected?'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300':'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
-                                                <Icon size={16} />
-                                                <span className="min-w-0 flex-1 break-words">{item.label}</span>
-                                                {added && <span className="shrink-0 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Added</span>}
-                                                {selected && !added && <CheckCircle2 size={15} className="shrink-0 text-sky-600 dark:text-sky-400" />}
-                                            </button>
-                                        );
-                                    })}
-                                    <button type="button" onClick={()=>{setPickerOpen(false);setCustomOpen(true);}} className="mt-1 flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-sm font-semibold text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800">
-                                        <Plus size={15} /> Custom view
-                                    </button>
-                                </div>
+                            );
+                        })}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setPickerOpen(false);
+                                setCustomOpen(true);
+                            }}
+                            className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                        >
+                            <Plus size={14} /> Custom view…
+                        </button>
+                    </div>
 
-                                <div className={'flex min-h-0 min-w-0 flex-col bg-white dark:bg-zinc-900 '+(mobilePicker?'max-h-[58dvh] border-t border-zinc-100 dark:border-zinc-800':'self-start max-h-full')}>
-                                    <div className={'min-h-0 shrink overflow-y-auto overscroll-contain '+(mobilePicker?'px-3 pt-3 pb-1':'px-5 pt-5 pb-1')}>
-                                        <ViewCatalogPreview item={activeCatalog} compact={mobilePicker}/>
-                                        <div className={mobilePicker?'mt-2.5':'mt-4'}>
-                                            <h3 className="break-words text-base font-bold leading-snug text-zinc-950 dark:text-white">{activeCatalog.label}</h3>
-                                            <p className="mt-1 break-words text-xs leading-relaxed text-zinc-500 dark:text-zinc-400 sm:text-sm">{activeCatalog.description}</p>
-                                        </div>
-                                    </div>
-                                    <div className={'grid shrink-0 items-stretch gap-2 px-3 py-3 sm:px-4 '+(alreadyInNav&&isLeader?'grid-cols-3':'grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]')}>
-                                        <button type="button" className={action+' !min-w-0 !px-2'} onClick={()=>setPickerOpen(false)}>Close</button>
-                                        {alreadyInNav && isLeader && (
-                                            <button type="button" disabled={!!busy||tabs.length<=1} title={tabs.length<=1?'Keep at least one view in navigation':'Remove from navigation without deleting the view'} onClick={removeCatalogFromNav} className={action+' !min-w-0 !px-2 !text-rose-600 dark:!text-rose-400'}>
-                                                {busy==='catalog-remove'?<Loader2 size={15} className="animate-spin" aria-label="Removing"/>:'Remove'}
-                                            </button>
-                                        )}
-                                        <button type="button" disabled={!!busy} onClick={addCatalogToNav} className={primary+' !min-w-0 !px-2 whitespace-normal text-center leading-tight'}>
-                                            <PendingLabel pending={busy==='catalog'||busy==='navigation'} label="Adding…">{alreadyInNav?'Open':'Add to navigation'}</PendingLabel>
-                                        </button>
-                                    </div>
+                    <div className="min-w-0 flex flex-col justify-between p-3 sm:p-5">
+                        <div>
+                            <div className="hidden sm:block rounded-2xl border border-zinc-200/80 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/70">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className={`${iconBox} h-10 w-10 ${TONES[activeCatalog.tone]}`}>
+                                        <ActivePreviewIcon size={18} />
+                                    </span>
+                                    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
+                                        {extraTypes[activeCatalog.viewType] || 'View'}
+                                    </span>
+                                </div>
+                                <div className="mt-3 space-y-1.5">
+                                    <div className="h-2 w-4/5 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+                                    <div className="h-2 w-3/5 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+                                    <div className="h-2 w-2/3 rounded-full bg-sky-200 dark:bg-sky-500/30" />
                                 </div>
                             </div>
-                        </>
-                </ReactViewPicker>, document.body
+                            <h3 className="mt-4 text-base font-bold text-zinc-950 dark:text-white">{activeCatalog.label}</h3>
+                            <p className={muted + ' mt-1 hidden sm:block'}>{activeCatalog.description}</p>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 sm:mt-5">
+                            <button type="button" className={action} onClick={() => setPickerOpen(false)}>Close</button>
+                            <button type="button" disabled={!!busy} onClick={addCatalogToNav} className={primary}>
+                                <PendingLabel pending={busy === 'catalog' || busy === 'navigation'} label="Adding…">
+                                    {alreadyInNav ? 'Open in navigation' : 'Add to navigation'}
+                                </PendingLabel>
+                            </button>
+                        </div>
+                    </div>
+                </div></>, document.body
             )}
 
             {store.isError && (
@@ -1360,9 +1292,23 @@ function ReportCharts({tasks, failed}) {
     </section>;
 }
 
-function TimelineSchedule({entries,onOpen,onEdit,canEdit}) {
- const dated=entries.filter(r=>r.due_date||r.data?.start_date||r.created_at).sort((a,b)=>String(a.data?.start_date||a.due_date||a.created_at).localeCompare(String(b.data?.start_date||b.due_date||b.created_at)));
- return <div className="mb-5 rounded-[28px] border border-zinc-200 p-3 sm:p-5 dark:border-zinc-700"><div className="flex items-center gap-3"><DetailIcon icon={TimelineIcon} tone="sky"/><div><h3 className="font-semibold">Project timeline</h3><p className={muted}>Scheduled work, milestones and recorded completion dates</p></div></div><ol className="mt-4 space-y-4 border-l border-zinc-300 pl-4 dark:border-zinc-700">{dated.map(r=>{const status=r.kind==='task'?r.status:r.data?.status||'todo';return <li key={r.kind+r.id} className="relative min-w-0 rounded-[28px] border border-zinc-200 bg-zinc-50 p-4 sm:p-5 dark:border-zinc-700 dark:bg-zinc-950"><span className="absolute -left-[21px] top-5 h-2.5 w-2.5 rounded-full bg-[#3D5875]"/><div className="flex flex-wrap items-center gap-2"><DetailIcon icon={status==='completed'?CheckCircle2:status==='blocked'?AlertCircle:r.kind==='task'?CheckSquare:Flag} tone={status==='completed'?'emerald':status==='blocked'?'red':'sky'} small/><button type="button" className="min-w-0 flex-1 break-words text-left font-medium" onClick={()=>r.kind==='task'?onOpen(r.id):canEdit(r)&&onEdit(r)}>{r.title}</button><StatusPill status={status}/></div>{(r.body||r.description)&&<p className="mt-3 whitespace-pre-wrap break-words text-sm text-zinc-500">{r.body||r.description}</p>}<div className="mt-3 flex flex-wrap gap-x-4 gap-y-2"><DetailLine icon={CalendarDays}>Start: {dateLabel(r.data?.start_date||r.start_date)}</DetailLine><DetailLine icon={Clock}>Due: {dateLabel(r.due_date)}</DetailLine><DetailLine icon={CheckCircle2}>Completed: {r.data?.completed_at||r.completed_at?dateLabel(r.data?.completed_at||r.completed_at):'Not recorded'}</DetailLine></div></li>})}</ol>{!dated.length&&<p className={muted}>No scheduled work yet.</p>}</div>;
+function TimelineSchedule({entries,onOpen,onEdit,canEdit,onDelete,armedDelete,setArmedDelete,deleting}) {
+    const date=r=>r.data?.start_date||r.start_date||r.due_date||'';
+    const sorted=[...entries].sort((a,b)=>(date(a)||'9999').localeCompare(date(b)||'9999'));
+    const scheduled=sorted.filter(r=>date(r)), unscheduled=sorted.filter(r=>!date(r));
+    const row=r=>{
+        const status=r.kind==='task'?r.status:r.data?.status||'todo';
+        return <article key={r.kind+r.id} className="flex min-w-0 flex-wrap items-center gap-2.5 border-b border-zinc-200 px-3 py-3 last:border-b-0 dark:border-zinc-700">
+            <DetailIcon icon={status==='completed'?CheckCircle2:r.kind==='task'?CheckSquare:Flag} tone={status==='completed'?'emerald':status==='blocked'?'red':'sky'} small/>
+            <div className="min-w-0 flex-1">
+                {r.kind==='task'||canEdit(r)?<button type="button" className="block break-words text-left text-sm font-semibold" onClick={()=>r.kind==='task'?onOpen(r.id):onEdit(r)}>{r.title}</button>:<h3 className="text-sm font-semibold break-words">{r.title}</h3>}
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{date(r)?[r.data?.start_date||r.start_date?'Start '+dateLabel(r.data?.start_date||r.start_date):null,r.due_date?'Due '+dateLabel(r.due_date):null,r.completed_at?'Completed '+dateLabel(r.completed_at):null].filter(Boolean).join(' · '):'Not scheduled'}</p>
+            </div><StatusPill status={status}/>
+            {r.kind==='task'&&!date(r)&&<button type="button" className={action} onClick={()=>onOpen(r.id)}>Open task</button>}
+            {r.kind!=='task'&&canEdit(r)&&<><button type="button" className={action+' !px-3'} aria-label="Edit milestone" onClick={()=>onEdit(r)}><Pencil size={14}/></button><InlineDeleteButton id={r.kind+'-'+r.id} armedId={armedDelete} setArmedId={setArmedDelete} busy={deleting===r.id} onConfirm={()=>onDelete(r)}/></>}
+        </article>;
+    };
+    return <div className="space-y-4">{[['Scheduled',scheduled],['Unscheduled',unscheduled]].map(([label,rows])=><section key={label}><div className="mb-2 flex items-center gap-2"><h3 className="text-sm font-semibold">{label}</h3><span className="text-xs text-zinc-500">{rows.length}</span></div>{rows.length?<div className="overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-700">{rows.map(row)}</div>:<p className="rounded-2xl border border-dashed border-zinc-200 p-3 text-sm text-zinc-500 dark:border-zinc-700">No {label.toLowerCase()} work.</p>}</section>)}</div>;
 }
 
 function SpecializedView({type,store,tasks,onOpen}) {
@@ -1410,13 +1356,13 @@ function FunctionalView({type,store,tasks,onOpen,isLeader,onCreate}) {
     const entry=(r)=> <article key={r.id} className="min-w-0 rounded-[28px] border border-zinc-200 p-3 sm:p-5 dark:border-zinc-700"><div className="flex flex-wrap items-center gap-2"><DetailIcon icon={Icon} tone={catalog.tone}/><h3 className="min-w-0 flex-1 break-words font-semibold">{r.title}</h3>{r.due_date&&<span className={muted}>{dateLabel(r.due_date)}</span>}{(isLeader||r.created_by===store.userId)&&<><button className={action} onClick={()=>setEditing(r)} aria-label="Edit"><Pencil size={15}/></button><InlineDeleteButton id={r.id} armedId={armed} setArmedId={setArmed} busy={busy} onConfirm={()=>run(async()=>{await store.remove(r.id);setArmed(null);})}/></>}</div><p className="mt-2 whitespace-pre-wrap break-words text-sm">{r.body}</p><div className="mt-3 flex flex-wrap gap-3"><DetailLine icon={Clock}>Created {dateLabel(r.created_at)}</DetailLine>{r.data?.state&&<DetailLine icon={Flag}>{r.data.state}</DetailLine>}</div></article>;
     const taskRow=(t,control)=> <div key={t.id} className="flex flex-wrap items-center gap-2 rounded-[28px] border border-zinc-200 p-3 dark:border-zinc-700"><DetailIcon icon={archived.has(t.id)?Archive:CheckSquare} tone={archived.has(t.id)?'neutral':'sky'}/><div className="min-w-0 flex-1"><button className="break-words text-left font-medium" onClick={()=>onOpen(t.id)}>{t.title}</button><div className="mt-1 flex flex-wrap gap-2"><DetailLine icon={Clock}>{archived.has(t.id)?'Archived '+dateLabel(store.items.find(r=>r.kind==='task_meta'&&r.task_id===t.id)?.data?.archived_at):'Due '+dateLabel(t.due_date)}</DetailLine><PriorityPill priority={t.priority}/></div></div><StatusPill status={t.status}/>{control}</div>;
     const recordType=type==='noticeboard'||type==='releases'||type==='calendar';
-    return <section className={surface+' min-w-0 overflow-hidden'}><div className="mb-4 flex flex-wrap items-center gap-3"><span className={`${iconBox} h-10 w-10 ${TONES[catalog.tone]}`}><Icon size={20}/></span><div className="min-w-0 flex-1"><h2 className="font-bold">{catalog.label}</h2><p className={muted}>{catalog.description}</p></div>{recordType&&<button className={primary} onClick={()=>setEditing({title:'',body:'',due_date:type==='calendar'?dateKey(new Date()):'',data:{state:'Planned'}})}><Plus size={16}/>{type==='noticeboard'?'Notice':type==='releases'?'Release':'Event'}</button>}{type==='backlog'&&<button className={primary} onClick={()=>setEditing({title:'',body:''})}><Plus size={16}/>Task</button>}</div>
+    return <section className={surface+' min-w-0 overflow-hidden'}><div className="mb-4 flex flex-wrap items-center gap-3"><span className={`${iconBox} h-10 w-10 ${TONES[catalog.tone]}`}><Icon size={20}/></span><div className="min-w-0 flex-1"><h2 className="font-bold">{catalog.label}</h2><p className={muted}>{catalog.description}</p></div>{recordType&&<button disabled={busy||store.isLoading||store.isError} className={primary} onClick={()=>setEditing({title:'',body:'',due_date:type==='calendar'?dateKey(new Date()):'',data:{state:'Planned'}})}><Plus size={16}/>{type==='noticeboard'?'Notice':type==='releases'?'Release':'Event'}</button>}{type==='backlog'&&<button disabled={busy||store.isLoading||store.isError} className={primary} onClick={()=>setEditing({title:'',body:''})}><Plus size={16}/>Task</button>}</div>
     {store.isLoading?<p>Loading…</p>:store.isError?<p>Unable to load workspace data.</p>:<>
     {type==='calendar'&&<CalendarWorkspace month={month} setMonth={setMonth} selectedDay={selectedDay} setSelectedDay={setSelectedDay} records={records} tasks={visible} milestones={store.items.filter(r=>r.kind==='timeline'&&!r.data?.workspace_section)} onOpen={onOpen} onEdit={r=>setEditing(r)} onAdd={day=>setEditing({title:'',body:'',due_date:day,data:{}})} canEdit={r=>isLeader||r.created_by===store.userId}/>}
     {type==='archived'&&<div className="space-y-3"><h3 className="font-semibold">Archived tasks</h3>{tasks.filter(t=>archived.has(t.id)).map(t=>taskRow(t,isLeader&&<button disabled={busy} className={action} onClick={()=>archive(t,false)}><PendingLabel pending={archivePending?.id===t.id&&!archivePending.value} label="Restoring…"><RestoreIcon size={15}/>Restore</PendingLabel></button>))}{!archived.size&&<p className={muted}>No archived tasks.</p>}{isLeader&&<><h3 className="font-semibold">Completed tasks available to archive</h3>{visible.filter(t=>t.status==='completed').map(t=>taskRow(t,<button disabled={busy} className={action} onClick={()=>archive(t,true)}><PendingLabel pending={archivePending?.id===t.id&&archivePending.value} label="Archiving…"><Archive size={15}/>Archive</PendingLabel></button>))}</>}</div>}
     {type==='backlog'&&<div className="space-y-2">{visible.filter(t=>t.status==='todo').map(t=>taskRow(t))}{!visible.some(t=>t.status==='todo')&&<EmptyPanel title="Backlog is clear" description="Create a task to plan upcoming work."/>}</div>}
     {recordType&&<div className="mt-4 space-y-3"><CompactSearch value={search} onChange={setSearch} label="Search" placeholder="Search items…"/>{records.filter(matches).map(entry)}{!records.length&&<EmptyPanel title={'No '+(type==='calendar'?'events':type==='releases'?'releases':'notices')+' yet'} description="Create an item to get started." icon={Icon}/>}</div>}</>}
-    {editing&&<Modal title={editing.id?'Edit item':'Create item'} onClose={()=>setEditing(null)} busy={busy} icon={Icon}><form className="space-y-3" onSubmit={e=>{e.preventDefault();run(async()=>{if(type==='backlog'){await onCreate({title:editing.title.trim(),description:editing.body,status:'todo',priority:'medium'});}else{await store.save({...(editing.id?{}:{kind:type==='noticeboard'?'doc':'timeline'}),title:editing.title.trim(),body:editing.body,due_date:editing.due_date||null,data:{...editing.data,workspace_section:type}},editing.id);}setEditing(null);toast.success('Saved');});}}><input required className={field} placeholder="Title" value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/><textarea className={textareaField} placeholder="Details" value={editing.body||''} onChange={e=>setEditing({...editing,body:e.target.value})}/>{type!=='backlog'&&type!=='noticeboard'&&<input required type="date" className={field} value={editing.due_date||''} onChange={e=>setEditing({...editing,due_date:e.target.value})}/ >}{type==='releases'&&<select className={field} value={editing.data?.state||'Planned'} onChange={e=>setEditing({...editing,data:{...editing.data,state:e.target.value}})}>{['Planned','In progress','Released'].map(x=><option key={x}>{x}</option>)}</select>}<button disabled={busy} className={primary}>{busy?'Saving…':'Save'}</button></form></Modal>}
+    {editing&&<Modal title={(editing.id?'Edit ':'Create ')+(type==='noticeboard'?'notice':type==='releases'?'release':type==='calendar'?'event':'task')} onClose={()=>setEditing(null)} busy={busy} icon={Icon}><form className="space-y-3" onSubmit={e=>{e.preventDefault();if(editing.title.trim().length<2)return toast.error('Enter a title');run(async()=>{if(type==='backlog'){await onCreate({title:editing.title.trim(),description:editing.body,status:'todo',priority:'medium'});}else{await store.save({...(editing.id?{}:{kind:type==='noticeboard'?'doc':'timeline'}),title:editing.title.trim(),body:editing.body,due_date:editing.due_date||null,data:{...editing.data,workspace_section:type}},editing.id);}setEditing(null);toast.success('Saved');});}}><label className="block text-sm font-medium">Title<input required minLength={2} maxLength={200} autoComplete="off" className={field+' mt-1.5'} placeholder="Enter title" value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/></label><label className="block text-sm font-medium">Details<textarea rows={4} maxLength={6000} className={textareaField+' mt-1.5'} placeholder="Write details…" value={editing.body||''} onChange={e=>setEditing({...editing,body:e.target.value})}/></label>{type!=='backlog'&&type!=='noticeboard'&&<input required type="date" className={field} value={editing.due_date||''} onChange={e=>setEditing({...editing,due_date:e.target.value})}/ >}{type==='releases'&&<select className={field} value={editing.data?.state||'Planned'} onChange={e=>setEditing({...editing,data:{...editing.data,state:e.target.value}})}>{['Planned','In progress','Released'].map(x=><option key={x}>{x}</option>)}</select>}<div className="flex justify-end gap-2"><button type="button" disabled={busy} className={action} onClick={()=>setEditing(null)}>Cancel</button><button type="submit" disabled={busy||editing.title.trim().length<2} className={primary}>{busy?'Saving…':'Save'}</button></div></form></Modal>}
     </section>;
 }
 
@@ -1455,7 +1401,7 @@ export function WorkspaceExtraView({ type, title, store, tasks, members, isLeade
     const rows = store.items.filter(r => r.kind === kind && !r.data?.workspace_section);
     const allEntries =
         type === 'timeline'
-            ? [...rows, ...tasks.map(t => ({ ...t, kind: 'task' }))].sort((a, b) =>
+            ? [...rows, ...tasks.map(t => ({ ...t, kind: 'task', start_date: store.items.find(r=>r.kind==='task_meta'&&r.task_id===t.id)?.data?.start_date ?? t.start_date }))].sort((a, b) =>
                   String(a.due_date || '9999').localeCompare(String(b.due_date || '9999'))
               )
             : rows;
@@ -1489,7 +1435,7 @@ export function WorkspaceExtraView({ type, title, store, tasks, members, isLeade
                 </button>
             </div>
 
-            {type === 'timeline' && <TimelineSchedule entries={allEntries} onOpen={onOpen} onEdit={setEditor} canEdit={r=>isLeader||r.created_by===store.userId}/>}
+            
             {isEmpty ? (
                 type === 'forms' ? (
                     <FormsWelcome onTemplate={preset => setEditor({ preset: preset.title === 'Blank form' ? {} : preset })} />
@@ -1503,7 +1449,7 @@ export function WorkspaceExtraView({ type, title, store, tasks, members, isLeade
                         <span className={muted}>{entries.length} of {allEntries.length} items</span>
                     </div>
 
-                    <div className="grid gap-4 xl:grid-cols-2">
+                    {type==='timeline'?<TimelineSchedule entries={entries} onOpen={onOpen} onEdit={setEditor} canEdit={r=>isLeader||r.created_by===store.userId} armedDelete={armedDelete} setArmedDelete={setArmedDelete} deleting={deleting} onDelete={async r=>{setDeleting(r.id);try{await store.remove(r.id);setArmedDelete(null);}catch(e){report(e);}finally{setDeleting(null);}}}/>:<div className="grid gap-4 xl:grid-cols-2">
                         {entries.map(r => (
                             <article key={r.kind + r.id} className="rounded-[28px] border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-700/60 dark:bg-zinc-950">
                                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1554,7 +1500,7 @@ export function WorkspaceExtraView({ type, title, store, tasks, members, isLeade
                                 {r.body && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-zinc-700 dark:text-zinc-300">{r.body}</p>}<div className="mt-3 flex flex-wrap gap-3"><DetailLine icon={Clock}>Created {dateLabel(r.created_at)}</DetailLine>{r.updated_at&&<DetailLine icon={Pencil}>Updated {dateLabel(r.updated_at)}</DetailLine>}</div>
                             </article>
                         ))}
-                    </div>
+                    </div>}
 
                     {!entries.length && (
                         <EmptyPanel
@@ -1643,47 +1589,86 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
         status: task.status,
         priority: task.priority || 'medium',
         assigned_to: task.assigned_to || '',
-        due_date: task.due_date?.slice(0, 10) || ''
+        due_date: String(task.due_date||'').slice(0,10)
     });
     const [section, setSection] = useState('comment');
     const [entry, setEntry] = useState('');
+    const [subtask, setSubtask] = useState('');
     const [link, setLink] = useState('');
     const [file, setFile] = useState('');
     const [minutes, setMinutes] = useState('');
     const [busy, setBusy] = useState(false);
+    const busyRef=useRef(false);
     const [armedDelete, setArmedDelete] = useState(null);
 
     const rows = useMemo(() => store.items.filter(r => r.task_id === task.id), [store.items, task.id]);
     const meta = rows.find(r => r.kind === 'task_meta');
     const [labels, setLabels] = useState(Array.isArray(meta?.data?.labels) ? meta.data.labels.join(', ') : '');
-    const [startDate, setStartDate] = useState(meta?.data?.start_date || '');
+    const recordedStart=String(meta?.data&&Object.prototype.hasOwnProperty.call(meta.data,'start_date')?(meta.data.start_date||''):(task.start_date||'')).slice(0,10);
+    const [startDate, setStartDate] = useState(recordedStart);
 
     useEffect(() => {
         setLabels(Array.isArray(meta?.data?.labels) ? meta.data.labels.join(', ') : '');
-        setStartDate(meta?.data?.start_date || '');
-    }, [meta?.id, meta?.updated_at]);
+        setStartDate(recordedStart);
+    }, [meta?.id, meta?.updated_at, task.start_date]);
 
     const patch = (k, v) => setDraft(d => ({ ...d, [k]: v }));
     const run = async (fn, operation = 'update') => {
-        if (busy) return;
-        setBusy(operation);
+        if (busyRef.current) return;
+        busyRef.current=true;setBusy(operation);
         try {
             await fn();
         } catch (e) {
             report(e);
         } finally {
-            setBusy(false);
+            busyRef.current=false;setBusy(false);
         }
     };
 
     const add = (kind, value, operation = kind) =>
         run(async () => {
             await store.save({ task_id: task.id, kind, ...value });
-            setEntry('');
-            setLink('');
-            setFile('');
-            setMinutes('');
+            if(kind==='subtask')setSubtask('');
+            if(operation==='attachment-link')setLink('');
+            if(operation==='attachment-file')setFile('');
+            if(kind==='comment'||kind==='worklog'){setEntry('');setMinutes('');}
         }, operation);
+
+    const mayEditMeta = canEdit && !store.isError && !store.isLoading && (!meta || isLeader || meta.created_by===store.userId);
+    const initialStart=recordedStart;
+    const initialLabels=Array.isArray(meta?.data?.labels)?meta.data.labels.join(', '):'';
+    const metaChanged=mayEditMeta&&(startDate!==initialStart||labels!==initialLabels);
+    const coreData = () => {
+        const next={title:draft.title.trim(),description:draft.description,priority:draft.priority,due_date:draft.due_date||null};
+        if (isLeader || task.status!=='completed') next.status=draft.status;
+        if (isLeader) next.assigned_to=draft.assigned_to||null;
+        return Object.fromEntries(Object.entries(next).filter(([k,v])=>{
+            const old=k==='due_date'?(String(task.due_date||'').slice(0,10)||null):k==='assigned_to'?(task.assigned_to||null):k==='description'?(task.description||''):k==='priority'?(task.priority||'medium'):task[k];
+            return v!==old;
+        }));
+    };
+    const dirty=Boolean(Object.keys(coreData()).length||metaChanged);
+    const persistMetadata = () => store.save({
+        ...(meta?{}:{kind:'task_meta',task_id:task.id}),title:'Task metadata',
+        data:{...meta?.data,start_date:startDate||null,labels:labels.split(',').map(v=>v.trim()).filter(Boolean)}
+    },meta?.id);
+    const saveMetadata = async () => {
+        if(!metaChanged||busyRef.current)return;
+        if(startDate&&draft.due_date&&startDate>draft.due_date)return toast.error('Start date must be on or before the due date');
+        const savedDue=String(task.due_date||'').slice(0,10);
+        if(startDate&&savedDue&&startDate>savedDue)return toast.error('Save task details to update the start and due dates together');
+        await run(async()=>{await persistMetadata();toast.success('Start date and labels saved');},'metadata');
+    };
+    const saveDetails = async () => {
+        if (!canEdit||busy||draft.title.trim().length<2||!dirty) return;
+        if (startDate && draft.due_date && startDate>draft.due_date) return toast.error('Start date must be on or before the due date');
+        await run(async()=>{
+            const changes=coreData();
+            if (Object.keys(changes).length) await onSave(changes);
+            if (metaChanged) await persistMetadata();
+            toast.success('Task changes saved');
+        },'update');
+    };
 
     const canModify = r => r.created_by === store.userId || isLeader;
     const deleteBtn = r =>
@@ -1710,27 +1695,13 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
     const subtaskPct = subtaskTotal ? Math.round((subtaskDone / subtaskTotal) * 100) : 0;
 
     return (
-        <Modal title="Task details" wide busy={busy} onClose={onClose} icon={CheckSquare} tone="emerald">
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,1fr)]">
-                <div className="min-w-0 space-y-4">
+        <Modal title="Task details" wide taskDetails busy={busy} onClose={onClose} icon={CheckSquare} tone="emerald" footer={canEdit?(close)=><><span className="mr-auto text-xs text-zinc-500" role="status">{busy==='update'||busy==='metadata'?'Saving…':dirty?'Unsaved changes':'All changes saved'}</span><button type="button" disabled={Boolean(busy)} className={action} onClick={close}>Close</button><button type="submit" form="rf-task-core" disabled={Boolean(busy)||!dirty||draft.title.trim().length<2} className={primary}><CheckCircle2 size={15}/><PendingLabel pending={busy==='update'} label="Saving…">Save all changes</PendingLabel></button></>:null}>
+            <div className="rf-task-details-grid">
+                <div className="rf-task-main">
                     <form
                         id="rf-task-core"
                         className={surface + ' space-y-4'}
-                        onSubmit={e => {
-                            e.preventDefault();
-                            run(async () => {
-                                const data = {
-                                    title: draft.title.trim(),
-                                    description: draft.description,
-                                    priority: draft.priority,
-                                    due_date: draft.due_date || null
-                                };
-                                if (isLeader || task.status !== 'completed') data.status = draft.status;
-                                if (isLeader) data.assigned_to = draft.assigned_to || null;
-                                await onSave(data);
-                                toast.success('Task details saved');
-                            });
-                        }}
+                        onSubmit={e=>{e.preventDefault();void saveDetails();}}
                     >
                         <label className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                             Title
@@ -1748,19 +1719,16 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                             Description
                             <textarea
                                 disabled={!canEdit || busy}
-                                className={textareaField + ' mt-1.5'}
-                                rows={5}
+                                className={textareaField + ' mt-1.5 rf-task-description'}
+                                rows={4}
                                 maxLength={2000}
                                 value={draft.description}
                                 onChange={e => patch('description', e.target.value)}
                             />
                         </label>
-                        {canEdit && (
-                            <button disabled={busy || draft.title.trim().length < 2} className={primary}>
-                                <CheckCircle2 size={15} />
-                                <PendingLabel pending={busy === 'update'} label="Saving…">Save task details</PendingLabel>
-                            </button>
-                        )}
+                        {canEdit&&<button type="submit" className={primary} disabled={Boolean(busy)||!dirty||draft.title.trim().length<2}>
+                            <CheckCircle2 size={15}/><PendingLabel pending={busy==='update'} label="Saving…">Save task details</PendingLabel>
+                        </button>}
                     </form>
 
                     {store.isError ? (
@@ -1782,8 +1750,8 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                                         {deleteBtn(r)}
                                     </div>
                                 ))}
-                                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const v = e.currentTarget.elements.subtask.value.trim(); if (v) { add('subtask', { title: v, data: { done: false } }); e.currentTarget.reset(); } }}>
-                                    <input name="subtask" required maxLength={200} className={field} placeholder="Add a subtask" />
+                                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const v=subtask.trim(); if(v)add('subtask',{title:v,data:{done:false}}); }}>
+                                    <input name="subtask" required maxLength={200} className={field} aria-label="New subtask" placeholder="Add a subtask" value={subtask} onChange={e=>setSubtask(e.target.value)} disabled={Boolean(busy)} />
                                     <button disabled={busy} className={action}>
                                         <PendingLabel pending={busy === 'subtask'} label="Adding…"><Plus size={15} /> Add</PendingLabel>
                                     </button>
@@ -1810,12 +1778,12 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                                     </div>
                                 ))}
                                 <form className="flex gap-2" onSubmit={e => { e.preventDefault(); if (!safeUrl(link)) return toast.error('Enter a valid HTTP(S) URL'); add('attachment', { title: link.slice(0, 200), data: { url: link } }, 'attachment-link'); }}>
-                                    <input type="url" required aria-label="Attachment URL" placeholder="https://…" className={field} value={link} onChange={e => setLink(e.target.value)} />
+                                    <input type="url" required aria-label="Attachment URL" placeholder="https://…" className={field} disabled={Boolean(busy)} value={link} onChange={e => setLink(e.target.value)} />
                                     <button className={action} disabled={busy}><PendingLabel pending={busy === 'attachment-link'} label="Linking…">Link</PendingLabel></button>
                                 </form>
                                 {files.length > 0 && (
                                     <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const f = files.find(f => f.id === file); if (f) add('attachment', { title: (f.original_name || 'Project file').slice(0, 200), data: { file_id: f.id } }, 'attachment-file'); }}>
-                                        <select className={field} aria-label="Existing project file" value={file} onChange={e => setFile(e.target.value)}>
+                                        <select className={field} aria-label="Existing project file" disabled={Boolean(busy)} value={file} onChange={e => setFile(e.target.value)}>
                                             <option value="">Select existing project file</option>
                                             {files.map(f => <option key={f.id} value={f.id}>{f.original_name}</option>)}
                                         </select>
@@ -1836,7 +1804,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                                     </div>
                                 ))}
                                 <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const t = tasks.find(t => t.id === e.currentTarget.elements.related.value); if (t) add('task_link', { title: t.title, related_task_id: t.id }); }}>
-                                    <select required name="related" className={field} aria-label="Related task">
+                                    <select required name="related" className={field} aria-label="Related task" disabled={Boolean(busy)}>
                                         <option value="">Choose another task</option>
                                         {tasks.filter(t => t.id !== task.id && !items('task_link').some(r => r.related_task_id === t.id)).map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
                                     </select>
@@ -1855,7 +1823,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                                                 'inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors ' +
                                                 (section === k ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white' : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300')
                                             }
-                                            onClick={() => { setSection(k); setEntry(''); }}
+                                            disabled={Boolean(busy)} aria-pressed={section===k} onClick={() => { setSection(k); setEntry(''); }}
                                         >
                                             <Icon size={14} />{label}
                                         </button>
@@ -1885,9 +1853,9 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                                         </div>
                                         <form className="space-y-2.5" onSubmit={e => { e.preventDefault(); if (!entry.trim()) return; add(section, { title: section === 'comment' ? 'Comment' : 'Work log', body: entry.trim(), data: section === 'worklog' ? { minutes: Number(minutes) } : {} }); }}>
                                             {section === 'worklog' && (
-                                                <input type="number" required min="1" max="1440" aria-label="Minutes worked" placeholder="Minutes worked" className={field} value={minutes} onChange={e => setMinutes(e.target.value)} />
+                                                <input type="number" required min="1" max="1440" aria-label="Minutes worked" placeholder="Minutes worked" className={field} disabled={Boolean(busy)} value={minutes} onChange={e => setMinutes(e.target.value)} />
                                             )}
-                                            <textarea required rows={3} maxLength={6000} className={textareaField} placeholder={section === 'comment' ? 'Write a comment…' : 'What did you work on?'} value={entry} onChange={e => setEntry(e.target.value)} />
+                                            <textarea required rows={3} maxLength={6000} disabled={Boolean(busy)} aria-label={section==='comment'?'Comment':'Work log'} className={textareaField} placeholder={section === 'comment' ? 'Write a comment…' : 'What did you work on?'} value={entry} onChange={e => setEntry(e.target.value)} />
                                             <button className={primary} disabled={busy || !entry.trim()}>
                                                 <PendingLabel pending={busy === section} label={section === 'comment' ? 'Posting…' : 'Logging…'}>
                                                     {section === 'comment' ? 'Post comment' : 'Log work'}
@@ -1901,7 +1869,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                     )}
                 </div>
 
-                <aside className={surface + ' h-fit space-y-4 lg:sticky lg:top-20'}>
+                <aside className={surface + ' rf-task-aside h-fit space-y-4'}>
                     <h3 className="font-bold tracking-tight text-zinc-950 dark:text-white">Details</h3>
                     {!canEdit && <p className={muted}>Read-only task details. You can still collaborate below.</p>}
                     <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
@@ -1925,32 +1893,22 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                     </label>
                     <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         Due date
-                        <input type="date" className={field + ' mt-1.5'} disabled={!canEdit || busy} value={draft.due_date} onChange={e => patch('due_date', e.target.value)} />
+                        <input type="date" form="rf-task-core" min={startDate||undefined} className={field + ' mt-1.5'} disabled={!canEdit || busy} value={draft.due_date} onChange={e => patch('due_date', e.target.value)} />
                     </label>
 
                     {!store.isError && (
                         <div className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-700/60">
                             <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                 Start date
-                                <input type="date" className={field + ' mt-1.5'} disabled={!canEdit || busy || !!(meta && !isLeader && meta.created_by !== store.userId)} value={startDate} onChange={e => setStartDate(e.target.value)} />
+                                <input type="date" form="rf-task-core" max={draft.due_date||undefined} className={field + ' mt-1.5'} disabled={!mayEditMeta || Boolean(busy)} value={startDate} onChange={e => setStartDate(e.target.value)} />
                             </label>
                             <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                 Labels (comma separated)
-                                <input className={field + ' mt-1.5'} maxLength={500} disabled={!canEdit || busy || !!(meta && !isLeader && meta.created_by !== store.userId)} value={labels} onChange={e => setLabels(e.target.value)} />
+                                <input className={field + ' mt-1.5'} maxLength={500} disabled={!mayEditMeta || Boolean(busy)} value={labels} onChange={e => setLabels(e.target.value)} />
                             </label>
-                            {canEdit && (!meta || isLeader || meta.created_by === store.userId) && (
-                                <button
-                                    type="button"
-                                    className={action + ' w-full'}
-                                    disabled={busy || store.isLoading}
-                                    onClick={() => run(async () => {
-                                        await store.save({ ...(meta ? {} : { kind: 'task_meta', task_id: task.id }), title: 'Task metadata', data: { ...meta?.data, start_date: startDate || null, labels: labels.split(',').map(v => v.trim()).filter(Boolean) } }, meta?.id);
-                                        toast.success('Start date and labels saved');
-                                    }, 'metadata')}
-                                >
-                                    <PendingLabel pending={busy === 'metadata'} label="Saving…">Save start date and labels</PendingLabel>
-                                </button>
-                            )}
+                            {mayEditMeta&&<button type="button" className={action+' w-full'} disabled={Boolean(busy)||!metaChanged} onClick={saveMetadata}>
+                                <PendingLabel pending={busy==='metadata'} label="Saving…">Save start date and labels</PendingLabel>
+                            </button>}
                         </div>
                     )}
 
@@ -1963,11 +1921,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                         <p className="text-sm">{dateLabel(task.created_at)}</p>
                     </div>
 
-                    {canEdit && (
-                        <button type="submit" form="rf-task-core" disabled={busy || draft.title.trim().length < 2} className={primary + ' w-full'}>
-                            <PendingLabel pending={busy === 'update'} label="Saving…">Save changes</PendingLabel>
-                        </button>
-                    )}
+
                 </aside>
             </div>
         </Modal>

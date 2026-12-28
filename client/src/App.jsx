@@ -81,9 +81,12 @@ const FACULTY_ROLES = [
 function getWorkspacePath(user, profile) {
   const role = String(
     profile?.role ||
-    user?.app_metadata?.role ||
-    'student'
+    ''
   ).trim().toLowerCase();
+
+  if (role === 'admin' || role === 'coordinator') {
+    return '/admin/dashboard';
+  }
 
   if (FACULTY_ROLES.includes(role)) {
     return '/faculty/dashboard';
@@ -133,7 +136,7 @@ function AppLoadingScreen() {
    landing, login and registration pages.
 ========================================================= */
 
-function PublicOnlyRoute({ children }) {
+function PublicOnlyRoute({ children, allowAuthTransition = false }) {
   const {
     user,
     profile,
@@ -143,6 +146,10 @@ function PublicOnlyRoute({ children }) {
   if (loading) {
     return <AppLoadingScreen />;
   }
+
+  // AuthPage owns the verified-login loading card and navigation.
+  // Keep it mounted until its transition completes.
+  if (allowAuthTransition) return children;
 
   if (user) {
     return (
@@ -361,7 +368,7 @@ function AppRoutes() {
       <Route
         path="/auth"
         element={
-          <PublicOnlyRoute>
+          <PublicOnlyRoute allowAuthTransition>
             <AuthPage />
           </PublicOnlyRoute>
         }
@@ -417,7 +424,7 @@ function AppRoutes() {
       <Route
         path="/app"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['student']}>
             <AppLayout />
           </ProtectedRoute>
         }

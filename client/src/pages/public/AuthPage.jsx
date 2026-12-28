@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -10,6 +11,7 @@ import { toast } from 'sonner';
 import { useAuth } from '../../features/auth/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
+import { AUTH_MOTION, authMotionDuration, beginAuthRouteReveal, FeedbackOrb } from './AuthFeedback';
 /* Load the background only when the auth route is opened. */
 const LandingPage = lazy(() => import('./LandingPage'));
 
@@ -55,7 +57,7 @@ const UserPlus = solidIcon('M8.75 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM2 19
 /* -------------------------------------------------------
    Validation & Data
 ------------------------------------------------------- */
-const FACULTY_ROLES = new Set(['admin', 'coordinator', 'faculty', 'reviewer']);
+const dashboardFor = (role) => ['admin', 'coordinator'].includes(role) ? '/admin/dashboard' : ['faculty', 'reviewer'].includes(role) ? '/faculty/dashboard' : '/app/dashboard';
 
 async function loadRegistrationDepartments() {
   const { data, error } = await supabase
@@ -177,13 +179,16 @@ const workspaceOptions = [
 ];
 
 function RoleSelector({ activeTab, onSelectTab, disabled }) {
-  const selectedTab = activeTab;
+  const activeIndex = Math.max(0, workspaceOptions.findIndex(option => option.id === activeTab));
   return (
     <div role="group" aria-label="Choose account access" className="rf-auth-tabs grid grid-cols-3 gap-1.5 rounded-full border border-zinc-200/90 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="rf-tab-indicator-track" aria-hidden="true">
+        <span className="rf-tab-indicator" style={{ '--rf-tab-index': activeIndex }} />
+      </div>
       {workspaceOptions.map(({id,label,icon:Icon})=>{
-        const selected=selectedTab===id;
+        const selected=activeTab===id;
         return <button key={id} type="button" disabled={disabled} aria-pressed={selected} onClick={()=>onSelectTab(id)}
-          className={cn('flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-xs font-semibold leading-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 sm:gap-1.5 sm:px-2.5 sm:text-[13px]',selected?'bg-white text-[#3159d4] shadow-sm ring-1 ring-zinc-200/70 dark:bg-zinc-800 dark:text-indigo-300 dark:ring-zinc-700':'text-zinc-600 hover:bg-white/70 dark:text-zinc-400 dark:hover:bg-zinc-800')}>
+          className={cn('rf-tab-button flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-full px-1.5 py-2 text-xs font-semibold leading-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 sm:gap-1.5 sm:px-2.5 sm:text-[13px]', selected ? 'text-[#3159d4] dark:text-indigo-300' : 'text-zinc-600 dark:text-zinc-400')}>
           <Icon size={17} className="hidden shrink-0 min-[640px]:block"/><span className="min-w-0 text-center">{label}</span>
         </button>;
       })}
@@ -540,9 +545,9 @@ const authStyles = `
 .rf-auth-page p,.rf-auth-page h1{overflow-wrap:break-word;text-wrap:pretty}
 .rf-auth-dialog {
   position:relative;display:flex;flex-direction:column;
-  width:100%;max-width:520px;min-width:0;
+  width:var(--rf-dialog-width,min(100%,520px));max-width:100%;min-width:0;
   height:var(--rf-dialog-height,auto);
-  transition:max-width .38s cubic-bezier(.22,1,.36,1),height .38s cubic-bezier(.22,1,.36,1);
+  transition:width 400ms cubic-bezier(.22,1,.36,1),height 400ms cubic-bezier(.22,1,.36,1);
   animation:rfDialogEnter .3s cubic-bezier(.22,1,.36,1);
   max-height:calc(100vh - 2 * var(--rf-modal-edge));
   max-height:calc(100dvh - 2 * var(--rf-modal-edge));
@@ -550,8 +555,8 @@ const authStyles = `
   background:#fff;color:#18181b;box-shadow:0 24px 70px -20px #171b3966;
 }
 .dark .rf-auth-dialog{background:#18181b;color:#fafafa;border-color:#3f3f46;box-shadow:0 25px 70px #0008}
-.rf-auth-register .rf-auth-dialog{max-width:680px}
-.rf-auth-scroll{flex:1 1 auto;min-height:0;max-height:inherit;overflow:hidden;overscroll-behavior:contain;border-radius:inherit}
+.rf-auth-register .rf-auth-dialog{width:var(--rf-dialog-width,min(100%,680px))}
+.rf-auth-scroll{flex:1 1 auto;min-height:0;max-height:inherit;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable both-edges;overscroll-behavior:contain;border-radius:inherit}
 .rf-auth-register .rf-auth-scroll,.rf-auth-scroll.rf-overflow-needed{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c8c9d0 transparent}
 .dark .rf-auth-register .rf-auth-scroll,.dark .rf-auth-scroll.rf-overflow-needed{scrollbar-color:#52525b transparent}
 .rf-auth-close{
@@ -567,8 +572,17 @@ const authStyles = `
 .rf-auth-heading .rf-heading-icon{width:46px;height:46px;flex-shrink:0;border-radius:15px}
 .rf-auth-heading h1{font-size:clamp(1.55rem,4vw,2rem);font-weight:650;line-height:1.15;letter-spacing:-.045em;margin:0}
 .rf-auth-heading p{font-size:14px;line-height:1.45;margin-top:5px}
-.rf-auth-tabs{margin-bottom:20px}
-.rf-auth-tabs button:nth-child(2) span{white-space:nowrap}
+.rf-auth-tabs{position:relative;isolation:isolate;margin-bottom:20px}
+.rf-tab-indicator-track{position:absolute;inset:4px;pointer-events:none;z-index:0;}
+.rf-tab-indicator{position:absolute;inset-block:0;left:0;width:calc((100% - 12px)/3);border-radius:999px;background:#fff;box-shadow:0 1px 5px #18181b12,inset 0 0 0 1px #e4e4e7;transform:translateX(calc(var(--rf-tab-index,0) * (100% + 6px)));transition:transform 400ms cubic-bezier(.22,1,.36,1);}
+.dark .rf-tab-indicator{background:#27272a;box-shadow:0 1px 5px #0003,inset 0 0 0 1px #3f3f46;}
+.rf-tab-button{position:relative;z-index:1;transition:color 200ms ease;}
+.rf-tab-button[aria-pressed="false"]:hover{color:#3159d4;}
+.dark .rf-tab-button[aria-pressed="false"]:hover{color:#a5b4fc;}
+.rf-tab-panel{min-width:0;}
+.rf-auth-dialog[data-tab-switching="true"] .rf-submit-morph:disabled{opacity:1;cursor:wait;}
+
+.rf-auth-tabs button:nth-of-type(2) span{white-space:nowrap}
 .rf-auth-form>*+*{margin-top:15px}
 .rf-auth-bottom{margin-top:17px;padding-top:14px}
 .rf-auth-register .rf-auth-card{padding:28px 28px 22px}
@@ -616,10 +630,96 @@ const authStyles = `
 }
 @keyframes rfDialogEnter{from{opacity:0;transform:translateY(10px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes rfRegisterEnter{from{opacity:.25;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-.rf-register-form{animation:rfRegisterEnter .36s cubic-bezier(.22,1,.36,1)}
+
 @keyframes rfAuthIn{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-.rf-auth-heading{animation:rfAuthIn .22s cubic-bezier(.22,1,.36,1) both}
-@media(prefers-reduced-motion:reduce){.rf-auth-page *,.rf-auth-page *::before,.rf-auth-page *::after{animation:none!important;transition-duration:0ms!important}}
+
+
+
+/* Independent card and circular feedback: the card only fades.
+   Only the submit button and the separate orb change size. */
+.rf-auth-dialog{--rf-motion:cubic-bezier(.22,1,.36,1);--rf-orb-size:48px;isolation:isolate;background:transparent;border-color:transparent;box-shadow:none}
+.dark .rf-auth-dialog{background:transparent;border-color:transparent;box-shadow:none}
+.rf-auth-dialog .rf-morph-surface{
+  position:absolute;z-index:-1;inset:-1px;border-radius:inherit;background:#fff;
+  border:1px solid #e8e8ed;box-shadow:0 24px 70px -20px #171b3966;
+  opacity:1;transition:opacity 190ms ease;
+}
+.dark .rf-auth-dialog .rf-morph-surface{background:#18181b;border-color:#3f3f46;box-shadow:0 25px 70px #0008}
+.rf-auth-dialog .rf-morph-form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;opacity:1;transition:opacity 190ms ease,visibility 0s;}
+.rf-auth-dialog[data-phase]:not([data-phase="idle"]){outline:none;width:var(--rf-frozen-width,100%);height:var(--rf-frozen-height,var(--rf-dialog-height));}
+.rf-auth-dialog[data-phase="collapse"],.rf-auth-dialog[data-phase="pending"]{--rf-orb-size:82px;--rf-time:420ms;}
+.rf-auth-dialog[data-phase="smile"],.rf-auth-dialog[data-phase="sad"]{--rf-orb-size:108px;--rf-time:300ms;}
+.rf-auth-dialog[data-phase="logo"]{--rf-orb-size:148px;--rf-time:540ms;}
+.rf-auth-dialog:is([data-phase="collapse"],[data-phase="pending"],[data-phase="smile"],[data-phase="sad"],[data-phase="logo"]) .rf-morph-surface,
+.rf-auth-dialog:is([data-phase="collapse"],[data-phase="pending"],[data-phase="smile"],[data-phase="sad"],[data-phase="logo"]) .rf-morph-form{
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity 190ms ease,visibility 0s 190ms;
+}
+.rf-auth-dialog[data-phase="restore"] .rf-morph-surface,
+.rf-auth-dialog[data-phase="restore"] .rf-morph-form{opacity:1;visibility:visible;transition:opacity 350ms ease 120ms,visibility 0s 120ms;}
+.rf-submit-morph{position:relative;display:flex;margin-inline:auto;transition:width 260ms var(--rf-motion),padding 260ms var(--rf-motion),opacity 160ms ease;}
+.rf-submit-morph .rf-submit-label{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:opacity 140ms ease,transform 220ms var(--rf-motion);}
+.rf-auth-dialog:is([data-phase="press"],[data-phase="collapse"],[data-phase="pending"],[data-phase="smile"],[data-phase="sad"],[data-phase="logo"]) .rf-submit-morph{width:48px;padding-inline:0;opacity:1;}
+.rf-auth-dialog:is([data-phase="press"],[data-phase="collapse"],[data-phase="pending"],[data-phase="smile"],[data-phase="sad"],[data-phase="logo"]) .rf-submit-label{opacity:0;transform:scale(.85);}
+.rf-orb{position:fixed;z-index:10;left:50%;top:50%;width:var(--rf-orb-size);height:var(--rf-orb-size);transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none;opacity:0;
+ transition:left var(--rf-time,520ms) var(--rf-motion),top var(--rf-time,520ms) var(--rf-motion),width var(--rf-time,520ms) var(--rf-motion),height var(--rf-time,520ms) var(--rf-motion),opacity 180ms ease;}
+/* The orb is its own white circle, anchored to a single center. */
+.rf-auth-dialog .rf-orb{isolation:isolate;}
+.rf-auth-dialog .rf-orb::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:#fff;border:1px solid #e8e8ed;box-shadow:0 18px 55px -14px #12152c55;transition:background-color 220ms ease,border-color 220ms ease,box-shadow 220ms ease;}
+.rf-auth-dialog[data-phase="press"] .rf-orb::before{background:#3159d4;border-color:transparent;box-shadow:none;}
+.rf-auth-dialog[data-phase="press"] .rf-orb{left:var(--rf-button-x,50%);top:var(--rf-button-y,50%);opacity:1;transition:opacity 130ms ease 90ms;}
+.rf-auth-dialog:is([data-phase="collapse"],[data-phase="pending"],[data-phase="smile"],[data-phase="sad"],[data-phase="logo"]) .rf-orb{opacity:1;left:50%;top:50%;}
+.rf-auth-dialog[data-phase="restore"]{--rf-orb-size:108px;}
+.rf-auth-dialog[data-phase="restore"] .rf-orb{opacity:0;left:50%;top:50%;transition:opacity 230ms ease,width 520ms var(--rf-motion),height 520ms var(--rf-motion);}
+.rf-orb-ring,.rf-orb-face,.rf-orb-logo{position:absolute;display:grid;place-items:center;transition:opacity 250ms ease,transform 450ms var(--rf-motion);}
+.rf-orb-ring{inset:13px;opacity:1;transition:opacity 200ms ease,inset 520ms var(--rf-motion);}
+.rf-orb-ring::before{content:"";position:absolute;inset:0;border:2px solid #e4e4e7;border-top-color:#3159d4;border-right-color:#8199ed;border-radius:50%;animation:rfOrbSpin .88s linear infinite;transition:border-color 240ms ease,border-width 240ms ease;}
+.rf-auth-dialog[data-phase="idle"] .rf-orb-ring::before,.rf-auth-dialog:is([data-phase="smile"],[data-phase="sad"],[data-phase="restore"]) .rf-orb-ring::before{animation-play-state:paused;}
+.rf-auth-dialog[data-phase="press"] .rf-orb-ring{inset:14px;}
+.rf-auth-dialog[data-phase="press"] .rf-orb-ring::before{border-width:2px;border-color:#ffffff55;border-top-color:white;border-right-color:white;}
+
+.dark .rf-auth-dialog[data-phase="press"] .rf-orb-ring::before{border-color:#ffffff55;border-top-color:white;border-right-color:white;}
+.rf-auth-dialog[data-phase="restore"] .rf-orb-ring{opacity:0;}
+.rf-auth-dialog[data-phase="smile"] .rf-orb-ring::before{border-color:#05966930;}
+.rf-auth-dialog[data-phase="sad"] .rf-orb-ring::before{border-color:#e11d4830;}
+
+
+.rf-auth-dialog[data-phase="logo"] .rf-orb-ring{inset:12px;opacity:1;}
+
+
+.rf-orb-bot{position:absolute;inset:28%;display:grid;place-items:center;pointer-events:none;opacity:0;transform:scale(.82);transition:opacity 110ms ease,transform 220ms var(--rf-motion);}
+.rf-orb-bot img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;}
+
+.rf-auth-dialog:is([data-phase="collapse"],[data-phase="pending"]) .rf-orb-bot{opacity:1;transform:scale(1);transition:opacity 170ms ease 60ms,transform 260ms var(--rf-motion) 60ms;}
+
+.rf-auth-dialog:is([data-phase="collapse"],[data-phase="pending"]) .rf-orb-bot img{animation:rfBotBreathe 1.65s ease-in-out infinite;transform-origin:center;}
+@keyframes rfBotBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.075)}}
+.rf-orb-face{inset:14%;border-radius:50%;opacity:0;transform:scale(.72);color:#059669;background:transparent;}
+.rf-orb-face img,.rf-orb-face svg{position:absolute;display:block;width:100%;height:100%;object-fit:contain;user-select:none;}
+.rf-orb-face .rf-orb-mascot{inset:0;opacity:0;}
+.rf-orb-face .rf-orb-face-fallback{inset:10%;width:80%;height:80%;}
+.rf-orb-face[data-mascot-ready="true"] .rf-orb-mascot{opacity:1;}
+.rf-orb-face[data-mascot-ready="true"] .rf-orb-face-fallback{visibility:hidden;}
+.rf-orb-face--sad{color:#e11d48;}
+
+
+.rf-auth-dialog[data-phase="smile"] .rf-orb-face--smile,.rf-auth-dialog[data-phase="sad"] .rf-orb-face--sad{opacity:1;transform:scale(1);transition:opacity 170ms ease 80ms,transform 290ms cubic-bezier(.18,.8,.25,1.12) 80ms;}
+
+.rf-orb-logo{inset:20%;opacity:0;transform:scale(.82);border-radius:50%;overflow:hidden;}
+.rf-orb-logo img{width:100%;height:100%;object-fit:contain;border-radius:50%;}
+.rf-orb-logo .rf-logo-fallback{display:none;font-size:32px;font-weight:750;letter-spacing:-.06em;color:#3159d4;}
+.rf-orb-logo[data-missing="true"] img{display:none;}.rf-orb-logo[data-missing="true"] .rf-logo-fallback{display:block;}
+.rf-auth-dialog[data-phase="logo"] .rf-orb-logo{opacity:1;transform:scale(1);transition:opacity 240ms ease 130ms,transform 380ms var(--rf-motion) 130ms;}
+.rf-orb-halo{position:absolute;inset:0;border:1.5px solid #8399f3;border-radius:50%;opacity:0;}
+.rf-auth-dialog[data-phase="logo"] .rf-orb-halo{animation:rfOrbRipple 580ms 100ms var(--rf-motion) both;}
+.rf-auth-dialog[data-phase="logo"] .rf-orb-halo--two{animation-delay:210ms;}
+.rf-auth-dialog[data-phase="logo"] .rf-orb::before{animation:rfOrbGlint 600ms 100ms ease-out both;}
+@keyframes rfOrbSpin{to{transform:rotate(360deg)}}
+@keyframes rfOrbRipple{0%{opacity:0;transform:scale(.9)}20%{opacity:.42}100%{opacity:0;transform:scale(1.58)}}
+
+@keyframes rfOrbGlint{0%,100%{box-shadow:0 18px 55px -14px #12152c55}45%{box-shadow:0 16px 48px -12px #3159d466}}
+@media(max-height:420px){.rf-auth-dialog[data-phase="logo"]{--rf-orb-size:120px}}
+
+@media(prefers-reduced-motion:reduce){.rf-auth-page *,.rf-auth-page *::before,.rf-auth-page *::after{animation:none!important;transition-duration:0ms!important;transition-delay:0ms!important}}
 `;
 
 /* Route-based modal: keep the existing landing links and Supabase sign-in flow.
@@ -661,6 +761,7 @@ function useAuthModal({ dialogRef, backgroundRef, closeRef, busyRef, navigate })
         return;
       }
       if(event.key!=='Tab')return;
+      if(busyRef.current){event.preventDefault();dialog.focus({preventScroll:true});return;}
       const elements=Array.from(dialog.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
         .filter(el=>el.getClientRects().length>0 && !el.closest('[aria-hidden="true"]'));
       if(!elements.length){event.preventDefault();dialog.focus();return;}
@@ -680,6 +781,12 @@ function useAuthModal({ dialogRef, backgroundRef, closeRef, busyRef, navigate })
   },[dialogRef, backgroundRef, closeRef, busyRef, navigate]);
 }
 
+// The visual sequence has a single source of truth. The server request runs
+// concurrently; a quick response never skips the feedback, and a slow one
+// keeps the same spinner visible until verification finishes.
+const pause = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+const prefersLessMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export default function AuthPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -692,51 +799,117 @@ export default function AuthPage() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const verifyingFacultyRef = useRef(false);
+  const [phase, setPhase] = useState('idle');
+  const [tabSwitching, setTabSwitching] = useState(false);
+  const selectedTabRef = useRef(activeTab);
+  const previousTabRef = useRef(activeTab);
+  const tabSwitchRef = useRef(false);
+  const tabTimerRef = useRef(null);
+  const headingRef = useRef(null);
+  const panelRef = useRef(null);
+  const pageRef = useRef(null);
+  const isSubmitting = phase !== 'idle';
   const dialogRef = useRef(null);
   const backgroundRef = useRef(null);
   const scrollRef = useRef(null);
   const contentRef = useRef(null);
+  const formRef = useRef(null);
+  const submitRef = useRef(null);
   const [overflowNeeded, setOverflowNeeded] = useState(false);
   const closeRef = useRef(null);
   const busyRef = useRef(false);
-  busyRef.current = isSubmitting;
+  const mountedRef = useRef(false);
+  const runRef = useRef(0);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; runRef.current += 1; clearTimeout(tabTimerRef.current); };
+  }, []);
   useAuthModal({dialogRef, backgroundRef, closeRef, busyRef, navigate});
   const closePopup = () => {
-    if (!isSubmitting) navigate('/', { replace: true });
+    if (!busyRef.current) navigate('/', { replace: true });
   };
+  useLayoutEffect(() => {
+    if (formRef.current) formRef.current.inert = isSubmitting;
+  }, [isSubmitting]);
 
   const isRegister = activeTab === 'student-register';
   const isFaculty = activeTab === 'faculty-login';
 
-  // Measure the natural form height, not the clipped scroll viewport.
-  // A numeric height lets the browser interpolate when changing access tabs.
+  // Measure the target layout at its final width, before painting. Height
+  // and width then interpolate together instead of chasing each other frame by frame.
   useLayoutEffect(() => {
+    const page = pageRef.current;
     const dialog = dialogRef.current;
+    const viewport = scrollRef.current;
     const content = contentRef.current;
-    if (!dialog || !content) return undefined;
-
-    const updateHeight = () => {
-      const style = window.getComputedStyle(dialog);
-      const borders = (parseFloat(style.borderTopWidth) || 0) +
-        (parseFloat(style.borderBottomWidth) || 0);
-      const next = Math.ceil(content.offsetHeight + borders) + 'px';
-      if (dialog.style.getPropertyValue('--rf-dialog-height') !== next) {
-        dialog.style.setProperty('--rf-dialog-height', next);
-      }
-    };
-
-    updateHeight();
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(updateHeight) : null;
+    if (!page || !dialog || !viewport || !content) return undefined;
+    let frame = 0;
+    let targetWidth = null;
+    const px = value => parseFloat(value) || 0;
+    function measure(force = false) {
+      if (busyRef.current) return;
+      const pageStyle = getComputedStyle(page);
+      const dialogStyle = getComputedStyle(dialog);
+      const available = page.clientWidth - px(pageStyle.paddingLeft) - px(pageStyle.paddingRight);
+      const nextWidth = Math.max(0, Math.min(isRegister ? 680 : 520, available));
+      if (!nextWidth) return;
+      // Ignore intermediate horizontal layouts while the width transition runs.
+      if (!force && targetWidth === nextWidth && Math.abs(dialog.offsetWidth - nextWidth) > 1) return;
+      targetWidth = nextWidth;
+      const borderX = px(dialogStyle.borderLeftWidth) + px(dialogStyle.borderRightWidth);
+      const borderY = px(dialogStyle.borderTopWidth) + px(dialogStyle.borderBottomWidth);
+      const gutter = Math.max(0, viewport.offsetWidth - viewport.clientWidth);
+      const previousWidth = content.style.width;
+      const targetContentWidth = Math.max(0, nextWidth - borderX - gutter);
+      // Measure the real form, not a duplicate with conflicting input IDs.
+      content.style.width = targetContentWidth + 'px';
+      const naturalHeight = Math.ceil(content.offsetHeight + borderY);
+      content.style.width = previousWidth;
+      const maxHeight = page.clientHeight - px(pageStyle.paddingTop) - px(pageStyle.paddingBottom);
+      const nextHeight = Math.max(0, Math.min(naturalHeight, maxHeight));
+      const widthValue = nextWidth + 'px';
+      const heightValue = nextHeight + 'px';
+      if (dialog.style.getPropertyValue('--rf-dialog-width') !== widthValue) dialog.style.setProperty('--rf-dialog-width', widthValue);
+      if (dialog.style.getPropertyValue('--rf-dialog-height') !== heightValue) dialog.style.setProperty('--rf-dialog-height', heightValue);
+    }
+    measure(true);
+    function schedule(force = false) {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => measure(force));
+    }
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => schedule()) : null;
     observer?.observe(content);
-    window.addEventListener('resize', updateHeight);
-    window.visualViewport?.addEventListener('resize', updateHeight);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', updateHeight);
-      window.visualViewport?.removeEventListener('resize', updateHeight);
+    const onResize = () => schedule(true);
+    const onTransitionEnd = event => {
+      if (event.target === dialog && event.propertyName === 'width') schedule(true);
     };
+    window.addEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
+    dialog.addEventListener('transitionend', onTransitionEnd);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
+      dialog.removeEventListener('transitionend', onTransitionEnd);
+    };
+  }, [activeTab, isSubmitting, isRegister]);
+
+  // Heading and form enter from the selected tab's direction. The selector
+  // is never remounted, so the pill slides continuously even on rapid clicks.
+  useLayoutEffect(() => {
+    const oldTab = previousTabRef.current;
+    previousTabRef.current = activeTab;
+    if (oldTab === activeTab || prefersLessMotion()) return undefined;
+    const from = workspaceOptions.findIndex(option => option.id === oldTab);
+    const to = workspaceOptions.findIndex(option => option.id === activeTab);
+    const direction = to > from ? 1 : -1;
+    const elements = [headingRef.current, panelRef.current].filter(Boolean);
+    const animations = elements.map((element, index) => element.animate?.([
+      { opacity: 0.18, transform: 'translateX(' + (direction * (index ? 18 : 12)) + 'px)' },
+      { opacity: 1, transform: 'translateX(0)' },
+    ], { duration: 320, delay: index ? 60 : 20, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' })).filter(Boolean);
+    return () => animations.forEach(animation => animation.cancel());
   }, [activeTab]);
 
   useEffect(() => {
@@ -805,14 +978,7 @@ export default function AuthPage() {
   const confirmPasswordValue = watch('confirmPassword');
 
   useEffect(() => {
-    const queryTab = normalizeAuthTab(searchParams.get('tab'));
-    if (Object.hasOwn(tabs, queryTab) && queryTab !== activeTab) {
-      setActiveTab(queryTab);
-    }
-  }, [searchParams, activeTab]);
-
-  useEffect(() => {
-    if (!isAuthenticated || verifyingFacultyRef.current || isSubmitting) return;
+    if (!isAuthenticated || busyRef.current || isSubmitting) return;
     if (role === 'admin' || role === 'coordinator') {
       navigate('/admin/dashboard', { replace: true });
     } else if (role === 'faculty' || role === 'reviewer') {
@@ -822,135 +988,163 @@ export default function AuthPage() {
     }
   }, [isAuthenticated, role, isSubmitting, navigate]);
 
-  const switchTab = (tab) => {
-    if (isSubmitting || tab === activeTab) return;
+  const switchTab = (tab, syncUrl = true) => {
+    if (busyRef.current || !Object.hasOwn(tabs, tab) || tab === selectedTabRef.current) return;
+    selectedTabRef.current = tab;
+    clearTimeout(tabTimerRef.current);
+    const animate = !prefersLessMotion();
+    tabSwitchRef.current = animate;
+    setTabSwitching(animate);
     setActiveTab(tab);
-    setSearchParams({ tab }, { replace: true });
     setShowPassword(false);
     setShowConfirmPassword(false);
     reset();
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    if (syncUrl) setSearchParams({ tab }, { replace: true });
+    if (animate) {
+      tabTimerRef.current = setTimeout(() => {
+        tabSwitchRef.current = false;
+        if (mountedRef.current) setTabSwitching(false);
+      }, 420);
+    }
   };
 
-  const onSubmit = async (values) => {
-    setIsSubmitting(true);
-    if (isFaculty) {
-      verifyingFacultyRef.current = true;
+  const queryTab = normalizeAuthTab(searchParams.get('tab')) || 'student-login';
+  useEffect(() => {
+    if (Object.hasOwn(tabs, queryTab) && queryTab !== selectedTabRef.current && !busyRef.current) {
+      switchTab(queryTab, false);
     }
+  }, [queryTab, isSubmitting]);
 
-    try {
-      if (isRegister) {
-        if (!departments.some(({ code }) => code === values.branch)) {
-          toast('Select an available branch before registering.');
-          return;
-        }
-        const { data, error } = await signUp({
-          email: values.email.trim(),
-          password: values.password,
-          metadata: {
+  // Authentication work only. Do not publish success until the provider has
+  // verified the session and account role. Keep email verification separate.
+  const authenticate = async (values) => {
+    if (isRegister) {
+      if (!departments.some(({ code }) => code === values.branch)) {
+        throw new Error('Select an available branch before registering.');
+      }
+      const { data, error } = await signUp({
+        email: values.email.trim(),
+        password: values.password,
+        metadata: {
+          full_name: values.fullName.trim(),
+          role: 'student',
+          registration_number: values.registration_number?.trim() || null,
+          roll_number: values.roll_number?.trim() || null,
+          branch: values.branch,
+        },
+      });
+      if (error) throw error;
+      if (!data?.session) {
+        return { destination: '/verify-email', state: { email: values.email.trim() }, verifyEmail: true };
+      }
+      // Preserve the existing additional profile update. A profile update
+      // failure must not be portrayed as a failed account creation.
+      let warning = '';
+      if (data.user?.id) {
+        try {
+          const { error: profileError } = await supabase.from('profiles').update({
             full_name: values.fullName.trim(),
-            role: 'student',
             registration_number: values.registration_number?.trim() || null,
             roll_number: values.roll_number?.trim() || null,
             branch: values.branch,
-          },
-        });
-
-        if (error) {
-          toast(error.message || 'Unable to create your account.');
-          return;
+          }).eq('id', data.user.id);
+          if (profileError) throw profileError;
+        } catch (error) {
+          console.error('Profile update error:', error);
+          warning = 'Account created, but some profile details may need updating.';
         }
-
-        const userId = data?.user?.id;
-        const session = data?.session;
-
-        if (userId && session) {
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .update({
-              full_name: values.fullName.trim(),
-              registration_number: values.registration_number?.trim() || null,
-              roll_number: values.roll_number?.trim() || null,
-              branch: values.branch,
-            })
-            .eq('id', userId);
-
-          if (profileError) {
-            console.error('Profile update error:', profileError);
-            toast('Account created, but some profile details may need updating.');
-          }
-        }
-
-        if (!session) {
-          toast('Account created. Please verify your email.');
-          navigate('/verify-email', {
-            state: { email: values.email.trim() },
-          });
-          return;
-        }
-
-        toast('Account created successfully.');
-        navigate('/app/dashboard', { replace: true });
-        return;
       }
-
-      const { error } = await signIn({
-        email: values.email.trim(),
-        password: values.password,
-      });
-
-      if (error) {
-        toast('Invalid credentials.');
-        return;
-      }
-
-      if (isFaculty) {
-        const {
-          data: { user },
-          error: userError,
-        } = await supabase.auth.getUser();
-
-        if (userError || !user) {
-          await supabase.auth.signOut();
-          toast('Invalid credentials.');
-          return;
-        }
-
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        const normalizedRole = String(profile?.role || '').toLowerCase();
-
-        if (profileError || !profile || !FACULTY_ROLES.has(normalizedRole)) {
-          await supabase.auth.signOut();
-          toast('Invalid credentials.');
-          return;
-        }
-
-        if (normalizedRole === 'admin' || normalizedRole === 'coordinator') {
-          navigate('/admin/dashboard', { replace: true });
-        } else {
-          navigate('/faculty/dashboard', { replace: true });
-        }
-        return;
-      }
-
-      toast('Signed in successfully.');
-      navigate('/app/dashboard', { replace: true });
-    } catch (error) {
-      console.error('Authentication error:', error);
-      if (isFaculty) {
-        await supabase.auth.signOut().catch(() => {});
-        toast('Invalid credentials.');
-      } else {
-        toast(error?.message || 'Something went wrong. Please try again.');
-      }
-    } finally {
-      verifyingFacultyRef.current = false;
-      setIsSubmitting(false);
+      return { destination: '/app/dashboard', warning };
     }
+    const { error, role: verifiedRole } = await signIn({
+      email: values.email.trim(),
+      password: values.password,
+      portal: isFaculty ? 'faculty' : 'student',
+    });
+    if (error) {
+      const invalid = ['invalid_credentials', 'PORTAL_ROLE_MISMATCH'].includes(error.code);
+      throw new Error(invalid ? 'Invalid credentials.' : error.message || 'Unable to sign in.');
+    }
+    return { destination: dashboardFor(verifiedRole) };
+  };
+
+  const onSubmit = async (values) => {
+    if (busyRef.current || tabSwitchRef.current || !mountedRef.current) return;
+    const dialog = dialogRef.current;
+    const button = submitRef.current;
+    if (!dialog || !button) return;
+
+    busyRef.current = true;
+    const run = ++runRef.current;
+    const current = () => mountedRef.current && runRef.current === run;
+    const minimal = prefersLessMotion();
+    // Freeze the card at its original size. Only its opacity changes;
+    // the separate orb animates from the button to the viewport center.
+    dialog.style.animationName = 'none';
+    const target = button.getBoundingClientRect();
+    const backdrop = pageRef.current?.getBoundingClientRect();
+    const originX = backdrop?.left || 0;
+    const originY = backdrop?.top || 0;
+    dialog.style.setProperty('--rf-frozen-width', `${dialog.offsetWidth}px`);
+    dialog.style.setProperty('--rf-frozen-height', `${dialog.offsetHeight}px`);
+    dialog.style.setProperty('--rf-button-x', `${target.left + target.width / 2 - originX}px`);
+    dialog.style.setProperty('--rf-button-y', `${target.top + target.height / 2 - originY}px`);
+    dialog.focus({ preventScroll: true });
+
+    let fast = false;
+    const advance = async (next, duration = 0) => {
+      if (!current()) return false;
+      flushSync(() => setPhase(next));
+      // Commit and trigger CSS transitions before the next state, including
+      // instant responses and reduced-motion settings.
+      if (duration) {
+        await pause(authMotionDuration(next, minimal, fast));
+      }
+      return current();
+    };
+    const intro = async () => {
+      if (!await advance('press', AUTH_MOTION.press)) return false;
+      if (!await advance('collapse', AUTH_MOTION.collapse)) return false;
+      return advance('pending');
+    };
+    // Start the request and animation together; determine the fast path
+    // when the orb reaches center. There is no extra pending timer.
+    let settled = false;
+    const request = authenticate(values).then(
+      (result) => { settled = true; return { ok: true, result }; },
+      (error) => { settled = true; return { ok: false, error }; },
+    );
+    const motion = intro().then(ready => { fast = settled; return ready; });
+    const [ready, outcome] = await Promise.all([motion, request]);
+    if (!ready || !current()) return;
+
+    if (!outcome.ok) {
+      if (!await advance('sad', AUTH_MOTION.sad)) return;
+      // Start restoring the existing card and show the toast as the form
+      // begins fading back in. Do not remount or replay the modal entrance.
+      const restoration = advance('restore', AUTH_MOTION.restore);
+      if (!minimal) await pause(120);
+      if (!current()) return;
+      toast.error(outcome.error?.message || 'Something went wrong. Please try again.');
+      if (!await restoration || !current()) return;
+      busyRef.current = false;
+      flushSync(() => setPhase('idle'));
+      dialog.style.removeProperty('--rf-frozen-height');
+      dialog.style.removeProperty('--rf-frozen-width');
+      submitRef.current?.focus({ preventScroll: true });
+      return;
+    }
+
+    if (!await advance('smile', AUTH_MOTION.smile)) return;
+    if (!await advance('logo', AUTH_MOTION.logo)) return;
+    const { destination, state, warning, verifyEmail } = outcome.result;
+    // Keep the success bubble mounted until navigation actually replaces
+    // this route. Never reset to the login form after a successful response.
+    try { beginAuthRouteReveal(dialog); } catch { /* Never block authentication for visual effects. */ }
+    navigate(destination, { replace: true, state });
+    if (warning) toast(warning);
+    if (verifyEmail) toast('Account created. Please verify your email.');
   };
 
   const currentContent = tabs[activeTab] || tabs['student-login'];
@@ -959,15 +1153,29 @@ export default function AuthPage() {
   const submitLabel = isRegister ? 'Create account' : 'Sign in';
 
   const popup = (
-    <div className={cn("rf-auth-page", isRegister && "rf-auth-register")} onClick={(event) => {
+    <div ref={pageRef} className={cn("rf-auth-page", isRegister && "rf-auth-register")} onClick={(event) => {
       if (event.target === event.currentTarget) closePopup();
     }}>
       <style>{authStyles}</style>
-      <div id="rf-auth-dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="rf-auth-title" tabIndex={-1} className="rf-auth-dialog">
+      <div
+        id="rf-auth-dialog" ref={dialogRef} role="dialog" aria-modal="true"
+        aria-labelledby={isSubmitting ? undefined : 'rf-auth-title'}
+        aria-label={isSubmitting ? 'Research Flow authentication' : undefined}
+        tabIndex={-1} className="rf-auth-dialog" data-phase={phase}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget && event.animationName === 'rfDialogEnter') {
+            event.currentTarget.style.animationName = 'none';
+          }
+        }} data-tab-switching={tabSwitching ? "true" : "false"}
+      >
+        <div className="rf-morph-surface" aria-hidden="true" />
+        <FeedbackOrb />
+        {isSubmitting && <span className="sr-only" role="status" aria-live="polite">{phase === 'sad' ? 'Authentication failed' : phase === 'smile' ? 'Authentication successful' : phase === 'logo' ? 'Opening Research Flow Workspace' : phase === 'restore' ? 'Returning to form' : 'Verifying account'}</span>}
+        <div ref={formRef} className="rf-morph-form" aria-hidden={isSubmitting ? true : undefined}>
         <button ref={closeRef} type="button" disabled={isSubmitting} aria-label="Close authentication" title="Close" onClick={closePopup} className="rf-auth-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-40"><CloseIcon size={19} /></button>
         <div ref={scrollRef} className={cn("rf-auth-scroll", !isRegister && overflowNeeded && "rf-overflow-needed")}>
           <div ref={contentRef} className="rf-auth-card">
-            <div key={activeTab} className="rf-auth-heading">
+            <div ref={headingRef} className="rf-auth-heading">
               <span className={cn('rf-heading-icon grid place-items-center',TONES[currentContent.tone])}><HeadingIcon size={23}/></span>
               <div className="min-w-0">
                 <h1 id="rf-auth-title">{currentContent.title}</h1>
@@ -976,6 +1184,7 @@ export default function AuthPage() {
             </div>
             <RoleSelector activeTab={activeTab} onSelectTab={switchTab} disabled={isSubmitting}/>
 
+                <div ref={panelRef} className="rf-tab-panel">
                 {/* Form */}
                 <form
                   onSubmit={handleSubmit(onSubmit)}
@@ -1183,21 +1392,13 @@ export default function AuthPage() {
                   )}
 
                   <button
+                    ref={submitRef}
                     type="submit"
-                    disabled={isSubmitting || (isRegister && !departments.length)}
-                    className={cn(primaryButton, 'group min-h-12 w-full')}
+                    disabled={isSubmitting || tabSwitching || (isRegister && !departments.length)}
+                    aria-label={isSubmitting ? (isRegister ? 'Creating account' : 'Signing in') : submitLabel}
+                    className={cn(primaryButton, 'group min-h-12 w-full rf-submit-morph')}
                   >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 size={16} className="motion-safe:animate-spin" />
-                        {isRegister ? 'Creating account…' : 'Signing in…'}
-                      </>
-                    ) : (
-                      <>
-                        {submitLabel}
-                        <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-                      </>
-                    )}
+                    <span className="rf-submit-label">{submitLabel}<ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></span>
                   </button>
                 </form>
 
@@ -1237,11 +1438,14 @@ export default function AuthPage() {
 
                   </div>
                 </div>
+                </div>
           </div>
+        </div>
         </div>
       </div>
     </div>
   );
+
 
   return (
     <>

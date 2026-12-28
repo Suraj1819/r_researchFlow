@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -6,7 +6,14 @@ import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
 import { cn, formatDate } from '../../lib/utils';
-import { useWorkspaceItems, useWorkspaceAcademics, transferLeadership, WorkspaceTopNav, WorkspaceExtraView, LeaderTransfer, TaskDetailDialog, workspaceThemes } from './WorkspaceExtensions';
+import { useWorkspaceItems, useWorkspaceAcademics, transferLeadership, WorkspaceExtraView, LeaderTransfer, TaskDetailDialog, workspaceThemes } from './WorkspaceExtensions';
+import ProjectWorkspaceView, {
+  ProjectWorkspaceViewContent,
+  usePrivateWorkspaceViews,
+  isProjectWorkspaceCatalogView,
+  workspaceViewNeedsFiles,
+  workspaceViewNeedsActivity,
+} from './ProjectWorkspaceView';
 
 /* -------------------------------------------------------
    Solid icons (same system as the Group Submit page)
@@ -119,7 +126,7 @@ const workspaceStyles = `
   .project-workspace button:not([data-square-btn]),
   .project-workspace .ws-pill-control { border-radius: 9999px; }
 
-  .project-workspace :is(button, a, select, input, label.ws-pill-control):focus-visible {
+  .project-workspace :is(button, a, label.ws-pill-control):focus-visible {
     outline: 2px solid #71717a;
     outline-offset: 2px;
   }
@@ -224,7 +231,68 @@ const workspaceStyles = `
     .project-workspace .workspace-content { overflow: visible; }
     .project-workspace .workspace-overview { grid-template-columns: minmax(0, 1fr); }
   }
-  .project-workspace .rf-ws-search-input:focus-visible { outline: none; box-shadow: none; }
+  /* Keep the original workspace navigation footprint; its scroll rail never pushes the + button off-screen. */
+  .project-workspace [data-rf-workspace-nav] { min-inline-size: 0; max-inline-size: 100%; padding: 8px !important; }
+  .project-workspace [data-rf-workspace-nav] .rf-wv-nav-scroll { min-inline-size: 0; max-inline-size: 100%; }
+  @media(max-width: 639px) {
+    .project-workspace [data-rf-workspace-nav] { padding: 5px !important; }
+  }
+
+  /* Match view-selector and task/file detail motion; native dialogs stay in the top layer. */
+  @keyframes rfWorkspacePopupIn { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes rfWorkspacePopupOut { to { opacity: 0; transform: translateY(5px) scale(.985); } }
+  @keyframes rfWorkspaceBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rfWorkspaceBackdropOut { to { opacity: 0; } }
+  .project-workspace .rf-ws-dialog[open], .project-workspace .rf-workspace-file-dialog[open] {
+    box-sizing: border-box; max-height: min(86dvh, 780px);
+    overscroll-behavior: contain; scrollbar-width: thin; overflow-y: auto;
+    animation: rfWorkspacePopupIn 220ms cubic-bezier(.2,.8,.2,1) both !important;
+  }
+  .project-workspace .rf-ws-dialog[open] {
+    position: fixed; inset: 0; margin: auto; width: min(460px, calc(100vw - 28px)); max-width: min(460px, calc(100vw - 28px)); border-radius: 24px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .project-workspace .rf-ws-dialog[data-rf-dialog-size="wide"][open] {
+    width: min(960px, calc(100vw - 32px)); max-width: min(960px, calc(100vw - 32px)); max-height: min(88dvh, 820px);
+  }
+  .project-workspace .rf-workspace-file-dialog[open] { width: min(420px, calc(100vw - 28px)); max-width: min(420px, calc(100vw - 28px)); }
+  .project-workspace .rf-ws-dialog[open] .rf-ws-dialog-body { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .project-workspace .rf-ws-dialog[data-closing=true][open] { pointer-events: none; animation: rfWorkspacePopupOut 150ms ease both !important; }
+  .project-workspace .rf-ws-dialog[data-closing=true][open]::backdrop { animation: rfWorkspaceBackdropOut 150ms ease both; }
+  .project-workspace .rf-ws-dialog[open]::backdrop, .project-workspace .rf-workspace-file-dialog[open]::backdrop {
+    background: rgba(24,24,27,.44); backdrop-filter: none; animation: rfWorkspaceBackdropIn 180ms ease both;
+  }
+  .project-workspace .rf-task-dialog-wrap[data-closing=true] .rf-ws-dialog[open],
+  .project-workspace .rf-workspace-file-dialog[data-closing=true][open] {
+    pointer-events: none; animation: rfWorkspacePopupOut 150ms ease both !important;
+  }
+  .project-workspace .rf-task-dialog-wrap[data-closing=true] .rf-ws-dialog[open]::backdrop,
+  .project-workspace .rf-workspace-file-dialog[data-closing=true][open]::backdrop {
+    animation: rfWorkspaceBackdropOut 150ms ease both;
+  }
+  .project-workspace .rf-ws-dialog [role="alertdialog"] { animation: rfWorkspacePopupIn 150ms ease both; }
+  @media(max-width: 639px) {
+    .project-workspace .rf-ws-dialog[data-rf-dialog-size][open], .project-workspace .rf-workspace-file-dialog[open] {
+      width: calc(100vw - 20px); max-width: calc(100vw - 20px); border-radius: 24px;
+      max-height: calc(100dvh - 20px);
+    }
+    .project-workspace .rf-ws-dialog[open] input, .project-workspace .rf-ws-dialog[open] textarea, .project-workspace .rf-ws-dialog[open] select {
+      font-size: 16px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .project-workspace .rf-ws-dialog[open], .project-workspace .rf-workspace-file-dialog[open], .project-workspace .rf-ws-dialog[open]::backdrop, .project-workspace .rf-workspace-file-dialog[open]::backdrop { animation-duration: 0.01ms !important; }
+  }
+
+  .project-workspace :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):focus-visible { outline: none; }
+  .project-workspace .rf-ws-search-input:focus { outline: none !important; box-shadow: none !important; }
+  .project-workspace .rf-ws-dialog :is(input, textarea, select) { min-width: 0; }
+  .project-workspace .rf-ws-dialog input:not([type="checkbox"]):not([type="radio"]), .project-workspace .rf-ws-dialog select { min-height: 40px; }
+  .project-workspace .rf-ws-dialog textarea { resize: vertical; }
+  .project-workspace .rf-ws-dialog .rf-ws-surface { border-radius: 18px; padding: 14px; box-shadow: none; }
+  .project-workspace .rf-ws-dialog .rf-ws-dialog-body { width: 100%; }
+  .project-workspace .rf-ws-dialog .rf-ws-dialog-body form { min-width: 0; }
+  .project-workspace .rf-ws-dialog .rf-ws-dialog-body form > input { min-width: 0; }
   @media (prefers-reduced-motion: reduce) {
     .project-workspace * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   }
@@ -1085,15 +1153,22 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
    Dialog
 ------------------------------------------------------- */
 
-function FileActionDialog({ action, onClose, onDelete }) {
+function FileActionDialog({ action, onClose, onDelete, closing = false }) {
   const dialogRef = useRef(null);
   const isOpen = Boolean(action);
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const dialog = dialogRef.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    const previous = document.activeElement;
+    const overflow = document.body.style.overflow;
+    if (dialog && !dialog.open) dialog.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      if (dialog?.open) dialog.close();
+      document.body.style.overflow = overflow;
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
   }, [isOpen]);
 
   if (!action) return null;
@@ -1110,8 +1185,11 @@ function FileActionDialog({ action, onClose, onDelete }) {
       ref={dialogRef}
       aria-labelledby="workspace-file-action-title"
       aria-describedby="workspace-file-action-message"
-      onCancel={(event) => { event.preventDefault(); if (!pending) onClose(); }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-[32px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/60 backdrop:backdrop-blur-[2px] dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white"
+      aria-busy={pending || closing}
+      data-closing={closing}
+      onCancel={(event) => { event.preventDefault(); if (!pending && !closing) onClose(); }}
+      onClick={(event) => { if (pending || closing || event.target !== event.currentTarget) return; const r=event.currentTarget.getBoundingClientRect(); if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)onClose(); }}
+      className="rf-workspace-file-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-[32px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/60 backdrop:backdrop-blur-[2px] dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white"
     >
       <div className="flex items-start gap-3 border-b border-zinc-100 px-5 py-4 dark:border-zinc-700/60 sm:px-6">
         <span className={cn(iconBox, 'h-11 w-11')}>
@@ -1129,9 +1207,9 @@ function FileActionDialog({ action, onClose, onDelete }) {
         </p>
         {!pending && (
           <div className="mt-5 flex flex-wrap justify-end gap-2">
-            <button type="button" className={secondaryButton} onClick={onClose}>{failed ? 'Close' : 'Cancel'}</button>
+            <button type="button" className={secondaryButton} disabled={closing} onClick={onClose}>{failed ? 'Close' : 'Cancel'}</button>
             {deleting && (
-              <button type="button" onClick={onDelete} className={cn(buttonBase, focus, 'border border-rose-600 bg-rose-600 text-white hover:bg-rose-700')}>
+              <button type="button" onClick={onDelete} disabled={closing} className={cn(buttonBase, focus, 'border border-rose-600 bg-rose-600 text-white hover:bg-rose-700')}>
                 <Trash2 size={16} />
                 {failed ? 'Retry delete' : 'Delete file'}
               </button>
@@ -1166,17 +1244,24 @@ const COLUMN_BORDER = {
 export default function ProjectWorkspace() {
   const { projectId } = useParams();
   const workspaceRef = useRef(null);
+  const workspaceDirtyRef = useRef(false);
+  const setWorkspaceDirty = useCallback((dirty) => { workspaceDirtyRef.current = dirty; }, []);
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const resolvedTab = ALL_NAV_ITEMS.some(({ id }) => id === requestedTab) || ['list','forms','timeline','docs'].includes(requestedTab) || requestedTab?.startsWith('view-') ? requestedTab : 'overview';
+  const resolvedTab = ALL_NAV_ITEMS.some(({ id }) => id === requestedTab) || ['list','forms','timeline','docs','reports','attachments','calendar','releases','archived','backlog','noticeboard'].includes(requestedTab) || requestedTab?.startsWith('view-') ? requestedTab : 'overview';
   const tab = resolvedTab;
-  const setTab = (nextTab) => {
+  const setTab = (nextTab, options = {}) => {
+    if (nextTab !== tab && workspaceDirtyRef.current && !options.force &&
+        !window.confirm('This workspace view has unsaved changes. Leave without saving?')) return false;
+    if (options.checkOnly) return true;
+    if (nextTab !== tab) workspaceDirtyRef.current = false;
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
       if (nextTab === 'overview') next.delete('tab');
       else next.set('tab', nextTab);
       return next;
     }, { replace: true, preventScrollReset: true });
+    return true;
   };
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -1222,6 +1307,13 @@ export default function ProjectWorkspace() {
   const [linkType, setLinkType] = useState('');
   const [activitySearch, setActivitySearch] = useState('');
   const [fileAction, setFileAction] = useState(null);
+  const [fileActionClosing,setFileActionClosing]=useState(false);
+  const fileCloseTimer=useRef(null);
+  const closeFileDialog=()=>{
+    clearTimeout(fileCloseTimer.current);setFileActionClosing(true);
+    fileCloseTimer.current=setTimeout(()=>{setFileAction(null);setFileActionClosing(false);},window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:150);
+  };
+  useEffect(()=>{clearTimeout(fileCloseTimer.current);setFileActionClosing(false);setFileAction(null);return()=>clearTimeout(fileCloseTimer.current);},[projectId]);
   const fileActionBusy = useRef(false);
   const uploading = fileAction?.kind === 'upload' && fileAction.status === 'pending';
   const [newLink, setNewLink] = useState({ label: '', url: '', link_type: 'github', description: '' });
@@ -1232,6 +1324,15 @@ export default function ProjectWorkspace() {
     queryFn: () => api.getProject(projectId),
     enabled: !!projectId,
   });
+
+  // Resolve workspace tabs before the conditional file/activity queries.
+  // Shared rows use the existing WorkspaceExtensions store; private tabs stay local.
+  const p = projectRes?.project;
+  const workspaceItems = useWorkspaceItems(projectId, user?.id, Boolean(p));
+  const privateWorkspace = usePrivateWorkspaceViews(user?.id, projectId, Boolean(p));
+  const customView = [...workspaceItems.items, ...privateWorkspace.views]
+    .find((row) => row.kind === 'view' && 'view-' + row.id === tab);
+  const newWorkspaceView = isProjectWorkspaceCatalogView(customView);
 
   const { data: progressRes } = useQuery({
     queryKey: ['progress', projectId],
@@ -1249,7 +1350,7 @@ export default function ProjectWorkspace() {
   const { data: filesRes, isError: filesFailed, refetch: refetchFiles } = useQuery({
     queryKey: ['files', projectId],
     queryFn: () => api.listFiles(projectId),
-    enabled: !!projectId && (tab === 'files' || !!selectedTaskId),
+    enabled: !!projectId && (tab === 'files' || !!selectedTaskId || workspaceViewNeedsFiles(customView)),
   });
 
   const { data: linksRes, isError: linksFailed, refetch: refetchLinks } = useQuery({
@@ -1261,7 +1362,7 @@ export default function ProjectWorkspace() {
   const { data: activityRes, isError: activityFailed } = useQuery({
     queryKey: ['activity', projectId],
     queryFn: () => api.listActivity(projectId),
-    enabled: !!projectId && (tab === 'activity' || !!selectedTaskId),
+    enabled: !!projectId && (tab === 'activity' || !!selectedTaskId || workspaceViewNeedsActivity(customView)),
   });
 
   /* Mutations */
@@ -1288,8 +1389,8 @@ export default function ProjectWorkspace() {
 
   const updateTaskMutation = useMutation({
     mutationFn: ({ taskId, data }) => api.updateTask(projectId, taskId, data),
-    onSuccess: (_d, vars) => {
-      refetchTasks();
+    onSuccess: async (_d, vars) => {
+      await refetchTasks();
       queryClient.invalidateQueries({ queryKey: ['progress', projectId] });
       queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -1408,7 +1509,7 @@ export default function ProjectWorkspace() {
         size_bytes: file.size,
         file_kind: 'other',
       });
-      setFileAction(null);
+      closeFileDialog();
       toast.success(`Uploaded “${file.name}”`);
       refetchFiles();
       queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
@@ -1437,7 +1538,7 @@ export default function ProjectWorkspace() {
     setFileAction({ ...action, status: 'pending', message: undefined });
     try {
       await api.deleteFile(projectId, action.id);
-      setFileAction(null);
+      closeFileDialog();
       toast.success('File deleted');
       refetchFiles();
       queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
@@ -1475,15 +1576,12 @@ export default function ProjectWorkspace() {
   };
 
   /* Derived */
-  const p = projectRes?.project;
   const ownershipMode = resolveProjectOwnership(p);
   const isPersonalProject = ownershipMode === 'solo';
   const isTeamProject = ownershipMode === 'team';
-  const workspaceItems = useWorkspaceItems(projectId, user?.id, Boolean(p));
   const academics = useWorkspaceAcademics(projectId, user?.id, Boolean(p) && tab === 'team');
-  const customView = workspaceItems.items.find(r => r.kind === 'view' && 'view-' + r.id === tab);
   const legacyViewNames = {'reports':'reports','attachments':'attachments','calendar':'calendar','releases':'releases','archived work items':'archived','backlog':'backlog','noticeboard':'noticeboard','timeline':'timeline','docs':'docs'};
-  const extensionType = ['list','forms','timeline','docs','reports','attachments','calendar','releases','archived','backlog','noticeboard'].includes(tab) ? tab : (customView?.data?.catalog_key || legacyViewNames[customView?.title?.trim().toLowerCase()] || customView?.data?.view_type);
+  const extensionType = newWorkspaceView ? null : (['list','forms','timeline','docs','reports','attachments','calendar','releases','archived','backlog','noticeboard'].includes(tab) ? tab : (customView?.data?.catalog_key || legacyViewNames[customView?.title?.trim().toLowerCase()] || customView?.data?.view_type));
   const isOwner = p?.created_by === user?.id;
   const progress = progressRes?.progress;
   const rawTasks = tasksRes?.tasks || [];
@@ -1511,6 +1609,10 @@ export default function ProjectWorkspace() {
   }, [p]);
   const avatarFor = (id, person) => extractAvatarUrl(person) || (id && avatarByStudent.get(id)) || (id && id === user?.id ? extractAvatarUrl(user) : '') || '';
   const isLeader = members.some((m) => m.student_id === user?.id && m.team_role === 'leader');
+  // Matches the active-membership RLS rule in workspace_upgrade.sql.
+  const canCreateWorkspaceItems = Boolean(user?.id && members.some((m) => m.student_id === user.id));
+  const canMoveWorkspaceTask = (task) => isLeader || (task.status !== 'completed' &&
+    Boolean(user?.id && (task.assigned_to === user.id || task.created_by === user.id)));
 
   const filteredTasks = useMemo(() => {
     return allTasks.filter((t) => {
@@ -1966,9 +2068,56 @@ export default function ProjectWorkspace() {
           <nav aria-label="Project sections" className="workspace-quick-nav no-scrollbar min-w-0 items-center gap-1 overflow-x-auto rounded-[22px] border border-zinc-200 bg-white p-1.5 dark:border-zinc-700 dark:bg-zinc-900">
             {ownershipNav(ALL_NAV_ITEMS, ownershipMode).map(({id,label,icon: Icon}) => <button key={id} type="button" aria-current={tab===id?'page':undefined} aria-label={label} onClick={()=>setTab(id)} className={cn('flex min-h-11 shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-semibold whitespace-nowrap',tab===id?'bg-zinc-100 text-zinc-950 dark:bg-zinc-700 dark:text-white':'text-zinc-500 dark:text-zinc-400')}><Icon size={17}/><span>{label==='Technologies'?'Tech':label}</span></button>)}
           </nav>
-          <WorkspaceTopNav tab={tab} onSelect={setTab} store={workspaceItems} isLeader={isLeader} />
+          {/* Original WorkspaceTopNav styling with responsive, animated view picker. */}
+          <ProjectWorkspaceView
+            key={`${projectId}-${user?.id || 'anonymous'}`}
+            tab={tab}
+            onSelect={setTab}
+            store={workspaceItems}
+            personal={privateWorkspace}
+            isLeader={isLeader}
+            canCreateShared={canCreateWorkspaceItems}
+            projectName={p.title}
+            members={members}
+            taskBusy={createTaskMutation.isPending}
+            onCreateTask={(data) => createTaskMutation.mutateAsync(data)}
+          />
+          {newWorkspaceView && (
+            <ProjectWorkspaceViewContent
+              key={tab}
+              row={customView}
+              store={workspaceItems}
+              personal={privateWorkspace}
+              project={p}
+              tasks={allTasks}
+              tasksReady={Boolean(tasksRes)}
+              tasksFailed={tasksFailed}
+              members={members}
+              files={files}
+              filesReady={Boolean(filesRes)}
+              filesFailed={filesFailed}
+              activity={activity}
+              activityReady={Boolean(activityRes)}
+              activityFailed={activityFailed}
+              isLeader={isLeader}
+              canCreateShared={canCreateWorkspaceItems}
+              onOpenTask={setSelectedTaskId}
+              onMoveTask={(task, status) => updateTaskMutation.mutateAsync({ taskId: task.id, data: taskMovePayload(task, status, user?.id) })}
+              canMoveTask={canMoveWorkspaceTask}
+              canEditTask={(task) => isLeader || task.assigned_to === user?.id || task.created_by === user?.id}
+              onNavigate={setTab}
+              onDownload={handleDownload}
+              onDirtyChange={setWorkspaceDirty}
+            />
+          )}
           {extensionType && <WorkspaceExtraView key={tab} type={extensionType} title={customView?.title} store={workspaceItems} tasks={extensionType === 'archived' ? rawTasks : allTasks} members={members} isLeader={isLeader} onOpen={setSelectedTaskId} onCreate={(data) => createTaskMutation.mutateAsync(data)} filter={customView?.data?.status_filter || 'all'} failed={tasksFailed} />}
-          {tab.startsWith('view-') && !extensionType && <p className="p-4 text-sm text-zinc-500">{workspaceItems.isLoading ? 'Loading view…' : 'View unavailable. Select another view.'}</p>}
+          {tab.startsWith('view-') && !newWorkspaceView && !extensionType && (
+            <div className="rf-ws-surface rounded-[28px] border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900 sm:rounded-[34px] sm:p-5" role="status">
+              <p className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+                {workspaceItems.isLoading || workspaceItems.isFetching ? <><span aria-hidden="true" className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-zinc-300 border-r-transparent dark:border-zinc-600 dark:border-r-transparent"/>Loading view…</> : 'View unavailable. Select another view.'}
+              </p>
+            </div>
+          )}
 
           {/* ═══════════════ OVERVIEW ═══════════════ */}
           {tab === 'overview' && (
@@ -2789,9 +2938,9 @@ export default function ProjectWorkspace() {
 
       {selectedTaskId && rawTasks.find(t => t.id === selectedTaskId) && (() => {
         const task = rawTasks.find(t => t.id === selectedTaskId);
-        return <TaskDetailDialog key={task.id} task={task} tasks={allTasks} members={members} files={files} activity={activity} store={workspaceItems} canEdit={isLeader || task.assigned_to === user?.id || task.created_by === user?.id} isLeader={isLeader} onSave={(data) => updateTaskMutation.mutateAsync({taskId:task.id,data})} onClose={() => setSelectedTaskId(null)} onDownload={handleDownload}/>;
+        return <div className="rf-task-dialog-wrap"><TaskDetailDialog key={task.id} task={task} tasks={allTasks} members={members} files={files} activity={activity} store={workspaceItems} canEdit={isLeader || task.assigned_to === user?.id || task.created_by === user?.id} isLeader={isLeader} onSave={(data) => updateTaskMutation.mutateAsync({taskId:task.id,data})} onClose={()=>setSelectedTaskId(null)} onDownload={handleDownload}/></div>;
       })()}
-      <FileActionDialog action={fileAction} onClose={() => setFileAction(null)} onDelete={handleDeleteFile} />
+      <FileActionDialog action={fileAction} closing={fileActionClosing} onClose={closeFileDialog} onDelete={handleDeleteFile} />
     </div>
   );
 }

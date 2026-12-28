@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, X, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { ArrowLeft, X, Eye, EyeOff } from 'lucide-react';
+import { FeedbackOrb, feedbackStyles } from './AuthFeedback';
 
 const LandingPage = lazy(() => import('./LandingPage'));
 
@@ -43,7 +44,7 @@ export const recoveryAction = 'inline-flex min-h-12 w-full items-center justify-
 export const recoveryLink = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white';
 
 export function loginDestination(tab, role) {
-  return tab === 'faculty-login' || ['faculty','coordinator','admin','staff'].includes(role)
+  return ['faculty-login','staff-login','admin-login'].includes(tab) || ['faculty','coordinator','admin','staff','reviewer'].includes(role)
     ? '/auth?tab=faculty-login' : '/auth?tab=student-login';
 }
 
@@ -63,25 +64,50 @@ export function RecoveryField({ id, label, error, icon: Icon, registration, defa
 }
 
 export function RecoverySubmit({ busy, children, waiting, disabled = false, icon: Icon }) {
-  return <button className={recoveryAction} type="submit" disabled={busy || disabled}>{busy ? <><Loader2 size={17} aria-hidden="true" className="motion-safe:animate-spin"/>{waiting}</> : <>{children}{Icon && <Icon size={17} aria-hidden="true"/>}</>}</button>;
+  return <button className={recoveryAction + ' rf-submit-morph'} type="submit" disabled={busy || disabled} aria-label={busy ? waiting : undefined}><span className="rf-submit-label">{children}{Icon && <Icon size={17} aria-hidden="true"/>}</span></button>;
 }
 
 export function RecoveryBack({ to, busy }) {
   return <div className="mt-4 flex justify-center border-t border-zinc-100 pt-2 dark:border-zinc-800">{busy ? <span className={recoveryLink + ' opacity-50'}><ArrowLeft size={16}/> Back to sign in</span> : <Link to={to} className={recoveryLink}><ArrowLeft size={16}/> Back to sign in</Link>}</div>;
 }
 
-export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky', busy = false, onClose, children }) {
+export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky', busy = false, phase = 'idle', onClose, children }) {
   const dialogRef = useRef(null);
   const backgroundRef = useRef(null);
   const contentRef = useRef(null);
   const closeRef = useRef(null);
+  const panelRef = useRef(null);
   const latest = useRef({ busy, onClose });
   latest.current = { busy, onClose };
+  useSafeLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const panel = panelRef.current;
+    if (!dialog || !panel) return;
+    if (phase === 'press') {
+      dialog.style.animationName = 'none';
+      const backdrop = dialog.closest('.rf-recovery-backdrop')?.getBoundingClientRect();
+      const submit = dialog.querySelector('button[type="submit"]');
+      const target = submit?.getBoundingClientRect();
+      dialog.style.setProperty('--rf-frozen-width', dialog.offsetWidth + 'px');
+      dialog.style.setProperty('--rf-frozen-height', dialog.offsetHeight + 'px');
+      if (target) {
+        dialog.style.setProperty('--rf-button-x', (target.left + target.width/2 - (backdrop?.left || 0)) + 'px');
+        dialog.style.setProperty('--rf-button-y', (target.top + target.height/2 - (backdrop?.top || 0)) + 'px');
+      }
+      dialog.focus({preventScroll:true});
+    }
+    panel.inert = busy;
+    if (phase === 'idle') {
+      dialog.style.removeProperty('--rf-frozen-height');
+      dialog.style.removeProperty('--rf-frozen-width');
+    }
+  }, [phase, busy]);
 
   useSafeLayoutEffect(() => {
     const dialog = dialogRef.current, content = contentRef.current;
     if (!dialog || !content) return;
     const measure = () => {
+      if (latest.current.busy) return;
       const next = Math.ceil(content.offsetHeight + 2) + 'px';
       if (dialog.style.getPropertyValue('--rf-recovery-height') !== next) dialog.style.setProperty('--rf-recovery-height', next);
     };
@@ -90,7 +116,7 @@ export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky
     observer?.observe(content);
     window.addEventListener('resize', measure);
     return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
-  }, []);
+  }, [busy]);
 
   useEffect(() => {
     const root = document.documentElement, body = document.body, background = backgroundRef.current;
@@ -105,6 +131,7 @@ export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky
       if (!dialog) return;
       if (event.key === 'Escape') { event.preventDefault(); if (!latest.current.busy) latest.current.onClose(); return; }
       if (event.key !== 'Tab') return;
+      if (latest.current.busy) { event.preventDefault(); dialog.focus(); return; }
       const items = Array.from(dialog.querySelectorAll(focusable)).filter(el => el.getClientRects().length);
       if (!items.length) { event.preventDefault(); dialog.focus(); return; }
       if (event.shiftKey && (document.activeElement === items[0] || !items.includes(document.activeElement))) { event.preventDefault(); items.at(-1).focus(); }
@@ -120,13 +147,23 @@ export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky
   }, []);
 
   const popup = <div className="rf-recovery-backdrop" onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-    <style>{css}</style>
-    <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="rf-recovery-title" tabIndex={-1} className="rf-recovery-dialog">
-      <button ref={closeRef} type="button" disabled={busy} onClick={onClose} aria-label="Close password recovery" className="rf-recovery-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-40"><X size={19}/></button>
+    <style>{css + feedbackStyles}</style>
+    <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={!busy && title ? "rf-recovery-title" : undefined} aria-label={busy ? "ResearchFlow authentication" : title ? undefined : "ResearchFlow access"} tabIndex={-1} className="rf-recovery-dialog" data-phase={phase}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && event.animationName === 'rfRecoveryEnter') {
+          event.currentTarget.style.animationName = 'none';
+        }
+      }}>
+      <div className="rf-morph-surface" aria-hidden="true" />
+      <FeedbackOrb />
+      {busy && <span className="sr-only" role="status" aria-live="polite">{phase === 'sad' ? 'Request failed' : phase === 'smile' ? 'Request successful' : phase === 'logo' ? 'Finishing request' : 'Processing request'}</span>}
+      <div ref={panelRef} className="rf-morph-form" aria-hidden={busy ? true : undefined}>
+      <button ref={closeRef} type="button" disabled={busy} onClick={onClose} aria-label="Close authentication" className="rf-recovery-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-40"><X size={19}/></button>
       <div className="rf-recovery-scroll"><div ref={contentRef} className="rf-recovery-card">
-        <header className="rf-recovery-heading"><span className={'rf-recovery-icon ' + (tone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300')}><Icon size={23} aria-hidden="true"/></span><div className="min-w-0"><h1 id="rf-recovery-title">{title}</h1><p className="text-zinc-600 dark:text-zinc-400">{subtitle}</p></div></header>
+        {title && <header className="rf-recovery-heading">{Icon && <span className={'rf-recovery-icon ' + (tone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300')}><Icon size={23} aria-hidden="true"/></span>}<div className="min-w-0"><h1 id="rf-recovery-title">{title}</h1><p className="text-zinc-600 dark:text-zinc-400">{subtitle}</p></div></header>}
         <div key={title} className="rf-recovery-content">{children}</div>
       </div></div>
+      </div>
     </section>
   </div>;
   return <><div ref={backgroundRef} className="rf-recovery-background" aria-hidden="true"><Suspense fallback={<div className="min-h-svh bg-zinc-50 dark:bg-zinc-950"/>}><LandingPage/></Suspense></div>{typeof document === 'undefined' ? popup : createPortal(popup, document.body)}</>;
