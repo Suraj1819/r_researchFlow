@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Children, isValidElement, createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { createPortal } from 'react-dom';
 
@@ -9,53 +9,64 @@ import { createPortal } from 'react-dom';
  * No new database tables, RPCs, API routes, or additional task queries.
  */
 
-const s = (path) => function SolidIcon({ size = 17, className = '' }) {
+export function WorkspacePngIcon({ file, path, rule='evenodd', size=16, className='' }) {
+  const [loaded,setLoaded]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const url='/researchFlowIcons/'+file;
+  return <span aria-hidden="true" className={'rf-existing-icon shrink-0 '+(className||'')} style={{display:'inline-grid',width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',flexShrink:0}}>
+    {!failed&&<img src={url} alt="" width={size} height={size} draggable={false} onLoad={()=>setLoaded(true)} onError={()=>setFailed(true)} style={{gridArea:'1 / 1',opacity:0,width:'100%',height:'100%',pointerEvents:'none'}}/>}
+    {loaded&&!failed?<span style={{gridArea:'1 / 1',background:'currentColor',mask:'url("'+url+'") center / contain no-repeat',WebkitMask:'url("'+url+'") center / contain no-repeat',width:'100%',height:'100%'}}/>:<svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{gridArea:'1 / 1'}}><path d={path} fillRule={rule} clipRule={rule}/></svg>}
+  </span>;
+}
+
+const s = (path, file) => function SolidIcon({ size = 17, className = '' }) {
+  if(file) return <WorkspacePngIcon file={file} path={path} size={size} className={className}/>;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={'shrink-0 '+className}><path d={path} fillRule="evenodd" clipRule="evenodd" /></svg>;
 };
 const I = {
   grid: s('M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z'),
-  layers: s('M12 2 2 7l10 5 10-5zM4 10l8 4 8-4 2 1-10 5-10-5zm0 4 8 4 8-4 2 1-10 5-10-5z'),
+  layers: s('M12 2 2 7l10 5 10-5zM4 10l8 4 8-4 2 1-10 5-10-5zm0 4 8 4 8-4 2 1-10 5-10-5z', 'rf-layers.png'),
   list: s('M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z'),
   board: s('M3 4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4Zm7 0a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2V4Zm7 0a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V4Z'),
   gantt: s('M2 4h2v16H2zm4 1h9v3H6zm4 6h11v3H10zm-4 6h7v3H6z'),
-  calendar: s('M5 2h2v3h10V2h2v3h2v17H3V5h2zm0 8v10h14V10zm2 2h3v3H7zm5 0h4v3h-4z'),
+  calendar: s('M5 2h2v3h10V2h2v3h2v17H3V5h2zm0 8v10h14V10zm2 2h3v3H7zm5 0h4v3h-4z', 'rf-calendar.png'),
   chart: s('M3 20h18v2H3zm2-8h4v6H5zm5-6h4v12h-4zm5-3h4v15h-4z'),
   table: s('M3 3h18v18H3zm2 5h14V5H5zm0 2v4h6v-4zm8 0v4h6v-4zM5 16v3h6v-3zm8 0v3h6v-3z'),
   timeline: s('M3 2h2v20H3zM7 3h12v5H7zm0 7h9v5H7zm0 7h14v5H7z'),
   activity: s('M1 11h5l3-7 4.5 12 2.5-5H23v2.5h-5.5L13 22 8.8 10l-1.4 3.5H1z'),
-  users: s('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 3.29-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm15 0c0-2.06-1-3.4-2.36-4.55 3.3-.76 6.86 1.4 6.86 4.55v.25c0 .83-.67 1.5-1.5 1.5h-3z'),
+  users: s('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 3.29-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm15 0c0-2.06-1-3.4-2.36-4.55 3.3-.76 6.86 1.4 6.86 4.55v.25c0 .83-.67 1.5-1.5 1.5h-3z', 'rf-users.png'),
   tree: s('M8 2h8v6H8zm3 7h2v3h7v4h2v6h-6v-6h2v-2H6v2h2v6H2v-6h2v-4h7z'),
   pinMap: s('M12 2a7.5 7.5 0 0 0-7.5 7.5c0 5.5 7.5 12.5 7.5 12.5s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z'),
   image: s('M3 3h18v18H3zm5 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM5 19h14l-5-7-4 5-2-2z'),
-  doc: s('M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z'),
-  pen: s('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z'),
+  doc: s('M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z', 'rf-file.png'),
+  pen: s('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z', 'rf-edit.png'),
   form: s('M9 2a2 2 0 0 0-2 2v1H5.5A2.5 2.5 0 0 0 3 7.5v12A2.5 2.5 0 0 0 5.5 22h13a2.5 2.5 0 0 0 2.5-2.5v-12A2.5 2.5 0 0 0 18.5 5H17V4a2 2 0 0 0-2-2H9Zm0 2h6v2H9V4Zm-1.5 7.25a.9.9 0 0 1 .9-.9h7.2a.9.9 0 1 1 0 1.8H8.4a.9.9 0 0 1-.9-.9Zm0 4a.9.9 0 0 1 .9-.9h5.2a.9.9 0 1 1 0 1.8H8.4a.9.9 0 0 1-.9-.9Z'),
-  code: s('M7.4 5 1 12l6.4 7 2-2L5 12l4.4-5zm9.2 0-2 2 4.4 5-4.4 5 2 2 6.4-7zM12 4h2.5L12 20H9.5z'),
-  folder: s('M2 5a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v12H2zM5 11h14v2H5z'),
+  code: s('M7.4 5 1 12l6.4 7 2-2L5 12l4.4-5zm9.2 0-2 2 4.4 5-4.4 5 2 2 6.4-7zM12 4h2.5L12 20H9.5z', 'rf-code.png'),
+  folder: s('M2 5a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v12H2zM5 11h14v2H5z', 'rf-projects.png'),
   blank: s('M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm1 3v12h14V6z'),
   pie: s('M11 2v10h10A10 10 0 1 1 11 2zm2 0a10 10 0 0 1 9 8h-9z'),
-  target: s('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'),
+  target: s('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'rf-objective.png'),
   brief: s('M9 2h6v4h5a2 2 0 0 1 2 2v12H2V8a2 2 0 0 1 2-2h5zm2 2v2h2V4zM4 11h16v3h-6v2h-4v-2H4z'),
-  check: s('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 1 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0z'),
+  check: s('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 1 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0z', 'rf-check.png'),
   message: s('M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5h12v2H6zm0 4h8v2H6z'),
-  hash: s('M8 3h3l-1 5h5l1-5h3l-1 5h4v3h-5l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4zm1 8-1 3h5l1-3z'),
+  hash: s('M8 3h3l-1 5h5l1-5h3l-1 5h4v3h-5l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4zm1 8-1 3h5l1-3z', 'rf-hash.png'),
   spark: s('M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM20 2l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'),
   robot: s('M11 2h2v4h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6zM7 10v4h3v-4zm7 0v4h3v-4zM8 17v2h8v-2z'),
-  video: s('M3 5h13v14H3zm14 5 5-4v12l-5-4z'),
-  plus: s('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5z'),
-  x: s('M6 4 12 10 18 4l2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z'),
-  search: s('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87 1.84-1.84-3.87-3.87A7.75 7.75 0 0 0 10.75 3zm0 2.6a5.15 5.15 0 1 1 0 10.3 5.15 5.15 0 0 1 0-10.3z'),
+  video: s('M3 5h13v14H3zm14 5 5-4v12l-5-4z', 'rf-video.png'),
+  plus: s('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5z', 'rf-add.png'),
+  x: s('M6 4 12 10 18 4l2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z', 'rf-close.png'),
+  search: s('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87 1.84-1.84-3.87-3.87A7.75 7.75 0 0 0 10.75 3zm0 2.6a5.15 5.15 0 1 1 0 10.3 5.15 5.15 0 0 1 0-10.3z', 'rf-search.png'),
   pin: s('M8 2h8v3l-2 2v5l4 3v2h-5v5h-2v-5H6v-2l4-3V7L8 5z'),
-  lock: s('M12 2a5 5 0 0 1 5 5v3h3v12H4V10h3V7a5 5 0 0 1 5-5zm-3 8h6V7a3 3 0 1 0-6 0zm3 3a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7z'),
+  lock: s('M12 2a5 5 0 0 1 5 5v3h3v12H4V10h3V7a5 5 0 0 1 5-5zm-3 8h6V7a3 3 0 1 0-6 0zm3 3a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7z', 'rf-lock.png'),
   dots: s('M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'),
   arrow: s('M6 4h4v6h11v4H10v6h-4l-5-8z'),
   right: s('M18 4h-4v6H3v4h11v6h4l5-8z'),
   upload: s('M12 2l6 6-2 2-2.5-2.5V16h-3V7.5L8 10 6 8zM2 15h3v4h14v-4h3v7H2z'),
   download: s('M10.5 2h3v9l2.5-2.5 2 2-6 6-6-6 2-2 2.5 2.5zM2 15h3v4h14v-4h3v7H2z'),
   settings: s('M10 2h4l1 3 3-1 3 3-1 3 3 1v3l-3 1 1 3-3 3-3-1-1 3h-4l-1-3-3 1-3-3 1-3-3-1v-3l3-1-1-3 3-3 3 1zm2 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'),
-  trash: s('M9 2h6l1 2h5v2H3V4h5zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zm4 2v8h2v-8zm4 0v8h2v-8z'),
-  link: s('M8.5 6h3v2.5h-3a3.5 3.5 0 0 0 0 7h3V18h-3a6 6 0 0 1 0-12zm7 0a6 6 0 0 1 0 12h-3v-2.5h3a3.5 3.5 0 0 0 0-7h-3V6zM7 11h10v2H7z'),
-  info: s('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 9h2v7h-2zm1-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z'),
+  trash: s('M9 2h6l1 2h5v2H3V4h5zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zm4 2v8h2v-8zm4 0v8h2v-8z', 'rf-trash.png'),
+  link: s('M8.5 6h3v2.5h-3a3.5 3.5 0 0 0 0 7h3V18h-3a6 6 0 0 1 0-12zm7 0a6 6 0 0 1 0 12h-3v-2.5h3a3.5 3.5 0 0 0 0-7h-3V6zM7 11h10v2H7z', 'rf-link.png'),
+  info: s('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 9h2v7h-2zm1-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', 'rf-info.png'),
 };
 
 // Original ResearchFlow WorkspaceExtensions visual tokens. Keep the existing nav silhouette.
@@ -244,6 +255,80 @@ export function usePrivateWorkspaceViews(userId,projectId,enabled=true){
 }
 
 const css = `
+/* Responsive polish across navigation, editors, list, board and timeline. */
+.rfwv :is(h2,h3,h4,p,.wv-row-main,.wv-note,.wv-section-title) {overflow-wrap:anywhere;min-width:0;}
+.rfwv :is(.wv-card,.wv-stack,.wv-row,.wv-header,.wv-actions) {max-width:100%;min-width:0;}
+.rfwv .wv-actions > * {max-width:100%;min-width:0;}
+.rfwv .wv-btn svg {flex-shrink:0;}
+.rfwv .wv-section-title {flex-wrap:wrap;}
+.rfwv .wv-row-title,.rfwv .wv-muted {overflow-wrap:anywhere;}
+.rfwv .wv-header .wv-heading {align-items:flex-start;}
+.rfwv .wv-chip {max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.rfwv .wv-scroll {scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
+.rfwv .wv-search {border-radius:9999px;min-height:44px;}
+.rfwv .wv-metrics {min-width:0;}
+@container rfwv (max-width:420px) {
+ .rfwv .wv-header {gap:8px;}
+ .rfwv .wv-heading {flex-basis:100%;}
+ .rfwv .wv-actions > .wv-search {flex-basis:100%;}
+ .rfwv .wv-actions > .rf-workspace-select {flex:1 1 120px!important;}
+ .rfwv .wv-actions > .wv-btn {min-height:42px;}
+ .rfwv .wv-row {gap:8px;padding:10px;}
+ .rfwv .wv-card {border-radius:24px;}
+ .rfwv .wv-field,.rfwv .wv-textarea,.rfwv .wv-search input {font-size:16px;}
+}
+  .rf-workspace-select-trigger[aria-invalid="true"] { border-color:#f87171; }
+  .rf-workspace-select-trigger:disabled { opacity:.6; cursor:not-allowed; }
+  .rf-workspace-select-option[aria-disabled="true"] { opacity:.5; cursor:not-allowed; }
+
+  /* Floating dropdown: fixed portal above the content, independent of layout and modal clipping. */
+  .rf-workspace-select { width:100%; min-width:0; max-width:100%; align-self:start; }
+  .rf-workspace-select-trigger {
+    display:flex; align-items:center; gap:.65rem; width:100%; min-width:0;
+    min-height:44px; border:1px solid #e4e4e7; border-radius:999px;
+    padding:.625rem .875rem; background:#fafafa; color:#18181b;
+    font:inherit; font-size:.875rem; text-align:left; cursor:pointer;
+  }
+  .rf-workspace-select-trigger:hover { background:#f4f4f5; }
+  .rf-workspace-select-trigger[aria-expanded="true"] { border-color:#a1a1aa; background:#fff; }
+  .rf-workspace-select-trigger:disabled {cursor:not-allowed;opacity:.6;}
+  .rf-workspace-select-trigger:focus-visible { outline:2px solid #71717a; outline-offset:2px; }
+  .rf-workspace-select-value { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rf-workspace-select-chevron { color:#3f3f46; transition:transform .18s ease; }
+  .rf-workspace-select-trigger[aria-expanded="true"] .rf-workspace-select-chevron { transform:rotate(180deg); }
+  .rf-workspace-select-list {
+    position:fixed; z-index:10030; display:block; box-sizing:border-box; min-width:0;
+    max-height:280px; padding:.25rem; visibility:hidden;
+    box-shadow:0 14px 38px -12px rgb(15 23 42 / .28), 0 3px 8px rgb(15 23 42 / .07);
+    overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+    scrollbar-width:thin; border:1px solid #e4e4e7; border-radius:20px; background:#fff;
+  }
+  .rf-workspace-select-option {
+    display:flex; width:100%; min-width:0; align-items:center; gap:.5rem;
+    min-height:42px; padding:.625rem .75rem; border-radius:15px; color:#3f3f46;
+    font-size:.8125rem; line-height:1.4; text-align:left; cursor:pointer;
+  }
+  .rf-workspace-select-option > :first-child { flex:1; min-width:0; overflow-wrap:anywhere; white-space:normal; }
+  .rf-workspace-select-option[data-active="true"] { background:#f4f4f5; }
+  .rf-workspace-select-option[aria-selected="true"] { color:#3D5875; background:#edf2f6; font-weight:600; }
+  .dark .rf-workspace-select-trigger { border-color:#3f3f46; background:#27272a; color:#f4f4f5; }
+  .dark .rf-workspace-select-trigger:hover, .dark .rf-workspace-select-trigger[aria-expanded="true"] { background:#27272a; border-color:#71717a; }
+  .dark .rf-workspace-select-chevron { color:#e4e4e7; }
+  .dark .rf-workspace-select-list, .rf-workspace-select-dark { background:#18181b; border-color:#3f3f46; box-shadow:0 14px 38px -12px rgb(0 0 0 / .7); }
+  .dark .rf-workspace-select-option, .rf-workspace-select-dark .rf-workspace-select-option { color:#e4e4e7; }
+  .dark .rf-workspace-select-option[data-active="true"], .rf-workspace-select-dark .rf-workspace-select-option[data-active="true"] { background:#27272a; }
+  .dark .rf-workspace-select-option[aria-selected="true"], .rf-workspace-select-dark .rf-workspace-select-option[aria-selected="true"] { color:#bfdbfe; background:#293b4d; }
+  .rf-workspace-select-option:hover:not([aria-selected="true"]) { background:#f4f4f5; }
+  .dark .rf-workspace-select-option:hover:not([aria-selected="true"]), .rf-workspace-select-dark .rf-workspace-select-option:hover:not([aria-selected="true"]) { background:#27272a; }
+
+.rf-workspace-select {max-width:100%;min-width:0;align-self:auto;}
+.rf-workspace-select .rf-workspace-select-trigger {display:flex;width:100%;min-height:44px;text-align:left;padding:9px 13px;gap:8px;}
+.rf-workspace-select-list {inset:auto;margin:0;z-index:10050;box-sizing:border-box;}
+.rf-workspace-select-chevron {flex:none;line-height:1;}
+.rf-workspace-select-trigger[aria-expanded=true] {outline:none;}
+.rfwv .rf-workspace-select .rf-workspace-select-trigger {width:100%;border-radius:9999px;background:var(--wv-panel);color:var(--wv-ink);}
+@media(prefers-reduced-motion:reduce){.rf-workspace-select-list *{transition:none!important;animation:none!important;}}
+
 .rfwv{--wv-bg:#fff;--wv-panel:#fafafa;--wv-line:#e4e4e7;--wv-ink:#18181b;--wv-muted:#71717a;--wv-accent:#3d5875;--wv-active:#f4f4f5;--wv-hover:#f4f4f5;--wv-good:#18794e;--wv-danger:#ba3c54;color:var(--wv-ink);min-width:0;container:rfwv / inline-size;}
 .dark .rfwv,.rfwv.rfwv-dark{--wv-bg:#18181b;--wv-panel:#27272a;--wv-line:#3f3f46;--wv-ink:#f4f4f5;--wv-muted:#a1a1aa;--wv-accent:#b4cbe0;--wv-active:#3f3f46;--wv-hover:#27272a;--wv-good:#75d9a6;--wv-danger:#fb879d;}
 .rfwv *,.rfwv *::before,.rfwv *::after{box-sizing:border-box;}
@@ -369,7 +454,7 @@ const css = `
 .rfwv .wv-close:hover:not(:disabled){background:var(--wv-hover);color:var(--wv-ink);}
 .rfwv .wv-pop-heading{display:flex;align-items:center;gap:10px;min-width:0;}
 .rfwv .wv-pop-heading h2{overflow-wrap:anywhere;}
-.rfwv .wv-picker{position:fixed!important;inset:auto;margin:0!important;padding:0;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important;border:1px solid var(--wv-line);border-radius:20px;background:var(--wv-bg);color:var(--wv-ink);box-shadow:0 12px 40px rgba(0,0,0,.15),0 2px 9px rgba(0,0,0,.06);overflow:hidden;}
+.rfwv .wv-picker{position:fixed!important;inset:var(--wv-picker-top,12px) auto auto var(--wv-picker-left,12px)!important;width:var(--wv-picker-width,calc(100vw - 24px))!important;height:var(--wv-picker-height,420px)!important;margin:0!important;padding:0;min-width:0!important;min-height:0!important;max-width:100vw!important;max-height:100dvh!important;border:1px solid var(--wv-line);border-radius:20px;background:var(--wv-bg);color:var(--wv-ink);box-shadow:0 12px 40px rgba(0,0,0,.15),0 2px 9px rgba(0,0,0,.06);overflow:hidden;}
 .rfwv .wv-picker[open]{display:flex;flex-direction:column;}
 .rfwv .wv-picker::backdrop{background:rgba(24,24,27,.14);}
 .rfwv .wv-picker-grid{display:grid;grid-template-columns:minmax(0, 218px) minmax(0,1fr);flex:1 1 0;min-height:0;overflow:hidden;}
@@ -604,6 +689,42 @@ const css = `
 @container rfwv (max-width:540px){.rfwv .wv-gantt-grid{--task-col:154px;}.rfwv .wv-gantt-head .wv-gantt-left,.rfwv .wv-gantt-row .wv-gantt-left{padding-inline:7px;}.rfwv .wv-gantt-title{font-size:11px!important;}.rfwv .wv-day{min-height:55px;padding:4px;}.rfwv .wv-cal-event{display:none;}.rfwv .wv-cal-dots{display:flex!important;}.rfwv .wv-chart-columns{gap:5px;}.rfwv .wv-tree-scroll{padding:14px 10px;}}
 @media(prefers-reduced-motion:reduce){.rfwv .wv-content-enter,.rfwv .wv-detail-content{animation:none!important;}.rfwv .wv-btn,.rfwv .wv-icon-button,.rfwv .wv-chart-column-fill{transition:none!important;}}
 
+
+.rfwv :is(.wv-search,.wv-picker-input){border-radius:9999px;min-height:44px;padding:0 14px;gap:10px;background:var(--wv-panel);box-sizing:border-box;}
+.rfwv :is(.wv-search,.wv-picker-input):focus-within{border-color:var(--wv-muted);box-shadow:0 0 0 2px color-mix(in srgb,var(--wv-muted) 15%,transparent);}
+.rfwv :is(.wv-search,.wv-picker-input) input{min-width:0;flex:1;min-height:40px;font-size:14px;color:var(--wv-ink);appearance:none;}
+.rfwv :is(.wv-search,.wv-picker-input) input::-webkit-search-cancel-button{display:none;}
+.rfwv :is(.wv-search,.wv-picker-input) input::placeholder{color:var(--wv-muted);}
+.rfwv :is(.wv-search,.wv-picker-input) input:disabled{cursor:not-allowed;}
+.rfwv .wv-picker-input button{width:30px;height:30px;flex-shrink:0;border-radius:9999px;}
+@media(max-width:639px){.rfwv :is(.wv-search,.wv-picker-input) input{font-size:16px;}}
+/* View picker sizing does not depend on the surrounding workspace container. */
+.rfwv .wv-picker{color-scheme:light;}
+.dark .rfwv .wv-picker,.rfwv.rfwv-dark .wv-picker{color-scheme:dark;}
+.rfwv .wv-picker :is(.wv-picker-scroller,.wv-detail-content){
+  scrollbar-width:thin;scrollbar-color:var(--wv-line) transparent;
+  scrollbar-gutter:stable;min-height:0;
+}
+.rfwv .wv-picker :is(.wv-picker-scroller,.wv-detail-content)::-webkit-scrollbar{width:6px;height:6px;}
+.rfwv .wv-picker :is(.wv-picker-scroller,.wv-detail-content)::-webkit-scrollbar-track{background:transparent;}
+.rfwv .wv-picker :is(.wv-picker-scroller,.wv-detail-content)::-webkit-scrollbar-thumb{background:var(--wv-line);border-radius:999px;}
+.rfwv .wv-picker[data-compact=false] .wv-picker-grid{grid-template-columns:minmax(0,218px) minmax(0,1fr);}
+.rfwv .wv-picker[data-compact=true]{border-radius:24px;}
+.rfwv .wv-picker[data-compact=true] .wv-pop-head{padding:10px 14px;}
+.rfwv .wv-picker[data-compact=true] .wv-picker-search{padding:10px 12px 6px;gap:7px;}
+.rfwv .wv-picker[data-compact=true] .wv-picker-item{min-height:44px;padding:5px 9px;gap:10px;}
+.rfwv .wv-picker[data-compact=true] .wv-picker-item-name{font-size:14px;}
+.rfwv .wv-picker[data-compact=true] .wv-picker-group{margin:4px 0 8px;}
+.rfwv .wv-picker[data-compact=true] .wv-picker-tools{padding:6px 10px max(6px,env(safe-area-inset-bottom));gap:5px;}
+.rfwv .wv-picker[data-compact=true] .wv-picker-tools button{flex:1 1 0;min-width:0;font-size:12px;padding:5px 3px;}
+.rfwv .wv-picker[data-compact=true] .wv-picker-footer{flex-wrap:wrap;}
+.rfwv .wv-picker[data-compact=true] .wv-picker-footer .wv-btn{flex:1 1 auto;white-space:normal;}
+@media(max-height:420px){
+  .rfwv .wv-picker .wv-pop-head{padding-block:5px;}
+  .rfwv .wv-picker .wv-picker-search{padding-block:5px;}
+  .rfwv .wv-picker .wv-picker-tools{padding-block:3px;}
+}
+@container rfwv (max-width:420px){.rfwv .wv-card{border-radius:24px;}.rfwv .wv-field,.rfwv .wv-textarea,.rfwv .wv-search input{font-size:16px;}}
 `;
 
 function Glyph({icon:Icon,tone='slate',small=false}){
@@ -681,22 +802,62 @@ function Modal({title,children,footer,onClose,busy=false,narrow=false,closing=fa
     {footer&&<footer className="wv-dialog-footer">{footer}</footer>}
   </dialog></div>;
 }
+// Keep the desktop panel aligned to the actual + button, including when
+// there is not enough vertical space for a full-height dropdown.
+function calculatePickerGeometry(r, viewport){
+  const {width:vw,height:vh,left:ox=0,top:oy=0}=viewport;
+  const compact=vw<=680;
+  const gutter=Math.min(12,vw/8,vh/8);
+  const gap=8;
+  const bounds={left:ox+gutter,right:ox+vw-gutter,top:oy+gutter,bottom:oy+vh-gutter};
+  const availableWidth=Math.max(1,bounds.right-bounds.left);
+  const availableHeight=Math.max(1,bounds.bottom-bounds.top);
+  const clamp=(n,min,max)=>Math.min(Math.max(n,min),Math.max(min,max));
+  const width=Math.min(compact?440:610,availableWidth);
+  const desired=Math.min(compact?520:465,availableHeight,compact?Math.max(260,Math.floor(vh*.78)):availableHeight);
+
+  // A compact, inset bottom sheet leaves breathing room and has fixed
+  // controls above/below its independently scrolling content.
+  if(compact){
+    return {left:ox+(vw-width)/2,top:bounds.bottom-desired,width,height:desired,compact,placement:'sheet'};
+  }
+
+  if(!r){
+    return {left:bounds.right-width,top:bounds.top,width,height:desired,compact,placement:'fallback'};
+  }
+
+  const left=clamp(r.right-width,bounds.left,bounds.right-width);
+  const below=Math.max(0,bounds.bottom-r.bottom-gap);
+  const above=Math.max(0,r.top-bounds.top-gap);
+  const minUsefulHeight=Math.min(desired,355);
+  const makeVertical=(placement,room)=>{
+    const height=Math.min(desired,room,availableHeight);
+    const top=placement==='below'?r.bottom+gap:r.top-gap-height;
+    return {left,top:clamp(top,bounds.top,bounds.bottom-height),width,height,compact,placement};
+  };
+
+  // Prefer opening below; flip above only if the available space requires it.
+  if(below>=desired)return makeVertical('below',below);
+  if(above>=desired)return makeVertical('above',above);
+  if(below>=minUsefulHeight||above>=minUsefulHeight){
+    return below>=above?makeVertical('below',below):makeVertical('above',above);
+  }
+  // No room on either vertical side: open beside the anchor instead of
+  // jumping to the middle or far-left edge of the page.
+  const sideLeft=r.left-gap-width;
+  const sideRight=r.right+gap;
+  const x=sideLeft>=bounds.left?sideLeft:sideRight+width<=bounds.right?sideRight:left;
+  const y=clamp((r.top+r.bottom-desired)/2,bounds.top,bounds.bottom-desired);
+  return {left:clamp(x,bounds.left,bounds.right-width),top:y,width,height:desired,compact,placement:'side'};
+}
 function getPickerGeometry(anchor){
   const v=window.visualViewport;
-  const viewportWidth=v?.width||window.innerWidth,viewportHeight=v?.height||window.innerHeight;
-  const ox=v?.offsetLeft||0,oy=v?.offsetTop||0;
-  const compact=viewportWidth<=680;
-  const gutter=10;
-  const width=Math.max(0,Math.min(compact?420:610,viewportWidth-gutter*2));
-  const desired=Math.max(0,Math.min(compact?510:465,viewportHeight-gutter*2));
-  const r=anchor?.getBoundingClientRect();
-  const center={left:ox+(viewportWidth-width)/2,top:oy+(viewportHeight-desired)/2,width,height:desired};
-  if(compact||!r||r.bottom<oy||r.top>oy+viewportHeight)return center;
-  const below=oy+viewportHeight-r.bottom-gutter-8,above=r.top-oy-gutter-8;
-  const left=Math.min(ox+viewportWidth-width-gutter,Math.max(ox+gutter,r.right-width));
-  if(below>=desired)return {left,top:r.bottom+8,width,height:desired};
-  if(above>=desired)return {left,top:r.top-8-desired,width,height:desired};
-  return center;
+  return calculatePickerGeometry(anchor?.getBoundingClientRect(),{
+    width:v?.width||window.innerWidth,
+    height:v?.height||window.innerHeight,
+    left:v?.offsetLeft||0,
+    top:v?.offsetTop||0,
+  });
 }
 function PickerSurface({anchorRef,children,detail,closing,busy,onClose,onBack}){
   const ref=useRef(null),titleId=useId();
@@ -704,13 +865,32 @@ function PickerSurface({anchorRef,children,detail,closing,busy,onClose,onBack}){
     const el=ref.current;
     if(!el)return;
     let frame=0;
-    const place=()=>{const g=getPickerGeometry(anchorRef.current);for(const key of ['left','top','width','height'])el.style[key]=g[key]+'px';el.dataset.compact=String((window.visualViewport?.width||window.innerWidth)<=680);};
-    const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(place);};
+    const place=()=>{
+      const g=getPickerGeometry(anchorRef.current);
+      for(const key of ['left','top','width','height'])el.style.setProperty('--wv-picker-'+key,g[key]+'px');
+      el.dataset.compact=String(g.compact);
+      el.dataset.placement=g.placement;
+    };
+    const schedule=(event)=>{
+      if(event?.type==='scroll'&&event.target instanceof Node&&el.contains(event.target))return;
+      cancelAnimationFrame(frame);frame=requestAnimationFrame(place);
+    };
     place();
+    // Recompute after the native dialog opens and body scroll locking settles.
+    schedule();
     window.addEventListener('resize',schedule);
+    window.addEventListener('scroll',schedule,true);
     window.visualViewport?.addEventListener('resize',schedule);
     window.visualViewport?.addEventListener('scroll',schedule);
-    return()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('scroll',schedule);};
+    const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(schedule):null;
+    if(anchorRef.current)observer?.observe(anchorRef.current);
+    return()=>{
+      cancelAnimationFrame(frame);observer?.disconnect();
+      window.removeEventListener('resize',schedule);
+      window.removeEventListener('scroll',schedule,true);
+      window.visualViewport?.removeEventListener('resize',schedule);
+      window.visualViewport?.removeEventListener('scroll',schedule);
+    };
   },[anchorRef]);
   useNativeSurface(ref);
   return <div className="rfwv"><dialog ref={ref} className="wv-picker" aria-labelledby={titleId} data-rf-view-picker data-detail={detail} data-closing={closing} aria-busy={busy||closing||undefined}
@@ -914,7 +1094,7 @@ export default function ProjectWorkspaceView({
       if(selectedTab.row&&canModify(selectedTab.row)&&isProjectWorkspaceCatalogView(selectedTab.row))await store.save({title:label},selectedTab.row.id);
       updatePersonal(v=>({...v,labels:{...v.labels,[selectedTab.id]:label}}));
     }
-    setDialog(null);
+    setDialog(null);toast.success('View renamed');
   });
   const hideShared=id=>removeTab(id,{shared:true});
   const destroy=()=>run(async()=>{
@@ -1044,9 +1224,9 @@ export default function ProjectWorkspaceView({
             <input aria-label="Search workspace views" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search views…" disabled={busy}/>
             {search&&<button data-square-btn type="button" aria-label="Clear search" onClick={()=>setSearch('')} disabled={busy}><I.x size={13}/></button>}
           </div>
-          <select aria-label="View category" value={category} onChange={e=>setCategory(e.target.value)} className="wv-picker-select" disabled={busy}>
+          <WorkspaceSelect aria-label="View category" value={category} onChange={e=>setCategory(e.target.value)} className="wv-picker-select" disabled={busy}>
             <option value="all">All views</option>{groups.map(([id,label])=><option key={id} value={id}>{label}</option>)}
-          </select>
+          </WorkspaceSelect>
         </div>
         <div className="wv-picker-scroller">
           {groups.map(([id,label])=>{
@@ -1112,7 +1292,7 @@ export default function ProjectWorkspaceView({
       <div className="wv-divider"/><div className="wv-actions"><Btn onClick={()=>setDialog('templates')}><I.grid size={14}/>Templates</Btn><Btn onClick={exportLayout}><I.download size={14}/>Export layout</Btn><Btn onClick={()=>fileRef.current?.click()}><I.upload size={14}/>Import layout</Btn><input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importLayout}/><Btn onClick={()=>updatePersonal(v=>({...v,pinned:[],order:[],hidden:[],restored:[],labels:{}}))}>Reset personal layout</Btn></div>
     </Modal>}
     {dialog==='options'&&selectedTab&&<Modal title="View options" closing={closing} icon={I.settings} busy={busy} onClose={()=>setDialog(null)} narrow>
-      <div className="wv-view-options"><label className="wv-wide-action"><span className="wv-label">Name</span><input className="wv-field" value={name} maxLength={100} onChange={e=>setName(e.target.value)}/></label><Btn primary className="wv-wide-action" disabled={busy||!trim(name)||trim(name)===selectedTab.title} onClick={rename}>{busy?'Saving…':'Save name'}</Btn>
+      <div className="wv-view-options"><label className="wv-wide-action"><span className="wv-label">Name</span><input className="wv-field" value={name} maxLength={100} onChange={e=>setName(e.target.value)}/></label><Btn primary className="wv-wide-action" disabled={busy||!trim(name)||trim(name)===selectedTab.title} onClick={rename}>{busy?<><Spinner/>Saving…</>:'Save name'}</Btn>
       <Btn onClick={()=>{const id=selectedTab.id;updatePersonal(v=>({...v,pinned:v.pinned.includes(id)?v.pinned.filter(x=>x!==id):[...v.pinned,id]}));setDialog(null);}}><I.pin size={15}/>{personal.pinned.includes(selectedTab.id)?'Unpin view':'Pin view'}</Btn>
       <Btn onClick={()=>hide(selectedTab.id)} disabled={busy||visible.length<=1}>{pending==='removing'&&!confirm?<><Spinner/>Removing…</>:'Hide from my tabs'}</Btn>
       {selectedTab.row&&canModify(selectedTab.row)&&(!confirm?<Btn className="wv-danger wv-wide-action" onClick={()=>setConfirm(true)}><I.trash size={15}/>Delete view</Btn>:<div className="wv-wide-action wv-stack"><Notice>{localId(selectedTab.row.id)?'Delete this private view and its local content?':'Delete this shared view and its own content for the entire project? Tasks and separately stored channel messages or form responses are not deleted.'}</Notice><div className="wv-actions"><Btn onClick={()=>setConfirm(false)} disabled={busy}>Cancel</Btn><Btn className="wv-danger" disabled={busy} onClick={destroy}>{pending==='removing'?<><Spinner/>Removing…</>:'Confirm deletion'}</Btn></div></div>)}</div>
@@ -1126,8 +1306,8 @@ export default function ProjectWorkspaceView({
     {dialog==='task'&&<Modal title="Create project task" closing={closing} icon={I.check} tone="green" busy={busy||taskBusy} onClose={()=>setDialog(null)} narrow>
       <form className="wv-stack" onSubmit={e=>{e.preventDefault();run(async()=>{if(!trim(taskTitle))return;if(!canCreateShared)throw Error('Only active project members can create tasks.');await onCreateTask({title:trim(taskTitle),priority,assigned_to:assignee||undefined});setDialog(null);onSelect('tasks');});}}>
         <label><span className="wv-label">Task title</span><input required className="wv-field" value={taskTitle} maxLength={200} onChange={e=>setTaskTitle(e.target.value)} placeholder="What needs to be done?"/></label>
-        {isLeader&&<><label><span className="wv-label">Priority</span><select className="wv-field" value={priority} onChange={e=>setPriority(e.target.value)}>{['low','medium','high','urgent'].map(x=><option key={x} value={x}>{x}</option>)}</select></label><label><span className="wv-label">Assign to</span><select className="wv-field" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Unassigned</option>{members.map(m=><option key={m.student_id} value={m.student_id}>{m.student?.full_name||'Member'}</option>)}</select></label></>}
-        <Btn type="submit" primary disabled={busy||taskBusy||!trim(taskTitle)||!canCreateShared}>{busy||taskBusy?'Creating…':'Create task'}</Btn>
+        {isLeader&&<><label><span className="wv-label">Priority</span><WorkspaceSelect aria-label="Task priority" className="wv-field" value={priority} onChange={e=>setPriority(e.target.value)}>{['low','medium','high','urgent'].map(x=><option key={x} value={x}>{x}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Assign to</span><WorkspaceSelect aria-label="Assign to" className="wv-field" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Unassigned</option>{members.map(m=><option key={m.student_id} value={m.student_id}>{m.student?.full_name||'Member'}</option>)}</WorkspaceSelect></label></>}
+        <Btn type="submit" primary disabled={busy||taskBusy||!trim(taskTitle)||!canCreateShared}>{busy||taskBusy?<><Spinner/>Creating…</>:'Create task'}</Btn>
       </form>
     </Modal>}
     {dialog==='appearance'&&<Modal title="Workspace appearance" closing={closing} busy={busy} onClose={()=>setDialog(null)} narrow>
@@ -1168,6 +1348,180 @@ const taskMatches=(task,q,members)=>[task.title,task.description,task.priority,s
 function Status({value}){return <span className="wv-chip"><span style={{display:'inline-block',width:7,height:7,borderRadius:'50%',background:STATUS_COLORS[value]||'#94a3b8'}}/>{statusName(value)}</span>;}
 function TaskTitle({task,onOpen}){return <button type="button" className="wv-text-button" onClick={()=>onOpen(task.id)}>{task.title||'Untitled task'}</button>;}
 function TaskRow({task,members,onOpen}){return <div className="wv-row"><Glyph icon={I.check} tone={task.status==='completed'?'green':'blue'} small/><div className="wv-row-main"><TaskTitle task={task} onOpen={onOpen}/><p className="wv-muted">{assigneeName(task,members)} · {displayDay(task.due_date)}</p></div><Status value={task.status}/></div>;}
+export function WorkspaceSelect({ id: controlId, value, onChange, children, disabled, label, className = '', style, 'aria-label': ariaLabel, 'aria-required': required, 'aria-invalid': invalid, 'aria-describedby': describedBy }) {
+  const options = Children.toArray(children).filter((option) => isValidElement(option) && option.type === 'option').map((option) => ({
+    value: String(option.props.value ?? ''),
+    label: Children.toArray(option.props.children).map((part) => String(part)).join(''),
+    disabled: Boolean(option.props.disabled),
+  }));
+  const fieldLabel = ariaLabel || label || 'Choose option';
+  const id = useId();
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const listRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [portalRoot, setPortalRoot] = useState(null);
+  const [active, setActive] = useState(0);
+  const selected = options.findIndex((option) => option.value === String(value ?? ""));
+  const activeIndex = Math.min(Math.max(0, active), Math.max(0, options.length - 1));
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event) {
+      if (!rootRef.current?.contains(event.target) && !listRef.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('click', closeOutside);
+    return () => document.removeEventListener('click', closeOutside);
+  }, [open]);
+
+  // Keep the portal anchored on scroll; flip only when there is insufficient
+  // space below. If the field scrolls offscreen, pin the menu to the viewport edge.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = triggerRef.current;
+    const list = listRef.current;
+    if (!trigger || !list) return;
+    if (typeof list.showPopover === 'function') { try { list.showPopover(); } catch {} }
+    if (disabled) { setOpen(false); return; }
+    let frame = 0;
+    function positionPopup() {
+      const rect = trigger.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const left = viewport?.offsetLeft || 0;
+      const top = viewport?.offsetTop || 0;
+      const width = viewport?.width || document.documentElement.clientWidth;
+      const height = viewport?.height || document.documentElement.clientHeight;
+      const edge = 8, gap = 7;
+      const topEdge = top + edge, bottomEdge = top + height - edge;
+      const popupWidth = Math.min(rect.width, Math.max(1, width - 2 * edge));
+      const maxHeight = Math.max(1, Math.min(280, height - 2 * edge, Math.max(112, Math.floor(height * .5))));
+      list.style.width = popupWidth + 'px';
+      list.style.maxHeight = maxHeight + 'px';
+      const desired = Math.min(list.scrollHeight + 2, maxHeight);
+      const below = Math.max(0, Math.min(bottomEdge - topEdge, bottomEdge - Math.max(topEdge, rect.bottom + gap)));
+      const above = Math.max(0, Math.min(bottomEdge - topEdge, Math.min(bottomEdge, rect.top - gap) - topEdge));
+      const placement = below >= desired || below >= above ? 'bottom' : 'top';
+      const room = placement === 'bottom' ? below : above;
+      // When a tall field occupies the visible area, preserve usable options.
+      const menuHeight = Math.min(desired, room >= Math.min(88, desired) ? room : bottomEdge - topEdge);
+      const anchorY = placement === 'bottom' ? rect.bottom + gap : rect.top - gap - menuHeight;
+      const y = Math.max(topEdge, Math.min(anchorY, bottomEdge - menuHeight));
+      const x = Math.max(left + edge, Math.min(rect.left, left + width - edge - popupWidth));
+      list.style.left = x + 'px';
+      list.style.top = y + 'px';
+      list.style.maxHeight = menuHeight + 'px';
+      list.style.visibility = 'visible';
+      list.classList.toggle('rf-workspace-select-dark', Boolean(trigger.closest('.dark')));
+      list.dataset.placement = placement;
+      trigger.dataset.placement = placement;
+    }
+    function schedule(event) {
+      if (event?.type === 'scroll' && event.target instanceof Node && list.contains(event.target)) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(positionPopup);
+    }
+    positionPopup();
+    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', schedule, true);
+    window.visualViewport?.addEventListener('resize', schedule);
+    window.visualViewport?.addEventListener('scroll', schedule);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    observer?.observe(trigger);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', schedule, true);
+      window.visualViewport?.removeEventListener('resize', schedule);
+      window.visualViewport?.removeEventListener('scroll', schedule);
+      observer?.disconnect();
+      delete trigger.dataset.placement;
+      if (typeof list.hidePopover === 'function') { try { list.hidePopover(); } catch {} }
+    };
+  }, [open, options.length, disabled]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    const row = list?.children[activeIndex];
+    if (!row || !list) return;
+    const parentRect = list.getBoundingClientRect();
+    const rect = row.getBoundingClientRect();
+    if (rect.top < parentRect.top + 4) list.scrollTop -= parentRect.top + 4 - rect.top;
+    else if (rect.bottom > parentRect.bottom - 4) list.scrollTop += rect.bottom - parentRect.bottom + 4;
+  }, [open, activeIndex]);
+
+  function showList(index = Math.max(0, selected)) {
+    if (disabled || !options.length) return;
+    setPortalRoot(triggerRef.current?.closest('dialog[open]') || document.body);
+    setActive(index);
+    setOpen(true);
+  }
+  function choose(index) {
+    if (disabled || !options[index] || options[index].disabled) return;
+    const next = options[index].value;
+    onChange?.({ target: { value: next }, currentTarget: { value: next } });
+    setOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }
+  function onKeyDown(event) {
+    const { key } = event;
+    if (key === 'Escape' && open) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    } else if (key === 'Tab') {
+      setOpen(false);
+    } else if (key === 'Enter' || key === ' ') {
+      event.preventDefault();
+      if (open) choose(activeIndex);
+      else showList();
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+      event.preventDefault();
+      if (key === 'Home') showList(0);
+      else if (key === 'End') showList(options.length - 1);
+      else if (!open) showList();
+      else setActive((i) => Math.max(0, Math.min(options.length - 1, i + (key === 'ArrowDown' ? 1 : -1))));
+    } else if (key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      const next = options.findIndex((option, i) => i > (open ? activeIndex : selected) && option.label.toLowerCase().startsWith(key.toLowerCase()));
+      const first = next >= 0 ? next : options.findIndex((option) => option.label.toLowerCase().startsWith(key.toLowerCase()));
+      if (first >= 0) { event.preventDefault(); showList(first); }
+    }
+  }
+
+  return (
+    <div ref={rootRef} className="rf-workspace-select" style={style}>
+      <button ref={triggerRef} type="button" id={controlId} role="combobox" aria-label={ariaLabel || label || (!controlId ? fieldLabel : undefined)} disabled={disabled} aria-required={required} aria-invalid={invalid} aria-describedby={describedBy}
+        aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined}
+        aria-activedescendant={open && options.length ? id + '-' + activeIndex : undefined}
+        className={`rf-workspace-select-trigger ${className}`}
+        onClick={() => open ? setOpen(false) : showList()}
+        onKeyDown={onKeyDown}
+        onBlur={(event) => { if (event.relatedTarget && !rootRef.current?.contains(event.relatedTarget) && !listRef.current?.contains(event.relatedTarget)) setOpen(false); }}
+      >
+        
+        <span className="rf-workspace-select-value" title={options[selected]?.label}>{options[selected]?.label || String(value || fieldLabel)}</span>
+        <WorkspacePngIcon file="rf-chevron-down.png" path="M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z" size={15} className="rf-workspace-select-chevron"/>
+      </button>
+      {open && portalRoot && createPortal(
+        <div ref={listRef} id={id} role="listbox" aria-label={fieldLabel} popover={typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype ? 'manual' : undefined} className="rf-workspace-select-list">
+          {options.map((option, index) => (
+            <div key={option.value} id={id + '-' + index} role="option"
+              aria-selected={option.value === String(value ?? "")} aria-disabled={option.disabled || undefined} data-active={index === activeIndex}
+              className="rf-workspace-select-option"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(index)}
+            >
+              <span>{option.label}</span>
+              {option.value === String(value ?? "") && <I.check size={15} className="shrink-0" />}
+            </div>
+          ))}
+        </div>, portalRoot
+      )}
+    </div>
+  );
+}
+
+
 function TaskCollection({tasks,members,onOpen,table=true}){
   const [query,setQuery]=useState('');
   const [status,setStatus]=useState('all');
@@ -1179,8 +1533,8 @@ function TaskCollection({tasks,members,onOpen,table=true}){
     return rows.sort((a,b)=>sort==='name'?String(a.title).localeCompare(String(b.title)):sort==='priority'?['urgent','high','medium','low'].indexOf(a.priority)-['urgent','high','medium','low'].indexOf(b.priority):(dayNum(a.due_date)??Infinity)-(dayNum(b.due_date)??Infinity));
   },[tasks,members,query,status,priority,assignee,sort]);
   return <div className="wv-stack">
-    <div className="wv-actions"><Search value={query} onChange={setQuery} placeholder="Search project tasks…"/><select aria-label="Task status" className="wv-field" style={{width:'auto',flex:'1 1 109px'}} value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{STATUSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select><select aria-label="Assignee" className="wv-field" style={{width:'auto',flex:'1 1 115px'}} value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="all">All assignees</option><option value="none">Unassigned</option>{members.map(m=><option key={m.student_id} value={m.student_id}>{m.student?.full_name||'Member'}</option>)}</select></div>
-    <div className="wv-actions"><select aria-label="Priority" className="wv-field" style={{width:'auto'}} value={priority} onChange={e=>setPriority(e.target.value)}><option value="all">All priorities</option>{['low','medium','high','urgent'].map(p=><option key={p} value={p}>{p}</option>)}</select><select aria-label="Sort tasks" className="wv-field" style={{width:'auto'}} value={sort} onChange={e=>setSort(e.target.value)}><option value="due">Due date</option><option value="name">Name</option><option value="priority">Priority</option></select><span className="wv-muted">{shown.length} of {tasks.length} tasks</span></div>
+    <div className="wv-actions"><Search value={query} onChange={setQuery} placeholder="Search project tasks…"/><WorkspaceSelect aria-label="Task status" className="wv-field" style={{width:'auto',flex:'1 1 109px'}} value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{STATUSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</WorkspaceSelect><WorkspaceSelect aria-label="Assignee" className="wv-field" style={{width:'auto',flex:'1 1 115px'}} value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="all">All assignees</option><option value="none">Unassigned</option>{members.map(m=><option key={m.student_id} value={m.student_id}>{m.student?.full_name||'Member'}</option>)}</WorkspaceSelect></div>
+    <div className="wv-actions"><WorkspaceSelect aria-label="Priority" className="wv-field" style={{width:'auto'}} value={priority} onChange={e=>setPriority(e.target.value)}><option value="all">All priorities</option>{['low','medium','high','urgent'].map(p=><option key={p} value={p}>{p}</option>)}</WorkspaceSelect><WorkspaceSelect aria-label="Sort tasks" className="wv-field" style={{width:'auto'}} value={sort} onChange={e=>setSort(e.target.value)}><option value="due">Due date</option><option value="name">Name</option><option value="priority">Priority</option></WorkspaceSelect><span className="wv-muted">{shown.length} of {tasks.length} tasks</span></div>
     {!shown.length?<Empty title="No matching tasks" description="Create tasks or change the filters." icon={I.list}/>:table?<div className="wv-scroll" style={{border:'1px solid var(--wv-line)',borderRadius:15}}><table className="wv-table"><thead><tr><th>Task</th><th>Status</th><th>Assignee</th><th>Priority</th><th>Due date</th></tr></thead><tbody>{shown.map(t=><tr key={t.id}><td style={{minWidth:180}}><TaskTitle task={t} onOpen={onOpen}/></td><td><Status value={t.status}/></td><td>{assigneeName(t,members)}</td><td style={{textTransform:'capitalize'}}>{t.priority||'—'}</td><td style={{whiteSpace:'nowrap'}}>{displayDay(t.due_date)}</td></tr>)}</tbody></table></div>:shown.map(t=><TaskRow key={t.id} task={t} members={members} onOpen={onOpen}/>)}
   </div>;
 }
@@ -1194,7 +1548,7 @@ function Board({tasks,members,onOpen,onMove,canMove}){
     try{await onMove(task,status);}catch(e){/* Existing mutation shows its own error. */}
     finally{setMoving(null);}
   };
-  return <div className="wv-stack"><Search value={query} onChange={setQuery} placeholder="Search board…"/><div className="wv-scroll" style={{display:'flex',gap:10,alignItems:'stretch',paddingBottom:5}}>{STATUSES.map(([key,label,color])=>{const items=filtered.filter(t=>t.status===key);return <section className="wv-board-col" key={key}><div style={{display:'flex',alignItems:'center',gap:6}}><span style={{width:9,height:9,borderRadius:50,background:color}}/><h3 style={{flex:1}}>{label}</h3><span className="wv-chip">{items.length}</span></div>{items.map(t=><article className="wv-task-card" key={t.id}><TaskTitle task={t} onOpen={onOpen}/><p className="wv-muted" style={{margin:'5px 0'}}>{assigneeName(t,members)} · {displayDay(t.due_date)}</p>{canMove(t)&&<select aria-label={'Move '+t.title} value={t.status} disabled={moving===t.id} className="wv-field" onChange={e=>move(t,e.target.value)}>{STATUSES.map(([status,label])=><option key={status} value={status}>{label}</option>)}</select>}</article>)}{!items.length&&<p className="wv-muted" style={{padding:'15px 0'}}>No tasks</p>}</section>;})}</div></div>;
+  return <div className="wv-stack"><Search value={query} onChange={setQuery} placeholder="Search board…"/><div className="wv-scroll" style={{display:'flex',gap:10,alignItems:'stretch',paddingBottom:5}}>{STATUSES.map(([key,label,color])=>{const items=filtered.filter(t=>t.status===key);return <section className="wv-board-col" key={key}><div style={{display:'flex',alignItems:'center',gap:6}}><span style={{width:9,height:9,borderRadius:50,background:color}}/><h3 style={{flex:1}}>{label}</h3><span className="wv-chip">{items.length}</span></div>{items.map(t=><article className="wv-task-card" key={t.id}><TaskTitle task={t} onOpen={onOpen}/><p className="wv-muted" style={{margin:'5px 0'}}>{assigneeName(t,members)} · {displayDay(t.due_date)}</p>{canMove(t)&&<WorkspaceSelect aria-label={'Move '+t.title} value={t.status} disabled={moving===t.id} className="wv-field" onChange={e=>move(t,e.target.value)}>{STATUSES.map(([status,label])=><option key={status} value={status}>{label}</option>)}</WorkspaceSelect>}</article>)}{!items.length&&<p className="wv-muted" style={{padding:'15px 0'}}>No tasks</p>}</section>;})}</div></div>;
 }
 function CalendarView({tasks,members,onOpen}){
   const [month,setMonth]=useState(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);});
@@ -1276,7 +1630,7 @@ function Gantt({tasks,members,onOpen,store,project,onNavigate,canEditTask=()=>fa
   const exportSchedule=()=>{const csv=v=>{let x=String(v??'');if(/^[\t\r\n ]*[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};downloadFile('researchflow-schedule.csv',[['Task','Type','Status','Assignee','Start','Due'],...rows.filter(filter).map(r=>[r.task.title,r.task.rowType,statusName(r.task.status),r.task.rowType==='milestone'?'':assigneeName(r.task,members),r.start,r.due])].map(r=>r.map(csv).join(',')).join('\r\n'),'text/csv;charset=utf-8');};
   return <div className="wv-stack">
     <div className="wv-gantt-toolbar"><div className="wv-actions"><h3 style={{fontSize:15}}>{shortMonth(scale.start)} – {shortMonth(shiftMonth(scale.end,-1))}</h3><span className="wv-chip">{scheduled.length} scheduled</span></div><div className="wv-actions"><Btn onClick={()=>go(-months)} aria-label="Previous schedule period"><I.arrow size={14}/></Btn><Btn onClick={goToday}>Today</Btn>{scheduled.length>0&&!visible.length&&<Btn onClick={()=>{setAnchor(monthStart(scheduled[0].start||scheduled[0].due));setStatus('all');setQuery('');if(scrollRef.current)scrollRef.current.scrollLeft=0;}}>Jump to work</Btn>}<Btn onClick={()=>go(months)} aria-label="Next schedule period"><I.right size={14}/></Btn><Btn onClick={exportSchedule}><I.download size={14}/>CSV</Btn></div></div>
-    <div className="wv-gantt-toolbar"><div className="wv-actions" style={{flex:'1 1 230px'}}><Search value={query} onChange={setQuery} placeholder="Find tasks or milestones…"/></div><div className="wv-actions"><input type="month" aria-label="Schedule start month" className="wv-field" value={anchor.slice(0,7)} onChange={e=>{const d=dayKey(e.target.value+'-01');if(d)setAnchor(d);}}/><select aria-label="Schedule zoom" className="wv-field" value={months} onChange={e=>{setMonths(Number(e.target.value));if(scrollRef.current)scrollRef.current.scrollLeft=0;}}>{[1,3,6,12].map(n=><option key={n} value={n}>{n} {n===1?'month':'months'}</option>)}</select><select aria-label="Group schedule" className="wv-field" value={groupBy} onChange={e=>{setGroupBy(e.target.value);setCollapsed([]);}}><option value="status">By status</option><option value="assignee">By assignee</option><option value="none">No grouping</option></select><select aria-label="Filter schedule status" className="wv-field" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{STATUSES.map(([k,label])=><option value={k} key={k}>{label}</option>)}</select></div></div>
+    <div className="wv-gantt-toolbar"><div className="wv-actions" style={{flex:'1 1 230px'}}><Search value={query} onChange={setQuery} placeholder="Find tasks or milestones…"/></div><div className="wv-actions"><input type="month" aria-label="Schedule start month" className="wv-field" value={anchor.slice(0,7)} onChange={e=>{const d=dayKey(e.target.value+'-01');if(d)setAnchor(d);}}/><WorkspaceSelect aria-label="Schedule zoom" className="wv-field" value={months} onChange={e=>{setMonths(Number(e.target.value));if(scrollRef.current)scrollRef.current.scrollLeft=0;}}>{[1,3,6,12].map(n=><option key={n} value={n}>{n} {n===1?'month':'months'}</option>)}</WorkspaceSelect><WorkspaceSelect aria-label="Group schedule" className="wv-field" value={groupBy} onChange={e=>{setGroupBy(e.target.value);setCollapsed([]);}}><option value="status">By status</option><option value="assignee">By assignee</option><option value="none">No grouping</option></WorkspaceSelect><WorkspaceSelect aria-label="Filter schedule status" className="wv-field" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{STATUSES.map(([k,label])=><option value={k} key={k}>{label}</option>)}</WorkspaceSelect></div></div>
     <div className="wv-gantt-legend">{STATUSES.map(([k,label,color])=><span key={k}><i style={{background:color,width:9,height:9,borderRadius:3}}/>{label}</span>)}<span><i style={{width:9,height:9,background:'#8555ba',transform:'rotate(45deg)',borderRadius:2}}/>Milestone</span><span><i style={{width:2,height:13,background:'#18a875'}}/>Today</span></div>
     <div className="wv-gantt-shell"><div ref={scrollRef} className="wv-gantt-scroll" role="region" aria-label="Scrollable Gantt schedule" tabIndex={0}><div className="wv-gantt-grid">
       <div className="wv-gantt-head"><div className="wv-gantt-left">Task / milestone</div><div className="wv-gantt-top" style={{width:scale.width}}>
@@ -1325,7 +1679,7 @@ function Planner({tasks,members,onOpen}){
     ['No deadline',matching.filter(t=>!dayKey(t.due_date))],
     ['Earlier completed',matching.filter(t=>t.status==='completed'&&dayKey(t.due_date)&&dayKey(t.due_date)<today)],
   ];
-  return <div className="wv-stack"><div className="wv-actions"><Search value={q} onChange={setQ} placeholder="Find planned work…"/><select className="wv-field" style={{width:'auto'}} value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Planner status"><option value="all">All statuses</option>{STATUSES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></div><div className="wv-analysis-grid">{buckets.map(([label,items])=><section key={label} className="wv-analysis-panel"><div className="wv-section-title"><h3 style={{color:label==='Overdue'?'var(--wv-danger)':undefined}}>{label}</h3><span className="wv-chip">{items.length}</span></div><div className="wv-list">{items.length?items.slice().sort((a,b)=>String(a.due_date||'').localeCompare(String(b.due_date||''))).map(task=><TaskRow key={task.id} task={task} members={members} onOpen={onOpen}/>):<p className="wv-muted" style={{padding:'9px 0'}}>No tasks</p>}</div></section>)}</div></div>;
+  return <div className="wv-stack"><div className="wv-actions"><Search value={q} onChange={setQ} placeholder="Find planned work…"/><WorkspaceSelect className="wv-field" style={{width:'auto'}} value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Planner status"><option value="all">All statuses</option>{STATUSES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</WorkspaceSelect></div><div className="wv-analysis-grid">{buckets.map(([label,items])=><section key={label} className="wv-analysis-panel"><div className="wv-section-title"><h3 style={{color:label==='Overdue'?'var(--wv-danger)':undefined}}>{label}</h3><span className="wv-chip">{items.length}</span></div><div className="wv-list">{items.length?items.slice().sort((a,b)=>String(a.due_date||'').localeCompare(String(b.due_date||''))).map(task=><TaskRow key={task.id} task={task} members={members} onOpen={onOpen}/>):<p className="wv-muted" style={{padding:'9px 0'}}>No tasks</p>}</div></section>)}</div></div>;
 }
 function Tracker({tasks,members,onOpen}){
   const [query,setQuery]=useState(''),[filter,setFilter]=useState('all');
@@ -1371,11 +1725,11 @@ function ActivityView({activity,activityReady,activityFailed}){
   const rows=activity.filter(r=>[r.actor?.full_name,r.action,r.metadata?.title].filter(Boolean).join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
   return <div className="wv-stack"><Search value={query} onChange={setQuery} placeholder="Search project activity…"/>{activityFailed?<Notice>Activity could not be loaded. Refresh the workspace.</Notice>:!activityReady?<p className="wv-muted">Loading activity…</p>:!rows.length?<Empty title="No matching activity" icon={I.activity}/>:rows.map(r=><div className="wv-row" key={r.id}><Glyph icon={I.activity} tone="blue" small/><div className="wv-row-main"><h3>{r.actor?.full_name||'Project member'}</h3><p className="wv-muted">{String(r.action||'Update').replace(/[._]/g,' ')} {r.metadata?.title? '· '+r.metadata.title:''}</p></div><span className="wv-small">{displayDay(r.created_at)}</span></div>)}</div>;
 }
-function Gallery({files,filesReady,filesFailed,onDownload,onNavigate}){
+function Gallery({files,filesReady,filesFailed,onDownload,onNavigate,downloadingIds=[]}){
   const [query,setQuery]=useState('');
   const shown=files.filter(f=>String(f.original_name||'').toLowerCase().includes(query.toLowerCase()));
   return <div className="wv-stack"><div className="wv-actions"><Search value={query} onChange={setQuery} placeholder="Search uploaded files…"/><Btn onClick={()=>onNavigate('files')}><I.upload size={15}/>Open project files</Btn></div>
-    {filesFailed?<Notice>Files could not be loaded. Refresh this workspace.</Notice>:!filesReady?<p className="wv-muted">Loading project files…</p>:!shown.length?<Empty title="No matching files" description="Upload project files from the Files section." icon={I.image}/>:<div className="wv-grid-three">{shown.map(f=><article className="wv-card" style={{borderRadius:24,padding:12}} key={f.id}><div style={{display:'grid',placeItems:'center',height:80,borderRadius:13,background:'var(--wv-panel)',marginBottom:10}}><Glyph icon={String(f.mime_type||'').startsWith('image/')?I.image:String(f.mime_type||'').startsWith('video/')?I.video:I.doc} tone="blue"/></div><h3 style={{overflowWrap:'anywhere'}}>{f.original_name||'File'}</h3><p className="wv-muted">{f.mime_type||'File'} · {Math.round((Number(f.size_bytes)||0)/1024)} KB</p><Btn style={{marginTop:9}} onClick={()=>onDownload(f.id)}><I.download size={14}/>Open / download</Btn></article>)}</div>}
+    {filesFailed?<Notice>Files could not be loaded. Refresh this workspace.</Notice>:!filesReady?<p role="status" className="wv-muted" style={{display:'flex',alignItems:'center',gap:8}}><Spinner/>Loading project files…</p>:!shown.length?<Empty title="No matching files" description="Upload project files from the Files section." icon={I.image}/>:<div className="wv-grid-three">{shown.map(f=><article className="wv-card" style={{borderRadius:24,padding:12}} key={f.id}><div style={{display:'grid',placeItems:'center',height:80,borderRadius:13,background:'var(--wv-panel)',marginBottom:10}}><Glyph icon={String(f.mime_type||'').startsWith('image/')?I.image:String(f.mime_type||'').startsWith('video/')?I.video:I.doc} tone="blue"/></div><h3 style={{overflowWrap:'anywhere'}}>{f.original_name||'File'}</h3><p className="wv-muted">{f.mime_type||'File'} · {Math.round((Number(f.size_bytes)||0)/1024)} KB</p><Btn style={{marginTop:9}} disabled={downloadingIds.includes(f.id)} aria-busy={downloadingIds.includes(f.id)} onClick={()=>onDownload(f.id)}>{downloadingIds.includes(f.id)?<><Spinner/>Opening…</>:<><I.download size={14}/>Open / download</>}</Btn></article>)}</div>}
   </div>;
 }
 
@@ -1484,7 +1838,7 @@ function Whiteboard({row,save,canEdit}){
   const start=e=>{if(!canEdit||editor.saving||total>=950)return;e.currentTarget.setPointerCapture(e.pointerId);drawing.current={color,width,points:[position(e)]};paint();};
   const move=e=>{if(!drawing.current)return;const point=position(e),last=drawing.current.points.at(-1);if(Math.hypot(point[0]-last[0],point[1]-last[1])<4||total+drawing.current.points.length>=950)return;drawing.current.points.push(point);paint();};
   const end=e=>{if(!drawing.current)return;const stroke=drawing.current;drawing.current=null;if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);editor.updateData(d=>({...d,strokes:[...array(d.strokes),stroke]}));};
-  return <div className="wv-stack"><div className="wv-actions">{PALETTE.map(c=><button data-square-btn type="button" key={c} aria-label={'Pen color '+c} aria-pressed={color===c} disabled={!canEdit} onClick={()=>setColor(c)} style={{width:27,height:27,background:c,border:color===c?'3px solid #fff':'1px solid var(--wv-line)',boxShadow:color===c?'0 0 0 2px var(--wv-accent)':undefined,borderRadius:50}}/>)}<select className="wv-field" style={{width:'auto'}} aria-label="Brush size" value={width} disabled={!canEdit} onChange={e=>setWidth(Number(e.target.value))}>{[2,4,7,10].map(w=><option value={w} key={w}>{w} px</option>)}</select><Btn disabled={!canEdit||!strokes.length||editor.saving} onClick={()=>editor.updateData(d=>({...d,strokes:strokes.slice(0,-1)}))}>Undo</Btn><Btn disabled={!canEdit||!strokes.length||editor.saving} onClick={()=>setClearOpen(true)}>Clear</Btn><Btn onClick={()=>{const data=canvas.current?.toDataURL('image/png');if(data){const a=document.createElement('a');a.href=data;a.download='researchflow-whiteboard.png';a.click();}}}><I.download size={14}/>PNG</Btn></div><canvas className="wv-canvas" ref={canvas} width={1000} height={550} aria-label="Draw a research diagram" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}/><p className="wv-muted">{total}/950 drawing points · use Undo to free space.</p><SaveStrip editor={editor} canEdit={canEdit}/>{clearOpen&&<Modal title="Clear whiteboard?" narrow tone="red" icon={I.trash} closing={clearClosing} onClose={closeClear}><p className="wv-muted">This clears the drawing in your draft. Existing saved content stays until you save the changes.</p><div className="wv-actions" style={{justifyContent:'flex-end',marginTop:14}}><Btn onClick={closeClear}>Cancel</Btn><Btn className="wv-danger" onClick={()=>{editor.updateData(d=>({...d,strokes:[]}));closeClear();}}>Clear drawing</Btn></div></Modal>}</div>;
+  return <div className="wv-stack"><div className="wv-actions">{PALETTE.map(c=><button data-square-btn type="button" key={c} aria-label={'Pen color '+c} aria-pressed={color===c} disabled={!canEdit} onClick={()=>setColor(c)} style={{width:27,height:27,background:c,border:color===c?'3px solid #fff':'1px solid var(--wv-line)',boxShadow:color===c?'0 0 0 2px var(--wv-accent)':undefined,borderRadius:50}}/>)}<WorkspaceSelect className="wv-field" style={{width:'auto'}} aria-label="Brush size" value={width} disabled={!canEdit} onChange={e=>setWidth(Number(e.target.value))}>{[2,4,7,10].map(w=><option value={w} key={w}>{w} px</option>)}</WorkspaceSelect><Btn disabled={!canEdit||!strokes.length||editor.saving} onClick={()=>editor.updateData(d=>({...d,strokes:strokes.slice(0,-1)}))}>Undo</Btn><Btn disabled={!canEdit||!strokes.length||editor.saving} onClick={()=>setClearOpen(true)}>Clear</Btn><Btn onClick={()=>{const data=canvas.current?.toDataURL('image/png');if(data){const a=document.createElement('a');a.href=data;a.download='researchflow-whiteboard.png';a.click();}}}><I.download size={14}/>PNG</Btn></div><canvas className="wv-canvas" ref={canvas} width={1000} height={550} aria-label="Draw a research diagram" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}/><p className="wv-muted">{total}/950 drawing points · use Undo to free space.</p><SaveStrip editor={editor} canEdit={canEdit}/>{clearOpen&&<Modal title="Clear whiteboard?" narrow tone="red" icon={I.trash} closing={clearClosing} onClose={closeClear}><p className="wv-muted">This clears the drawing in your draft. Existing saved content stays until you save the changes.</p><div className="wv-actions" style={{justifyContent:'flex-end',marginTop:14}}><Btn onClick={closeClear}>Cancel</Btn><Btn className="wv-danger" onClick={()=>{editor.updateData(d=>({...d,strokes:[]}));closeClear();}}>Clear drawing</Btn></div></Modal>}</div>;
 }
 function CollectionEditor({row,save,canEdit,map=false}){
   const editor=useViewEditor(row,save);
@@ -1548,8 +1902,8 @@ function FormView({row,save,canEdit,store,personal,canCreateShared,members}){
     finally{setSending(false);}
   };
   return <div className="wv-stack"><div className="wv-actions">{[...(canEdit?[['build','Build']]:[]),['respond','Respond'],['responses','Responses']].map(([key,label])=><button type="button" className="wv-chip" key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}>{label}{key==='responses'?' ('+responses.length+')':''}</button>)}</div>
-    {mode==='build'&&canEdit&&<><Notice>Save the form before collecting responses. Shared responses are visible to active members of this project.</Notice>{fields.map((field,i)=><div className="wv-card wv-stack" key={field.id} style={{borderRadius:24,padding:12}}><div className="wv-actions" style={{justifyContent:'space-between'}}><h3>Question {i+1}</h3><IconBtn icon={I.trash} label={'Remove question '+(i+1)} onClick={()=>editor.updateData(d=>({...d,fields:fields.filter(f=>f.id!==field.id)}))}/></div><input className="wv-field" aria-label={'Question '+(i+1)} maxLength={120} value={text(field.label)} onChange={e=>editField(field.id,{label:e.target.value})}/><div className="wv-grid-two"><select className="wv-field" aria-label="Question type" value={field.type} onChange={e=>editField(field.id,{type:e.target.value})}>{['text','paragraph','number','email','choice'].map(t=><option value={t} key={t}>{t}</option>)}</select><label className="wv-actions"><input type="checkbox" checked={!!field.required} onChange={e=>editField(field.id,{required:e.target.checked})}/>Required</label></div>{field.type==='choice'&&<label><span className="wv-label">Options, separated by commas</span><input className="wv-field" value={text(field.options)} maxLength={300} onChange={e=>editField(field.id,{options:e.target.value})}/></label>}</div>)}<Btn disabled={fields.length>=12||editor.saving} onClick={()=>editor.updateData(d=>({...d,fields:[...fields,{id:idOf(),label:'New question',type:'text',required:false}]}))}><I.plus size={14}/>Add question</Btn><SaveStrip editor={editor} canEdit={canEdit}/></>}
-    {mode==='respond'&&<form className="wv-stack" onSubmit={submit}>{editor.dirty&&<Notice>Unsaved builder changes are not part of this response form.</Notice>}{!committedFields.length?<Empty title="No questions yet" description="The view creator must configure the form first." icon={I.form}/>:committedFields.map(field=><label key={field.id}><span className="wv-label">{field.label}{field.required?' *':''}</span>{field.type==='paragraph'?<textarea className="wv-textarea" required={field.required} maxLength={500} value={answers[field.id]||''} onChange={e=>setAnswers(v=>({...v,[field.id]:e.target.value}))}/>:field.type==='choice'?<select className="wv-field" required={field.required} value={answers[field.id]||''} onChange={e=>setAnswers(v=>({...v,[field.id]:e.target.value}))}><option value="">Choose an option</option>{[...new Set(text(field.options).split(',').map(x=>x.trim()).filter(Boolean))].map(option=><option key={option}>{option}</option>)}</select>:<input className="wv-field" type={['number','email'].includes(field.type)?field.type:'text'} required={field.required} maxLength={500} value={answers[field.id]||''} onChange={e=>setAnswers(v=>({...v,[field.id]:e.target.value}))}/>}</label>)}<Btn primary type="submit" disabled={sending||!committedFields.length||(!local&&!canCreateShared)}>{sending?'Submitting…':'Submit response'}</Btn></form>}
+    {mode==='build'&&canEdit&&<><Notice>Save the form before collecting responses. Shared responses are visible to active members of this project.</Notice>{fields.map((field,i)=><div className="wv-card wv-stack" key={field.id} style={{borderRadius:24,padding:12}}><div className="wv-actions" style={{justifyContent:'space-between'}}><h3>Question {i+1}</h3><IconBtn icon={I.trash} label={'Remove question '+(i+1)} onClick={()=>editor.updateData(d=>({...d,fields:fields.filter(f=>f.id!==field.id)}))}/></div><input className="wv-field" aria-label={'Question '+(i+1)} maxLength={120} value={text(field.label)} onChange={e=>editField(field.id,{label:e.target.value})}/><div className="wv-grid-two"><WorkspaceSelect className="wv-field" aria-label="Question type" value={field.type} onChange={e=>editField(field.id,{type:e.target.value})}>{['text','paragraph','number','email','choice'].map(t=><option value={t} key={t}>{t}</option>)}</WorkspaceSelect><label className="wv-actions"><input type="checkbox" checked={!!field.required} onChange={e=>editField(field.id,{required:e.target.checked})}/>Required</label></div>{field.type==='choice'&&<label><span className="wv-label">Options, separated by commas</span><input className="wv-field" value={text(field.options)} maxLength={300} onChange={e=>editField(field.id,{options:e.target.value})}/></label>}</div>)}<Btn disabled={fields.length>=12||editor.saving} onClick={()=>editor.updateData(d=>({...d,fields:[...fields,{id:idOf(),label:'New question',type:'text',required:false}]}))}><I.plus size={14}/>Add question</Btn><SaveStrip editor={editor} canEdit={canEdit}/></>}
+    {mode==='respond'&&<form className="wv-stack" onSubmit={submit}>{editor.dirty&&<Notice>Unsaved builder changes are not part of this response form.</Notice>}{!committedFields.length?<Empty title="No questions yet" description="The view creator must configure the form first." icon={I.form}/>:committedFields.map(field=><label key={field.id}><span className="wv-label">{field.label}{field.required?' *':''}</span>{field.type==='paragraph'?<textarea className="wv-textarea" required={field.required} maxLength={500} value={answers[field.id]||''} onChange={e=>setAnswers(v=>({...v,[field.id]:e.target.value}))}/>:field.type==='choice'?<WorkspaceSelect className="wv-field" required={field.required} value={answers[field.id]||''} onChange={e=>setAnswers(v=>({...v,[field.id]:e.target.value}))}><option value="">Choose an option</option>{[...new Set(text(field.options).split(',').map(x=>x.trim()).filter(Boolean))].map(option=><option key={option}>{option}</option>)}</WorkspaceSelect>:<input className="wv-field" type={['number','email'].includes(field.type)?field.type:'text'} required={field.required} maxLength={500} value={answers[field.id]||''} onChange={e=>setAnswers(v=>({...v,[field.id]:e.target.value}))}/>}</label>)}<Btn primary type="submit" disabled={sending||!committedFields.length||(!local&&!canCreateShared)}>{sending?'Submitting…':'Submit response'}</Btn></form>}
     {mode==='responses'&&(!responses.length?<Empty title="No responses yet" icon={I.form}/>:responses.map(response=><div className="wv-card" key={response.id} style={{borderRadius:24,padding:12}}><h3>{nameOf(members,response.created_by)} · {displayDay(response.created_at)}</h3>{Object.entries(response.answers||{}).map(([id,value])=><div key={id} style={{marginTop:8}}><p className="wv-muted">{committedFields.find(f=>f.id===id)?.label||'Previous question'}</p><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{String(value)}</p></div>)}</div>))}
   </div>;
 }
@@ -1573,7 +1927,7 @@ function Channel({row,save,store,personal,canCreateShared,members}){
 export function ProjectWorkspaceViewContent({
   row,store,personal,tasks=[],tasksReady=true,tasksFailed=false,members=[],project,
   files=[],filesReady=false,filesFailed=false,activity=[],activityReady=false,activityFailed=false,
-  isLeader=false,canCreateShared=false,onOpenTask,onMoveTask,canMoveTask=()=>false,canEditTask=()=>false,onNavigate,onDownload,onDirtyChange,
+  isLeader=false,canCreateShared=false,onOpenTask,onMoveTask,canMoveTask=()=>false,canEditTask=()=>false,onNavigate,onDownload,downloadingIds=[],onDirtyChange,
 }){
   const item=getWorkspaceCatalogEntry(row);
   if(!item)return null;
@@ -1586,11 +1940,11 @@ export function ProjectWorkspaceViewContent({
   const taskMeta=item.renderer==='timeline'?new Map(array(store?.items).filter(r=>r.kind==='task_meta').map(r=>[String(r.task_id),r.data||{}])):new Map();
   const timelineTasks=item.renderer==='timeline'?tasks.map(t=>({...t,start_date:dayKey(taskMeta.has(String(t.id))&&Object.prototype.hasOwnProperty.call(taskMeta.get(String(t.id)),'start_date')?taskMeta.get(String(t.id)).start_date:t.start_date)})):tasks;
   const taskProps={tasks,members,onOpen:onOpenTask};
-  const galleryProps={files,filesReady,filesFailed,onDownload,onNavigate};
+  const galleryProps={files,filesReady,filesFailed,onDownload,onNavigate,downloadingIds};
   const isTaskView=['table','board','calendar','gantt','timeline','dashboard','team','workload','mindmap'].includes(item.renderer);
   let content;
   if(isTaskView&&tasksFailed)content=<Notice>Project tasks could not be loaded. Use Refresh and try again.</Notice>;
-  else if(isTaskView&&!tasksReady)content=<p className="wv-muted">Loading project tasks…</p>;
+  else if(isTaskView&&!tasksReady)content=<p role="status" className="wv-muted" style={{display:'flex',alignItems:'center',gap:8}}><Spinner/>Loading project tasks…</p>;
   else switch(item.renderer){
     case 'table':content=item.key==='tracker'?<Tracker {...taskProps}/>:<TaskCollection {...taskProps} table={item.key!=='list'}/>;break;
     case 'board':content=<Board {...taskProps} onMove={onMoveTask} canMove={canMoveTask}/>;break;

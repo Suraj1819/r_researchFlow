@@ -12,44 +12,48 @@ import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
    Solid-Filled Geometric Icons
 ------------------------------------------------------- */
 
-function solidIcon(path, rule = 'evenodd') {
-  return function SolidIcon({ size = 16, className, ...props }) {
+const TASK_ICON_BASE = '/researchFlowIcons';
+
+function solidIcon(file, path, rule = 'evenodd', accent = '') {
+  return function SolidIcon({size = 16, className, style, ...props}) {
+    const [status, setStatus] = useState('loading');
+    const url = TASK_ICON_BASE + '/' + file;
     return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-        className={cn('shrink-0', className)}
-        {...props}
-      >
-        <path fillRule={rule} clipRule={rule} d={path} />
-      </svg>
+      <span {...props} aria-hidden="true" className={cn('rf-task-glyph shrink-0',className)}
+        style={{display:'inline-grid',width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',...style}}>
+        {status !== 'error' && <img src={url} alt="" draggable={false} width={size} height={size}
+          onLoad={() => setStatus('loaded')} onError={() => setStatus('error')}
+          style={{gridArea:'1 / 1',width:'100%',height:'100%',opacity:0,pointerEvents:'none'}} />}
+        {status === 'loaded' ? <span style={{gridArea:'1 / 1',width:'100%',height:'100%',backgroundColor:'currentColor',
+          mask: 'url("' + url + '") center / contain no-repeat', WebkitMask: 'url("' + url + '") center / contain no-repeat',transform:'scale(1.10)'}}/>
+          : <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{gridArea:'1 / 1'}}><path d={path} fillRule={rule} clipRule={rule}/>{accent && <path d={accent} fillRule="evenodd" clipRule="evenodd" opacity=".48"/>}</svg>}
+      </span>
     );
   };
 }
 
-const AlertCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm1.1 5.05a1.1 1.1 0 0 0-2.2 0v4.4a1.1 1.1 0 0 0 2.2 0V7.3Zm-.1 9.55a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
-const AlertTriangle = solidIcon('M10.35 3.45a1.9 1.9 0 0 1 3.3 0l8.05 13.95A2.15 2.15 0 0 1 19.84 20.6H4.16a2.15 2.15 0 0 1-1.86-3.2l8.05-13.95Zm1.65 4.8a1 1 0 0 0-1 1v4.2a1 1 0 1 0 2 0V9.25a1 1 0 0 0-1-1Zm0 8.65a1.15 1.15 0 1 0 0-2.3 1.15 1.15 0 0 0 0 2.3Z');
-const ArrowDownUp = solidIcon('M7.5 2.5a1 1 0 0 1 1 1v13.09l2.2-2.2a1 1 0 1 1 1.4 1.42l-3.9 3.9a1 1 0 0 1-1.4 0l-3.9-3.9a1 1 0 1 1 1.4-1.42l2.2 2.2V3.5a1 1 0 0 1 1-1Zm9 19a1 1 0 0 1-1-1V7.41l-2.2 2.2a1 1 0 0 1-1.4-1.42l3.9-3.9a1 1 0 0 1 1.4 0l3.9 3.9a1 1 0 1 1-1.4 1.42l-2.2-2.2V20.5a1 1 0 0 1-1 1Z');
-const ArrowUpRight = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
-const CheckCircle2 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
-const CheckSquare = solidIcon('M5.75 3h12.5A2.75 2.75 0 0 1 21 5.75v12.5A2.75 2.75 0 0 1 18.25 21H5.75A2.75 2.75 0 0 1 3 18.25V5.75A2.75 2.75 0 0 1 5.75 3Zm11.46 5.79a1 1 0 0 0-1.42-1.42L10.5 12.66l-2.29-2.3a1 1 0 0 0-1.42 1.42l3 3a1 1 0 0 0 1.42 0l6-6Z');
-const ChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
-const CircleDot = solidIcon('M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 5.75a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z');
-const Clock3 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
-const FilterIcon = solidIcon('M3.75 5.25A1.25 1.25 0 0 1 5 4h14a1.25 1.25 0 0 1 .98 2.02L14.5 13v5.75a1.25 1.25 0 0 1-1.95 1.03l-2.5-1.67A1.25 1.25 0 0 1 9.5 17.07V13L4.02 6.02A1.25 1.25 0 0 1 3.75 5.25Z');
-const Flag = solidIcon('M4.25 2.75a1 1 0 0 1 1 1V4.5h14.5a1 1 0 0 1 .8 1.6l-2.7 3.6 2.7 3.6a1 1 0 0 1-.8 1.6H5.25v5.35a1 1 0 1 1-2 0V3.75a1 1 0 0 1 1-1Z');
-const Layers = solidIcon('M12 2.75a1 1 0 0 1 .45.11l9 4.5a1 1 0 0 1 0 1.78l-9 4.5a1 1 0 0 1-.9 0l-9-4.5a1 1 0 0 1 0-1.78l9-4.5a1 1 0 0 1 .45-.11Zm-8.26 9.85 7.81 3.9a1 1 0 0 0 .9 0l7.81-3.9 1.79.9-9 4.5a1 1 0 0 1-.9 0l-9-4.5 1.79-.9Zm0 4 7.81 3.9a1 1 0 0 0 .9 0l7.81-3.9 1.79.9-9 4.5a1 1 0 0 1-.9 0l-9-4.5 1.79-.9Z');
-const ListChecks = solidIcon('M4.2 5.2a1 1 0 0 1 1.4.1l1.25 1.56 2.35-2.62a1 1 0 1 1 1.5 1.32l-3.1 3.45a1 1 0 0 1-1.52-.04l-1.98-2.48a1 1 0 0 1 .1-1.34ZM12.5 6a1 1 0 0 1 1-1h6.5a1 1 0 1 1 0 2h-6.5a1 1 0 0 1-1-1Zm-8.3 8.2a1 1 0 0 1 1.4.1l1.25 1.56 2.35-2.62a1 1 0 1 1 1.5 1.32l-3.1 3.45a1 1 0 0 1-1.52-.04l-1.98-2.48a1 1 0 0 1 .1-1.34Zm8.3 3.8a1 1 0 0 1 1-1h6.5a1 1 0 1 1 0 2h-6.5a1 1 0 0 1-1-1Z');
-const Loader2 = solidIcon('M12 2.5a1.3 1.3 0 0 1 0 2.6 6.9 6.9 0 1 0 6.9 6.9 1.3 1.3 0 0 1 2.6 0A9.5 9.5 0 1 1 12 2.5Z');
-const RefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
-const RotateCcw = solidIcon('M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z');
-const Search = solidIcon('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3Zm0 2.5a5.25 5.25 0 1 1 0 10.5 5.25 5.25 0 0 1 0-10.5Z');
-const Target = solidIcon('M12 2.25a9.75 9.75 0 1 0 0 19.5 9.75 9.75 0 0 0 0-19.5Zm0 3.5a6.25 6.25 0 1 1 0 12.5 6.25 6.25 0 0 1 0-12.5Zm0 3.25a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z');
-const Trash2 = solidIcon('M9.5 2.5h5A1.75 1.75 0 0 1 16.25 4.25v.5h3.25a1.1 1.1 0 0 1 0 2.2h-15a1.1 1.1 0 0 1 0-2.2h3.25v-.5A1.75 1.75 0 0 1 9.5 2.5ZM5.75 8.5h12.5l-.78 11.02a2.15 2.15 0 0 1-2.15 1.98H8.68a2.15 2.15 0 0 1-2.15-1.98L5.75 8.5Zm4.25 2.75a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Zm4 0a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Z');
-const X = solidIcon('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
+const AlertCircle = solidIcon('rf-alert.png', 'M12 2.1a9.9 9.9 0 1 0 0 19.8 9.9 9.9 0 0 0 0-19.8Zm-1.4 5.8a1.4 1.4 0 1 1 2.8 0v4.7a1.4 1.4 0 0 1-2.8 0Zm1.4 7.1a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9Z', 'evenodd', '');
+const AlertTriangle = solidIcon('rf-warning.png', 'M10.2 3.45a2.08 2.08 0 0 1 3.6 0l9.05 15.7A1.95 1.95 0 0 1 21.16 22H2.84a1.95 1.95 0 0 1-1.69-2.85Zm.45 5.9v4.4a1.35 1.35 0 1 0 2.7 0v-4.4a1.35 1.35 0 1 0-2.7 0Zm1.35 6.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z', 'evenodd', '');
+const ArrowDownUp = solidIcon('rf-sort.png', 'M6.7 2.2a1.35 1.35 0 0 1 1.35 1.35v13.7l2.25-2.25a1.35 1.35 0 1 1 1.91 1.91l-4.54 4.54a1.35 1.35 0 0 1-1.91 0l-4.54-4.54a1.35 1.35 0 0 1 1.91-1.91l2.22 2.25V3.55A1.35 1.35 0 0 1 6.7 2.2Z', 'evenodd', 'M17.3 21.8a1.35 1.35 0 0 1-1.35-1.35V6.75L13.7 9a1.35 1.35 0 1 1-1.91-1.91l4.54-4.54a1.35 1.35 0 0 1 1.91 0l4.54 4.54A1.35 1.35 0 0 1 20.87 9l-2.22-2.25v13.7a1.35 1.35 0 0 1-1.35 1.35Z');
+const ArrowUpRight = solidIcon('rf-arrow-up-right.png', 'M6 3h13a2 2 0 0 1 2 2v13a1.5 1.5 0 1 1-3 0V8.12L5.6 20.5 3.5 18.4 15.88 6H6a1.5 1.5 0 0 1 0-3Z', 'evenodd', '');
+const CheckCircle2 = solidIcon('rf-check-circle.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm5.26 7.62-6.1 6.35a1.24 1.24 0 0 1-1.76.02l-2.9-2.9a1.25 1.25 0 0 1 1.77-1.77l1.98 1.99 5.2-5.42a1.25 1.25 0 1 1 1.81 1.73Z', 'evenodd', '');
+const CheckSquare = solidIcon('rf-tasks.png', 'M4.2 5.2a1 1 0 0 1 1.4.1l1.25 1.56 2.35-2.62a1 1 0 1 1 1.5 1.32l-3.1 3.45a1 1 0 0 1-1.52-.04l-1.98-2.48a1 1 0 0 1 .1-1.34ZM12.5 6a1 1 0 0 1 1-1h6.5a1 1 0 1 1 0 2h-6.5a1 1 0 0 1-1-1Zm-8.3 8.2a1 1 0 0 1 1.4.1l1.25 1.56 2.35-2.62a1 1 0 1 1 1.5 1.32l-3.1 3.45a1 1 0 0 1-1.52-.04l-1.98-2.48a1 1 0 0 1 .1-1.34ZM12.5 15a1 1 0 0 1 1-1h6.5a1 1 0 1 1 0 2h-6.5a1 1 0 0 1-1-1Z', 'evenodd', '');
+const ChevronDown = solidIcon('rf-chevron-down.png', 'M4.1 7.3a1.5 1.5 0 0 1 2.12 0L12 13.08l5.78-5.78a1.5 1.5 0 1 1 2.12 2.12l-6.84 6.84a1.5 1.5 0 0 1-2.12 0L4.1 9.42a1.5 1.5 0 0 1 0-2.12Z', 'evenodd', '');
+const CircleDot = solidIcon('rf-status-todo.png', 'M6 2.8h12A3.2 3.2 0 0 1 21.2 6v12a3.2 3.2 0 0 1-3.2 3.2H6A3.2 3.2 0 0 1 2.8 18V6A3.2 3.2 0 0 1 6 2.8Zm.3 3.05a.45.45 0 0 0-.45.45v11.4c0 .25.2.45.45.45h11.4a.45.45 0 0 0 .45-.45V6.3a.45.45 0 0 0-.45-.45Z', 'evenodd', '');
+const FilterIcon = solidIcon('rf-sliders.png', 'M3 5.6h4.8v2.2H3a1.1 1.1 0 0 1 0-2.2Zm10.4 0H21a1.1 1.1 0 0 1 0 2.2h-7.6ZM3 11h10.8v2.2H3A1.1 1.1 0 0 1 3 11Zm16.4 0H21a1.1 1.1 0 0 1 0 2.2h-1.6ZM3 16.4h3.3v2.2H3a1.1 1.1 0 0 1 0-2.2Zm8.9 0H21a1.1 1.1 0 0 1 0 2.2h-9.1Z', 'evenodd', 'M10.6 3.7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm6 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7.5 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z');
+const Flag = solidIcon('rf-priority.png', 'M12 2.2a1.6 1.6 0 0 1 1.13.47l6.6 6.6a1.6 1.6 0 0 1-2.26 2.26L12 6.06l-5.47 5.47a1.6 1.6 0 0 1-2.26-2.26l6.6-6.6A1.6 1.6 0 0 1 12 2.2Z', 'evenodd', 'M12 12a1.6 1.6 0 0 1 1.13.47l6.6 6.6a1.6 1.6 0 0 1-2.26 2.26L12 15.86l-5.47 5.47a1.6 1.6 0 0 1-2.26-2.26l6.6-6.6A1.6 1.6 0 0 1 12 12Z');
+const Layers = solidIcon('rf-layers.png', 'M12 2.3 22 7.1 12 12 2 7.1ZM2 15.1l10 5 10-5v2.6l-10 5-10-5Z', 'evenodd', 'M2 9.8l10 5 10-5v2.6l-10 5-10-5Z');
+const ListChecks = solidIcon('rf-tasks.png', 'M4.2 5.2a1 1 0 0 1 1.4.1l1.25 1.56 2.35-2.62a1 1 0 1 1 1.5 1.32l-3.1 3.45a1 1 0 0 1-1.52-.04l-1.98-2.48a1 1 0 0 1 .1-1.34ZM12.5 6a1 1 0 0 1 1-1h6.5a1 1 0 1 1 0 2h-6.5a1 1 0 0 1-1-1Zm-8.3 8.2a1 1 0 0 1 1.4.1l1.25 1.56 2.35-2.62a1 1 0 1 1 1.5 1.32l-3.1 3.45a1 1 0 0 1-1.52-.04l-1.98-2.48a1 1 0 0 1 .1-1.34ZM12.5 15a1 1 0 0 1 1-1h6.5a1 1 0 1 1 0 2h-6.5a1 1 0 0 1-1-1Z', 'evenodd', '');
+const Loader2 = solidIcon('rf-loader.png', 'M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z', 'evenodd', '');
+const RefreshCw = solidIcon('rf-refresh.png', 'M12 2.8a9.2 9.2 0 0 1 7.1 3.3V3.8h2.7v7h-7V8.1h2.8A6.5 6.5 0 0 0 5.6 10.5H2.85A9.2 9.2 0 0 1 12 2.8ZM21.15 13.5A9.2 9.2 0 0 1 4.9 17.9v2.3H2.2v-7h7v2.7H6.4a6.5 6.5 0 0 0 12-2.4Z', 'evenodd', '');
+const RotateCcw = solidIcon('rf-reset.png', 'M12 3a9 9 0 1 1-8.8 10.9h2.8a6.2 6.2 0 1 0 .8-5.4h3v2.7H2.8v-7h2.7v2.1A9 9 0 0 1 12 3Zm-1.2 4.7h2.4v4l2.6 1.8-1.4 2-3.6-2.5Z', 'evenodd', '');
+const Search = solidIcon('rf-search.png', 'M10.3 2.2a8.1 8.1 0 1 0 4.9 14.56l4.7 4.7a1.4 1.4 0 0 0 1.98-1.98l-4.7-4.7A8.1 8.1 0 0 0 10.3 2.2Zm0 3a5.1 5.1 0 1 1 0 10.2 5.1 5.1 0 0 1 0-10.2Z', 'evenodd', '');
+const Target = solidIcon('rf-status-overview.png', 'M11 2.25A9.75 9.75 0 1 0 21.75 13H15.9A4.15 4.15 0 1 1 11 8.1V2.25Zm2 0V11h8.75A9.75 9.75 0 0 0 13 2.25ZM13 4.9a7.2 7.2 0 0 1 5.9 5.9H13V4.9Z', 'evenodd', '');
+const Trash2 = solidIcon('rf-trash.png', 'M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z', 'evenodd', '');
+const X = solidIcon('rf-close.png', 'M5.2 3.5 12 10.3l6.8-6.8 1.7 1.7L13.7 12l6.8 6.8-1.7 1.7-6.8-6.8-6.8 6.8-1.7-1.7 6.8-6.8-6.8-6.8Z', 'evenodd', '');
+const ProjectIcon = solidIcon('rf-projects.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z', 'evenodd', '');
+const DueIcon = solidIcon('rf-deadline.png', 'M4.3 2h2.4v20H4.3Zm3.8 2.3c2.5-1.4 4.7-.3 6.5.2 1.6.45 3.2.4 5.1-.65v10.4c-1.9 1-3.7 1.2-5.6.65-1.8-.5-4.1-1.55-6-.15Z', 'evenodd', 'M8.1 14.75c1.9-1.4 4.2-.35 6 .15 1.9.55 3.7.35 5.6-.65v2.1c-1.9 1-3.7 1.2-5.6.65-1.8-.5-4.1-1.55-6-.15Z');
+const InProgressIcon = solidIcon('rf-activity.png', 'M3 12.5h4.2l2.3-7.2 4.1 13.4 2.7-6.2H21v-2h-5.9l-1.5 3.4L9.5 2.4 5.8 10.5H3v2Z', 'evenodd', '');
 
 /* -------------------------------------------------------
    Styles (Matched to Minimal Matte-Gray Rounded System)
@@ -130,6 +134,8 @@ const layoutStyles = `
     .my-tasks-page .tasks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
+  .my-tasks-page :is(a,button) { -webkit-tap-highlight-color:transparent; }
+  .my-tasks-page :is(a,button):focus:not(:focus-visible) {outline:none;box-shadow:none;}
   .my-tasks-page .task-field-with-icon {
     padding-inline-start: 2.75rem;
   }
@@ -186,7 +192,7 @@ const STATUS = {
   },
   in_progress: {
     label: 'In progress',
-    icon: Clock3,
+    icon: InProgressIcon,
     tone: 'sky',
   },
   blocked: {
@@ -294,7 +300,7 @@ function SelectFilter({ label, value, onChange, options, icon: IconComponent }) 
             </option>
           ))}
         </select>
-        <ArrowDownUp
+        <ChevronDown
           aria-hidden="true"
           size={14}
           className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400"
@@ -330,7 +336,6 @@ function PriorityBadge({ priorityKey }) {
 function TaskCard({ task }) {
   const statusKey = normalizeStatus(task.status);
   const status = STATUS[statusKey] || STATUS.todo;
-  const StatusIcon = status.icon;
   const priorityKey = String(task.priority || 'medium').toLowerCase();
   const due = getDueInfo(task.due_date, statusKey);
   const projectName = task.project?.title || 'Project';
@@ -341,12 +346,12 @@ function TaskCard({ task }) {
       to={`/app/projects/${task.project_id}?tab=tasks`}
       className={cn(
         card,
-        'block min-w-0 p-4 sm:p-5 focus-within:ring-2 focus-within:ring-zinc-500/25 motion-reduce:transition-none',
+        'block min-w-0 p-3.5 sm:p-5 focus-within:ring-2 focus-within:ring-zinc-500/25 motion-reduce:transition-none',
       )}
     >
       <div className="flex min-w-0 items-start gap-3 sm:gap-4">
         <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
-          <StatusIcon size={18} className={ICON[status.tone]} />
+          <CheckSquare size={18} className={ICON[status.tone]} />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -358,21 +363,21 @@ function TaskCard({ task }) {
           </div>
 
           {task.description && (
-            <p className={cn('mt-1.5 line-clamp-2 break-words text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
+            <p className={cn('mt-1.5 line-clamp-1 break-words text-xs leading-5 sm:line-clamp-2 sm:text-sm sm:leading-6', muted)}>
               {task.description}
             </p>
           )}
 
           <div className={cn('mt-3 flex min-w-0 items-center gap-2 text-xs sm:text-sm', muted)}>
             <span className={cn(iconBox, 'h-7 w-7')}>
-              <Target size={14} className={task.project?.title ? ICON.violet : 'text-zinc-400 dark:text-zinc-500'} />
+              <ProjectIcon size={14} className={task.project?.title ? ICON.sky : 'text-zinc-400 dark:text-zinc-500'} />
             </span>
             <div className="min-w-0 flex-1">
               <span className="block break-words font-semibold text-zinc-800 dark:text-zinc-200">
                 {projectName}
               </span>
               {projectCode && (
-                <span className="block break-all font-mono text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">
+                <span className="hidden break-all font-mono text-[11px] leading-4 text-zinc-500 dark:text-zinc-400 sm:block">
                   {projectCode}
                 </span>
               )}
@@ -390,12 +395,12 @@ function TaskCard({ task }) {
                     DUE_STYLE[due.tone],
                   )}
                 >
-                  <Clock3 size={12} className={due.tone === 'overdue' ? ICON.red : ['today', 'soon'].includes(due.tone) ? ICON.amber : statusKey === 'completed' ? ICON.neutral : ICON.sky} />
+                  <DueIcon size={12} className={due.tone === 'overdue' ? ICON.red : ['today', 'soon'].includes(due.tone) ? ICON.amber : statusKey === 'completed' ? ICON.neutral : ICON.sky} />
                   <span>{due.label}</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  <Clock3 size={12} className="text-zinc-400 dark:text-zinc-500" />
+                  <DueIcon size={12} className="text-zinc-400 dark:text-zinc-500" />
                   No deadline
                 </span>
               )}
@@ -490,7 +495,7 @@ function TaskMetricStrip({ stats }) {
   const items = [
     { label: 'All tasks', value: stats.total, icon: ListChecks, tone: 'sky' },
     { label: 'To do', value: stats.todo, icon: CircleDot, tone: 'amber' },
-    { label: 'In progress', value: stats.in_progress, icon: Clock3, tone: 'sky' },
+    { label: 'In progress', value: stats.in_progress, icon: InProgressIcon, tone: 'sky' },
     { label: 'Blocked', value: stats.blocked, icon: AlertTriangle, tone: 'red' },
     { label: 'Completed', value: stats.completed, icon: CheckCircle2, tone: 'emerald' },
     { label: 'Progress', value: completion, suffix: '%', icon: Target, tone: completion === 100 ? 'emerald' : 'violet' },
@@ -844,36 +849,36 @@ export default function MyTasksPage() {
       </div>
 
       {/* Header */}
-      <section className={cn(card, 'p-4 sm:p-6')}>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
-            <span className={cn(iconBox, 'h-11 w-11 sm:h-14 sm:w-14')}>
-              <ListChecks size={22} className={ICON.violet} />
+      <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className={cn(iconBox, 'h-11 w-11')}>
+              <ListChecks size={19} className={ICON.sky} />
             </span>
 
             <div className="min-w-0 flex-1">
-              <h1 className="break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
+              <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-zinc-950 dark:text-white lg:text-2xl">
                 My Tasks
               </h1>
 
-              <p className={cn('mt-0.5 text-xs leading-5 sm:text-sm', muted)}>
+              <p className={cn('mt-0.5 text-sm leading-5', muted)}>
                 Track assigned tasks and deadlines.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={refreshTasks}
               disabled={isFetching || bulkDelete.isPending}
               aria-busy={isFetching}
-              className={cn(secondaryButton, 'w-full sm:w-auto')}
+              className={cn(secondaryButton, 'min-h-10 w-full px-3.5 text-sm sm:w-auto')}
             >
               {isFetching ? (
                 <Loader2 size={15} className={cn('animate-spin', ICON.neutral)} />
               ) : (
-                <RefreshCw size={15} className={ICON.neutral} />
+                <RefreshCw size={15} className={ICON.emerald} />
               )}
               <span>{isFetching ? 'Refreshing' : 'Refresh'}</span>
             </button>
@@ -882,7 +887,7 @@ export default function MyTasksPage() {
               type="button"
               onClick={openDeleteDialog}
               disabled={!deletableTaskIds.length || isFetching || bulkDelete.isPending}
-              className={cn(dangerButton, 'w-full sm:w-auto')}
+              className={cn(dangerButton, 'min-h-10 w-full px-3.5 text-sm sm:w-auto')}
             >
               {bulkDelete.isPending ? (
                 <Loader2 size={15} className={cn('animate-spin', ICON.neutral)} />
@@ -929,7 +934,7 @@ export default function MyTasksPage() {
         <div className="flex items-center gap-2.5">
           <div className="relative min-w-0 flex-1">
             <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-500 dark:text-zinc-400">
-              <Search size={16} className={ICON.neutral} />
+              <Search size={16} className={ICON.sky} />
             </span>
             <input
               id="task-search"
@@ -954,7 +959,7 @@ export default function MyTasksPage() {
                 'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white',
             )}
           >
-            <FilterIcon size={15} className={ICON.neutral} />
+            <FilterIcon size={15} className={ICON.sky} />
             <span>Filter</span>
             <ChevronDown
               size={14}
@@ -978,9 +983,9 @@ export default function MyTasksPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="font-semibold text-zinc-700 underline underline-offset-2 dark:text-zinc-300"
+              className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
-              Clear all
+              <RotateCcw size={13} /> Clear all
             </button>
           </div>
         )}
@@ -1007,7 +1012,7 @@ export default function MyTasksPage() {
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <SelectFilter
                 label="Status"
-                icon={CircleDot}
+                icon={Target}
                 value={statusFilter}
                 onChange={setStatusFilter}
                 options={[
@@ -1035,7 +1040,7 @@ export default function MyTasksPage() {
 
               <SelectFilter
                 label="Project"
-                icon={Target}
+                icon={ProjectIcon}
                 value={projectFilter}
                 onChange={setProjectFilter}
                 options={[

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   useMutation,
@@ -17,209 +18,56 @@ import {
 } from './MeetingRoomShared';
 
 /* ------------------------------------------------------------------ */
-/* Solid Icons (professional, consistent stroke)                       */
+/* Shared ResearchFlow PNG icons with semantic color and SVG fallback */
 /* ------------------------------------------------------------------ */
 
-function Icon({ children, size = 16, className, ...props }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      className={cn('shrink-0', className)}
-      {...props}
-    >
-      {children}
-    </svg>
-  );
+const MEETING_ICON_BASE = '/researchFlowIcons';
+
+function solidIcon(file, path, rule = 'evenodd', accent = '') {
+  return function SolidIcon({size = 16, className, style, ...props}) {
+    const [status, setStatus] = useState('loading');
+    const url = MEETING_ICON_BASE + '/' + file;
+    return (
+      <span {...props} aria-hidden="true" className={cn('rf-meeting-glyph shrink-0',className)}
+        style={{display:'inline-grid',width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',...style}}>
+        {status !== 'error' && <img src={url} alt="" draggable={false} width={size} height={size}
+          onLoad={() => setStatus('loaded')} onError={() => setStatus('error')}
+          style={{gridArea:'1 / 1',width:'100%',height:'100%',opacity:0,pointerEvents:'none'}} />}
+        {status === 'loaded' ? <span style={{gridArea:'1 / 1',width:'100%',height:'100%',backgroundColor:'currentColor',
+          mask: 'url("' + url + '") center / contain no-repeat', WebkitMask: 'url("' + url + '") center / contain no-repeat',transform:'scale(1.10)'}}/>
+          : <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{gridArea:'1 / 1'}}><path d={path} fillRule={rule} clipRule={rule}/>{accent && <path d={accent} fillRule="evenodd" clipRule="evenodd" opacity=".48"/>}</svg>}
+      </span>
+    );
+  };
 }
 
-const AlertCircle = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z"
-    />
-  </Icon>
-);
 
-const ArrowLeft = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M21 10.5H9l5-5-2-2L3 12l9 8.5 2-2-5-5h12Z"
-    />
-  </Icon>
-);
-
-const ArrowRight = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M3 10.5h12L10 5.5l2-2L21 12l-9 8.5-2-2 5-5H3Z"
-    />
-  </Icon>
-);
-
-const BellRing = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M12 2a2 2 0 0 1 2 2v.3a6 6 0 0 1 4 5.7v4l2 3H4l2-3v-4a6 6 0 0 1 4-5.7V4a2 2 0 0 1 2-2Zm-3 17h6a3 3 0 0 1-6 0ZM5 4 7 5a9 9 0 0 0-3 6H2a11 11 0 0 1 3-7Zm14 0a11 11 0 0 1 3 7h-2a9 9 0 0 0-3-6Z"
-    />
-  </Icon>
-);
-
-const CalendarClock = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M4 4h3V2h2v2h6V2h2v2h3a2 2 0 0 1 2 2v5a7 7 0 0 0-9 10H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 4v2h16V8Zm15 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm-.7 2v3.5l2.4 1.5.7-1.1-1.8-1.1V15Z"
-    />
-  </Icon>
-);
-
-const CalendarDays = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z"
-    />
-  </Icon>
-);
-
-const CheckCircle2 = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z"
-    />
-  </Icon>
-);
-
-const Clock3 = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z"
-    />
-  </Icon>
-);
-
-const Filter = (p) => (
-  <Icon {...p}>
-    <path d="M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z" />
-  </Icon>
-);
-
-const Flag = (p) => (
-  <Icon {...p}>
-    <path fillRule="evenodd" d="M3 2h2v2h16l-3 5 3 5H5v8H3Z" />
-  </Icon>
-);
-
-const LayoutGrid = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"
-    />
-  </Icon>
-);
-
-const List = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z"
-    />
-  </Icon>
-);
-
-const Loader2 = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z"
-    />
-  </Icon>
-);
-
-const LockKeyhole = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z"
-    />
-  </Icon>
-);
-
-const PieChart = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M11 2v11h11A10 10 0 1 1 11 2Zm2 0a10 10 0 0 1 9 9h-9Z"
-    />
-  </Icon>
-);
-
-const RefreshCw = (p) => (
-  <Icon {...p}>
-    <path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" />
-  </Icon>
-);
-
-const Search = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z"
-    />
-  </Icon>
-);
-
-const UserRound = (p) => (
-  <Icon {...p}>
-    <path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" />
-  </Icon>
-);
-
-const Video = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M4 5h12a2 2 0 0 1 2 2v3l4-3v10l-4-3v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"
-    />
-  </Icon>
-);
-
-const XCircle = (p) => (
-  <Icon {...p}>
-    <path
-      fillRule="evenodd"
-      d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8.5 7 12 10.5 15.5 7 17 8.5 13.5 12l3.5 3.5-1.5 1.5-3.5-3.5L8.5 17 7 15.5l3.5-3.5L7 8.5Z"
-    />
-  </Icon>
-);
-
-const MeetingCodeIcon = ({ size = 16, className }) => (
-  <Icon size={size} className={className}>
-    <path d="M9 2h2l-1.1 6h5L16 2h2l-1.1 6H21v2h-4.5l-.7 4H20v2h-4.5l-1.1 6h-2l1.1-6h-5l-1.1 6h-2l1.1-6H2v-2h4.9l.7-4H3V8h5zM9.5 10l-.7 4h5l.7-4z" />
-  </Icon>
-);
-
-const CopyMeetingIcon = ({ size = 16, className }) => (
-  <Icon size={size} className={className}>
-    <path d="M8 3h11a2 2 0 0 1 2 2v12h-2V5H8V3ZM3 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z" />
-  </Icon>
-);
+const AlertCircle = solidIcon('rf-alert.png', 'M12 2.1a9.9 9.9 0 1 0 0 19.8 9.9 9.9 0 0 0 0-19.8Zm-1.4 5.8a1.4 1.4 0 1 1 2.8 0v4.7a1.4 1.4 0 0 1-2.8 0Zm1.4 7.1a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9Z', 'evenodd', '');
+const ArrowRight = solidIcon('rf-arrow-right.png', 'M3 10.5h12L10 5.5l2-2L21 12l-9 8.5-2-2 5-5H3Z', 'evenodd');
+const InvitationIcon = solidIcon('rf-invitation.png', 'M4.5 4.5h15A2.5 2.5 0 0 1 22 7v2c-3.8 0-3.8 6 0 6v2A2.5 2.5 0 0 1 19.5 19.5h-15A2.5 2.5 0 0 1 2 17v-2c3.8 0 3.8-6 0-6V7a2.5 2.5 0 0 1 2.5-2.5Zm5 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Zm0 5.6c-2.1 0-3.8 1.35-3.8 3.05v.35h7.6v-.35c0-1.7-1.7-3.05-3.8-3.05ZM16.2 9.9a.75.75 0 0 0-.75.75v1.15H14.3a.75.75 0 0 0 0 1.5h1.15v1.15a.75.75 0 0 0 1.5 0V13.3h1.15a.75.75 0 0 0 0-1.5h-1.15v-1.15a.75.75 0 0 0-.75-.75Z');
+const CalendarDays = solidIcon('rf-calendar.png', 'M7 2a1.25 1.25 0 0 1 1.25 1.25v1.5h7.5v-1.5a1.25 1.25 0 1 1 2.5 0v1.5h1.5A2.25 2.25 0 0 1 22 7v2.3H2V7a2.25 2.25 0 0 1 2.25-2.25h1.5v-1.5A1.25 1.25 0 0 1 7 2ZM2 11h20v8.6a2.4 2.4 0 0 1-2.4 2.4H4.4A2.4 2.4 0 0 1 2 19.6Zm4 2.5v2.7h2.7v-2.7Zm4.65 0v2.7h2.7v-2.7Zm4.65 0v2.7H18v-2.7ZM6 18v2h2.7v-2Zm4.65 0v2h2.7v-2Z', 'evenodd', '');
+const CalendarClock = CalendarDays;
+const CheckCircle2 = solidIcon('rf-check-circle.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm5.26 7.62-6.1 6.35a1.24 1.24 0 0 1-1.76.02l-2.9-2.9a1.25 1.25 0 0 1 1.77-1.77l1.98 1.99 5.2-5.42a1.25 1.25 0 1 1 1.81 1.73Z', 'evenodd', '');
+const Clock3 = solidIcon('rf-clock.png', 'M12 3.2a8.8 8.8 0 1 0 8.8 8.8A8.81 8.81 0 0 0 12 3.2Zm0 2.6a6.2 6.2 0 1 1 0 12.4 6.2 6.2 0 0 1 0-12.4Zm-1.3 1.1a1.3 1.3 0 0 1 2.6 0v4.45l3.15 2a1.3 1.3 0 0 1-1.39 2.2L11.3 13.2a1.3 1.3 0 0 1-.6-1.1Z', 'evenodd', 'M12 1a11 11 0 0 1 11 11h-2.1A8.9 8.9 0 0 0 12 3.1Z');
+const Filter = solidIcon('rf-sliders.png', 'M3 5.6h4.8v2.2H3a1.1 1.1 0 0 1 0-2.2Zm10.4 0H21a1.1 1.1 0 0 1 0 2.2h-7.6ZM3 11h10.8v2.2H3A1.1 1.1 0 0 1 3 11Zm16.4 0H21a1.1 1.1 0 0 1 0 2.2h-1.6ZM3 16.4h3.3v2.2H3a1.1 1.1 0 0 1 0-2.2Zm8.9 0H21a1.1 1.1 0 0 1 0 2.2h-9.1Z', 'evenodd', 'M10.6 3.7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm6 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7.5 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z');
+const LocationIcon = solidIcon('rf-building.png', 'M6 2.5h8A2 2 0 0 1 16 4.5V9h2.5a2 2 0 0 1 2 2v9.25a1.25 1.25 0 0 1-1.25 1.25H4.75A.75.75 0 0 1 4 20.75V4.5a2 2 0 0 1 2-2ZM7 6v2h2V6H7Zm4 0v2h2V6h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm5-2v2h2v-2h-2Zm0 4v2h2v-2h-2Z');
+const LayoutGrid = solidIcon('rf-view-grid.png', 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
+const List = solidIcon('rf-view-list.png', 'M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
+const Loader2 = solidIcon('rf-loader.png', 'M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z', 'evenodd', '');
+const LockKeyhole = solidIcon('rf-lock.png', 'M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z', 'evenodd');
+const PieChart = solidIcon('rf-status-overview.png', 'M11 2.25A9.75 9.75 0 1 0 21.75 13H15.9A4.15 4.15 0 1 1 11 8.1V2.25Zm2 0V11h8.75A9.75 9.75 0 0 0 13 2.25ZM13 4.9a7.2 7.2 0 0 1 5.9 5.9H13V4.9Z', 'evenodd', '');
+const RefreshCw = solidIcon('rf-refresh.png', 'M12 2.8a9.2 9.2 0 0 1 7.1 3.3V3.8h2.7v7h-7V8.1h2.8A6.5 6.5 0 0 0 5.6 10.5H2.85A9.2 9.2 0 0 1 12 2.8ZM21.15 13.5A9.2 9.2 0 0 1 4.9 17.9v2.3H2.2v-7h7v2.7H6.4a6.5 6.5 0 0 0 12-2.4Z', 'evenodd', '');
+const Search = solidIcon('rf-search.png', 'M10.3 2.2a8.1 8.1 0 1 0 4.9 14.56l4.7 4.7a1.4 1.4 0 0 0 1.98-1.98l-4.7-4.7A8.1 8.1 0 0 0 10.3 2.2Zm0 3a5.1 5.1 0 1 1 0 10.2 5.1 5.1 0 0 1 0-10.2Z', 'evenodd', '');
+const UserRound = solidIcon('rf-faculty.png', 'M7.1 7.4c0-3.15 2-5.3 4.9-5.3 3.2 0 4.9 2.3 4.9 5.1v1.1H15v-1l-1.9-1.5-4.2 1.6v.9H7.1Zm1.25 1.8h2.9v1.7h1.5V9.2h2.9v2.1c0 2.17-1.6 3.7-3.65 3.7s-3.65-1.53-3.65-3.7ZM4.2 21.7v-2a5.6 5.6 0 0 1 4.5-5.5l2.1 2.2L9.7 20l2.3 1.7H4.2Zm15.6 0H12l2.3-1.7-1.1-3.6 2.1-2.2a5.6 5.6 0 0 1 4.5 5.5Z', 'evenodd', 'M11.2 16.9h1.6l.8 2.8-1.6 1.4-1.6-1.4ZM6.4 8.2h4.3v1.1h2.6V8.2h4.3v2.3h-4.3V10h-2.6v.5H6.4Z');
+const Video = solidIcon('rf-video.png', 'M2.25 7.25A2.75 2.75 0 0 1 5 4.5h9a2.75 2.75 0 0 1 2.75 2.75v9.5A2.75 2.75 0 0 1 14 19.5H5a2.75 2.75 0 0 1-2.75-2.75v-9.5Zm15.75 2.2 2.75-1.83A1.3 1.3 0 0 1 22.75 8.7v6.6a1.3 1.3 0 0 1-2 1.08L18 14.55v-5.1Z');
+const XCircle = solidIcon('rf-status-declined.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2ZM8.65 6.9 12 10.25l3.35-3.35 1.75 1.75L13.75 12l3.35 3.35-1.75 1.75L12 13.75 8.65 17.1 6.9 15.35 10.25 12 6.9 8.65Z', 'evenodd', '');
+const MeetingCodeIcon = solidIcon('rf-hash.png', 'M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z', 'evenodd');
+const CopyMeetingIcon = solidIcon('rf-copy.png', 'M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z', 'evenodd');
+const CloseIcon = solidIcon('rf-close.png', 'M5.2 3.5 12 10.3l6.8-6.8 1.7 1.7L13.7 12l6.8 6.8-1.7 1.7-6.8-6.8-6.8 6.8-1.7-1.7 6.8-6.8-6.8-6.8Z', 'evenodd', '');
+const PendingIcon = solidIcon('rf-status-pending.png', 'M5 2.3h14a1.35 1.35 0 1 1 0 2.7h-.5v2a6.4 6.4 0 0 1-3.2 5.7 6.4 6.4 0 0 1 3.2 5.7v.6h.5a1.35 1.35 0 1 1 0 2.7H5a1.35 1.35 0 1 1 0-2.7h.5v-.6a6.4 6.4 0 0 1 3.2-5.7A6.4 6.4 0 0 1 5.5 7V5H5a1.35 1.35 0 1 1 0-2.7Zm3.2 2.7v2c0 2.1 1.4 3.2 3.8 4.7 2.4-1.5 3.8-2.6 3.8-4.7V5Zm3.8 9c-2.4 1.5-3.8 2.7-3.8 4.4v.6h7.6v-.6c0-1.7-1.4-2.9-3.8-4.4Z', 'evenodd', 'M9.2 7h5.6c-.25 1.3-1.2 2.15-2.8 3.15C10.4 9.15 9.45 8.3 9.2 7Z');
+const AgendaIcon = solidIcon('rf-file.png', 'M5 2h9l5 5v15H5Zm9 2v4h4ZM9 11l-3 3 3 3 1-1.2L8.2 14l1.8-1.8Zm6 0-1 1.2 1.8 1.8-1.8 1.8 1 1.2 3-3Z', 'evenodd');
+const ChevronDown = solidIcon('rf-chevron-down.png', 'M4.1 7.3a1.5 1.5 0 0 1 2.12 0L12 13.08l5.78-5.78a1.5 1.5 0 1 1 2.12 2.12l-6.84 6.84a1.5 1.5 0 0 1-2.12 0L4.1 9.42a1.5 1.5 0 0 1 0-2.12Z', 'evenodd', '');
+const ArrowLeft = ({ className, ...props }) => <ArrowRight {...props} className={cn('rotate-180', className)} />;
 
 /* ------------------------------------------------------------------ */
 /* Design Tokens                                                      */
@@ -240,12 +88,64 @@ const pageStyles = `
     grid-template-columns: minmax(0, 1fr);
   }
   @container meeting-room (min-width: 40rem) {
-    .meeting-invitation-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .meeting-invitation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @container meeting-room (min-width: 57rem) {
+  @container meeting-room (min-width: 60rem) {
     .meeting-invitation-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .meeting-detail-card { container: meeting-card / inline-size; }
+  .meeting-facts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .85rem; }
+  .meeting-fact { min-width: 0; display: flex; gap: .3rem; flex-direction: column; align-items: flex-start; padding: .55rem 0; border-bottom: 1px solid #f4f4f5; }
+  .dark .meeting-fact { border-bottom-color: #3f3f46; }
+  .meeting-fact dd { text-align: start; }
+  .meeting-fact-wide { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: .5rem; border-bottom: 0; }
+  .meeting-fact-wide dd { text-align: end; }
+  @container meeting-card (max-width: 15rem) {
+    .meeting-facts-grid { grid-template-columns: 1fr; }
+  }
+  /* Cards view: classic Groups-style detail rows. List view keeps its compact fact grid. */
+  .meeting-detail-card:not(.meeting-list-row) {
+    padding: 1rem;
+  }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-facts-grid {
+    display: block;
+    border-top: 1px solid #e4e4e7;
+  }
+  .dark .meeting-detail-card:not(.meeting-list-row) .meeting-facts-grid {
+    border-top-color: #3f3f46;
+  }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-fact {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: .75rem;
+    min-height: 2.35rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid #f4f4f5;
+  }
+  .dark .meeting-detail-card:not(.meeting-list-row) .meeting-fact {
+    border-bottom-color: #3f3f46;
+  }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-fact:last-child {
+    border-bottom: 0;
+  }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-fact dd {
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-row-actions {
+    padding-top: .9rem;
+  }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-row-actions > * {
+    min-height: 2.75rem;
+  }
+  @container meeting-room (min-width: 40rem) {
+    .meeting-detail-card:not(.meeting-list-row) { padding: 1.25rem; }
+  }
+  @container meeting-card (max-width: 15rem) {
+    .meeting-detail-card:not(.meeting-list-row) .meeting-fact { gap: .4rem; }
+    .meeting-detail-card:not(.meeting-list-row) .meeting-fact dt { font-size: .7rem; }
   }
   .meeting-metrics { display: none; }
   .meeting-metric-scroll {
@@ -292,6 +192,30 @@ const pageStyles = `
     align-items: center;
   }
   .meeting-list-row { display: flex; flex-direction: column; }
+  @container meeting-room (min-width: 45rem) {
+    .meeting-list-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .85rem 1.25rem; align-items: center; }
+    .meeting-list-row .meeting-row-heading { grid-column: 1; }
+    .meeting-list-row .meeting-row-details { grid-row: 2; grid-column: 1 / -1; margin-top: 0; }
+    .meeting-list-row .meeting-row-actions { grid-column: 2; grid-row: 1; padding-top: 0; margin-top: 0; grid-template-columns: 1fr; min-width: 9rem; }
+    .meeting-list-row .meeting-facts-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; border-top: 1px solid #e4e4e7; padding-top: .5rem; }
+    .dark .meeting-list-row .meeting-facts-grid { border-top-color: #3f3f46; }
+    .meeting-list-row .meeting-fact { border-bottom: 0; padding: .15rem 0; }
+    .meeting-list-row .meeting-fact-wide { grid-column: auto; flex-direction: column; justify-content: flex-start; align-items: flex-start; }
+    .meeting-list-row .meeting-fact-wide dd { text-align: start; }
+    .meeting-list-row .meeting-row-error { grid-column: 1 / -1; }
+  }
+  @container meeting-room (min-width: 73rem) {
+    .meeting-list-row { grid-template-columns: minmax(13rem, 1.25fr) minmax(0, 3fr) minmax(9rem, .8fr); gap: 1rem; }
+    .meeting-list-row .meeting-row-heading { grid-column: 1; align-self: center; flex-direction: column; align-items: flex-start; gap: .45rem; }
+    .meeting-list-row .meeting-row-heading > div:first-child { flex: 0 1 auto; width: 100%; }
+    .meeting-list-row .meeting-row-heading > div:last-child { margin-left: 0; }
+    .meeting-list-row .meeting-row-details { grid-column: 2; grid-row: 1; }
+    .meeting-list-row .meeting-row-actions { grid-column: 3; grid-row: 1; }
+    .meeting-list-row .meeting-facts-grid { border-top: 0; padding-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .meeting-room-page *, .meeting-room-page *::before, .meeting-room-page *::after { scroll-behavior: auto; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
   .meeting-calendar-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .meeting-join-form {
     display: grid;
@@ -361,28 +285,28 @@ const pageStyles = `
 `;
 
 const card =
-  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-[32px]';
+  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[34px]';
 
 const buttonBase =
   'inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-center text-sm font-semibold leading-snug touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-150';
 
 const primary = cn(
   buttonBase,
-  'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
+  'border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324A64] hover:border-[#324A64] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#587694]',
 );
 
 const secondary = cn(
   buttonBase,
-  'border-zinc-200/90 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
+  'border-zinc-200/90 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
 );
 
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
 
 const iconBox =
-  'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
+  'inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-700/80 dark:text-zinc-300';
 
 const selectedSurface =
-  'border-zinc-400 text-zinc-900 dark:border-zinc-500 dark:text-white';
+  'bg-zinc-100 text-zinc-900 dark:bg-zinc-700 dark:text-white';
 
 const iconTone = {
   sky: 'text-sky-600 dark:text-sky-400',
@@ -520,7 +444,7 @@ const summaryCards = [
     status: 'pending',
     label: 'Awaiting',
     hint: 'Needs your response',
-    icon: Clock3,
+    icon: PendingIcon,
     tone: 'amber',
   },
   {
@@ -778,17 +702,17 @@ function MeetingHero({ counts, ready, fetching, onRefresh, onJoin, joinOpen }) {
         : 'No upcoming meetings right now.';
 
   return (
-    <section className={cn(card, 'p-4 sm:px-5 sm:py-5')}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3.5">
+    <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <span
             className={cn(
               iconBox,
-              'h-11 w-11 sm:h-12 sm:w-12',
-              iconTone.violet,
+              'h-11 w-11',
+              iconTone.sky,
             )}
           >
-            <Video size={22} aria-hidden="true" />
+            <Video size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <h1 className="break-words text-xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-2xl">
@@ -804,33 +728,33 @@ function MeetingHero({ counts, ready, fetching, onRefresh, onJoin, joinOpen }) {
             </p>
           </div>
         </div>
-        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2 sm:ml-auto sm:w-auto">
+        <div className="meeting-hero-actions grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:ml-auto sm:w-auto">
           <button
             type="button"
             onClick={onJoin}
             aria-expanded={joinOpen}
             aria-controls="join-meeting-panel"
             className={cn(
-              secondary,
-              'w-full gap-1.5 px-2 text-xs leading-tight sm:px-4 sm:text-sm',
-              joinOpen && selectedSurface,
+              primary,
+              'w-full gap-1.5 px-3 text-xs leading-tight sm:px-4 sm:text-sm',
             )}
           >
-            <MeetingCodeIcon size={16} className={iconTone.violet} />
+            <MeetingCodeIcon size={16} />
             <span className="min-w-0 text-center">Join by Meeting ID</span>
           </button>
           <button
             type="button"
             onClick={onRefresh}
             disabled={fetching}
-            className={cn(primary, 'w-full gap-1 px-2 text-xs sm:px-4 sm:text-sm')}
+            aria-label={fetching ? 'Refreshing meetings' : 'Refresh meetings'}
+            className={cn(secondary, 'w-full gap-2 px-3 text-xs sm:px-4 sm:text-sm')}
           >
             <RefreshCw
               size={15}
               aria-hidden="true"
-              className={fetching ? 'animate-spin' : ''}
+              className={cn(iconTone.emerald, fetching && 'motion-safe:animate-spin')}
             />
-            <span>{fetching ? 'Refreshing…' : 'Refresh'}</span>
+            <span className='hidden sm:inline'>{fetching ? 'Refreshing…' : 'Refresh'}</span>
           </button>
         </div>
       </div>
@@ -851,7 +775,7 @@ function PendingBanner({ count, onReview }) {
         <span
           className={cn(iconBox, 'h-10 w-10', iconTone.amber)}
         >
-          <BellRing size={18} aria-hidden="true" />
+          <InvitationIcon size={18} aria-hidden="true" />
         </span>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-zinc-900 dark:text-white">
@@ -1201,7 +1125,7 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
               aria-label={`${fullDateFormatter.format(date)}, ${count} ${count === 1 ? 'meeting' : 'meetings'}`}
               onClick={() => onSelect(selected ? '' : key)}
               className={cn(
-                'flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] border px-0.5 py-2 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 sm:min-h-[68px] sm:gap-1 sm:rounded-[20px]',
+                'flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[24px] border px-0.5 py-2 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 sm:min-h-[68px] sm:gap-1 sm:rounded-[20px]',
                 selected
                   ? 'border-sky-500 bg-sky-50 text-sky-900 dark:border-sky-400 dark:bg-sky-500/15 dark:text-sky-200'
                   : isToday
@@ -1249,7 +1173,7 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
               <Link
                 key={meeting.id}
                 to={`${root}/${encodeURIComponent(meeting.id)}`}
-                className="flex min-w-0 items-center gap-2.5 rounded-[18px] border border-zinc-100 px-3 py-2.5 dark:border-zinc-800"
+                className="flex min-w-0 items-center gap-2.5 rounded-[24px] border border-zinc-100 px-3 py-2.5 dark:border-zinc-800"
               >
                 <span className={cn(iconBox, 'h-8 w-8', iconTone.sky)}>
                   <CalendarDays size={15} />
@@ -1284,7 +1208,7 @@ function WeekSchedule({ meetings, today, selectedDay, onSelect }) {
           className={cn(secondary, 'mt-2.5 min-h-9')}
           onClick={() => onSelect('')}
         >
-          <XCircle size={15} aria-hidden="true" />
+          <CloseIcon size={15} aria-hidden="true" />
           Clear selected date
         </button>
       )}
@@ -1323,7 +1247,7 @@ const meetingBadgeStyles = {
   },
   pending: {
     label: 'Awaiting response',
-    icon: Clock3,
+    icon: PendingIcon,
     style:
       'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
   },
@@ -1404,7 +1328,7 @@ function JoinMeetingResult({ meeting, studentId, code, onOpen }) {
     {
       label: 'Format',
       value: mode,
-      icon: mode === 'In person' ? Flag : Video,
+      icon: mode === 'In person' ? LocationIcon : Video,
       tone: 'violet',
     },
   ];
@@ -1418,9 +1342,11 @@ function JoinMeetingResult({ meeting, studentId, code, onOpen }) {
     if (!meetingCode) return;
     try {
       await navigator.clipboard.writeText(meetingCode);
-      setCopyState('Copied');
+      setCopyState('');
+      toast.success('Copied');
     } catch {
       setCopyState('Select the ID to copy manually');
+      toast.error('Could not copy meeting ID. Select the ID to copy manually.');
     }
   }
 
@@ -1453,11 +1379,7 @@ function JoinMeetingResult({ meeting, studentId, code, onOpen }) {
                   onClick={copyCode}
                   className={cn(secondary, 'h-8 min-h-8 w-8 shrink-0 px-0')}
                 >
-                  {copyState === 'Copied' ? (
-                    <CheckCircle2 size={14} className={iconTone.emerald} />
-                  ) : (
-                    <CopyMeetingIcon size={14} />
-                  )}
+                  <CopyMeetingIcon size={14} />
                 </button>
                 <span
                   role="status"
@@ -1510,7 +1432,7 @@ function JoinMeetingResult({ meeting, studentId, code, onOpen }) {
           {isAccepted ? (
             <CheckCircle2 size={16} className={iconTone.emerald} />
           ) : (
-            <BellRing
+            <InvitationIcon
               size={16}
               className={
                 iconTone[response === 'declined' ? 'red' : 'amber']
@@ -1570,10 +1492,20 @@ function JoinMeetingPanel({
             'min-h-10 shrink-0 px-3 text-xs sm:px-4 sm:text-sm',
           )}
         >
-          <XCircle size={15} /> Close
+          <CloseIcon size={15} /> Close
         </button>
       </div>
       <div className="space-y-4 p-4 sm:p-5">
+        {error && (
+          <p
+            id="meeting-find-error"
+            role="alert"
+            className="flex items-start gap-2 rounded-[24px] border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+          >
+            <AlertCircle size={17} />
+            {error}
+          </p>
+        )}
         <div className="meeting-join-controls grid min-w-0 gap-3">
           <p className={cn('text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
             Enter the meeting ID shared by your faculty to add the meeting to
@@ -1605,6 +1537,8 @@ function JoinMeetingPanel({
                   autoComplete="off"
                   spellCheck={false}
                   aria-label="Meeting ID"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "meeting-find-error" : undefined}
                   className="meeting-search-input min-h-10 min-w-0 w-full bg-transparent p-0 font-mono text-base font-medium text-zinc-950 placeholder:font-sans placeholder:font-normal placeholder:text-zinc-400 dark:text-white sm:text-sm"
                 />
                 {code && !searching && (
@@ -1614,7 +1548,7 @@ function JoinMeetingPanel({
                     onClick={() => onCodeChange('')}
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500"
                   >
-                    <XCircle size={15} />
+                    <CloseIcon size={15} />
                   </button>
                 )}
               </span>
@@ -1634,20 +1568,11 @@ function JoinMeetingPanel({
             </button>
           </form>
         </div>
-        {error && (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-[18px] border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-          >
-            <AlertCircle size={17} />
-            {error}
-          </p>
-        )}
         {searching && (
           <div
             role="status"
             className={cn(
-              'flex items-center gap-2.5 rounded-[18px] border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700',
+              'flex items-center gap-2.5 rounded-[24px] border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700',
               muted,
             )}
           >
@@ -1701,11 +1626,11 @@ function MeetingDetailRows({ meeting, response, accepted }) {
       tone: 'sky',
     },
     { label: 'Time', value: time, icon: Clock3, tone: 'amber' },
-    { label: 'Format', value: mode, icon: Video, tone: 'violet' },
+    { label: 'Format', value: mode, icon: mode === 'In person' ? LocationIcon : Video, tone: 'violet' },
     {
       label: 'Response',
       value: <MeetingStatusBadge value={response} />,
-      icon: BellRing,
+      icon: InvitationIcon,
       tone:
         response === 'accepted'
           ? 'emerald'
@@ -1718,22 +1643,22 @@ function MeetingDetailRows({ meeting, response, accepted }) {
     details.push({
       label: 'Location',
       value: meeting.location,
-      icon: Flag,
+      icon: LocationIcon,
       tone: 'emerald',
     });
 
   return (
     <div className="min-w-0 space-y-2.5">
-      <dl className="min-w-0 divide-y divide-zinc-100 border-y border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+      <dl className="meeting-facts-grid min-w-0 border-t border-zinc-100 dark:border-zinc-700/60">
         {details.map(
           ({ label, value, fallback, icon: DetailIcon, tone }) => (
             <div
               key={label}
-              className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2 py-1.5"
+              className={cn("meeting-fact", (label === "Response" || label === "Location") && "meeting-fact-wide")}
             >
               <dt
                 className={cn(
-                  'flex min-w-0 items-center gap-2 text-xs sm:text-sm',
+                  'flex min-w-0 items-center gap-1.5 text-xs font-medium',
                   muted,
                 )}
               >
@@ -1750,7 +1675,7 @@ function MeetingDetailRows({ meeting, response, accepted }) {
               </dt>
               <dd
                 className={cn(
-                  'min-w-0 break-words text-right text-xs font-semibold sm:text-sm',
+                  'min-w-0 break-words text-xs font-semibold sm:text-sm',
                   value ? heading : muted,
                 )}
               >
@@ -1761,10 +1686,10 @@ function MeetingDetailRows({ meeting, response, accepted }) {
         )}
       </dl>
       {accepted && meeting.agenda && (
-        <div className="rounded-[18px] border border-zinc-100 p-2.5 dark:border-white/10">
+        <div className="rounded-[20px] bg-zinc-50 p-2.5 dark:bg-zinc-800/40">
           <div className="flex items-center gap-2">
             <span className={cn(iconBox, 'h-6 w-6', iconTone.sky)}>
-              <List size={15} />
+              <AgendaIcon size={15} />
             </span>
             <h4 className={cn('text-sm', heading)}>Meeting agenda</h4>
           </div>
@@ -1781,7 +1706,7 @@ function MeetingDetailRows({ meeting, response, accepted }) {
       {!accepted && (
         <p
           className={cn(
-            'flex items-center gap-2 rounded-[18px] bg-zinc-50 p-2.5 text-xs dark:bg-white/[0.04]',
+            'flex items-center gap-2 rounded-[20px] bg-zinc-50 p-2.5 text-xs dark:bg-white/[0.04]',
             muted,
           )}
         >
@@ -1823,18 +1748,18 @@ function MeetingCard({
     <article
       className={cn(
         card,
-        'relative isolate flex min-w-0 flex-col overflow-hidden',
-        featured && 'flex-1 rounded-none border-0 shadow-none dark:border-0',
+        'meeting-detail-card relative isolate flex h-full min-w-0 flex-col overflow-hidden p-3.5 sm:p-4',
+        featured && 'h-auto flex-1 rounded-none border-0 shadow-none dark:border-0',
         listView && 'meeting-list-row',
       )}
     >
-      <div className="meeting-row-heading flex flex-wrap items-start justify-between gap-2 px-3.5 pt-3.5 sm:px-5">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className={cn(iconBox, iconTone[statusTone], 'h-9 w-9')}>
-            <CalendarDays size={17} aria-hidden="true" />
+      <div className="meeting-row-heading flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-3">
+          <span className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11', statusTone === 'sky' ? 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300' : statusTone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300')}>
+            <Video size={18} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h3 className={cn('break-words text-base leading-5', heading)}>
+            <h3 className={cn('break-words text-sm font-bold leading-snug sm:text-base', heading)}>
               {meeting.title || 'Untitled meeting'}
             </h3>
             {meeting.meeting_code && (
@@ -1849,7 +1774,7 @@ function MeetingCard({
         </div>
       </div>
 
-      <div className="meeting-row-details flex min-w-0 flex-1 flex-col gap-2 px-3.5 py-2.5 sm:px-5">
+      <div className="meeting-row-details mt-3 flex min-w-0 flex-1 flex-col gap-2">
         <MeetingDetailRows
           meeting={meeting}
           response={response}
@@ -1859,7 +1784,7 @@ function MeetingCard({
 
       <div
         className={cn(
-          'meeting-row-actions mt-auto grid items-stretch gap-2 px-3.5 pb-3.5 sm:px-5',
+          'meeting-row-actions mt-auto grid items-stretch gap-2 pt-3',
           canRespond ? 'grid-cols-2' : 'grid-cols-1',
         )}
       >
@@ -1867,7 +1792,7 @@ function MeetingCard({
           to={`${root}/${encodeURIComponent(meeting.id)}`}
           className={cn(
             accepted ? primary : secondary,
-            'min-h-11 w-full px-2 text-xs',
+            'min-h-10 w-full px-3 text-xs sm:text-sm',
           )}
           aria-label={`${accepted ? 'Open meeting' : 'View invitation'}: ${meeting.title}`}
         >
@@ -1880,7 +1805,7 @@ function MeetingCard({
             type="button"
             className={cn(
               buttonBase,
-              'min-h-11 w-full border-emerald-200 bg-emerald-50 px-2 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300',
+              'min-h-10 w-full border-emerald-200 bg-emerald-50 px-2 text-xs text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20 sm:text-sm',
             )}
             onClick={() => invitation.mutate(meeting.id)}
             disabled={invitation.isPending}
@@ -1901,7 +1826,7 @@ function MeetingCard({
       {error && (
         <p
           role="alert"
-          className="relative z-10 border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-sm text-rose-700 dark:border-rose-500/25 dark:bg-rose-950/35 dark:text-rose-300"
+          className="meeting-row-error relative z-10 mt-2 rounded-2xl bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-500/25 dark:bg-rose-950/35 dark:text-rose-300"
         >
           {error}
         </p>
@@ -1920,7 +1845,7 @@ function UpcomingMeeting({ meeting, studentId, invitation }) {
     >
       <div className="meeting-schedule-header flex items-center gap-2.5 border-b border-zinc-100 px-3.5 py-3.5 dark:border-zinc-800 sm:gap-3 sm:px-5">
         <span className={cn(iconBox, 'h-9 w-9', iconTone.amber)}>
-          <Flag size={16} aria-hidden="true" />
+          <CalendarClock size={16} aria-hidden="true" />
         </span>
         <h2
           id="next-student-meeting"
@@ -1998,7 +1923,7 @@ function MeetingToolbar({ values, view, update, setView, clear, hasFilters }) {
               onClick={() => update('search', '')}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500"
             >
-              <XCircle size={15} />
+              <CloseIcon size={15} />
             </button>
           )}
         </div>
@@ -2012,7 +1937,7 @@ function MeetingToolbar({ values, view, update, setView, clear, hasFilters }) {
               'hidden shrink-0 px-3 text-xs sm:inline-flex',
             )}
           >
-            <XCircle size={15} /> Clear filters
+            <CloseIcon size={15} /> Clear filters
           </button>
         )}
 
@@ -2029,16 +1954,16 @@ function MeetingToolbar({ values, view, update, setView, clear, hasFilters }) {
         >
           <Filter size={15} aria-hidden="true" />
           Filter
-          <ArrowRight
+          <ChevronDown
             size={12}
-            className={open ? '-rotate-90' : 'rotate-90'}
+            className={cn('transition-transform', open && 'rotate-180')}
           />
         </button>
 
         <div
           role="group"
           aria-label="Meeting view"
-          className="col-span-2 grid grid-cols-2 gap-2 sm:ml-auto sm:flex"
+          className="col-span-2 grid grid-cols-2 gap-1 rounded-full border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800 sm:ml-auto sm:flex"
         >
           {[
             ['grid', 'Cards', LayoutGrid],
@@ -2050,10 +1975,9 @@ function MeetingToolbar({ values, view, update, setView, clear, hasFilters }) {
               aria-pressed={view === value}
               onClick={() => setView(value)}
               className={cn(
-                secondary,
-                'min-h-11 w-full px-2.5 text-xs sm:w-auto sm:min-h-11 sm:px-4 sm:text-sm sm:flex-none',
-                view === value &&
-                  'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white',
+                buttonBase,
+                'min-h-9 w-full px-3 text-xs sm:w-auto sm:px-4 sm:text-sm sm:flex-none',
+                view === value ? 'bg-white text-zinc-950 shadow-sm dark:bg-zinc-700 dark:text-white' : 'border-transparent text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white',
               )}
             >
               <IconComp size={15} aria-hidden="true" />
@@ -2079,7 +2003,7 @@ function MeetingToolbar({ values, view, update, setView, clear, hasFilters }) {
               onClick={() => setOpen(false)}
               className={cn(secondary, 'h-9 min-h-9 w-9 px-0')}
             >
-              <XCircle size={16} />
+              <CloseIcon size={16} />
             </button>
           </div>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -2119,7 +2043,7 @@ function MeetingToolbar({ values, view, update, setView, clear, hasFilters }) {
           onClick={clear}
           className={cn(secondary, 'sm:hidden')}
         >
-          <XCircle size={15} aria-hidden="true" />
+          <CloseIcon size={15} aria-hidden="true" />
           Clear search and filters
         </button>
       )}
@@ -2216,6 +2140,29 @@ function MeetingList({ studentId }) {
     refetchOnReconnect: true,
   });
 
+  const lastErrorToast = useRef(0);
+  useEffect(() => {
+    if (!meetingsQuery.isError || !meetingsQuery.errorUpdatedAt ||
+        lastErrorToast.current === meetingsQuery.errorUpdatedAt) return;
+    lastErrorToast.current = meetingsQuery.errorUpdatedAt;
+    toast.error(meetingsQuery.error?.message || 'Could not load meetings.');
+  }, [meetingsQuery.isError, meetingsQuery.errorUpdatedAt, meetingsQuery.error]);
+
+  const refreshing = useRef(false);
+  async function refreshMeetings() {
+    if (refreshing.current || meetingsQuery.isFetching) return;
+    refreshing.current = true;
+    try {
+      const result = await meetingsQuery.refetch();
+      if (result.isSuccess) toast.success('Meetings refreshed');
+      // Query errors are announced once by the effect above.
+    } catch (error) {
+      toast.error(error?.message || 'Unable to refresh meetings.');
+    } finally {
+      refreshing.current = false;
+    }
+  }
+
   const invitation = useMutation({
     mutationFn: (id) => api.respondToSupervisionMeeting(id, 'accepted'),
     onSuccess: (_, id) => {
@@ -2225,9 +2172,13 @@ function MeetingList({ studentId }) {
         type: 'inactive',
       });
       queryClient.invalidateQueries({ queryKey: listKey });
+      toast.success('Meeting invitation accepted');
       navigate(`${root}/${encodeURIComponent(id)}`);
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: listKey }),
+    onError: (error) => {
+      toast.error(error?.message || 'Could not accept the invitation.');
+      queryClient.invalidateQueries({ queryKey: listKey });
+    },
   });
 
   const meetings = meetingsQuery.data?.meetings || [];
@@ -2316,11 +2267,12 @@ function MeetingList({ studentId }) {
           'No meeting was returned. Please check the ID and try again.',
         );
       setJoinResult(result.meeting);
+      toast.success("Meeting found");
       await queryClient.invalidateQueries({ queryKey: listKey });
     } catch (error) {
-      setJoinError(
-        error?.message || 'Unable to find meeting. Please try again.',
-      );
+      const message = error?.message || 'Unable to find meeting. Please try again.';
+      setJoinError(message);
+      toast.error(message);
     } finally {
       setJoinSearching(false);
     }
@@ -2334,7 +2286,7 @@ function MeetingList({ studentId }) {
         counts={counts}
         ready={ready}
         fetching={meetingsQuery.isFetching}
-        onRefresh={() => meetingsQuery.refetch()}
+        onRefresh={refreshMeetings}
         onJoin={() => setJoinOpen((v) => !v)}
         joinOpen={joinOpen}
       />
@@ -2431,7 +2383,8 @@ function MeetingList({ studentId }) {
                 action={
                   <button
                     type="button"
-                    onClick={() => meetingsQuery.refetch()}
+                    onClick={refreshMeetings}
+                    disabled={meetingsQuery.isFetching}
                     className={primary}
                   >
                     <RefreshCw size={15} aria-hidden="true" />
@@ -2456,6 +2409,7 @@ function MeetingList({ studentId }) {
                     'grid min-w-0 gap-3 sm:gap-3.5',
                     view === 'grid' && 'meeting-invitation-grid',
                   )}
+                  data-count={visible.length}
                 >
                   {visible.map((meeting) => (
                     <MeetingCard

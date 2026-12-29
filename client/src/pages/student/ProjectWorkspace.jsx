@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } fr
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -9,6 +10,8 @@ import { cn, formatDate } from '../../lib/utils';
 import { useWorkspaceItems, useWorkspaceAcademics, transferLeadership, WorkspaceExtraView, LeaderTransfer, TaskDetailDialog, workspaceThemes } from './WorkspaceExtensions';
 import ProjectWorkspaceView, {
   ProjectWorkspaceViewContent,
+  WorkspaceSelect,
+  WorkspacePngIcon,
   usePrivateWorkspaceViews,
   isProjectWorkspaceCatalogView,
   workspaceViewNeedsFiles,
@@ -19,8 +22,9 @@ import ProjectWorkspaceView, {
    Solid icons (same system as the Group Submit page)
 ------------------------------------------------------- */
 
-function solid(path, rule = 'evenodd') {
+function solid(path, rule = 'evenodd', file) {
   return function SolidIcon({ size = 16, className }) {
+    if(file) return <WorkspacePngIcon file={file} path={path} rule={rule} size={size} className={className}/>;
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={cn('shrink-0', className)}>
         <path fillRule={rule} clipRule={rule} d={path} />
@@ -30,58 +34,58 @@ function solid(path, rule = 'evenodd') {
 }
 
 const ArrowLeft = solid('M21 10.5H9l5-5-2-2L3 12l9 8.5 2-2-5-5h12Z');
-const Loader2 = solid('M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z');
-const RefreshCw = solid('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
-const FolderKanban = solid('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const Loader2 = solid('M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z', 'evenodd', 'rf-loader.png');
+const RefreshCw = solid('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z', 'evenodd', 'rf-refresh.png');
+const FolderKanban = solid('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z', 'evenodd', 'rf-projects.png');
 const LayoutDashboard = solid('M3 3h8v10H3zm10 0h8v6h-8zM3 15h8v6H3zm10-4h8v10h-8z');
 const CheckSquare = solid('M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm12 5-6.5 6.5L7 10l-1.5 1.5 5 5L18.5 8.5Z');
-const Users = solid('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
-const Code2 = solid('M7.4 5 1 12l6.4 7 2-2L5 12l4.4-5zm9.2 0-2 2 4.4 5-4.4 5 2 2 6.4-7zM12 4h2.5L12 20H9.5z');
-const FileText = solid('M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z');
-const Link2 = solid('M8.5 6h3v2.5h-3a3.5 3.5 0 0 0 0 7h3V18h-3a6 6 0 0 1 0-12Zm7 0a6 6 0 0 1 0 12h-3v-2.5h3a3.5 3.5 0 0 0 0-7h-3V6zM7 11h10v2H7z');
+const Users = solid('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z', 'evenodd', 'rf-users.png');
+const Code2 = solid('M7.4 5 1 12l6.4 7 2-2L5 12l4.4-5zm9.2 0-2 2 4.4 5-4.4 5 2 2 6.4-7zM12 4h2.5L12 20H9.5z', 'evenodd', 'rf-code.png');
+const FileText = solid('M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z', 'evenodd', 'rf-file.png');
+const Link2 = solid('M8.5 6h3v2.5h-3a3.5 3.5 0 0 0 0 7h3V18h-3a6 6 0 0 1 0-12Zm7 0a6 6 0 0 1 0 12h-3v-2.5h3a3.5 3.5 0 0 0 0-7h-3V6zM7 11h10v2H7z', 'evenodd', 'rf-link.png');
 const Activity = solid('M1 11h5l3-7 4.5 12 2.5-5H23v2.5h-5.5L13 22 8.8 10l-1.4 3.5H1z');
-const Plus = solid('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z');
-const Copy = solid('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
+const Plus = solid('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z', 'evenodd', 'rf-add.png');
+const Copy = solid('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z', 'evenodd', 'rf-copy.png');
 const Upload = solid('M12 2l6 6-2 2-2.5-2.5V16h-3V7.5L8 10 6 8zM2 15h3v4h14v-4h3v7H2z');
 const Download = solid('M10.5 2h3v9l2.5-2.5 2 2-6 6-6-6 2-2 2.5 2.5zM2 15h3v4h14v-4h3v7H2z');
-const Trash2 = solid('M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z');
-const Search = solid('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z');
-const CalendarDays = solid('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
+const Trash2 = solid('M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z', 'evenodd', 'rf-trash.png');
+const Search = solid('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z', 'evenodd', 'rf-search.png');
+const CalendarDays = solid('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z', 'evenodd', 'rf-calendar.png');
 const Flag = solid('M3 2h2v2h16l-3 5 3 5H5v8H3Z');
-const AlertTriangle = solid('M10.27 3.75a2 2 0 0 1 3.46 0l8 14a2 2 0 0 1-1.73 3H4a2 2 0 0 1-1.73-3l8-14ZM12 8.25a1.1 1.1 0 0 0-1.1 1.1v3.9a1.1 1.1 0 0 0 2.2 0v-3.9a1.1 1.1 0 0 0-1.1-1.1Zm0 7.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z');
-const CheckCircle2 = solid('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
-const Clock = solid('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
+const AlertTriangle = solid('M10.27 3.75a2 2 0 0 1 3.46 0l8 14a2 2 0 0 1-1.73 3H4a2 2 0 0 1-1.73-3l8-14ZM12 8.25a1.1 1.1 0 0 0-1.1 1.1v3.9a1.1 1.1 0 0 0 2.2 0v-3.9a1.1 1.1 0 0 0-1.1-1.1Zm0 7.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z', 'evenodd', 'rf-warning.png');
+const CheckCircle2 = solid('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z', 'evenodd', 'rf-check-circle.png');
+const Clock = solid('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z', 'evenodd', 'rf-clock.png');
 const TrendingUp = solid('M13 4h9v9h-3V9l-6.5 6.5-4-4L3 17l-2-2 7.5-7.5 4 4L17 7h-4z');
-const Target = solid('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z');
-const ExternalLink = solid('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z', 'nonzero');
-const AlertCircle = solid('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
-const UserCircle = solid('M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z', 'nonzero');
-const BookOpen = solid('M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z', 'nonzero');
+const Target = solid('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'evenodd', 'rf-objective.png');
+const ExternalLink = solid('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z', 'nonzero', 'rf-arrow-up-right.png');
+const AlertCircle = solid('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z', 'evenodd', 'rf-info.png');
+const UserCircle = solid('M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z', 'nonzero', 'rf-user.png');
+const BookOpen = solid('M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z', 'nonzero', 'rf-book-open.png');
 const Github = solid('M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.07c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.99 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.63 0c2.15-1.46 3.1-1.15 3.1-1.15.61 1.56.23 2.71.11 2.99.72.79 1.16 1.8 1.16 3.03 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.07c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z');
-const PencilLine = solid('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z');
+const PencilLine = solid('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z', 'evenodd', 'rf-edit.png');
 const Rocket = solid('M21.5 2c.2 5-1.1 8.4-5.9 12.4l-.5 4.2-4.5 3.4-.5-5.2-2.9-2.9-5.2-.5 3.4-4.5 4.2-.5C13.7 3.6 17 2.3 21.5 2Zm-5 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM7 16c0 3-2 5-5 5 0-3 2-5 5-5Z');
-const Layers = solid('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z');
+const Layers = solid('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z', 'evenodd', 'rf-layers.png');
 const UserPlus = solid('M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM2 19c0-3.3 3-6 7-6 2 0 4 .7 5 2v5H2Zm15-9h2v3h3v2h-3v3h-2v-3h-3v-2h3Z');
-const X = solid('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
+const X = solid('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z', 'evenodd', 'rf-close.png');
 const FileIcon = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5Z');
 const ImageIcon = solid('M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM4.5 18h15l-4.3-6-3.7 4.2-2.5-3Z');
 const FileArchive = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM8 4v2h2V4Zm2 2v2h2V6ZM8 8v2h2V8Zm2 2v2h2v-2Zm-2 2-1 4a2 2 0 0 0 4 0l-1-4Z');
 const FileVideo = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM8 11v8l7-4Z');
 const FileSpreadsheet = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM6 11v8h11v-8Zm2 2h2.5v1.3H8Zm4.5 0H15v1.3h-2.5ZM8 15.7h2.5V17H8Zm4.5 0H15V17h-2.5Z');
 const ListChecks = solid('M3 5l2 2 3-4 1.5 1.5L5 10 1.5 6.5Zm8 1h11v2H11ZM3 15l2 2 3-4 1.5 1.5L5 20l-3.5-3.5Zm8 1h11v2H11Z');
-const GraduationCap = solid('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
+const GraduationCap = solid('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z', 'evenodd', 'rf-graduation-cap.png');
 const ShieldCheck = solid('M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z');
 const BadgeCheck = solid('M12 1.9l2.45 1.8 3.03-.02.93 2.89 2.46 1.78L19.92 11.25l.95 2.9-2.46 1.78-.93 2.89-3.03-.02L12 20.6l-2.45-1.8-3.03.02-.93-2.89-2.46-1.78.95-2.9-.95-2.9 2.46-1.78.93-2.89 3.03.02L12 1.9Zm4.03 7.38a1 1 0 0 0-1.42-1.4l-3.86 3.9-1.46-1.46a1 1 0 0 0-1.42 1.42l2.17 2.17a1 1 0 0 0 1.42 0l4.57-4.63Z');
 const Hourglass = solid('M6 2.5h12a1.1 1.1 0 0 1 0 2.2h-.5v1.55a4 4 0 0 1-1.6 3.2L12.9 12l3 2.55a4 4 0 0 1 1.6 3.2v1.55h.5a1.1 1.1 0 0 1 0 2.2H6a1.1 1.1 0 0 1 0-2.2h.5v-1.55a4 4 0 0 1 1.6-3.2l3-2.55-3-2.55a4 4 0 0 1-1.6-3.2V4.7H6a1.1 1.1 0 0 1 0-2.2Z');
-const Crown = solid('M3.2 6.6a1.1 1.1 0 0 1 1.54-.23l3.64 2.73L11.1 4.1a1.1 1.1 0 0 1 1.9 0l2.72 5 3.64-2.73a1.1 1.1 0 0 1 1.72 1.1l-1.9 9.5a1.5 1.5 0 0 1-1.47 1.2H6.3a1.5 1.5 0 0 1-1.47-1.2l-1.9-9.5a1.1 1.1 0 0 1 .27-.87ZM6 19.75a1 1 0 1 0 0 2h12a1 1 0 1 0 0-2H6Z', 'nonzero');
-const Hash = solid('M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
-const Check = solid('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
-const ChevronDown = solid('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
-const SendHorizonal = solid('M3.3 3.6a1 1 0 0 1 1.09-.12l16.5 7.6a1 1 0 0 1 0 1.82l-16.5 7.6a1 1 0 0 1-1.37-1.22L5.2 13l8.3-1-8.3-1L3.02 4.72a1 1 0 0 1 .28-1.12Z');
+const Crown = solid('M3.2 6.6a1.1 1.1 0 0 1 1.54-.23l3.64 2.73L11.1 4.1a1.1 1.1 0 0 1 1.9 0l2.72 5 3.64-2.73a1.1 1.1 0 0 1 1.72 1.1l-1.9 9.5a1.5 1.5 0 0 1-1.47 1.2H6.3a1.5 1.5 0 0 1-1.47-1.2l-1.9-9.5a1.1 1.1 0 0 1 .27-.87ZM6 19.75a1 1 0 1 0 0 2h12a1 1 0 1 0 0-2H6Z', 'nonzero', 'rf-team-leader.png');
+const Hash = solid('M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z', 'evenodd', 'rf-hash.png');
+const Check = solid('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z', 'evenodd', 'rf-check.png');
+const ChevronDown = solid('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z', 'evenodd', 'rf-chevron-down.png');
+const SendHorizonal = solid('M3.3 3.6a1 1 0 0 1 1.09-.12l16.5 7.6a1 1 0 0 1 0 1.82l-16.5 7.6a1 1 0 0 1-1.37-1.22L5.2 13l8.3-1-8.3-1L3.02 4.72a1 1 0 0 1 .28-1.12Z', 'evenodd', 'rf-send.png');
 const MessageSquare = solid('M5 3.5h14a2.75 2.75 0 0 1 2.75 2.75v8.5A2.75 2.75 0 0 1 19 17.5h-7.2l-4.75 3.6a.8.8 0 0 1-1.3-.63V17.5H5a2.75 2.75 0 0 1-2.75-2.75v-8.5A2.75 2.75 0 0 1 5 3.5Zm2.75 4.75a.95.95 0 0 0 0 1.9h8.5a.95.95 0 0 0 0-1.9h-8.5Zm0 3.75a.95.95 0 0 0 0 1.9h5a.95.95 0 0 0 0-1.9h-5Z');
-const SessionCalendar = solid('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm2.5 3.75a.95.95 0 0 1 .95-.95h7.6a.95.95 0 1 1 0 1.9H8.2a.95.95 0 0 1-.95-.95Z');
-const AcademicYearLayers = solid('M12 2.5 2.5 7l9.5 4.5L21.5 7 12 2.5Zm-8.5 7.4L12 14l8.5-4.1 1 2L12 16.5 2.5 11.9l1-2Zm0 4.5L12 18.5l8.5-4.1 1 2L12 21 2.5 16.4l1-2Z', 'nonzero');
-const LockClosed = solid('M12 2.25a4.75 4.75 0 0 1 4.75 4.75v2.5h.5A2.25 2.25 0 0 1 19.5 11.75v7.5a2.25 2.25 0 0 1-2.25 2.25H6.75a2.25 2.25 0 0 1-2.25-2.25v-7.5A2.25 2.25 0 0 1 6.75 9.5h.5V7A4.75 4.75 0 0 1 12 2.25Zm-2.55 7.25h5.1V7a2.55 2.55 0 1 0-5.1 0v2.5ZM12 13a1.75 1.75 0 0 0-.9 3.25v1.35a.9.9 0 0 0 1.8 0v-1.35A1.75 1.75 0 0 0 12 13Z');
+const SessionCalendar = solid('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm2.5 3.75a.95.95 0 0 1 .95-.95h7.6a.95.95 0 1 1 0 1.9H8.2a.95.95 0 0 1-.95-.95Z', 'evenodd', 'rf-calendar.png');
+const AcademicYearLayers = solid('M12 2.5 2.5 7l9.5 4.5L21.5 7 12 2.5Zm-8.5 7.4L12 14l8.5-4.1 1 2L12 16.5 2.5 11.9l1-2Zm0 4.5L12 18.5l8.5-4.1 1 2L12 21 2.5 16.4l1-2Z', 'nonzero', 'rf-layers.png');
+const LockClosed = solid('M12 2.25a4.75 4.75 0 0 1 4.75 4.75v2.5h.5A2.25 2.25 0 0 1 19.5 11.75v7.5a2.25 2.25 0 0 1-2.25 2.25H6.75a2.25 2.25 0 0 1-2.25-2.25v-7.5A2.25 2.25 0 0 1 6.75 9.5h.5V7A4.75 4.75 0 0 1 12 2.25Zm-2.55 7.25h5.1V7a2.55 2.55 0 1 0-5.1 0v2.5ZM12 13a1.75 1.75 0 0 0-.9 3.25v1.35a.9.9 0 0 0 1.8 0v-1.35A1.75 1.75 0 0 0 12 13Z', 'evenodd', 'rf-lock.png');
 
 /* -------------------------------------------------------
    Layout styles (container queries, same system as before)
@@ -106,7 +110,7 @@ const workspaceStyles = `
     max-inline-size: none;
     box-sizing: border-box;
     container: workspace / inline-size;
-    padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
+    padding-inline: clamp(0.45rem, 1.2%, 1.25rem);
     overflow-x: clip;
     overflow-wrap: break-word;
     word-break: normal;
@@ -116,7 +120,7 @@ const workspaceStyles = `
   .workspace-quick-nav { display: flex; }
   @container workspace (min-width: 60rem) { .workspace-quick-nav { display: none; } }
   @media (max-width: 639px) {
-    .project-workspace { overflow-x: clip; padding-inline: 6px; }
+    .project-workspace { overflow-x: clip; }
     .workspace-quick-nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
     .workspace-quick-nav::-webkit-scrollbar { display: none; }
     .project-workspace .workspace-content > * { max-width: 100%; min-width: 0; }
@@ -219,7 +223,6 @@ const workspaceStyles = `
     .project-workspace .workspace-content > * { min-width: 0; max-width: 100%; }
   }
   @media (max-width: 639px) {
-    .project-workspace { padding-inline: 0.5rem; }
     .project-workspace .workspace-card { border-radius: 24px; }
     .project-workspace .workspace-section-header { padding: 12px; }
     .project-workspace .workspace-section-body { padding: 12px; min-width: 0; }
@@ -285,6 +288,14 @@ const workspaceStyles = `
   }
 
   .project-workspace :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):focus-visible { outline: none; }
+  .project-workspace select:not([multiple]):not([size]) {
+    appearance:none; padding-inline-end:2.65rem; background-repeat:no-repeat;
+    background-position:right 14px center; background-size:15px 15px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233f3f46' d='M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z'/%3E%3C/svg%3E");
+  }
+  .dark .project-workspace select:not([multiple]):not([size]){
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e4e4e7' d='M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z'/%3E%3C/svg%3E");
+  }
   .project-workspace .rf-ws-search-input:focus { outline: none !important; box-shadow: none !important; }
   .project-workspace .rf-ws-dialog :is(input, textarea, select) { min-width: 0; }
   .project-workspace .rf-ws-dialog input:not([type="checkbox"]):not([type="radio"]), .project-workspace .rf-ws-dialog select { min-height: 40px; }
@@ -360,6 +371,137 @@ const workspaceStyles = `
 
   @container workspace-content (min-width: 65rem) {
     .workspace-board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .project-workspace .workspace-hero-head{gap:12px;padding:14px;}
+  .workspace-hero-identity{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;}
+  .workspace-hero-controls{display:flex;align-items:center;gap:9px;}
+  .project-workspace .workspace-hero-back{display:none;}
+  .workspace-hero-icon{width:42px;height:42px;flex-shrink:0;}
+  .workspace-hero-copy{min-width:0;}
+  .workspace-hero-title{font-size:clamp(1.1rem,3.3cqi,1.75rem);line-height:1.28;letter-spacing:-.025em;overflow-wrap:anywhere;text-wrap:pretty;}
+  .workspace-hero-code{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px;min-width:0;}
+  .workspace-hero-code > span{max-width:100%;overflow-wrap:anywhere;}
+  .workspace-hero-code .workspace-code-copy{min-height:32px;min-width:32px;}
+  .project-workspace .workspace-hero-meta{display:flex;flex-wrap:wrap;gap:6px;}
+  .project-workspace .workspace-hero-meta > *{width:auto;min-height:27px;padding:3px 9px;font-size:12px;line-height:1.4;flex:0 1 auto;}
+  .workspace-hero-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;}
+  .workspace-hero-actions > *{flex:1 1 128px;width:auto;min-width:0;}
+  .workspace-hero-actions > :only-child{flex:0 1 auto;}
+  .project-workspace .workspace-hero-refresh{
+    min-width:136px;min-height:44px;gap:6px;background:#fff;border-color:#e1e4e8;color:#3d5875;
+    --rf-workspace-refresh-eye:#fff;
+  }
+  .project-workspace .workspace-hero-refresh:hover:not(:disabled){background:#f6f8fa;border-color:#cdd5dd;}
+  .project-workspace .workspace-hero-refresh[aria-busy=true]{opacity:1;cursor:wait;background:#fff;border-color:#d7dfe7;color:#3d5875;}
+  .dark .project-workspace .workspace-hero-refresh{background:#232326;border-color:#3f3f46;color:#c8d8e9;--rf-workspace-refresh-eye:#232326;}
+  .dark .project-workspace .workspace-hero-refresh:hover:not(:disabled){background:#2c2c30;border-color:#52525b;}
+  .dark .project-workspace .workspace-hero-refresh[aria-busy=true]{background:#232326;border-color:#455365;color:#c8d8e9;}
+  .workspace-refresh-glyph{display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px;width:26px;height:24px;}
+  .workspace-refresh-label{min-width:0;white-space:nowrap;font-weight:600;line-height:1.2;}
+  .workspace-description{min-width:0;}
+  .workspace-disclosure-trigger{min-height:44px;list-style:none;}
+  .workspace-disclosure-trigger::-webkit-details-marker{display:none;}
+  .workspace-disclosure-trigger::marker{content:"";}
+  .workspace-disclosure-chevron{flex-shrink:0;transition:transform .18s ease;}
+  .workspace-description[open] .workspace-disclosure-chevron,.workspace-academic[open] .workspace-disclosure-chevron{transform:rotate(180deg);}
+  .workspace-description-body{padding:9px 12px 2px;overflow-wrap:anywhere;}
+  @media(prefers-reduced-motion:reduce){.workspace-disclosure-chevron{transition:none;}}
+  .project-workspace .workspace-section-header{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;}
+  .project-workspace .workspace-section-actions{width:100%;min-width:0;}
+  .project-workspace .workspace-section-actions > *{max-width:100%;flex:1 1 auto;}
+  .project-workspace .workspace-info-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start;gap:10px;}
+  .project-workspace .workspace-info-row > *{min-width:0;overflow-wrap:anywhere;}
+  .project-workspace :is(h1,h2,h3,h4,p,dd){overflow-wrap:anywhere;word-break:normal;}
+  .project-workspace :is(input,select,textarea){max-width:100%;}
+  .project-workspace button > svg{flex-shrink:0;}
+  .project-workspace .workspace-quick-nav{border-radius:9999px;scrollbar-width:none;overscroll-behavior-inline:contain;}
+  .project-workspace .workspace-quick-nav button{min-height:42px;}
+  .project-workspace .workspace-content{min-width:0;}
+  .project-workspace .workspace-academic summary{min-height:44px;}
+  @container workspace (min-width:36rem){
+    .project-workspace .workspace-hero-head{padding:20px;}
+    .workspace-hero-identity{gap:13px;align-items:center;}
+    .workspace-hero-icon{width:46px;height:46px;}
+  }
+  @container workspace (min-width:52rem){
+    .project-workspace .workspace-hero-head{padding:24px;gap:16px;}
+    .project-workspace .workspace-hero-back{display:inline-flex;}
+    .workspace-hero-actions{flex-wrap:nowrap;}
+    .workspace-hero-actions > *{flex:0 1 auto;min-width:122px;}
+    .project-workspace .workspace-hero-refresh{min-width:140px;}
+  }
+  @container workspace-content (min-width:34rem){
+    .project-workspace .workspace-section-header{grid-template-columns:minmax(0,1fr) auto;align-items:center;}
+    .project-workspace .workspace-section-actions{width:auto;}
+  }
+  @container workspace (max-width:51.99rem){
+    .workspace-hero-actions{width:100%;}
+    .project-workspace .workspace-hero-actions > *{flex:1 1 100%;width:100%;min-width:0;min-height:46px;}
+    .project-workspace .workspace-hero-actions > .workspace-hero-refresh{flex:1 1 100%;width:100%;min-width:0;min-height:48px;}
+    .workspace-description,.workspace-disclosure-trigger{width:100%;}
+  }
+  @container workspace (max-width:35.99rem){
+    .project-workspace .workspace-hero-head{padding:12px;}
+    .workspace-hero-icon{width:40px;height:40px;}
+    .project-workspace .workspace-hero-actions > *{min-height:44px;}
+    .project-workspace .workspace-hero-meta > *{font-size:11px;}
+    .workspace-hero-title{font-size:clamp(1.075rem,4.35cqi,1.3rem);}
+  }
+  @container workspace (max-width:20rem){
+    .workspace-hero-identity{gap:8px;}
+    .workspace-hero-icon{width:36px;height:36px;}
+  }
+
+  /* Center every regular, top-layer workspace modal in the visible viewport.
+     Explicit physical insets + auto margins avoid browser default dialog
+     positioning and remain independent of scroll position. The anchored
+     Add a view picker and small dropdowns intentionally are not selected. */
+  .project-workspace dialog:is(.rf-ws-dialog,.rf-workspace-file-dialog,.wv-dialog)[open] {
+    position:fixed !important;
+    inset:var(--rf-modal-top,0px) var(--rf-modal-right,0px) var(--rf-modal-bottom,0px) var(--rf-modal-left,0px) !important;
+    margin:auto !important;
+    height:fit-content !important;
+    min-height:0 !important;
+    min-width:0 !important;
+    box-sizing:border-box;
+    max-inline-size:calc(var(--rf-modal-viewport-width,100vw) - 24px) !important;
+    max-block-size:min(var(--rf-modal-height-cap,780px), 88dvh, calc(var(--rf-modal-viewport-height,100dvh) - 24px)) !important;
+    overflow:hidden;
+    overscroll-behavior:contain;
+    color-scheme:light;
+  }
+  .dark .project-workspace dialog:is(.rf-ws-dialog,.rf-workspace-file-dialog,.wv-dialog)[open] {color-scheme:dark;}
+  .project-workspace dialog.rf-ws-dialog[data-rf-dialog-size="wide"][open] {--rf-modal-height-cap:820px;}
+  .project-workspace dialog.rf-ws-dialog[data-rf-task-dialog="true"][open] {--rf-modal-height-cap:900px;}
+  .project-workspace dialog.wv-dialog[open] {--rf-modal-height-cap:700px;}
+  .project-workspace dialog.rf-workspace-file-dialog[open] {
+    display:flex;flex-direction:column;
+    width:min(420px,calc(100vw - 28px));
+    border-radius:28px;
+  }
+  .project-workspace dialog.rf-workspace-file-dialog[open] > :first-child {
+    flex:0 0 auto;min-width:0;
+  }
+  .project-workspace dialog.rf-workspace-file-dialog[open] > :last-child {
+    flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;
+    overscroll-behavior:contain;scrollbar-width:thin;
+  }
+  .project-workspace dialog.rf-workspace-file-dialog[open] h2,
+  .project-workspace dialog.rf-workspace-file-dialog[open] p {overflow-wrap:anywhere;}
+  .project-workspace dialog:is(.rf-ws-dialog,.wv-dialog)[open] :is(.rf-ws-dialog-body,.wv-dialog-body) {
+    flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    scrollbar-width:thin;scrollbar-color:#d4d4d8 transparent;
+  }
+  .dark .project-workspace dialog:is(.rf-ws-dialog,.wv-dialog)[open] :is(.rf-ws-dialog-body,.wv-dialog-body) {scrollbar-color:#52525b transparent;}
+  @media(max-width:639px){
+    .project-workspace dialog:is(.rf-ws-dialog,.rf-workspace-file-dialog,.wv-dialog)[open] {
+      max-inline-size:calc(var(--rf-modal-viewport-width,100vw) - 20px) !important;
+      max-block-size:calc(var(--rf-modal-viewport-height,100dvh) - 20px) !important;
+      border-radius:24px;
+    }
+    .project-workspace dialog.rf-workspace-file-dialog[open] {width:min(420px,calc(100vw - 20px));}
+    .project-workspace dialog.rf-workspace-file-dialog[open] .workspace-file-actions > button {flex:1 1 auto;min-width:0;min-height:44px;}
   }
 `;
 
@@ -546,6 +688,42 @@ function getVisibilityInfo(visibility, mode) {
   return null;
 }
 
+// Visibility, not the draft/finalized status, decides whether faculty review
+// applies. Never infer faculty access from ownership or stale faculty metadata.
+function getWorkspaceReviewMode(project) {
+  const visibility = normalizeKey(project?.visibility);
+  if (FACULTY_VISIBILITY.has(visibility)) return 'faculty';
+  if (PRIVATE_VISIBILITY.has(visibility)) return 'private';
+  if (TEAM_VISIBILITY.has(visibility)) return 'team';
+  if (!visibility && PERSONAL_OWNERSHIP.has(normalizeKey(project?.ownership_mode || project?.ownership || project?.project_ownership))) return 'private';
+  return 'unknown';
+}
+
+function WorkspaceAccessCard({ mode }) {
+  const config = mode === 'private'
+    ? {title:'Private workspace', description:'Only you can access this personal project.', icon:LockClosed, iconClass:'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300', badge:'No approval required', tone:'gray', badgeIcon:CheckCircle2}
+    : mode === 'team'
+      ? {title:'Team collaboration', description:'Access is limited to the project owner and accepted team members.', icon:Users, iconClass:'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', badge:'No approval required', tone:'gray', badgeIcon:CheckCircle2}
+      : {title:'Project visibility', description:'Project visibility has not been specified. Review options are available for faculty-visible projects.', icon:ShieldCheck, iconClass:'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400', badge:'Not specified', tone:'gray', badgeIcon:AlertCircle};
+  const AccessIcon=config.icon;
+  return (
+    <section aria-label={config.title} className={cn(card,'p-4 sm:p-5')}>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-[1_1_240px] items-start gap-3">
+          <span className={cn('inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full',config.iconClass)}>
+            <AccessIcon size={20}/>
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="break-words text-base font-bold text-zinc-950 dark:text-white">{config.title}</h2>
+            <p className={cn('mt-1 break-words text-xs leading-5 sm:text-sm',muted)}>{config.description}</p>
+          </div>
+        </div>
+        <Pill tone={config.tone} icon={config.badgeIcon} className="ml-14 shrink-0 sm:ml-auto">{config.badge}</Pill>
+      </div>
+    </section>
+  );
+}
+
 function ownershipNav(items, mode) {
   return mode === 'solo' ? items.map(item => item.id === 'team' ? {...item,label:'Owner',icon:UserCircle} : item) : items;
 }
@@ -680,23 +858,14 @@ function EmptyState({ icon: StateIcon, title, hint, tone = 'neutral' }) {
 }
 
 function Select({ className, wrapperClassName, children, ...props }) {
-  return (
-    <div className={cn('relative min-w-0', wrapperClassName)}>
-      <select className={cn(workspaceField, 'appearance-none pr-10', className)} {...props}>
-        {children}
-      </select>
-      <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-zinc-400 dark:text-zinc-500">
-        <ChevronDown size={16} />
-      </span>
-    </div>
-  );
+  return <div className={cn('min-w-0', wrapperClassName)}><WorkspaceSelect className={className} {...props}>{children}</WorkspaceSelect></div>;
 }
 
 function WorkspaceSearch({ label, placeholder, value, onChange, className }) {
   return (
     <label
       className={cn(
-        'ws-pill-control flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-zinc-950 transition-colors focus-within:border-zinc-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:focus-within:border-zinc-400',
+        'ws-pill-control flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-950 transition-colors focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-zinc-400',
         className,
       )}
     >
@@ -707,8 +876,9 @@ function WorkspaceSearch({ label, placeholder, value, onChange, className }) {
         placeholder={placeholder}
         value={value}
         onChange={onChange}
-        className="min-h-10 min-w-0 flex-1 appearance-none bg-transparent p-0 text-base text-inherit outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-500 sm:text-sm"
+        className="rf-ws-search-input min-h-10 min-w-0 flex-1 appearance-none bg-transparent p-0 text-base text-inherit outline-none placeholder:text-zinc-500 dark:placeholder:text-zinc-400 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
       />
+      {value && <button type="button" aria-label="Clear search" className="grid h-8 w-8 shrink-0 place-items-center rounded-full" onClick={() => onChange({target:{value:''},currentTarget:{value:''}})}><X size={14}/></button>}
     </label>
   );
 }
@@ -716,7 +886,7 @@ function WorkspaceSearch({ label, placeholder, value, onChange, className }) {
 function SectionCard({ title, description, action, children, className = '', bodyClassName = 'p-3 sm:p-5', icon: SectionIcon, tone = 'violet' }) {
   return (
     <section className={cn(card, 'flex min-w-0 flex-col', className)}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
+      <div className="workspace-section-header gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {SectionIcon && (
             <span className={cn(iconBox, 'h-10 w-10')}>
@@ -728,7 +898,7 @@ function SectionCard({ title, description, action, children, className = '', bod
             {description && <p className={cn('mt-0.5 text-xs leading-5 sm:text-sm', muted)}>{description}</p>}
           </div>
         </div>
-        {action ? <div className="flex max-w-full flex-wrap items-center gap-2 sm:shrink-0">{action}</div> : null}
+        {action ? <div className="workspace-section-actions flex max-w-full flex-wrap items-center gap-2">{action}</div> : null}
       </div>
       <div className={cn('workspace-section-body flex-1 min-w-0', bodyClassName)}>{children}</div>
     </section>
@@ -784,8 +954,8 @@ function WorkspaceMetricStrip({ items, label }) {
 
 function InfoRow({ icon: RowIcon, label: rowLabel, children, filled = false, tone = 'neutral' }) {
   return (
-    <div className="flex min-w-0 items-center justify-between gap-3 py-2.5 text-sm">
-      <span className="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+    <div className="workspace-info-row py-2.5 text-sm">
+      <span className="inline-flex items-start gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
         <RowIcon size={15} className={filled ? ICON[tone] : EMPTY_ICON} />
         <span>{rowLabel}</span>
       </span>
@@ -1157,7 +1327,7 @@ function FileActionDialog({ action, onClose, onDelete, closing = false }) {
   const dialogRef = useRef(null);
   const isOpen = Boolean(action);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) return undefined;
     const dialog = dialogRef.current;
     const previous = document.activeElement;
@@ -1206,7 +1376,7 @@ function FileActionDialog({ action, onClose, onDelete, closing = false }) {
           {action.message || (pending ? 'Please wait while the workspace finishes this action.' : 'This permanently removes the file from the project.')}
         </p>
         {!pending && (
-          <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <div className="workspace-file-actions mt-5 flex flex-wrap justify-end gap-2">
             <button type="button" className={secondaryButton} disabled={closing} onClick={onClose}>{failed ? 'Close' : 'Cancel'}</button>
             {deleting && (
               <button type="button" onClick={onDelete} disabled={closing} className={cn(buttonBase, focus, 'border border-rose-600 bg-rose-600 text-white hover:bg-rose-700')}>
@@ -1244,6 +1414,33 @@ const COLUMN_BORDER = {
 export default function ProjectWorkspace() {
   const { projectId } = useParams();
   const workspaceRef = useRef(null);
+  useLayoutEffect(() => {
+    const viewport=window.visualViewport;
+    if(!viewport)return undefined;
+    let frame=0;
+    const sync=()=>{
+      const root=workspaceRef.current;
+      if(!root)return;
+      const layoutWidth=document.documentElement.clientWidth||window.innerWidth;
+      const layoutHeight=document.documentElement.clientHeight||window.innerHeight;
+      const left=Math.max(0,viewport.offsetLeft||0),top=Math.max(0,viewport.offsetTop||0);
+      const width=Math.max(1,Math.min(viewport.width,layoutWidth-left));
+      const height=Math.max(1,Math.min(viewport.height,layoutHeight-top));
+      const sizes={top,left,right:Math.max(0,layoutWidth-left-width),bottom:Math.max(0,layoutHeight-top-height),'viewport-width':width,'viewport-height':height};
+      for(const [key,value] of Object.entries(sizes))root.style.setProperty('--rf-modal-'+key,value+'px');
+    };
+    const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(sync);};
+    sync();
+    viewport.addEventListener('resize',schedule);
+    viewport.addEventListener('scroll',schedule);
+    window.addEventListener('resize',schedule);
+    return()=>{
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize',schedule);
+      viewport.removeEventListener('scroll',schedule);
+      window.removeEventListener('resize',schedule);
+    };
+  },[projectId]);
   const workspaceDirtyRef = useRef(false);
   const setWorkspaceDirty = useCallback((dirty) => { workspaceDirtyRef.current = dirty; }, []);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1266,6 +1463,7 @@ export default function ProjectWorkspace() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [selectedTaskId, setSelectedTaskId] = useState(null);
+  useLayoutEffect(() => { const rail=workspaceRef.current?.querySelector('.workspace-quick-nav');const active=rail?.querySelector('[aria-current="page"]');if(!rail||!active||!rail.clientWidth)return;const a=active.getBoundingClientRect(),b=rail.getBoundingClientRect();if(a.left<b.left)rail.scrollLeft+=a.left-b.left-6;else if(a.right>b.right)rail.scrollLeft+=a.right-b.right+6; },[tab]);
   useEffect(() => { setSelectedTaskId(null); }, [projectId]);
 
   // Task state
@@ -1301,6 +1499,8 @@ export default function ProjectWorkspace() {
 
   // Files / Links / Tech / Activity
   const [fileSearch, setFileSearch] = useState('');
+  const downloadLocks = useRef(new Set());
+  const [downloadingIds,setDownloadingIds] = useState([]);
   const [techSearch, setTechSearch] = useState('');
   const [techStatus, setTechStatus] = useState('');
   const [newTech, setNewTech] = useState({ name: '', usage_status: 'planned' });
@@ -1316,6 +1516,8 @@ export default function ProjectWorkspace() {
   useEffect(()=>{clearTimeout(fileCloseTimer.current);setFileActionClosing(false);setFileAction(null);return()=>clearTimeout(fileCloseTimer.current);},[projectId]);
   const fileActionBusy = useRef(false);
   const uploading = fileAction?.kind === 'upload' && fileAction.status === 'pending';
+  const linkBusy = useRef(false);
+  const [addingLink,setAddingLink] = useState(false);
   const [newLink, setNewLink] = useState({ label: '', url: '', link_type: 'github', description: '' });
 
   /* Queries */
@@ -1423,6 +1625,9 @@ export default function ProjectWorkspace() {
   /* NOTE: add `requestProjectApproval(projectId)` to lib/api.js (+ backend route) if it does not exist yet. */
   const requestApprovalMutation = useMutation({
     mutationFn: () => {
+      if (getWorkspaceReviewMode(p) !== 'faculty') {
+        throw new Error('Faculty approval is only available for faculty-visible projects.');
+      }
       if (typeof api.resubmitProjectForReview === 'function') {
         return api.resubmitProjectForReview(projectId, {
           status: p?.status,
@@ -1459,21 +1664,20 @@ export default function ProjectWorkspace() {
   });
 
   /* Handlers */
+  const refreshLock = useRef(false);
   const handleRefresh = async () => {
-    if (refreshing) return;
+    if (refreshLock.current) return;
+    refreshLock.current = true;
     setRefreshing(true);
     try {
-      await Promise.all([
-        queryClient.refetchQueries({ queryKey: ['project', projectId], type: 'active' }),
-        queryClient.refetchQueries({ queryKey: ['progress', projectId], type: 'active' }),
-        queryClient.refetchQueries({ queryKey: ['tasks', projectId], type: 'all' }),
-        queryClient.refetchQueries({ queryKey: ['files', projectId], type: 'all' }),
-        queryClient.refetchQueries({ queryKey: ['links', projectId], type: 'all' }),
-        queryClient.refetchQueries({ queryKey: ['activity', projectId], type: 'all' }),
-        queryClient.refetchQueries({ queryKey: ['workspace-items', projectId], type: 'active' }),
-        queryClient.refetchQueries({ queryKey: ['workspace-academics', projectId], type: 'active' }),
-      ]);
+      const keys = ['project','progress','tasks','files','links','activity','workspace-items','workspace-academics'];
+      const results = await Promise.allSettled(keys.map(key => queryClient.refetchQueries(
+        { queryKey: [key, projectId], type: 'active' }, { throwOnError: true, cancelRefetch: false }
+      )));
+      if (results.some(result => result.status === 'rejected')) toast.error('Some workspace data could not be refreshed.');
+      else toast.success('Workspace refreshed');
     } finally {
+      refreshLock.current = false;
       setRefreshing(false);
     }
   };
@@ -1483,6 +1687,7 @@ export default function ProjectWorkspace() {
     if (!file || fileActionBusy.current) return;
     if (file.size > 20 * 1024 * 1024) {
       setFileAction({ kind: 'upload', status: 'error', name: file.name, message: 'Choose a file no larger than 20 MB.' });
+      toast.error('Choose a file no larger than 20 MB.');
       e.target.value = '';
       return;
     }
@@ -1516,6 +1721,7 @@ export default function ProjectWorkspace() {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
     } catch (err) {
       setFileAction({ kind: 'upload', status: 'error', name: file.name, message: err?.message || 'Upload failed' });
+      toast.error(err?.message || 'Upload failed');
     } finally {
       fileActionBusy.current = false;
       e.target.value = '';
@@ -1523,11 +1729,24 @@ export default function ProjectWorkspace() {
   };
 
   const handleDownload = async (id) => {
+    if (downloadLocks.current.has(id)) return;
+    downloadLocks.current.add(id);setDownloadingIds([...downloadLocks.current]);
+    let opened;
     try {
+      opened=window.open('about:blank','_blank');
+      if (!opened) throw new Error('Allow popups to open the download.');
+      opened.opener=null;
       const res = await api.getDownloadUrl(projectId, id);
-      window.open(res.url, '_blank');
+      if (!res?.url) throw new Error('Download link unavailable');
+      const url = new URL(res.url, window.location.origin);
+      if (!['http:','https:'].includes(url.protocol)) throw new Error('Invalid download link');
+      opened.location.replace(url.href);
+      toast.success('Download opened');
     } catch (e) {
+      if(opened&&!opened.closed)opened.close();
       toast.error(e.message || 'Download failed');
+    } finally {
+      downloadLocks.current.delete(id);setDownloadingIds([...downloadLocks.current]);
     }
   };
 
@@ -1544,13 +1763,15 @@ export default function ProjectWorkspace() {
       queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
     } catch (error) {
       setFileAction({ ...action, status: 'error', message: error?.message || 'Delete failed' });
+      toast.error(error?.message || 'Delete failed');
     } finally {
       fileActionBusy.current = false;
     }
   };
 
   const handleAddLink = async () => {
-    if (!newLink.label || !newLink.url) return;
+    if (!newLink.label.trim() || !newLink.url.trim() || linkBusy.current) return;
+    linkBusy.current = true; setAddingLink(true);
     try {
       await api.createLink(projectId, newLink);
       toast.success(`Link “${newLink.label}” added`);
@@ -1559,7 +1780,7 @@ export default function ProjectWorkspace() {
       queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
     } catch (e) {
       toast.error(e?.message || 'Could not add link');
-    }
+    } finally { linkBusy.current = false; setAddingLink(false); }
   };
 
   const handleAddTech = () => {
@@ -1746,14 +1967,16 @@ export default function ProjectWorkspace() {
   /* ───────────── derived render values ───────────── */
 
   const projectStatus = getProjectStatus(p.status, p.visibility);
+  const workspaceReviewMode = getWorkspaceReviewMode(p);
+  const facultyReviewEnabled = workspaceReviewMode === 'faculty';
   const isRejected = projectStatus.key === 'rejected';
   const isApproved = ['approved', 'accepted'].includes(projectStatus.key);
   const isChangesRequested = projectStatus.key === 'changes_requested';
   const isInReview = ['submitted', 'under_review'].includes(projectStatus.key);
   const approvalPending = Boolean(p.approval_requested_at) && !isApproved && !isRejected && !isChangesRequested;
-  const canRequestApproval = (isOwner || isLeader) && ['draft', 'changes_requested', 'rejected'].includes(projectStatus.key) && !approvalPending;
-  const facultyFeedback = getProjectFeedback(p);
-  const reviewedAt = p.faculty_review?.reviewed_at || p.reviewed_at || null;
+  const canRequestApproval = facultyReviewEnabled && (isOwner || isLeader) && ['draft', 'changes_requested', 'rejected'].includes(projectStatus.key) && !approvalPending;
+  const facultyFeedback = facultyReviewEnabled ? getProjectFeedback(p) : '';
+  const reviewedAt = facultyReviewEnabled ? p.faculty_review?.reviewed_at || p.reviewed_at || null : null;
   const codeCopied = Boolean(p.project_code && copiedKey === 'project-code');
   const ownership = getOwnershipInfo(ownershipMode);
   const access = getVisibilityInfo(p.visibility, ownershipMode);
@@ -1833,24 +2056,26 @@ export default function ProjectWorkspace() {
       {/* ═════════ Project hero ═════════ */}
       <section className={cn(card, 'workspace-hero overflow-hidden', workspaceThemes[workspaceItems.items.find(r => r.kind === 'theme')?.data?.preset] || '')}>
         <div className="workspace-hero-head p-4 sm:p-6">
-          <div className="workspace-hero-identity flex min-w-0 items-center gap-2.5 sm:gap-3.5">
-            <Link to="/app/projects" aria-label="Back to projects" title="Back to projects" className={cn(iconButton, 'h-10 w-10 sm:h-11 sm:w-11')}>
+          <div className="workspace-hero-identity min-w-0">
+            <div className="workspace-hero-controls flex items-center gap-2.5">
+            <Link to="/app/projects" aria-label="Back to projects" title="Back to projects" className={cn(iconButton, 'workspace-hero-back h-10 w-10 sm:h-11 sm:w-11')}>
               <ArrowLeft size={17} />
             </Link>
             <span className={cn(
-              'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full sm:h-12 sm:w-12',
+              'workspace-hero-icon inline-flex shrink-0 items-center justify-center rounded-full',
               ownership.tone === 'yellow'
                 ? 'bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300'
                 : ownership.tone === 'violet'
                   ? 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300'
                   : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
             )}>
-              <FolderKanban size={23} />
+              <FolderKanban size={21} />
             </span>
-            <div className="min-w-0 flex-1">
-              <h1 className="workspace-hero-title text-lg font-bold leading-tight tracking-tight text-zinc-950 dark:text-white sm:text-2xl lg:text-[28px]">{p.title}</h1>
+            </div>
+            <div className="workspace-hero-copy min-w-0">
+              <h1 className="workspace-hero-title font-semibold text-zinc-950 dark:text-white">{p.title}</h1>
               {p.project_code && (
-                <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                <div className="workspace-hero-code">
                   <Hash size={12} className={ICON.violet} />
                   <span className="min-w-0 break-all font-mono text-[11px] font-medium leading-4 text-zinc-500 dark:text-zinc-400 sm:text-xs">{p.project_code}</span>
                   <button
@@ -1858,9 +2083,9 @@ export default function ProjectWorkspace() {
                     onClick={() => copyText('project-code', p.project_code)}
                     aria-label={codeCopied ? 'Project code copied' : 'Copy project code'}
                     title={codeCopied ? 'Copied' : 'Copy project ID'}
-                    className={cn(iconButton, 'h-7 w-7 shrink-0')}
+                    className={cn(iconButton, 'workspace-code-copy h-8 shrink-0',codeCopied?'w-auto px-2 gap-1':'w-8')}
                   >
-                    {codeCopied ? <Check size={12} className={ICON.emerald} /> : <Copy size={12} />}
+                    {codeCopied ? <><Check size={12} className={ICON.emerald}/><span className="text-xs text-emerald-600">Copied</span></> : <Copy size={12}/>}
                   </button>
                   <span role="status" className="sr-only">{codeCopied ? 'Project code copied' : ''}</span>
                 </div>
@@ -1890,7 +2115,16 @@ export default function ProjectWorkspace() {
             </div>
 
             {p.short_description && (
-              <p className={cn('max-w-4xl whitespace-pre-wrap break-words text-sm leading-relaxed', muted)}>{p.short_description}</p>
+              <details className="workspace-description group">
+                <summary className="workspace-disclosure-trigger flex cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-sm font-semibold text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                  <FileText size={16} className={ICON.sky}/>
+                  <span className="min-w-0 flex-1">Project description</span>
+                  <ChevronDown size={15} className="workspace-disclosure-chevron"/>
+                </summary>
+                <div className="workspace-description-body">
+                  <p className={cn('whitespace-pre-wrap text-sm leading-6', muted)}>{p.short_description}</p>
+                </div>
+              </details>
             )}
 
             {(p.start_date || p.end_date) && (
@@ -1925,10 +2159,13 @@ export default function ProjectWorkspace() {
               onClick={handleRefresh}
               disabled={refreshing}
               aria-busy={refreshing}
-              className={cn(primaryButton, 'w-full min-h-10')}
+              aria-label={refreshing ? 'Refreshing workspace' : 'Refresh workspace'}
+              className={cn(secondaryButton, 'workspace-hero-refresh')}
             >
-              <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-              {refreshing ? 'Refreshing...' : 'Refresh'}
+              <span className="workspace-refresh-glyph">
+                {refreshing ? <RunningRabbit size={26} eyeColor="var(--rf-workspace-refresh-eye)"/> : <RefreshCw size={17}/>}
+              </span>
+              <span className="workspace-refresh-label" aria-live="polite">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
             </button>
           </div>
         </div>
@@ -1970,7 +2207,8 @@ export default function ProjectWorkspace() {
         <WorkspaceMetricStrip items={taskStatCards} label="Task metrics" />
       </section>
 
-      {/* ═════════ Faculty review & approval ═════════ */}
+      {/* ═════════ Visibility-specific workspace status ═════════ */}
+      {facultyReviewEnabled ? (
       <section aria-label="Faculty review and approval status" className={cn(card, 'p-4 sm:p-5')}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -2040,6 +2278,7 @@ export default function ProjectWorkspace() {
           </div>
         )}
       </section>
+      ) : <WorkspaceAccessCard mode={workspaceReviewMode} />}
 
       {/* ═════════ Sidebar + content ═════════ */}
       <div className="workspace-layout grid gap-3 sm:gap-5">
@@ -2107,6 +2346,7 @@ export default function ProjectWorkspace() {
               canEditTask={(task) => isLeader || task.assigned_to === user?.id || task.created_by === user?.id}
               onNavigate={setTab}
               onDownload={handleDownload}
+              downloadingIds={downloadingIds}
               onDirtyChange={setWorkspaceDirty}
             />
           )}
@@ -2196,7 +2436,7 @@ export default function ProjectWorkspace() {
                     className={cn(primaryButton, 'workspace-composer-action w-full whitespace-nowrap')}
                   >
                     {createTaskMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-                    {isLeader && newTaskAssignee ? 'Create & assign' : 'Create task'}
+                    {createTaskMutation.isPending ? 'Creating…' : isLeader && newTaskAssignee ? 'Create & assign' : 'Create task'}
                   </button>
                 </div>
               </SectionCard>
@@ -2575,7 +2815,11 @@ export default function ProjectWorkspace() {
                         </div>
                       </div>
 
-                      <div className="mt-4 divide-y divide-zinc-100 border-t border-zinc-100 pt-1 dark:divide-zinc-700/60 dark:border-zinc-700/60">
+                      <details className="workspace-academic group mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+                        <summary className="workspace-disclosure-trigger flex cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-sm font-semibold text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                          <GraduationCap size={16} className={ICON.sky}/><span className="min-w-0 flex-1">Academic details</span><ChevronDown size={15} className="workspace-disclosure-chevron"/>
+                        </summary>
+                        <div className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-700/60">
                         <InfoRow icon={Hash} label="Registration no." filled={Boolean(student?.registration_number)} tone="violet">
                           {student?.registration_number || 'Not specified'}
                         </InfoRow>
@@ -2594,7 +2838,8 @@ export default function ProjectWorkspace() {
                         <InfoRow icon={AcademicYearLayers} label="Academic year" filled={Boolean(student?.academic_year)} tone="violet">
                           {student?.academic_year || 'Not specified'}
                         </InfoRow>
-                      </div>
+                        </div>
+                      </details>
 
                       {/* Member since — instead of the old completion block */}
                       <div className={cn('mt-4 flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-xs font-semibold', insetSurface)}>
@@ -2647,7 +2892,7 @@ export default function ProjectWorkspace() {
                     className={cn(primaryButton, 'w-full whitespace-nowrap sm:w-auto')}
                   >
                     {addTechMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-                    Add technology
+                    {addTechMutation.isPending ? 'Adding…' : 'Add technology'}
                   </button>
                 </div>
               </SectionCard>
@@ -2746,8 +2991,8 @@ export default function ProjectWorkspace() {
                           </div>
                         </div>
                         <div className="flex gap-2">
-                          <button type="button" onClick={() => handleDownload(f.id)} className={cn(secondaryButton, 'min-h-9 flex-1 px-3.5 text-xs sm:flex-initial')}>
-                            <Download size={14} /> Download
+                          <button type="button" onClick={() => handleDownload(f.id)} disabled={downloadingIds.includes(f.id)} aria-busy={downloadingIds.includes(f.id)} className={cn(secondaryButton, 'min-h-10 flex-1 px-3 text-xs sm:flex-initial')}>
+                            {downloadingIds.includes(f.id) ? <><Loader2 size={14} className="motion-safe:animate-spin"/> Opening…</> : <><Download size={14}/> Download</>}
                           </button>
                           <button
                             type="button"
@@ -2802,10 +3047,10 @@ export default function ProjectWorkspace() {
                   <button
                     type="button"
                     onClick={handleAddLink}
-                    disabled={!newLink.label || !newLink.url}
+                    disabled={addingLink || !newLink.label.trim() || !newLink.url.trim()} aria-busy={addingLink}
                     className={cn(primaryButton, 'workspace-link-action w-full lg:self-end')}
                   >
-                    <Plus size={15} /> Add link
+                    {addingLink ? <><Loader2 size={15} className="motion-safe:animate-spin"/> Adding…</> : <><Plus size={15}/> Add link</>}
                   </button>
                 </div>
               </SectionCard>
@@ -2855,7 +3100,7 @@ export default function ProjectWorkspace() {
                         </div>
                         <div className="flex min-w-0 items-center gap-2.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 dark:border-zinc-700 dark:bg-zinc-800">
                           <Link2 size={14} className={ICON.sky} />
-                          <span className="min-w-0 flex-1 truncate text-xs font-medium text-sky-700 dark:text-sky-400">{l.url}</span>
+                          <span className="min-w-0 flex-1 break-all text-xs font-medium leading-5 text-sky-700 dark:text-sky-400">{l.url}</span>
                         </div>
                         {(l.created_at || l.creator?.full_name || l.added_by?.full_name) && (
                           <p className={cn('flex items-center gap-1.5 text-xs', muted)}>

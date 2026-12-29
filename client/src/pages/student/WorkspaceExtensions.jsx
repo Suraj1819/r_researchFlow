@@ -1,8 +1,9 @@
 import { createPortal } from 'react-dom';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '../../lib/supabase';
+import { WorkspaceSelect } from './ProjectWorkspaceView';
 
 /* -------------------------------------------------------
    Solid-Filled Geometric Icons (Matching ProjectsPage)
@@ -351,6 +352,8 @@ dialog[data-rf-task-dialog="true"] .rf-task-details-grid {
     display:grid; grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);
     align-items:start; gap:16px; min-width:0;
 }
+dialog[data-rf-task-dialog="true"] .rf-task-aside .rf-workspace-select-trigger {min-height:44px;padding-inline:16px;font-size:14px;}
+@media(max-width:639px){dialog[data-rf-task-dialog="true"] .rf-task-aside .rf-workspace-select-trigger{font-size:16px;}}
 dialog[data-rf-task-dialog="true"] .rf-task-main { display:flex; flex-direction:column; min-width:0; gap:14px; }
 dialog.rf-ws-dialog[data-rf-task-dialog="true"] .rf-ws-surface {
     border-radius:25px; padding:18px; box-shadow:none; min-width:0;
@@ -1014,6 +1017,141 @@ export function WorkspaceTaskList({ tasks, members, onOpen, initialFilter = 'all
    ItemEditor, RequestForm & WorkspaceExtraView
 ------------------------------------------------------- */
 
+// Local calendar dates: never use UTC conversion for a date-only database value.
+function rfDateKey(d) {
+    return String(d.getFullYear()).padStart(4,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function rfReadDate(value) {
+    const key=String(value||'').slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return null;
+    const [year,month,day]=key.split('-').map(Number);
+    const d=new Date(0);d.setHours(12,0,0,0);d.setFullYear(year,month-1,day);
+    return year>=1&&rfDateKey(d)===key?d:null;
+}
+function rfMonthStart(d,offset=0) {
+    const next=new Date(d);next.setDate(1);next.setMonth(next.getMonth()+offset);return next;
+}
+function rfCalendarDays(month) {
+    const first=rfMonthStart(month);
+    const last=rfMonthStart(first,1);last.setDate(0);const total=last.getDate();
+    return Array.from({length:Math.ceil((first.getDay()+total)/7)*7},(_,i)=>{
+        const d=new Date(first);d.setDate(i-first.getDay()+1);return d;
+    });
+}
+function rfDateAllowed(key,min,max) {
+    return Boolean(rfReadDate(key))&&(!min||key>=min)&&(!max||key<=max);
+}
+
+// An in-flow disclosure, not a native browser popup. The existing dialog body
+// owns scrolling, so the calendar cannot escape the card or the viewport.
+function WorkspaceDateField({value,onChange,min,max,required=false,disabled=false,className='',label='Date'}) {
+    const id=useId(),root=useRef(null),panel=useRef(null),trigger=useRef(null);
+    const selected=rfReadDate(value), selectedKey=selected?rfDateKey(selected):'';
+    const minKey=rfReadDate(min)?rfDateKey(rfReadDate(min)):'';
+    const maxKey=rfReadDate(max)?rfDateKey(rfReadDate(max)):'';
+    const today=rfDateKey(new Date());
+    const initial=()=>{
+        const key=selectedKey||today;
+        return rfReadDate(minKey&&key<minKey?minKey:maxKey&&key>maxKey?maxKey:key)||new Date();
+    };
+    const [open,setOpen]=useState(false);
+    const [month,setMonth]=useState(()=>rfMonthStart(initial()));
+    const [focused,setFocused]=useState(()=>rfDateKey(initial()));
+    const allowed=key=>rfDateAllowed(key,minKey,maxKey);
+    const close=(restore=false)=>{setOpen(false);if(restore)trigger.current?.focus({preventScroll:true});};
+    function openPicker(){
+        if(disabled)return;
+        if(open){close(true);return;}
+        const d=initial();setMonth(rfMonthStart(d));setFocused(rfDateKey(d));setOpen(true);
+    }
+    useLayoutEffect(()=>{
+        if(!open||disabled)return;
+        const frame=requestAnimationFrame(()=>{
+            const el=panel.current;
+            const scroller=el?.closest('.rf-ws-dialog-body');
+            if(el&&scroller){
+                const rect=el.getBoundingClientRect(),bounds=scroller.getBoundingClientRect();
+                // Scroll only the modal's inner content, never the document.
+                if(rect.bottom>bounds.bottom-8)scroller.scrollTop+=Math.min(rect.bottom-bounds.bottom+8,Math.max(0,rect.top-bounds.top-8));
+            }
+            el?.querySelector('[data-date-focus="true"]')?.focus({preventScroll:true});
+        });
+        return()=>cancelAnimationFrame(frame);
+    },[open,disabled]);
+    useEffect(()=>{
+        if(!open)return;
+        const outside=e=>{if(root.current&&!root.current.contains(e.target))setOpen(false);};
+        document.addEventListener('click',outside);
+        return()=>document.removeEventListener('click',outside);
+    },[open]);
+    useEffect(()=>{if(disabled)setOpen(false);},[disabled]);
+    const choose=key=>{
+        if(disabled||(!key&&required)||(key&&!allowed(key)))return;
+        onChange?.({target:{value:key},currentTarget:{value:key}});
+        close(true);
+    };
+    const monthAllowed=d=>{
+        const start=rfMonthStart(d),end=rfMonthStart(d,1);end.setDate(0);
+        return start.getFullYear()>=1&&start.getFullYear()<=9999&&(!minKey||rfDateKey(end)>=minKey)&&(!maxKey||rfDateKey(start)<=maxKey);
+    };
+    const shift=amount=>{
+        const next=rfMonthStart(month,amount);
+        if(!monthAllowed(next))return;
+        setMonth(next);
+        const first=rfDateKey(next);
+        setFocused(minKey&&first<minKey?minKey:first);
+    };
+    function dayKeydown(e,key){
+        const d=rfReadDate(key);if(!d)return;
+        const shifts={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-d.getDay(),End:6-d.getDay()};
+        if(!(e.key in shifts)&&!['PageUp','PageDown'].includes(e.key))return;
+        e.preventDefault();
+        if(e.key in shifts)d.setDate(d.getDate()+shifts[e.key]);
+        else {
+            const day=d.getDate(),m=rfMonthStart(d,(e.key==='PageUp'?-1:1)*(e.shiftKey?12:1));
+            const last=rfMonthStart(m,1);last.setDate(0);m.setDate(Math.min(day,last.getDate()));d.setTime(m.getTime());
+        }
+        const next=rfDateKey(d);if(!allowed(next))return;
+        setFocused(next);setMonth(rfMonthStart(d));
+        requestAnimationFrame(()=>panel.current?.querySelector('[data-date-focus="true"]')?.focus({preventScroll:true}));
+    }
+    const heading=month.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    const nav='grid h-8 w-8 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 disabled:opacity-35 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
+    const footerButton='min-w-0 rounded-full border border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800';
+    return <div ref={root} className="w-full min-w-0" onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);}}}>
+        <button ref={trigger} data-square-btn type="button" disabled={disabled} aria-label={label+(required?' (required)':'')+': '+(selectedKey?dateLabel(selectedKey):'Select date')} aria-expanded={open} aria-controls={open?id:undefined}
+            className={className+' flex min-w-0 items-center justify-between gap-2 text-left'} onClick={openPicker}>
+            <span className={'min-w-0 flex-1 truncate '+(!selectedKey?'text-zinc-500 dark:text-zinc-400':'')}>{selectedKey?dateLabel(selectedKey):'Select date'}</span>
+            <CalendarDays size={17} className={selectedKey?'text-sky-600 dark:text-sky-400':'text-zinc-400'}/>
+        </button>
+        {open&&!disabled&&<section id={id} ref={panel} aria-label={label+' calendar'} className="mt-2 w-full min-w-0 max-w-full rounded-[22px] border border-zinc-200 bg-white p-2.5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:p-3">
+            <div className="flex min-w-0 items-center justify-between gap-1">
+                <button data-square-btn type="button" className={nav} aria-label="Previous month" onClick={()=>shift(-1)} disabled={!monthAllowed(rfMonthStart(month,-1))}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+                <span aria-live="polite" className="min-w-0 flex-1 text-center text-sm font-semibold leading-tight text-zinc-900 dark:text-zinc-100">{heading}</span>
+                <button data-square-btn type="button" className={nav} aria-label="Next month" onClick={()=>shift(1)} disabled={!monthAllowed(rfMonthStart(month,1))}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
+            <div className="mt-2 grid grid-cols-7 gap-0.5 text-center" role="group" aria-label={heading}>
+                {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=><span key={day} className="py-1 text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">{day}</span>)}
+                {rfCalendarDays(month).map(d=>{
+                    const key=rfDateKey(d),inMonth=d.getMonth()===month.getMonth(),active=key===selectedKey,isToday=key===today;
+                    const enabled=inMonth&&allowed(key);
+                    return <button data-square-btn key={key} type="button" disabled={!enabled} tabIndex={enabled&&key===focused?0:-1} data-date-focus={enabled&&key===focused?'true':undefined}
+                        aria-label={dateLabel(key)} aria-pressed={active} aria-current={isToday?'date':undefined}
+                        onClick={()=>choose(key)} onKeyDown={e=>dayKeydown(e,key)}
+                        className={'grid min-h-[30px] min-w-0 place-items-center rounded-full px-0 py-1 text-xs tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-[#3D5875] sm:min-h-[34px] '+(active?'bg-[#3D5875] font-bold text-white':isToday&&enabled?'border border-sky-300 font-semibold text-sky-700 dark:border-sky-700 dark:text-sky-300':enabled?'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800':'text-zinc-300 dark:text-zinc-600')}>
+                        {d.getDate()}
+                    </button>;
+                })}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+                {!required&&<button data-square-btn type="button" className={footerButton} disabled={!selectedKey} onClick={()=>choose('')}>Clear</button>}
+                <button data-square-btn type="button" className={footerButton} disabled={!allowed(today)} onClick={()=>choose(today)}>Today</button>
+                <button data-square-btn type="button" className={footerButton+' ml-auto'} onClick={()=>close(true)}>Close</button>
+            </div>
+        </section>}
+    </div>;
+}
+
 function ItemEditor({ kind, item, preset, onClose, store }) {
     const [title, setTitle] = useState(item?.title || preset?.title || '');
     const [body, setBody] = useState(item?.body || preset?.body || '');
@@ -1024,6 +1162,9 @@ function ItemEditor({ kind, item, preset, onClose, store }) {
 
     async function submit(e) {
         e.preventDefault();
+        if(busy)return;
+        if(kind==='timeline'&&!rfReadDate(date))return toast.error('Select a due date');
+        if(kind==='timeline'&&startDate&&(!rfReadDate(startDate)||startDate>date))return toast.error('Start date must be on or before the due date');
         setBusy(true);
         try {
             await store.save(
@@ -1079,12 +1220,12 @@ function ItemEditor({ kind, item, preset, onClose, store }) {
                         onChange={e => setBody(e.target.value)}
                     />
                 </label>
-                {kind === 'timeline' && <div className="grid gap-2 sm:grid-cols-2"><label>Start date<input type="date" max={date||undefined} className={field} value={startDate} onChange={e=>setStartDate(e.target.value)}/></label><label>Status<select className={field} value={milestoneStatus} onChange={e=>setMilestoneStatus(e.target.value)}>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>}
+                {kind === 'timeline' && <div className="grid min-w-0 gap-3"><div className="text-sm font-medium">Start date<WorkspaceDateField label="Start date" max={date||undefined} className={field+" mt-1.5"} value={startDate} disabled={busy} onChange={e=>setStartDate(e.target.value)}/></div><label>Status<select className={field} value={milestoneStatus} onChange={e=>setMilestoneStatus(e.target.value)}>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>}
                 {kind === 'timeline' && (
-                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    <div className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         Due date
-                        <input className={field + ' mt-1.5'} required type="date" value={date} onChange={e => setDate(e.target.value)} />
-                    </label>
+                        <WorkspaceDateField label="Due date" className={field + ' mt-1.5'} required min={startDate||undefined} disabled={busy} value={date} onChange={e => setDate(e.target.value)} />
+                    </div>
                 )}
                 <div className="flex justify-end gap-2 pt-2">
                     <button type="button" className={action} disabled={busy} onClick={onClose}>Cancel</button>
@@ -1362,7 +1503,7 @@ function FunctionalView({type,store,tasks,onOpen,isLeader,onCreate}) {
     {type==='archived'&&<div className="space-y-3"><h3 className="font-semibold">Archived tasks</h3>{tasks.filter(t=>archived.has(t.id)).map(t=>taskRow(t,isLeader&&<button disabled={busy} className={action} onClick={()=>archive(t,false)}><PendingLabel pending={archivePending?.id===t.id&&!archivePending.value} label="Restoring…"><RestoreIcon size={15}/>Restore</PendingLabel></button>))}{!archived.size&&<p className={muted}>No archived tasks.</p>}{isLeader&&<><h3 className="font-semibold">Completed tasks available to archive</h3>{visible.filter(t=>t.status==='completed').map(t=>taskRow(t,<button disabled={busy} className={action} onClick={()=>archive(t,true)}><PendingLabel pending={archivePending?.id===t.id&&archivePending.value} label="Archiving…"><Archive size={15}/>Archive</PendingLabel></button>))}</>}</div>}
     {type==='backlog'&&<div className="space-y-2">{visible.filter(t=>t.status==='todo').map(t=>taskRow(t))}{!visible.some(t=>t.status==='todo')&&<EmptyPanel title="Backlog is clear" description="Create a task to plan upcoming work."/>}</div>}
     {recordType&&<div className="mt-4 space-y-3"><CompactSearch value={search} onChange={setSearch} label="Search" placeholder="Search items…"/>{records.filter(matches).map(entry)}{!records.length&&<EmptyPanel title={'No '+(type==='calendar'?'events':type==='releases'?'releases':'notices')+' yet'} description="Create an item to get started." icon={Icon}/>}</div>}</>}
-    {editing&&<Modal title={(editing.id?'Edit ':'Create ')+(type==='noticeboard'?'notice':type==='releases'?'release':type==='calendar'?'event':'task')} onClose={()=>setEditing(null)} busy={busy} icon={Icon}><form className="space-y-3" onSubmit={e=>{e.preventDefault();if(editing.title.trim().length<2)return toast.error('Enter a title');run(async()=>{if(type==='backlog'){await onCreate({title:editing.title.trim(),description:editing.body,status:'todo',priority:'medium'});}else{await store.save({...(editing.id?{}:{kind:type==='noticeboard'?'doc':'timeline'}),title:editing.title.trim(),body:editing.body,due_date:editing.due_date||null,data:{...editing.data,workspace_section:type}},editing.id);}setEditing(null);toast.success('Saved');});}}><label className="block text-sm font-medium">Title<input required minLength={2} maxLength={200} autoComplete="off" className={field+' mt-1.5'} placeholder="Enter title" value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/></label><label className="block text-sm font-medium">Details<textarea rows={4} maxLength={6000} className={textareaField+' mt-1.5'} placeholder="Write details…" value={editing.body||''} onChange={e=>setEditing({...editing,body:e.target.value})}/></label>{type!=='backlog'&&type!=='noticeboard'&&<input required type="date" className={field} value={editing.due_date||''} onChange={e=>setEditing({...editing,due_date:e.target.value})}/ >}{type==='releases'&&<select className={field} value={editing.data?.state||'Planned'} onChange={e=>setEditing({...editing,data:{...editing.data,state:e.target.value}})}>{['Planned','In progress','Released'].map(x=><option key={x}>{x}</option>)}</select>}<div className="flex justify-end gap-2"><button type="button" disabled={busy} className={action} onClick={()=>setEditing(null)}>Cancel</button><button type="submit" disabled={busy||editing.title.trim().length<2} className={primary}>{busy?'Saving…':'Save'}</button></div></form></Modal>}
+    {editing&&<Modal title={(editing.id?'Edit ':'Create ')+(type==='noticeboard'?'notice':type==='releases'?'release':type==='calendar'?'event':'task')} onClose={()=>setEditing(null)} busy={busy} icon={Icon}><form className="space-y-3" onSubmit={e=>{e.preventDefault();if(editing.title.trim().length<2)return toast.error('Enter a title');if(type!=='backlog'&&type!=='noticeboard'&&!rfReadDate(editing.due_date))return toast.error('Select a due date');run(async()=>{if(type==='backlog'){await onCreate({title:editing.title.trim(),description:editing.body,status:'todo',priority:'medium'});}else{await store.save({...(editing.id?{}:{kind:type==='noticeboard'?'doc':'timeline'}),title:editing.title.trim(),body:editing.body,due_date:editing.due_date||null,data:{...editing.data,workspace_section:type}},editing.id);}setEditing(null);toast.success('Saved');});}}><label className="block text-sm font-medium">Title<input required minLength={2} maxLength={200} autoComplete="off" className={field+' mt-1.5'} placeholder="Enter title" value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/></label><label className="block text-sm font-medium">Details<textarea rows={4} maxLength={6000} className={textareaField+' mt-1.5'} placeholder="Write details…" value={editing.body||''} onChange={e=>setEditing({...editing,body:e.target.value})}/></label>{type!=='backlog'&&type!=='noticeboard'&&<WorkspaceDateField label="Due date" required disabled={busy} className={field} value={editing.due_date||''} onChange={e=>setEditing({...editing,due_date:e.target.value})}/>}{type==='releases'&&<select className={field} value={editing.data?.state||'Planned'} onChange={e=>setEditing({...editing,data:{...editing.data,state:e.target.value}})}>{['Planned','In progress','Released'].map(x=><option key={x}>{x}</option>)}</select>}<div className="flex justify-end gap-2"><button type="button" disabled={busy} className={action} onClick={()=>setEditing(null)}>Cancel</button><button type="submit" disabled={busy||editing.title.trim().length<2} className={primary}>{busy?'Saving…':'Save'}</button></div></form></Modal>}
     </section>;
 }
 
@@ -1659,7 +1800,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
         if(startDate&&savedDue&&startDate>savedDue)return toast.error('Save task details to update the start and due dates together');
         await run(async()=>{await persistMetadata();toast.success('Start date and labels saved');},'metadata');
     };
-    const saveDetails = async () => {
+    const saveDetails = async (closeAfterSave = false) => {
         if (!canEdit||busy||draft.title.trim().length<2||!dirty) return;
         if (startDate && draft.due_date && startDate>draft.due_date) return toast.error('Start date must be on or before the due date');
         await run(async()=>{
@@ -1667,6 +1808,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
             if (Object.keys(changes).length) await onSave(changes);
             if (metaChanged) await persistMetadata();
             toast.success('Task changes saved');
+            if (closeAfterSave) onClose();
         },'update');
     };
 
@@ -1695,13 +1837,13 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
     const subtaskPct = subtaskTotal ? Math.round((subtaskDone / subtaskTotal) * 100) : 0;
 
     return (
-        <Modal title="Task details" wide taskDetails busy={busy} onClose={onClose} icon={CheckSquare} tone="emerald" footer={canEdit?(close)=><><span className="mr-auto text-xs text-zinc-500" role="status">{busy==='update'||busy==='metadata'?'Saving…':dirty?'Unsaved changes':'All changes saved'}</span><button type="button" disabled={Boolean(busy)} className={action} onClick={close}>Close</button><button type="submit" form="rf-task-core" disabled={Boolean(busy)||!dirty||draft.title.trim().length<2} className={primary}><CheckCircle2 size={15}/><PendingLabel pending={busy==='update'} label="Saving…">Save all changes</PendingLabel></button></>:null}>
+        <Modal title="Task details" wide taskDetails busy={busy} onClose={onClose} icon={CheckSquare} tone="emerald" footer={canEdit?(close)=><><span className="mr-auto text-xs text-zinc-500" role="status">{busy==='update'||busy==='metadata'?'Saving…':dirty?'Unsaved changes':'All changes saved'}</span><button type="button" disabled={Boolean(busy)} className={action} onClick={close}>Close</button><button type="submit" form="rf-task-core" data-close-after-save="true" disabled={Boolean(busy)||!dirty||draft.title.trim().length<2} className={primary}><CheckCircle2 size={15}/><PendingLabel pending={busy==='update'} label="Saving…">Save all changes</PendingLabel></button></>:null}>
             <div className="rf-task-details-grid">
                 <div className="rf-task-main">
                     <form
                         id="rf-task-core"
                         className={surface + ' space-y-4'}
-                        onSubmit={e=>{e.preventDefault();void saveDetails();}}
+                        onSubmit={e=>{e.preventDefault();void saveDetails(e.nativeEvent.submitter?.dataset.closeAfterSave === "true");}}
                     >
                         <label className="block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                             Title
@@ -1874,34 +2016,34 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                     {!canEdit && <p className={muted}>Read-only task details. You can still collaborate below.</p>}
                     <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         Status
-                        <select className={field + ' mt-1.5'} disabled={!canEdit || busy || (!isLeader && task.status === 'completed')} value={draft.status} onChange={e => patch('status', e.target.value)}>
+                        <WorkspaceSelect aria-label="Status" className={field + ' mt-1.5'} disabled={!canEdit || busy || (!isLeader && task.status === 'completed')} value={draft.status} onChange={e => patch('status', e.target.value)}>
                             {Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                        </select>
+                        </WorkspaceSelect>
                     </label>
                     <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         Assignee
-                        <select className={field + ' mt-1.5'} disabled={!isLeader || busy} value={draft.assigned_to} onChange={e => patch('assigned_to', e.target.value)}>
+                        <WorkspaceSelect aria-label="Assignee" className={field + ' mt-1.5'} disabled={!isLeader || busy} value={draft.assigned_to} onChange={e => patch('assigned_to', e.target.value)}>
                             <option value="">Unassigned</option>
                             {members.map(m => <option key={m.student_id} value={m.student_id}>{m.student?.full_name || 'Member'}</option>)}
-                        </select>
+                        </WorkspaceSelect>
                     </label>
                     <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         Priority
-                        <select className={field + ' mt-1.5 capitalize'} disabled={!canEdit || busy} value={draft.priority} onChange={e => patch('priority', e.target.value)}>
+                        <WorkspaceSelect aria-label="Priority" className={field + ' mt-1.5 capitalize'} disabled={!canEdit || busy} value={draft.priority} onChange={e => patch('priority', e.target.value)}>
                             {['low', 'medium', 'high', 'urgent'].map(v => <option key={v} value={v}>{v}</option>)}
-                        </select>
+                        </WorkspaceSelect>
                     </label>
-                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    <div className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         Due date
-                        <input type="date" form="rf-task-core" min={startDate||undefined} className={field + ' mt-1.5'} disabled={!canEdit || busy} value={draft.due_date} onChange={e => patch('due_date', e.target.value)} />
-                    </label>
+                        <WorkspaceDateField label="Due date" min={startDate||undefined} className={field + ' mt-1.5'} disabled={!canEdit || busy} value={draft.due_date} onChange={e => patch('due_date', e.target.value)} />
+                    </div>
 
                     {!store.isError && (
                         <div className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-700/60">
-                            <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                            <div className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                 Start date
-                                <input type="date" form="rf-task-core" max={draft.due_date||undefined} className={field + ' mt-1.5'} disabled={!mayEditMeta || Boolean(busy)} value={startDate} onChange={e => setStartDate(e.target.value)} />
-                            </label>
+                                <WorkspaceDateField label="Start date" max={draft.due_date||undefined} className={field + ' mt-1.5'} disabled={!mayEditMeta || Boolean(busy)} value={startDate} onChange={e => setStartDate(e.target.value)} />
+                            </div>
                             <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                 Labels (comma separated)
                                 <input className={field + ' mt-1.5'} maxLength={500} disabled={!mayEditMeta || Boolean(busy)} value={labels} onChange={e => setLabels(e.target.value)} />

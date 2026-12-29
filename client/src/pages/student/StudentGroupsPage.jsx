@@ -34,7 +34,7 @@ const layoutStyles = `
   }
 
   .student-groups * { min-inline-size: 0; }
-  .student-groups .groups-card { border-radius: 28px; }
+  .student-groups .groups-card { border-radius: 26px; }
   @media (min-width: 640px) {
     .student-groups .groups-card { border-radius: 34px; }
   }
@@ -102,74 +102,55 @@ const layoutStyles = `
    Solid-Filled Geometric Icons
 ------------------------------------------------------- */
 
-function Icon({ children, size = 16, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      {children}
-    </svg>
-  );
+// Refreshed shared semantic PNGs (same filenames, no duplicate icons).
+const GROUP_ICON_BASE = '/researchFlowIcons';
+
+function solidIcon(file, path, rule = 'evenodd', accent = '') {
+  return function SolidIcon({size = 16, className, style, ...props}) {
+    const [status, setStatus] = useState('loading');
+    const url = GROUP_ICON_BASE + '/' + file;
+    return (
+      <span {...props} aria-hidden="true" className={cn('rf-group-glyph shrink-0',className)}
+        style={{display:'inline-grid',width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',...style}}>
+        {status !== 'error' && <img src={url} alt="" draggable={false} width={size} height={size}
+          onLoad={() => setStatus('loaded')} onError={() => setStatus('error')}
+          style={{gridArea:'1 / 1',width:'100%',height:'100%',opacity:0,pointerEvents:'none'}} />}
+        {status === 'loaded' ? <span style={{gridArea:'1 / 1',width:'100%',height:'100%',backgroundColor:'currentColor',
+          mask: 'url("' + url + '") center / contain no-repeat', WebkitMask: 'url("' + url + '") center / contain no-repeat',transform:'scale(1.10)'}}/>
+          : <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{gridArea:'1 / 1'}}><path d={path} fillRule={rule} clipRule={rule}/>{accent && <path d={accent} fillRule="evenodd" clipRule="evenodd" opacity=".48"/>}</svg>}
+      </span>
+    );
+  };
 }
 
-const SolidGroupsIcon = (p) => (
-  <Icon {...p}><path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" /></Icon>
-);
-const SolidProjectsIcon = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
-);
-const SolidCheckCircleIcon = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" /></Icon>
-);
-const SolidAlertCircleIcon = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></Icon>
-);
-const SolidClockIcon = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z" /></Icon>
-);
-const SolidShieldCheckIcon = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z" /></Icon>
-);
-const SolidCircleDotIcon = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 5.75a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z" /></Icon>
-);
-const SolidSupervisorIcon = (p) => (
-  <Icon {...p}><path d="M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z" /></Icon>
-);
-const SolidGraduationIcon = (p) => (
-  <Icon {...p}><path d="M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z" /></Icon>
-);
-const SolidBookIcon = (p) => (
-  <Icon {...p}><path d="M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z" /></Icon>
-);
-const SolidCalendarIcon = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z" /></Icon>
-);
-const SolidSessionIcon = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm2.5 3.75a.95.95 0 0 1 .95-.95h7.6a.95.95 0 1 1 0 1.9H8.2a.95.95 0 0 1-.95-.95Z" /></Icon>
-);
-const SolidAcademicYearIcon = (p) => (
-  <Icon {...p}><path d="M12 2.5 2.5 7l9.5 4.5L21.5 7 12 2.5Zm-8.5 7.4L12 14l8.5-4.1 1 2L12 16.5 2.5 11.9l1-2Zm0 4.5L12 18.5l8.5-4.1 1 2L12 21 2.5 16.4l1-2Z" /></Icon>
-);
-const SolidSearchIcon = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" /></Icon>
-);
-const SolidFilterIcon = (p) => (
-  <Icon {...p}><path d="M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z" /></Icon>
-);
-const SolidSlidersIcon = (p) => (
-  <Icon {...p}><path d="M4 6.25a1 1 0 0 1 1-1h5.2a2.75 2.75 0 0 1 5.1 0H19a1 1 0 1 1 0 2h-3.7a2.75 2.75 0 0 1-5.1 0H5a1 1 0 0 1-1-1Zm0 5.75a1 1 0 0 1 1-1h1.2a2.75 2.75 0 0 1 5.1 0H19a1 1 0 1 1 0 2h-7.5a2.75 2.75 0 0 1-5.1 0H5a1 1 0 0 1-1-1Zm1 4.75a1 1 0 1 0 0 2h8.2a2.75 2.75 0 0 0 5.1 0H19a1 1 0 1 0 0-2h-.7a2.75 2.75 0 0 0-5.1 0H5Z" /></Icon>
-);
-const SolidRefreshIcon = (p) => (
-  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
-);
-const SolidResetIcon = (p) => (
-  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z" /></Icon>
-);
-const SolidCloseIcon = (p) => (
-  <Icon {...p}><path d="M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z" /></Icon>
-);
-const SolidArrowUpRightIcon = (p) => (
-  <Icon {...p}><path d="M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z" /></Icon>
-);
+const SolidGroupsIcon = solidIcon('rf-users.png', 'M12 2.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5.5 19a6.5 6.5 0 0 1 13 0v1.4a1.35 1.35 0 0 1-1.35 1.35H6.85A1.35 1.35 0 0 1 5.5 20.4Z', 'evenodd', 'M4.45 5.5a3.05 3.05 0 1 0 .01 6.1 3.05 3.05 0 0 0-.01-6.1ZM19.55 5.5a3.05 3.05 0 1 0 .01 6.1 3.05 3.05 0 0 0-.01-6.1ZM4.4 13a4.7 4.7 0 0 0-4.2 4.7v1.2c0 .72.58 1.3 1.3 1.3h2.3V19a8.2 8.2 0 0 1 1.9-5.25ZM19.6 13a4.7 4.7 0 0 1 4.2 4.7v1.2c0 .72-.58 1.3-1.3 1.3h-2.3V19a8.2 8.2 0 0 0-1.9-5.25Z');
+const SolidCheckCircleIcon = solidIcon('rf-check-circle.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm5.26 7.62-6.1 6.35a1.24 1.24 0 0 1-1.76.02l-2.9-2.9a1.25 1.25 0 0 1 1.77-1.77l1.98 1.99 5.2-5.42a1.25 1.25 0 1 1 1.81 1.73Z', 'evenodd', '');
+const SolidAlertCircleIcon = solidIcon('rf-alert.png', 'M12 2.1a9.9 9.9 0 1 0 0 19.8 9.9 9.9 0 0 0 0-19.8Zm-1.4 5.8a1.4 1.4 0 1 1 2.8 0v4.7a1.4 1.4 0 0 1-2.8 0Zm1.4 7.1a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9Z', 'evenodd', '');
+const SolidClockIcon = solidIcon('rf-clock.png', 'M12 3.2a8.8 8.8 0 1 0 8.8 8.8A8.81 8.81 0 0 0 12 3.2Zm0 2.6a6.2 6.2 0 1 1 0 12.4 6.2 6.2 0 0 1 0-12.4Zm-1.3 1.1a1.3 1.3 0 0 1 2.6 0v4.45l3.15 2a1.3 1.3 0 0 1-1.39 2.2L11.3 13.2a1.3 1.3 0 0 1-.6-1.1Z', 'evenodd', 'M12 1a11 11 0 0 1 11 11h-2.1A8.9 8.9 0 0 0 12 3.1Z');
+const SolidShieldCheckIcon = solidIcon('rf-shield-check.png', 'M12 2.3 20.5 6v5.3c0 5-3.2 9-8.5 11-5.3-2-8.5-6-8.5-11V6Zm4.65 7.4a1.2 1.2 0 0 0-1.7.05l-4.05 4.18-1.89-1.9a1.2 1.2 0 1 0-1.7 1.7l2.76 2.76a1.2 1.2 0 0 0 1.72-.02l4.91-5.08a1.2 1.2 0 0 0-.05-1.69Z', 'evenodd', '');
+const SolidSupervisorIcon = solidIcon('rf-faculty.png', 'M7.1 7.4c0-3.15 2-5.3 4.9-5.3 3.2 0 4.9 2.3 4.9 5.1v1.1H15v-1l-1.9-1.5-4.2 1.6v.9H7.1Zm1.25 1.8h2.9v1.7h1.5V9.2h2.9v2.1c0 2.17-1.6 3.7-3.65 3.7s-3.65-1.53-3.65-3.7ZM4.2 21.7v-2a5.6 5.6 0 0 1 4.5-5.5l2.1 2.2L9.7 20l2.3 1.7H4.2Zm15.6 0H12l2.3-1.7-1.1-3.6 2.1-2.2a5.6 5.6 0 0 1 4.5 5.5Z', 'evenodd', 'M11.2 16.9h1.6l.8 2.8-1.6 1.4-1.6-1.4ZM6.4 8.2h4.3v1.1h2.6V8.2h4.3v2.3h-4.3V10h-2.6v.5H6.4Z');
+const SolidGraduationIcon = solidIcon('rf-graduation-cap.png', 'M12 2.8 23 7.9 12 13 2.9 8.8v5.8a1.05 1.05 0 0 1-2.1 0V8.2L0 7.9ZM6 12.3l6 2.8 6-2.8v4.1c0 2.15-2.7 4.15-6 4.15s-6-2-6-4.15Z', 'evenodd', 'M12 13l6-2.8v2.1l-6 2.8-6-2.8v-2.1Z');
+const SolidBookIcon = solidIcon('rf-book-open.png', 'M2.3 4.3c3.7-1.2 6.6-.4 8.65 1.35v14.1C8.5 18.1 5.7 17.8 2.3 18.8Zm19.4 0c-3.7-1.2-6.6-.4-8.65 1.35v14.1c2.45-1.65 5.25-1.95 8.65-.95ZM4.5 7.75v1.4c1.65-.23 3.12.01 4.25.65V8.3c-1.35-.6-2.77-.77-4.25-.55Zm10.75.55v1.5c1.13-.64 2.6-.88 4.25-.65v-1.4c-1.48-.22-2.9-.05-4.25.55Z', 'evenodd', 'M2.3 20.3c3.4-1.05 6.2-.7 9.7 1.4 3.5-2.1 6.3-2.45 9.7-1.4V22c-3.5-1-6.3-.7-9.7 1.1C8.6 21.3 5.8 21 2.3 22Z');
+const SolidCalendarIcon = solidIcon('rf-deadline.png', 'M4.3 2h2.4v20H4.3Zm3.8 2.3c2.5-1.4 4.7-.3 6.5.2 1.6.45 3.2.4 5.1-.65v10.4c-1.9 1-3.7 1.2-5.6.65-1.8-.5-4.1-1.55-6-.15Z', 'evenodd', 'M8.1 14.75c1.9-1.4 4.2-.35 6 .15 1.9.55 3.7.35 5.6-.65v2.1c-1.9 1-3.7 1.2-5.6.65-1.8-.5-4.1-1.55-6-.15Z');
+const SolidSessionIcon = solidIcon('rf-calendar.png', 'M7 2a1.25 1.25 0 0 1 1.25 1.25v1.5h7.5v-1.5a1.25 1.25 0 1 1 2.5 0v1.5h1.5A2.25 2.25 0 0 1 22 7v2.3H2V7a2.25 2.25 0 0 1 2.25-2.25h1.5v-1.5A1.25 1.25 0 0 1 7 2ZM2 11h20v8.6a2.4 2.4 0 0 1-2.4 2.4H4.4A2.4 2.4 0 0 1 2 19.6Zm4 2.5v2.7h2.7v-2.7Zm4.65 0v2.7h2.7v-2.7Zm4.65 0v2.7H18v-2.7ZM6 18v2h2.7v-2Zm4.65 0v2h2.7v-2Z', 'evenodd', '');
+const SolidAcademicYearIcon = solidIcon('rf-layers.png', 'M12 2.3 22 7.1 12 12 2 7.1ZM2 15.1l10 5 10-5v2.6l-10 5-10-5Z', 'evenodd', 'M2 9.8l10 5 10-5v2.6l-10 5-10-5Z');
+const SolidSearchIcon = solidIcon('rf-search.png', 'M10.3 2.2a8.1 8.1 0 1 0 4.9 14.56l4.7 4.7a1.4 1.4 0 0 0 1.98-1.98l-4.7-4.7A8.1 8.1 0 0 0 10.3 2.2Zm0 3a5.1 5.1 0 1 1 0 10.2 5.1 5.1 0 0 1 0-10.2Z', 'evenodd', '');
+const SolidSlidersIcon = solidIcon('rf-sliders.png', 'M3 5.6h4.8v2.2H3a1.1 1.1 0 0 1 0-2.2Zm10.4 0H21a1.1 1.1 0 0 1 0 2.2h-7.6ZM3 11h10.8v2.2H3A1.1 1.1 0 0 1 3 11Zm16.4 0H21a1.1 1.1 0 0 1 0 2.2h-1.6ZM3 16.4h3.3v2.2H3a1.1 1.1 0 0 1 0-2.2Zm8.9 0H21a1.1 1.1 0 0 1 0 2.2h-9.1Z', 'evenodd', 'M10.6 3.7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm6 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7.5 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z');
+const SolidRefreshIcon = solidIcon('rf-refresh.png', 'M12 2.8a9.2 9.2 0 0 1 7.1 3.3V3.8h2.7v7h-7V8.1h2.8A6.5 6.5 0 0 0 5.6 10.5H2.85A9.2 9.2 0 0 1 12 2.8ZM21.15 13.5A9.2 9.2 0 0 1 4.9 17.9v2.3H2.2v-7h7v2.7H6.4a6.5 6.5 0 0 0 12-2.4Z', 'evenodd', '');
+const SolidResetIcon = solidIcon('rf-reset.png', 'M12 3a9 9 0 1 1-8.8 10.9h2.8a6.2 6.2 0 1 0 .8-5.4h3v2.7H2.8v-7h2.7v2.1A9 9 0 0 1 12 3Zm-1.2 4.7h2.4v4l2.6 1.8-1.4 2-3.6-2.5Z', 'evenodd', '');
+const SolidCloseIcon = solidIcon('rf-close.png', 'M5.2 3.5 12 10.3l6.8-6.8 1.7 1.7L13.7 12l6.8 6.8-1.7 1.7-6.8-6.8-6.8 6.8-1.7-1.7 6.8-6.8-6.8-6.8Z', 'evenodd', '');
+const SolidArrowUpRightIcon = solidIcon('rf-arrow-up-right.png', 'M6 3h13a2 2 0 0 1 2 2v13a1.5 1.5 0 1 1-3 0V8.12L5.6 20.5 3.5 18.4 15.88 6H6a1.5 1.5 0 0 1 0-3Z', 'evenodd', '');
+const SolidActiveIcon = solidIcon('rf-status-active.png', 'M12 2.3a9.7 9.7 0 1 0 0 19.4 9.7 9.7 0 0 0 0-19.4Zm0 3a6.7 6.7 0 1 1 0 13.4 6.7 6.7 0 0 1 0-13.4Z', 'evenodd', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z');
+const SolidInactiveIcon = solidIcon('rf-status-inactive.png', 'M12 2.3a9.7 9.7 0 1 0 0 19.4 9.7 9.7 0 0 0 0-19.4Zm0 3a6.7 6.7 0 1 1 0 13.4 6.7 6.7 0 0 1 0-13.4Z', 'evenodd', 'M8 10.7h8a1.3 1.3 0 1 1 0 2.6H8a1.3 1.3 0 0 1 0-2.6Z');
+const SolidPendingIcon = solidIcon('rf-status-pending.png', 'M5 2.3h14a1.35 1.35 0 1 1 0 2.7h-.5v2a6.4 6.4 0 0 1-3.2 5.7 6.4 6.4 0 0 1 3.2 5.7v.6h.5a1.35 1.35 0 1 1 0 2.7H5a1.35 1.35 0 1 1 0-2.7h.5v-.6a6.4 6.4 0 0 1 3.2-5.7A6.4 6.4 0 0 1 5.5 7V5H5a1.35 1.35 0 1 1 0-2.7Zm3.2 2.7v2c0 2.1 1.4 3.2 3.8 4.7 2.4-1.5 3.8-2.6 3.8-4.7V5Zm3.8 9c-2.4 1.5-3.8 2.7-3.8 4.4v.6h7.6v-.6c0-1.7-1.4-2.9-3.8-4.4Z', 'evenodd', 'M9.2 7h5.6c-.25 1.3-1.2 2.15-2.8 3.15C10.4 9.15 9.45 8.3 9.2 7Z');
+const SolidDeclinedIcon = solidIcon('rf-status-declined.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2ZM8.65 6.9 12 10.25l3.35-3.35 1.75 1.75L13.75 12l3.35 3.35-1.75 1.75L12 13.75 8.65 17.1 6.9 15.35 10.25 12 6.9 8.65Z', 'evenodd', '');
+const SolidSubmittedIcon = solidIcon('rf-status-submitted.png', 'M21.7 2.4 2.1 10.5c-1.2.48-1.1 1.8.2 2.05l6.6 1.45 9-7.7-6.7 9.5 1.6 5.3c.32 1.05 1.55 1.1 2 .08l8-17.3c.47-1.08-.14-1.93-1.1-1.48Z', 'evenodd', 'M9 14.5 8.7 20l3.1-3.5Z');
+const SolidWarningIcon = solidIcon('rf-warning.png', 'M10.2 3.45a2.08 2.08 0 0 1 3.6 0l9.05 15.7A1.95 1.95 0 0 1 21.16 22H2.84a1.95 1.95 0 0 1-1.69-2.85Zm.45 5.9v4.4a1.35 1.35 0 1 0 2.7 0v-4.4a1.35 1.35 0 1 0-2.7 0Zm1.35 6.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z', 'evenodd', '');
+const SolidEditIcon = solidIcon('rf-edit.png', 'M14.8 4.25 19.75 9.2 8.1 20.85 2.45 21.55l.7-5.65ZM17 2.05a1.6 1.6 0 0 1 2.25 0l2.7 2.7a1.6 1.6 0 0 1 0 2.25l-1 1-5-5Z', 'evenodd', 'M4.6 16.2 13.9 6.9l1.2 1.2-9.3 9.3Z');
+const SolidChevronDownIcon = solidIcon('rf-chevron-down.png', 'M4.1 7.3a1.5 1.5 0 0 1 2.12 0L12 13.08l5.78-5.78a1.5 1.5 0 1 1 2.12 2.12l-6.84 6.84a1.5 1.5 0 0 1-2.12 0L4.1 9.42a1.5 1.5 0 0 1 0-2.12Z', 'evenodd', '');
+const SolidCheckIcon = solidIcon('rf-check.png', 'M20.6 5.5a1.55 1.55 0 0 1 .1 2.2L10.3 19a1.55 1.55 0 0 1-2.25.05L3.3 14.3a1.55 1.55 0 1 1 2.2-2.2l3.6 3.6 9.3-10.1a1.55 1.55 0 0 1 2.2-.1Z', 'evenodd', '');
+const SolidArchiveIcon = solidIcon('rf-archive.png', 'M3.4 9.6h17.2v10a2.2 2.2 0 0 1-2.2 2.2H5.6a2.2 2.2 0 0 1-2.2-2.2Zm5.1 3.2a1.25 1.25 0 1 0 0 2.5h7a1.25 1.25 0 1 0 0-2.5Z', 'evenodd', 'M3.2 2.8h17.6A2.2 2.2 0 0 1 23 5v2.8H1V5a2.2 2.2 0 0 1 2.2-2.2Z');
+const SolidReviewIcon = solidIcon('rf-review.png', 'M5.05 4H8v3h8V4h2.95A2.05 2.05 0 0 1 21 6.05v13.9A2.05 2.05 0 0 1 18.95 22H5.05A2.05 2.05 0 0 1 3 19.95V6.05A2.05 2.05 0 0 1 5.05 4Zm2.25 8.3v2h2v-2Zm4.1 0v2h5.3v-2Zm-4.1 4.2v2h2v-2Zm4.1 0v2h5.3v-2Z', 'evenodd', 'M9 2h6a1.3 1.3 0 0 1 1.3 1.3V6H7.7V3.3A1.3 1.3 0 0 1 9 2Z');
 
 /* -------------------------------------------------------
    Surface Tokens
@@ -391,10 +372,15 @@ function StatusBadge({ status }) {
       ? 'Accepted'
       : status.split(/[_\s-]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
 
-  const IconComp = needsAttention ? SolidAlertCircleIcon
-    : waiting ? SolidClockIcon
+  const IconComp = status === 'expired' ? SolidWarningIcon
+    : ['rejected', 'edit_declined', 'cancelled'].includes(status) ? SolidDeclinedIcon
+    : waiting ? SolidPendingIcon
     : completed ? SolidCheckCircleIcon
-    : inactive ? SolidCircleDotIcon
+    : status === 'archived' ? SolidArchiveIcon
+    : status === 'unavailable' ? SolidAlertCircleIcon
+    : inactive ? SolidInactiveIcon
+    : status === 'editing_available' ? SolidEditIcon
+    : status === 'active' ? SolidActiveIcon
     : SolidShieldCheckIcon;
 
   const badgeTone = needsAttention
@@ -492,9 +478,11 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
         )}
       >
         {hasRejectedSubmission ? (
-          <SolidAlertCircleIcon size={16} className="shrink-0" />
-        ) : (
+          <SolidDeclinedIcon size={16} className="shrink-0" />
+        ) : hasAcceptedSubmission ? (
           <SolidCheckCircleIcon size={16} className="shrink-0" />
+        ) : (
+          <SolidSubmittedIcon size={16} className="shrink-0" />
         )}
         <span>
           {hasAcceptedSubmission ? 'Accepted' : hasRejectedSubmission ? 'Rejected' : 'Submitted'}
@@ -523,6 +511,7 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
             to={`${groupPath}#request-approval`}
             className="inline-flex h-10 w-full min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-4 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-200 dark:hover:bg-zinc-700/80"
           >
+            <SolidReviewIcon size={15} className="shrink-0" />
             <span>Request for Approval</span>
           </Link>
         )}
@@ -545,7 +534,7 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
         aria-disabled="true"
         className="inline-flex h-11 w-full min-w-0 cursor-not-allowed select-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-zinc-100 px-4 text-sm font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
       >
-        <SolidAlertCircleIcon size={16} className="shrink-0" />
+        <SolidWarningIcon size={16} className="shrink-0" />
         <span>Expired</span>
       </span>
     );
@@ -568,6 +557,7 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
 }
 
 function GroupCard({ group }) {
+  const [showDetails, setShowDetails] = useState(false);
   const id = getGroupId(group);
   const queryClient = useQueryClient();
   const name = getGroupName(group);
@@ -621,11 +611,11 @@ function GroupCard({ group }) {
   const description = group.description || group.short_description || group.project_description || '';
 
   return (
-    <article className={cn(card, 'groups-detail-card flex h-full min-w-0 flex-col p-4 sm:p-5')}>
+    <article className={cn(card, 'groups-detail-card flex h-full min-w-0 flex-col p-3.5 sm:p-5')}>
       <div className="groups-card-header">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11 bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400')}>
-            <SolidProjectsIcon size={18} />
+          <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11 bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300')}>
+            <SolidGroupsIcon size={18} />
           </div>
           <h3 className="min-w-0 break-words text-sm font-bold leading-snug tracking-tight text-zinc-950 dark:text-white sm:text-base">
             {name}
@@ -642,10 +632,12 @@ function GroupCard({ group }) {
 
       <div className="mt-4 min-w-0 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
         <InfoRow icon={SolidSupervisorIcon} label="Supervisor" filled={supervisor!=='Not assigned'} tone="text-emerald-600 dark:text-emerald-400">{supervisor}</InfoRow>
-        {branch && <InfoRow icon={SolidGraduationIcon} label="Branch" tone="text-orange-600 dark:text-orange-400">{branch}</InfoRow>}
-        {semester && <InfoRow icon={SolidBookIcon} label="Semester" tone="text-emerald-600 dark:text-emerald-400">Semester {semester}</InfoRow>}
+        <div className={cn('groups-academic-rows divide-y divide-zinc-100 dark:divide-zinc-700/60', !showDetails && 'hidden md:block')}>
+        {branch && <InfoRow icon={SolidBookIcon} label="Branch" tone="text-orange-600 dark:text-orange-400">{branch}</InfoRow>}
+        {semester && <InfoRow icon={SolidGraduationIcon} label="Semester" tone="text-emerald-600 dark:text-emerald-400">Semester {semester}</InfoRow>}
         {session && <InfoRow icon={SolidSessionIcon} label="Session">{session}</InfoRow>}
-        {academicYear && <InfoRow icon={SolidAcademicYearIcon} label="Academic Year" tone="text-violet-600 dark:text-violet-400">{academicYear}</InfoRow>}
+        {academicYear && <InfoRow icon={SolidAcademicYearIcon} label="Academic Year" tone="text-sky-600 dark:text-sky-400">{academicYear}</InfoRow>}
+        </div>
 
         <InfoRow icon={SolidCalendarIcon} label="Deadline" filled={!!deadline} tone={deadline?.expired?'text-rose-600 dark:text-rose-400':'text-amber-600 dark:text-amber-400'}>
           {deadline ? (
@@ -661,15 +653,22 @@ function GroupCard({ group }) {
           )}
         </InfoRow>
 
-        <InfoRow icon={SolidClockIcon} label="Last updated" filled={!!updatedAt}>
-          {updatedAt ? <span className="whitespace-nowrap">{formatDate(updatedAt)}</span> : 'Not available'}
-        </InfoRow>
+        <div className={cn(!showDetails && 'hidden md:block')}>
+          <InfoRow icon={SolidClockIcon} label="Last updated" filled={!!updatedAt}>
+            {updatedAt ? <span className="whitespace-nowrap">{formatDate(updatedAt)}</span> : 'Not available'}
+          </InfoRow>
+        </div>
+        <button type="button" aria-expanded={showDetails} onClick={() => setShowDetails(v => !v)}
+          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-full px-1 text-xs font-semibold text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-400 dark:hover:text-white md:hidden">
+          <span>{showDetails ? 'Fewer details' : 'More details'}</span>
+          <SolidChevronDownIcon size={14} className={cn('transition-transform',showDetails && 'rotate-180')}/>
+        </button>
       </div>
 
       {/* Rounded Approval Status Card */}
       <dl
         aria-label="Approval status"
-        className="mt-3.5 min-w-0 divide-y divide-zinc-100 rounded-[24px] border border-zinc-200/90 bg-zinc-50/70 px-3.5 py-1 dark:divide-zinc-700/60 dark:border-zinc-700/70 dark:bg-zinc-900/35 sm:px-4"
+        className="mt-3.5 min-w-0 divide-y divide-zinc-100 rounded-[26px] border border-zinc-200/90 bg-zinc-50/70 px-3.5 py-1 dark:divide-zinc-700/60 dark:border-zinc-700/70 dark:bg-zinc-900/35 sm:px-4"
       >
         <div className="groups-approval-row py-2.5">
           <dt className={cn('break-words text-xs font-medium leading-snug', muted)}>
@@ -859,20 +858,20 @@ export default function StudentGroupsPage() {
         <StudentGroupBreadcrumb />
       </div>
 
-      <section className={cn(card, 'p-4 sm:p-6')}>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+      <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className={cn(iconBox, 'h-11 w-11 bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400 sm:h-14 sm:w-14')}>
-              <SolidGroupsIcon size={22} />
+            <span className={cn(iconBox, 'h-11 w-11 text-sky-600 dark:text-sky-400')}>
+              <SolidGroupsIcon size={19} />
             </span>
             <div className="min-w-0">
-              <h1 className="break-words text-lg font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">My Groups</h1>
-              <p className={cn('mt-0.5 hidden max-w-2xl text-sm leading-6 sm:block', muted)}>View your assigned groups, supervisors, members and project deadlines.</p>
+              <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-zinc-950 dark:text-white lg:text-2xl">My Groups</h1>
+              <p className={cn('mt-0.5 max-w-2xl text-sm leading-5', muted)}>View your assigned groups, supervisors, members and project deadlines.</p>
             </div>
           </div>
           <button type="button" onClick={handleManualRefresh} disabled={isFetching} aria-label="Refresh groups" aria-busy={isFetching}
-            className={cn(actionButton, 'min-h-10 shrink-0 px-3 text-xs sm:px-5 sm:text-sm')}>
-            <SolidRefreshIcon size={15} className={cn('shrink-0', isFetching ? 'animate-spin' : '')} />
+            className={cn(buttonBase, 'min-h-10 w-full shrink-0 border border-zinc-200 bg-white px-3.5 text-sm text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:w-auto')}>
+            <SolidRefreshIcon size={15} className={cn('shrink-0 text-emerald-600 dark:text-emerald-400', isFetching && 'motion-safe:animate-spin')} />
             <span>{isFetching ? 'Refreshing...' : 'Refresh'}</span>
           </button>
         </div>
@@ -897,7 +896,7 @@ export default function StudentGroupsPage() {
 
       <GroupMetricStrip items={[
         { label: 'Total groups', value: dash ? '—' : stats.total, hint: 'Groups assigned to you', icon: SolidGroupsIcon, tone: 'text-sky-600 dark:text-sky-400' },
-        { label: 'Active groups', value: dash ? '—' : stats.active, hint: 'Currently open before deadline', icon: SolidProjectsIcon, tone: 'text-violet-600 dark:text-violet-400' },
+        { label: 'Active groups', value: dash ? '—' : stats.active, hint: 'Currently open before deadline', icon: SolidActiveIcon, tone: 'text-sky-600 dark:text-sky-400' },
         { label: 'Completed', value: dash ? '—' : stats.completed, hint: 'Completed or accepted', icon: SolidCheckCircleIcon, tone: 'text-emerald-600 dark:text-emerald-400' },
       ]} />
 
@@ -923,12 +922,12 @@ export default function StudentGroupsPage() {
       )}
 
       {/* Find a Group — Search + Popover Filter Button */}
-      <section className={cn(card, 'min-w-0 space-y-4 p-4 sm:p-5')}>
+      <section className={cn(card, 'min-w-0 space-y-3 p-3.5 sm:space-y-4 sm:p-5')}>
         <div className="flex min-w-0 items-center gap-3">
-          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidFilterIcon size={17} /></span>
+          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidSearchIcon size={17} /></span>
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-bold text-zinc-950 dark:text-white">Find a group</h2>
-            <p className={cn('text-xs sm:text-sm', muted)}>Search by group name, group ID or supervisor.</p>
+            <p className={cn('hidden text-xs sm:block sm:text-sm', muted)}>Search by group name, group ID or supervisor.</p>
           </div>
           {hasFilters && (
             <button
@@ -1016,7 +1015,7 @@ export default function StudentGroupsPage() {
                       )}
                     >
                       <span>{option.label}</span>
-                      {selected && <SolidCheckCircleIcon size={15} className="shrink-0" />}
+                      {selected && <SolidCheckIcon size={15} className="shrink-0" />}
                     </button>
                   );
                 })}
@@ -1029,7 +1028,7 @@ export default function StudentGroupsPage() {
           <span className={cn('text-sm font-medium', muted)}>
             {filteredGroups.length} of {groups.length} groups
           </span>
-          <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">
+          <span className="hidden text-xs font-medium text-zinc-400 dark:text-zinc-500 sm:inline">
             {stats.inactive} inactive or closed
           </span>
         </div>
@@ -1038,7 +1037,7 @@ export default function StudentGroupsPage() {
       {/* Groups List */}
       <section className="min-w-0 space-y-4" aria-labelledby="your-groups-heading">
         <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidProjectsIcon size={18} /></span>
+          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidGroupsIcon size={18} className="text-sky-600 dark:text-sky-400" /></span>
           <div>
             <h2 id="your-groups-heading" className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white">Your groups</h2>
           </div>

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,93 +7,59 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
 import { cn } from '../../lib/utils';
 import StudentGroupBreadcrumb from '../student/StudentGroupBreadcrumb';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 
-function Icon({ children, size = 16, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      {children}
-    </svg>
-  );
+const IDEA_ICON_BASE = '/researchFlowIcons';
+
+function solidIcon(file, path, rule = 'evenodd', accent = '') {
+  return function SolidIcon({size = 16, className, style, ...props}) {
+    const [status, setStatus] = useState('loading');
+    const url = IDEA_ICON_BASE + '/' + file;
+    return (
+      <span {...props} aria-hidden="true" className={cn('rf-idea-glyph shrink-0',className)}
+        style={{display:'inline-grid',width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',...style}}>
+        {status !== 'error' && <img src={url} alt="" draggable={false} width={size} height={size}
+          onLoad={() => setStatus('loaded')} onError={() => setStatus('error')}
+          style={{gridArea:'1 / 1',width:'100%',height:'100%',opacity:0,pointerEvents:'none'}} />}
+        {status === 'loaded' ? <span style={{gridArea:'1 / 1',width:'100%',height:'100%',backgroundColor:'currentColor',
+          mask: 'url("' + url + '") center / contain no-repeat', WebkitMask: 'url("' + url + '") center / contain no-repeat',transform:'scale(1.10)'}}/>
+          : <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{gridArea:'1 / 1'}}><path d={path} fillRule={rule} clipRule={rule}/>{accent && <path d={accent} fillRule="evenodd" clipRule="evenodd" opacity=".48"/>}</svg>}
+      </span>
+    );
+  };
 }
 
-const AlertCircle = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" /></Icon>
-);
-const ArrowRight = (p) => (
-  <Icon {...p}><path fillRule="evenodd" d="M3 10.5h12L10 5.5l2-2L21 12l-9 8.5-2-2 5-5H3Z" /></Icon>
-);
-const ArrowLeft = (p) => (
-  <Icon {...p}><path fillRule="evenodd" d="M21 10.5H9l5-5-2-2L3 12l9 8.5 2-2-5-5h12Z" /></Icon>
-);
-const BookOpen = (p) => (
-  <Icon {...p}><path d="M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z" /></Icon>
-);
-const Check = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M19.7 6.3a1 1 0 0 1 0 1.4l-9.5 9.5a1 1 0 0 1-1.4 0l-4.5-4.5a1 1 0 1 1 1.4-1.4l3.8 3.8 8.8-8.8a1 1 0 0 1 1.4 0Z" /></Icon>
-);
-const Clock = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 2.25a9.75 9.75 0 1 0 0 19.5 9.75 9.75 0 0 0 0-19.5Zm.85 4.9a.85.85 0 0 0-1.7 0v5.2c0 .23.09.44.25.6l3.1 3.1a.85.85 0 0 0 1.2-1.2l-2.85-2.85V7.15Z" /></Icon>
-);
-const Code2 = (p) => (
-  <Icon {...p}><path fillRule="evenodd" d="M7.4 5 1 12l6.4 7 2-2L5 12l4.4-5zm9.2 0-2 2 4.4 5-4.4 5 2 2 6.4-7zM12 4h2.5L12 20H9.5z" /></Icon>
-);
-const Copy = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M7.5 3.75A2.75 2.75 0 0 1 10.25 1h7.5A2.75 2.75 0 0 1 20.5 3.75v9.5A2.75 2.75 0 0 1 17.75 16H16v1.75A2.75 2.75 0 0 1 13.25 20.5h-7.5A2.75 2.75 0 0 1 3 17.75v-9.5A2.75 2.75 0 0 1 5.75 5.5H7.5V3.75Zm2 1.75h3.75A2.75 2.75 0 0 1 16 8.25V14h1.75a.75.75 0 0 0 .75-.75v-9.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0-.75.75V5.5Z" /></Icon>
-);
-const Cpu = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M9 2.75a.75.75 0 0 1 .75.75V5h4.5V3.5a.75.75 0 0 1 1.5 0V5h1.5A2.75 2.75 0 0 1 20 7.75V9h1.5a.75.75 0 0 1 0 1.5H20v3h1.5a.75.75 0 0 1 0 1.5H20v1.25A2.75 2.75 0 0 1 17.25 19h-1.5v1.5a.75.75 0 0 1-1.5 0V19h-4.5v1.5a.75.75 0 0 1-1.5 0V19h-1.5A2.75 2.75 0 0 1 4 16.25V15H2.5a.75.75 0 0 1 0-1.5H4v-3H2.5a.75.75 0 0 1 0-1.5H4V7.75A2.75 2.75 0 0 1 6.75 5h1.5V3.5A.75.75 0 0 1 9 2.75Zm.5 6.75a.75.75 0 0 0-.75.75v3.5c0 .41.34.75.75.75h5a.75.75 0 0 0 .75-.75v-3.5a.75.75 0 0 0-.75-.75h-5Z" /></Icon>
-);
-const Eye = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M12 5.25c-4.96 0-8.72 3.31-10.22 6.18a1.25 1.25 0 0 0 0 1.14C3.28 15.44 7.04 18.75 12 18.75s8.72-3.31 10.22-6.18a1.25 1.25 0 0 0 0-1.14C20.72 8.56 16.96 5.25 12 5.25Zm0 10.25a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" /></Icon>
-);
-const FileText = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M6.75 2.75A2.75 2.75 0 0 0 4 5.5v13A2.75 2.75 0 0 0 6.75 21.25h10.5A2.75 2.75 0 0 0 20 18.5V8.81a2.75 2.75 0 0 0-.8-1.94l-4.06-4.06a2.75 2.75 0 0 0-1.95-.81H6.75Zm6.25 2.1v3.4c0 .41.34.75.75.75h3.4L13 4.85Z" /></Icon>
-);
-const Filter = (p) => (
-  <Icon {...p}><path d="M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z" /></Icon>
-);
-const FolderKanban = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" /></Icon>
-);
-const GraduationCap = (p) => (
-  <Icon {...p}><path d="M12 3.5 1.75 8.5 12 13.5l8.25-4v6.75h1.5V8.5L12 3.5Zm-6.5 9.1v4.15c0 1.65 2.9 3.25 6.5 3.25s6.5-1.6 6.5-3.25V12.6L12 15.85l-6.5-3.25Z" /></Icon>
-);
-const Layers = (p) => (
-  <Icon {...p}><path fillRule="evenodd" d="M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z" /></Icon>
-);
-const Lightbulb = (p) => (
-  <Icon {...p}><path d="M12 2a7 7 0 0 1 5 12c-1 1-1.5 2-1.5 3h-7c0-1-.5-2-1.5-3a7 7 0 0 1 5-12ZM9 19h6v2H9Z" /></Icon>
-);
-const Loader2 = (p) => (
-  <Icon {...p}><path fillRule="evenodd" d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z" /></Icon>
-);
-const Plus = (p) => (
-  <Icon {...p}><path fillRule="evenodd" d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z" /></Icon>
-);
-const RefreshCw = (p) => (
-  <Icon {...p}><path d="M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z" /></Icon>
-);
-const Search = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" /></Icon>
-);
-const Shuffle = (p) => (
-  <Icon {...p}><path fillRule="evenodd" d="M16.5 3.5 21 7l-4.5 3.5V8.5H15c-1.8 0-3.1.9-4.5 2.7l-1.2 1.6c-1.7 2.2-3.4 3.2-5.8 3.2H3v-2h.5c1.8 0 3-.7 4.3-2.4l1.2-1.6C10.9 7.8 12.6 6.5 15 6.5h1.5V3.5ZM3 7h.5c1.5 0 2.8.6 4 1.8l1.4 1.5-1.3 1.7-1.2-1.3C5.5 9.4 4.6 9 3.5 9H3V7Zm18 10-4.5 3.5v-2H15c-1.5 0-2.8-.6-4-1.8l-1.4-1.5 1.3-1.7 1.2 1.3c.9 1 1.8 1.4 2.9 1.4h1.5v-2.2L21 17Z" /></Icon>
-);
-const Sparkles = (p) => (
-  <Icon {...p}><path d="M12 2l2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7ZM20 2l.7 2.3L23 5l-2.3.7L20 8l-.7-2.3L17 5l2.3-.7Z" /></Icon>
-);
-const Target = (p) => (
-  <Icon {...p}><path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" /></Icon>
-);
-const Trash2 = (p) => (
-  <Icon {...p}><path fillRule="evenodd" clipRule="evenodd" d="M9 3.75A1.75 1.75 0 0 1 10.75 2h2.5A1.75 1.75 0 0 1 15 3.75V5h4.25a.75.75 0 0 1 0 1.5h-.8l-.76 12.16A2.25 2.25 0 0 1 15.45 20.75h-6.9a2.25 2.25 0 0 1-2.24-2.09L5.55 6.5h-.8a.75.75 0 0 1 0-1.5H9V3.75Zm1.5 1.25h3V3.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25V5ZM7.05 6.5l.75 12.06a.75.75 0 0 0 .75.69h6.9a.75.75 0 0 0 .75-.69L16.95 6.5H7.05Zm3.2 3.25a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0v-5.5a.75.75 0 0 1 .75-.75Zm3.5 0a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0v-5.5a.75.75 0 0 1 .75-.75Z" /></Icon>
-);
-const Trophy = (p) => (
-  <Icon {...p}><path d="M6 3.5h12V7a6 6 0 0 1-5.25 5.95V16.5H16a1.5 1.5 0 0 1 1.5 1.5V20h-11v-2A1.5 1.5 0 0 1 8 16.5h3.25v-3.55A6 6 0 0 1 6 7V3.5Zm-2.5 2H5v2.5a3.5 3.5 0 0 1-2.5-3.36V5.5Zm15.5 0h1.5v.14A3.5 3.5 0 0 1 19 8V5.5Z" /></Icon>
-);
-const X = (p) => (
-  <Icon {...p}><path d="M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z" /></Icon>
-);
+
+const AlertCircle = solidIcon('rf-alert.png', 'M12 2.1a9.9 9.9 0 1 0 0 19.8 9.9 9.9 0 0 0 0-19.8Zm-1.4 5.8a1.4 1.4 0 1 1 2.8 0v4.7a1.4 1.4 0 0 1-2.8 0Zm1.4 7.1a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9Z', 'evenodd', '');
+const ArrowRight = solidIcon('rf-arrow-right.png', 'M3 10.5h12L10 5.5l2-2L21 12l-9 8.5-2-2 5-5H3Z', 'evenodd');
+const BookOpen = solidIcon('rf-book-open.png', 'M2.3 4.3c3.7-1.2 6.6-.4 8.65 1.35v14.1C8.5 18.1 5.7 17.8 2.3 18.8Zm19.4 0c-3.7-1.2-6.6-.4-8.65 1.35v14.1c2.45-1.65 5.25-1.95 8.65-.95ZM4.5 7.75v1.4c1.65-.23 3.12.01 4.25.65V8.3c-1.35-.6-2.77-.77-4.25-.55Zm10.75.55v1.5c1.13-.64 2.6-.88 4.25-.65v-1.4c-1.48-.22-2.9-.05-4.25.55Z', 'evenodd', 'M2.3 20.3c3.4-1.05 6.2-.7 9.7 1.4 3.5-2.1 6.3-2.45 9.7-1.4V22c-3.5-1-6.3-.7-9.7 1.1C8.6 21.3 5.8 21 2.3 22Z');
+const Check = solidIcon('rf-check.png', 'M20.6 5.5a1.55 1.55 0 0 1 .1 2.2L10.3 19a1.55 1.55 0 0 1-2.25.05L3.3 14.3a1.55 1.55 0 1 1 2.2-2.2l3.6 3.6 9.3-10.1a1.55 1.55 0 0 1 2.2-.1Z', 'evenodd', '');
+const Clock = solidIcon('rf-clock.png', 'M12 3.2a8.8 8.8 0 1 0 8.8 8.8A8.81 8.81 0 0 0 12 3.2Zm0 2.6a6.2 6.2 0 1 1 0 12.4 6.2 6.2 0 0 1 0-12.4Zm-1.3 1.1a1.3 1.3 0 0 1 2.6 0v4.45l3.15 2a1.3 1.3 0 0 1-1.39 2.2L11.3 13.2a1.3 1.3 0 0 1-.6-1.1Z', 'evenodd', 'M12 1a11 11 0 0 1 11 11h-2.1A8.9 8.9 0 0 0 12 3.1Z');
+const Copy = solidIcon('rf-copy.png', 'M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z', 'evenodd');
+const Eye = solidIcon('rf-eye.png', 'M12 4.75c4.9 0 8.7 3.05 10.4 6.55a1.6 1.6 0 0 1 0 1.4c-1.7 3.5-5.5 6.55-10.4 6.55S3.3 16.2 1.6 12.7a1.6 1.6 0 0 1 0-1.4C3.3 7.8 7.1 4.75 12 4.75Zm0 3.5a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z');
+const FileText = solidIcon('rf-file.png', 'M5 2h9l5 5v15H5Zm9 2v4h4ZM9 11l-3 3 3 3 1-1.2L8.2 14l1.8-1.8Zm6 0-1 1.2 1.8 1.8-1.8 1.8 1 1.2 3-3Z', 'evenodd');
+const Filter = solidIcon('rf-sliders.png', 'M3 5.6h4.8v2.2H3a1.1 1.1 0 0 1 0-2.2Zm10.4 0H21a1.1 1.1 0 0 1 0 2.2h-7.6ZM3 11h10.8v2.2H3A1.1 1.1 0 0 1 3 11Zm16.4 0H21a1.1 1.1 0 0 1 0 2.2h-1.6ZM3 16.4h3.3v2.2H3a1.1 1.1 0 0 1 0-2.2Zm8.9 0H21a1.1 1.1 0 0 1 0 2.2h-9.1Z', 'evenodd', 'M10.6 3.7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm6 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7.5 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z');
+const FolderKanban = solidIcon('rf-projects.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z', 'evenodd', '');
+const GraduationCap = solidIcon('rf-graduation-cap.png', 'M12 2.8 23 7.9 12 13 2.9 8.8v5.8a1.05 1.05 0 0 1-2.1 0V8.2L0 7.9ZM6 12.3l6 2.8 6-2.8v4.1c0 2.15-2.7 4.15-6 4.15s-6-2-6-4.15Z', 'evenodd', 'M12 13l6-2.8v2.1l-6 2.8-6-2.8v-2.1Z');
+const Layers = solidIcon('rf-layers.png', 'M12 2.3 22 7.1 12 12 2 7.1ZM2 15.1l10 5 10-5v2.6l-10 5-10-5Z', 'evenodd', 'M2 9.8l10 5 10-5v2.6l-10 5-10-5Z');
+const Lightbulb = solidIcon('rf-project-ideas.png', 'M12 2a7 7 0 0 0-4.38 12.46c.64.52 1.11 1.21 1.28 2.04h6.2c.17-.83.64-1.52 1.28-2.04A7 7 0 0 0 12 2ZM9 18h6a1.05 1.05 0 0 1 0 2.1H9A1.05 1.05 0 1 1 9 18Zm1.4 3.1h3.2a.8.8 0 0 1 0 1.6h-3.2a.8.8 0 0 1 0-1.6Z', 'evenodd');
+const Loader2 = solidIcon('rf-loader.png', 'M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z', 'evenodd', '');
+const RefreshCw = solidIcon('rf-refresh.png', 'M12 2.8a9.2 9.2 0 0 1 7.1 3.3V3.8h2.7v7h-7V8.1h2.8A6.5 6.5 0 0 0 5.6 10.5H2.85A9.2 9.2 0 0 1 12 2.8ZM21.15 13.5A9.2 9.2 0 0 1 4.9 17.9v2.3H2.2v-7h7v2.7H6.4a6.5 6.5 0 0 0 12-2.4Z', 'evenodd', '');
+const Search = solidIcon('rf-search.png', 'M10.3 2.2a8.1 8.1 0 1 0 4.9 14.56l4.7 4.7a1.4 1.4 0 0 0 1.98-1.98l-4.7-4.7A8.1 8.1 0 0 0 10.3 2.2Zm0 3a5.1 5.1 0 1 1 0 10.2 5.1 5.1 0 0 1 0-10.2Z', 'evenodd', '');
+const Sparkles = solidIcon('rf-sparkles.png', 'M12 2l2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7ZM20 2l.7 2.3L23 5l-2.3.7L20 8l-.7-2.3L17 5l2.3-.7Z', 'evenodd');
+const Trash2 = solidIcon('rf-trash.png', 'M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z', 'evenodd', '');
+const X = solidIcon('rf-close.png', 'M5.2 3.5 12 10.3l6.8-6.8 1.7 1.7L13.7 12l6.8 6.8-1.7 1.7-6.8-6.8-6.8 6.8-1.7-1.7 6.8-6.8-6.8-6.8Z', 'evenodd', '');
+const ProjectNew = solidIcon('rf-project-new.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm7 6.25a1 1 0 0 1 1 1v1.75h1.75a1 1 0 1 1 0 2H13v1.75a1 1 0 1 1-2 0V14.5H9.25a1 1 0 1 1 0-2H11v-1.75a1 1 0 0 1 1-1Z', 'evenodd');
+const SortIcon = solidIcon('rf-sort.png', 'M6.7 2.2a1.35 1.35 0 0 1 1.35 1.35v13.7l2.25-2.25a1.35 1.35 0 1 1 1.91 1.91l-4.54 4.54a1.35 1.35 0 0 1-1.91 0l-4.54-4.54a1.35 1.35 0 0 1 1.91-1.91l2.22 2.25V3.55A1.35 1.35 0 0 1 6.7 2.2Z', 'evenodd', 'M17.3 21.8a1.35 1.35 0 0 1-1.35-1.35V6.75L13.7 9a1.35 1.35 0 1 1-1.91-1.91l4.54-4.54a1.35 1.35 0 0 1 1.91 0l4.54 4.54A1.35 1.35 0 0 1 20.87 9l-2.22-2.25v13.7a1.35 1.35 0 0 1-1.35 1.35Z');
+const CheckCircle = solidIcon('rf-check-circle.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm5.26 7.62-6.1 6.35a1.24 1.24 0 0 1-1.76.02l-2.9-2.9a1.25 1.25 0 0 1 1.77-1.77l1.98 1.99 5.2-5.42a1.25 1.25 0 1 1 1.81 1.73Z', 'evenodd', '');
+const Code2 = solidIcon('rf-code.png', 'M7.4 5 1 12l6.4 7 2-2L5 12l4.4-5zm9.2 0-2 2 4.4 5-4.4 5 2 2 6.4-7zM12 4h2.5L12 20H9.5z', 'evenodd');
+const Cpu = solidIcon('rf-chip.png', 'M9 2.75a.75.75 0 0 1 .75.75V5h4.5V3.5a.75.75 0 0 1 1.5 0V5h1.5A2.75 2.75 0 0 1 20 7.75V9h1.5a.75.75 0 0 1 0 1.5H20v3h1.5a.75.75 0 0 1 0 1.5H20v1.25A2.75 2.75 0 0 1 17.25 19h-1.5v1.5a.75.75 0 0 1-1.5 0V19h-4.5v1.5a.75.75 0 0 1-1.5 0V19h-1.5A2.75 2.75 0 0 1 4 16.25V15H2.5a.75.75 0 0 1 0-1.5H4v-3H2.5a.75.75 0 0 1 0-1.5H4V7.75A2.75 2.75 0 0 1 6.75 5h1.5V3.5A.75.75 0 0 1 9 2.75Zm.5 6.75a.75.75 0 0 0-.75.75v3.5c0 .41.34.75.75.75h5a.75.75 0 0 0 .75-.75v-3.5a.75.75 0 0 0-.75-.75h-5Z', 'evenodd');
+const Plus = solidIcon('rf-add.png', 'M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z', 'evenodd');
+const Shuffle = solidIcon('rf-shuffle.png', 'M16.5 3.5 21 7l-4.5 3.5V8.5H15c-1.8 0-3.1.9-4.5 2.7l-1.2 1.6c-1.7 2.2-3.4 3.2-5.8 3.2H3v-2h.5c1.8 0 3-.7 4.3-2.4l1.2-1.6C10.9 7.8 12.6 6.5 15 6.5h1.5V3.5ZM3 7h.5c1.5 0 2.8.6 4 1.8l1.4 1.5-1.3 1.7-1.2-1.3C5.5 9.4 4.6 9 3.5 9H3V7Zm18 10-4.5 3.5v-2H15c-1.5 0-2.8-.6-4-1.8l-1.4-1.5 1.3-1.7 1.2 1.3c.9 1 1.8 1.4 2.9 1.4h1.5v-2.2L21 17Z', 'evenodd');
+const Target = solidIcon('rf-difficulty.png', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'evenodd');
+const Trophy = solidIcon('rf-trophy.png', 'M6 3.5h12V7a6 6 0 0 1-5.25 5.95V16.5H16a1.5 1.5 0 0 1 1.5 1.5V20h-11v-2A1.5 1.5 0 0 1 8 16.5h3.25v-3.55A6 6 0 0 1 6 7V3.5Zm-2.5 2H5v2.5a3.5 3.5 0 0 1-2.5-3.36V5.5Zm15.5 0h1.5v.14A3.5 3.5 0 0 1 19 8V5.5Z', 'nonzero');
+const ChevronDown = solidIcon('rf-chevron-down.png', 'M5.2 8.1a1.4 1.4 0 0 1 1.98 0L12 12.92l4.82-4.82a1.4 1.4 0 1 1 1.98 1.98l-5.81 5.81a1.4 1.4 0 0 1-1.98 0L5.2 10.08a1.4 1.4 0 0 1 0-1.98Z');
+const ArrowLeft = ({ className, ...props }) => <ArrowRight {...props} className={cn('rotate-180', className)} />;
 
 const DEPARTMENTS = [
   { id: '9ab7c381-ce72-4af6-a0aa-45b7291ad821', code: 'CSE', name: 'Computer Science and Engineering' },
@@ -176,9 +142,55 @@ const layoutStyles = `
   .ideas-filter-row { grid-template-columns: minmax(0, 1fr) auto; }
   .ideas-filter-fields { grid-template-columns: minmax(0, 1fr); }
   @container ideas-page (min-width: 36rem) {
-    .ideas-filter-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ideas-filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  .ideas-page :is(button,a) { -webkit-tap-highlight-color: transparent; }
+  .ideas-page :is(button,a), .rf-modal-backdrop :is(button,a) { -webkit-tap-highlight-color: transparent; }
+  .ideas-page :is(button,a):focus:not(:focus-visible), .rf-modal-backdrop :is(button,a):focus:not(:focus-visible) { outline: none; box-shadow: none; }
+  .ideas-page :is(button,a):focus-visible, .rf-modal-backdrop :is(button,a):focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
+  .ideas-branch-strip { display:flex; align-items:center; gap:.25rem; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; overscroll-behavior-inline:contain; -webkit-overflow-scrolling:touch; min-width:0; padding:.25rem .5rem; }
+  .ideas-branch-strip::-webkit-scrollbar { display:none; }
+  .ideas-branch-strip button { flex:0 0 auto; white-space:nowrap; border:0; }
+  .ideas-header-actions {
+    display:grid; width:100%; min-width:0; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem;
+  }
+  .ideas-header-actions > button {
+    min-width:0; min-height:46px; padding-inline:.65rem; gap:.4rem;
+    white-space:nowrap; font-size:.8125rem; font-weight:600;
+  }
+  .ideas-header-actions .rf-ideas-create { grid-column:1 / -1; background:#f4f6f8; border-color:#e2e7ec; color:#3D5875; }
+  .ideas-header-actions .rf-ideas-create:hover { background:#eaf0f5; }
+  .ideas-header-actions .rf-ideas-refresh {
+    gap:.4rem; background:#fff; border-color:#e1e4e8; color:#3D5875;
+    --rf-refresh-eye:#fff;
+  }
+  .ideas-header-actions .rf-ideas-refresh:hover:not(:disabled) { background:#f6f8fa; border-color:#cdd5dd; }
+  .ideas-header-actions .rf-ideas-refresh[aria-busy="true"] { background:#fff; border-color:#d7dfe7; color:#3D5875; }
+  .rf-refresh-label { min-width:0; white-space:nowrap; line-height:1.2; font-weight:600; }
+  .rf-refresh-glyph { display:inline-flex; flex:0 0 26px; width:26px; height:24px; align-items:center; justify-content:center; }
+  .dark .ideas-header-actions .rf-ideas-create { background:#26313c; border-color:#364555; color:#d3e0ec; }
+  .dark .ideas-header-actions .rf-ideas-create:hover { background:#2d3c4a; }
+  .dark .ideas-header-actions .rf-ideas-refresh { background:#232326; border-color:#3f3f46; color:#c8d8e9; --rf-refresh-eye:#232326; }
+  .dark .ideas-header-actions .rf-ideas-refresh:hover:not(:disabled) { background:#2c2c30; border-color:#52525b; }
+  .dark .ideas-header-actions .rf-ideas-refresh[aria-busy="true"] { background:#232326; border-color:#455365; color:#c8d8e9; }
+  @container ideas-page (min-width: 50rem) {
+    .ideas-header-actions { display:flex; width:auto; flex-wrap:wrap; align-items:center; }
+    .ideas-header-actions > button { min-height:44px; padding-inline:1rem; font-size:.875rem; }
+    .ideas-header-actions .rf-ideas-refresh { min-width:140px; }
+  }
+  @container ideas-page (max-width: 18rem) {
+    .ideas-header-actions > button { gap:.25rem; padding-inline:.4rem; font-size:.75rem; }
+    .ideas-header-actions .rf-ideas-refresh { gap:.2rem; padding-inline:.25rem; }
+    .rf-refresh-glyph { flex-basis:22px; width:22px; }
+    .rf-refresh-glyph > span { transform:scale(.85); }
+    .rf-refresh-label { font-size:.6875rem; }
+  }
+  .idea-card { container: idea-card / inline-size; }
+  .idea-card .idea-fact { display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr); gap:.75rem; align-items:center; }
+  .idea-card .idea-fact > :last-child { text-align:right; min-width:0; overflow-wrap:anywhere; }
+  @container idea-card (max-width: 15rem) { .idea-actions { grid-template-columns:1fr; } }
+  .ideas-page .rf-ideas-refreshing:disabled { opacity:1; cursor:wait; }
+  .ideas-page .ideas-search:focus-visible { outline:none; }
+  @media (prefers-reduced-motion: reduce) { .ideas-page *, .rf-modal-backdrop * { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
   .ideas-page .ideas-search, .ideas-page .ideas-search:focus { outline:none; border:0; box-shadow:none; }
 
   .rf-modal-backdrop {
@@ -224,6 +236,46 @@ const layoutStyles = `
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
   }
+
+  /* Floating dropdown: fixed portal above the content, independent of layout and modal clipping. */
+  .rf-idea-select { width:100%; min-width:0; max-width:100%; align-self:start; }
+  .rf-idea-select-trigger {
+    display:flex; align-items:center; gap:.65rem; width:100%; min-width:0;
+    min-height:44px; border:1px solid #e4e4e7; border-radius:999px;
+    padding:.625rem .875rem; background:#fafafa; color:#18181b;
+    font:inherit; font-size:.875rem; text-align:left; cursor:pointer;
+  }
+  .rf-idea-select-trigger:hover { background:#f4f4f5; }
+  .rf-idea-select-trigger[aria-expanded="true"] { border-color:#a1a1aa; background:#fff; }
+  .rf-idea-select-trigger:focus-visible { outline:2px solid #71717a; outline-offset:2px; }
+  .rf-idea-select-value { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rf-idea-select-chevron { color:#71717a; transition:transform .18s ease; }
+  .rf-idea-select-trigger[aria-expanded="true"] .rf-idea-select-chevron { transform:rotate(180deg); }
+  .rf-idea-select-list {
+    position:fixed; z-index:10020; display:block; box-sizing:border-box; min-width:0;
+    max-height:280px; padding:.25rem; visibility:hidden;
+    box-shadow:0 14px 38px -12px rgb(15 23 42 / .28), 0 3px 8px rgb(15 23 42 / .07);
+    overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+    scrollbar-width:thin; border:1px solid #e4e4e7; border-radius:20px; background:#fff;
+  }
+  .rf-idea-select-option {
+    display:flex; width:100%; min-width:0; align-items:center; gap:.5rem;
+    min-height:42px; padding:.625rem .75rem; border-radius:15px; color:#3f3f46;
+    font-size:.8125rem; line-height:1.4; text-align:left; cursor:pointer;
+  }
+  .rf-idea-select-option > :first-child { flex:1; min-width:0; overflow-wrap:anywhere; white-space:normal; }
+  .rf-idea-select-option[data-active="true"] { background:#f4f4f5; }
+  .rf-idea-select-option[aria-selected="true"] { color:#3D5875; background:#edf2f6; font-weight:600; }
+  .dark .rf-idea-select-trigger { border-color:#3f3f46; background:#27272a; color:#f4f4f5; }
+  .dark .rf-idea-select-trigger:hover, .dark .rf-idea-select-trigger[aria-expanded="true"] { background:#27272a; border-color:#71717a; }
+  .dark .rf-idea-select-chevron { color:#a1a1aa; }
+  .dark .rf-idea-select-list, .rf-idea-select-dark { background:#18181b; border-color:#3f3f46; box-shadow:0 14px 38px -12px rgb(0 0 0 / .7); }
+  .dark .rf-idea-select-option, .rf-idea-select-dark .rf-idea-select-option { color:#e4e4e7; }
+  .dark .rf-idea-select-option[data-active="true"], .rf-idea-select-dark .rf-idea-select-option[data-active="true"] { background:#27272a; }
+  .dark .rf-idea-select-option[aria-selected="true"], .rf-idea-select-dark .rf-idea-select-option[aria-selected="true"] { color:#bfdbfe; background:#293b4d; }
+  .rf-idea-select-option:hover:not([aria-selected="true"]) { background:#f4f4f5; }
+  .dark .rf-idea-select-option:hover:not([aria-selected="true"]), .rf-idea-select-dark .rf-idea-select-option:hover:not([aria-selected="true"]) { background:#27272a; }
+
   .rf-clean-textarea,
   .rf-clean-textarea:focus,
   .rf-clean-textarea:focus-visible {
@@ -235,7 +287,7 @@ const layoutStyles = `
 `;
 
 const card =
-  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-xs dark:border-zinc-700/60 dark:bg-zinc-900 sm:rounded-[32px]';
+  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[34px]';
 const muted = 'text-zinc-600 dark:text-zinc-400';
 const iconBox = 'flex shrink-0 items-center justify-center rounded-full';
 
@@ -256,9 +308,9 @@ const ICON = {
 const IDEAS_PER_PAGE = 12;
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#3D5875] bg-[#3D5875] px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-[#324962] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#587596] sm:px-5';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#3D5875] bg-[#3D5875] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#324962] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#587596] sm:px-5';
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-700 shadow-2xs transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/[0.05] sm:px-4';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-3.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-white/[0.05] sm:px-4';
 const dangerButton =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20';
 
@@ -296,6 +348,177 @@ function IconInput({
             inputClassName,
           )}
         />
+      )}
+    </div>
+  );
+}
+
+
+// A fully controlled, keyboard-accessible select, rendered as a viewport-clamped overlay.
+function IdeaSelect({ icon: FieldIcon, colorClass = ICON.sky, filled = false, label, value, onChange, options }) {
+  const id = useId();
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const listRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const selected = options.findIndex((option) => option.value === value);
+  const activeIndex = Math.min(Math.max(0, active), Math.max(0, options.length - 1));
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event) {
+      if (!rootRef.current?.contains(event.target) && !listRef.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [open]);
+
+  // The popup is portaled out of the container, so it never expands the filter grid.
+  // Prefer upward placement when it fits, and flip when the screen edge requires it.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = triggerRef.current;
+    const list = listRef.current;
+    if (!trigger || !list) return;
+    let frame = 0;
+
+    function positionPopup() {
+      const rect = trigger.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const leftEdge = viewport?.offsetLeft || 0;
+      const topEdge = viewport?.offsetTop || 0;
+      const viewportWidth = viewport?.width || document.documentElement.clientWidth;
+      const viewportHeight = viewport?.height || document.documentElement.clientHeight;
+      const edge = 8;
+      const gap = 7;
+      const rightEdge = leftEdge + viewportWidth;
+      const bottomEdge = topEdge + viewportHeight;
+      if (rect.bottom <= topEdge || rect.top >= bottomEdge || rect.right <= leftEdge || rect.left >= rightEdge) {
+        setOpen(false);
+        return;
+      }
+
+      const width = Math.min(rect.width, Math.max(1, viewportWidth - edge * 2));
+      const left = Math.max(leftEdge + edge, Math.min(rect.left, rightEdge - edge - width));
+      const above = Math.max(0, rect.top - topEdge - edge - gap);
+      const below = Math.max(0, bottomEdge - rect.bottom - edge - gap);
+      list.style.width = width + 'px';
+      list.style.maxHeight = '280px';
+      const naturalHeight = list.scrollHeight + 2;
+      const desired = Math.min(naturalHeight, 280);
+      const upward = above >= desired || above >= below;
+      const room = upward ? above : below;
+      if (room < 32) {
+        setOpen(false);
+        return;
+      }
+      list.style.maxHeight = Math.min(desired, room) + 'px';
+      const height = list.getBoundingClientRect().height;
+      list.style.left = left + 'px';
+      list.style.top = (upward ? rect.top - gap - height : rect.bottom + gap) + 'px';
+      list.style.visibility = 'visible';
+      list.classList.toggle('rf-idea-select-dark', Boolean(trigger.closest('.dark')));
+      list.dataset.placement = upward ? 'top' : 'bottom';
+    }
+
+    function schedule(event) {
+      if (event?.type === 'scroll' && event.target instanceof Node && list.contains(event.target)) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(positionPopup);
+    }
+    positionPopup();
+    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', schedule, true);
+    window.visualViewport?.addEventListener('resize', schedule);
+    window.visualViewport?.addEventListener('scroll', schedule);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    observer?.observe(trigger);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', schedule, true);
+      window.visualViewport?.removeEventListener('resize', schedule);
+      window.visualViewport?.removeEventListener('scroll', schedule);
+      observer?.disconnect();
+    };
+  }, [open, options.length]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    const row = list?.children[activeIndex];
+    if (!row || !list) return;
+    const parentRect = list.getBoundingClientRect();
+    const rect = row.getBoundingClientRect();
+    if (rect.top < parentRect.top + 4) list.scrollTop -= parentRect.top + 4 - rect.top;
+    else if (rect.bottom > parentRect.bottom - 4) list.scrollTop += rect.bottom - parentRect.bottom + 4;
+  }, [open, activeIndex]);
+
+  function showList(index = Math.max(0, selected)) {
+    if (!options.length) return;
+    setActive(index);
+    setOpen(true);
+  }
+  function choose(index) {
+    if (!options[index]) return;
+    onChange(options[index].value);
+    setOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }
+  function onKeyDown(event) {
+    const { key } = event;
+    if (key === 'Escape' && open) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    } else if (key === 'Tab') {
+      setOpen(false);
+    } else if (key === 'Enter' || key === ' ') {
+      event.preventDefault();
+      if (open) choose(activeIndex);
+      else showList();
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+      event.preventDefault();
+      if (key === 'Home') showList(0);
+      else if (key === 'End') showList(options.length - 1);
+      else if (!open) showList();
+      else setActive((i) => Math.max(0, Math.min(options.length - 1, i + (key === 'ArrowDown' ? 1 : -1))));
+    } else if (key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      const next = options.findIndex((option, i) => i > (open ? activeIndex : selected) && option.label.toLowerCase().startsWith(key.toLowerCase()));
+      const first = next >= 0 ? next : options.findIndex((option) => option.label.toLowerCase().startsWith(key.toLowerCase()));
+      if (first >= 0) { event.preventDefault(); showList(first); }
+    }
+  }
+
+  return (
+    <div ref={rootRef} className="rf-idea-select">
+      <button ref={triggerRef} type="button" role="combobox" aria-label={label}
+        aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined}
+        aria-activedescendant={open && options.length ? id + '-' + activeIndex : undefined}
+        className="rf-idea-select-trigger"
+        onClick={() => open ? setOpen(false) : showList()}
+        onKeyDown={onKeyDown}
+        onBlur={(event) => { if (event.relatedTarget && !rootRef.current?.contains(event.relatedTarget) && !listRef.current?.contains(event.relatedTarget)) setOpen(false); }}
+      >
+        {FieldIcon && <FieldIcon size={16} className={cn('shrink-0', iconToneClass(filled, colorClass))} />}
+        <span className="rf-idea-select-value" title={options[selected]?.label}>{options[selected]?.label || label}</span>
+        <ChevronDown size={14} className="rf-idea-select-chevron" />
+      </button>
+      {open && typeof document !== 'undefined' && createPortal(
+        <div ref={listRef} id={id} role="listbox" aria-label={label} className="rf-idea-select-list">
+          {options.map((option, index) => (
+            <div key={option.value} id={id + '-' + index} role="option"
+              aria-selected={option.value === value} data-active={index === activeIndex}
+              className="rf-idea-select-option"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(index)}
+            >
+              <span>{option.label}</span>
+              {option.value === value && <Check size={15} className="shrink-0" />}
+            </div>
+          ))}
+        </div>, document.body
       )}
     </div>
   );
@@ -435,10 +658,10 @@ function useBodyScrollLock(locked) {
 function SummaryStrip({ stats, loading, selected, onSelect }) {
   const items = [
     ['all', 'All ideas', stats.total, Lightbulb, 'violet'],
-    ['easy', 'Easy', stats.easy, Sparkles, 'emerald'],
-    ['medium', 'Intermediate', stats.medium, Code2, 'sky'],
+    ['easy', 'Easy', stats.easy, Target, 'emerald'],
+    ['medium', 'Intermediate', stats.medium, Target, 'sky'],
     ['hard', 'Hard', stats.hard, Target, 'amber'],
-    ['advanced', 'Advanced', stats.advanced, Layers, 'violet'],
+    ['advanced', 'Advanced', stats.advanced, Target, 'violet'],
   ];
 
   return (
@@ -453,11 +676,10 @@ function SummaryStrip({ stats, loading, selected, onSelect }) {
                 aria-pressed={selected === id}
                 className={cn(
                   'ideas-metric flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 py-2 text-left transition',
-                  selected === id && 'ring-1 ring-zinc-300 dark:ring-zinc-600',
                 )}
               >
                 <MetricIcon size={17} className={loading || !value ? 'text-zinc-400' : ICON[tone]} />
-                <span className={cn('whitespace-nowrap text-sm font-medium', loading || !value ? muted : 'text-zinc-900 dark:text-white')}>
+                <span className={cn('whitespace-nowrap text-sm', selected === id ? 'font-semibold text-[#3D5875] dark:text-sky-300' : cn('font-medium', loading || !value ? muted : 'text-zinc-900 dark:text-white'))}>
                   {label}
                 </span>
                 <span className={cn('ml-auto text-sm font-semibold tabular-nums', loading || !value ? muted : 'text-zinc-950 dark:text-white')}>
@@ -471,6 +693,92 @@ function SummaryStrip({ stats, loading, selected, onSelect }) {
     </section>
   );
 }
+
+function legacyCopyText(text) {
+  if (typeof document === 'undefined' || typeof document.execCommand !== 'function') return false;
+  const previous = document.activeElement;
+  const selection = document.getSelection();
+  const ranges = [];
+  if (selection) {
+    for (let i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i).cloneRange());
+  }
+  const input = document.createElement('textarea');
+  input.value = text;
+  input.readOnly = true;
+  input.setAttribute('aria-hidden', 'true');
+  input.style.cssText = 'position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:0;font-size:16px;';
+  document.body.appendChild(input);
+  try {
+    input.focus({ preventScroll: true });
+    input.select();
+    input.setSelectionRange(0, text.length);
+    return document.execCommand('copy') === true;
+  } catch {
+    return false;
+  } finally {
+    input.remove();
+    previous?.focus?.({ preventScroll: true });
+    if (selection && ranges.length) {
+      try {
+        selection.removeAllRanges();
+        ranges.forEach(range => selection.addRange(range));
+      } catch { /* selection can change while the page updates */ }
+    }
+  }
+}
+async function copyIdeaText(text, label) {
+  if (!text) return false;
+  try {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+    await navigator.clipboard.writeText(text);
+  } catch {
+    if (!legacyCopyText(text)) {
+      toast.error(`Could not copy ${label}. Select it and copy manually.`);
+      return false;
+    }
+  }
+  toast.success('Copied');
+  return true;
+}
+
+// Each button owns its timer; copying one field never changes another button.
+function useCopyFeedback() {
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const active = useRef(true);
+  const pending = useRef(false);
+  const timer = useRef(null);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    };
+  }, []);
+  async function copy(text, label) {
+    if (pending.current || !text) return null;
+    pending.current = true;
+    setBusy(true);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    setCopied(false);
+    try {
+      const success = await copyIdeaText(text, label);
+      if (active.current && success) {
+        setCopied(true);
+        timer.current = window.setTimeout(() => {
+          if (active.current) setCopied(false);
+          timer.current = null;
+        }, 2000);
+      }
+      return success;
+    } finally {
+      pending.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
+  return { copied, busy, copy };
+}
+
 
 function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDeleting, busy }) {
   const difficulty = getDifficulty(idea);
@@ -489,23 +797,18 @@ function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDele
     advanced: 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300',
   };
 
-  async function copyStack() {
-    if (!technologies.length) return;
-    try {
-      await navigator.clipboard.writeText(technologies.map(techName).join(', '));
-      toast.success('Tech stack copied');
-    } catch {
-      toast.error('Copy failed');
-    }
+  const { copied, busy: copyBusy, copy } = useCopyFeedback();
+  function copyStack() {
+    return copy(technologies.map(techName).join(', '), 'tech stack');
   }
 
   return (
-    <article className={cn(card, 'flex h-full min-w-0 flex-col overflow-hidden transition hover:border-zinc-300 dark:hover:border-zinc-600')}>
-      <div className="flex min-w-0 items-start gap-2.5 px-4 pt-4">
-        <span className={cn(iconBox, 'h-10 w-10', TONES[meta.tone])}><Lightbulb size={19} /></span>
+    <article className={cn(card, 'idea-card flex h-full min-w-0 flex-col p-3.5 sm:p-5')}>
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11', TONES[meta.tone])}><Lightbulb size={19} /></span>
 
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-base font-semibold leading-snug text-zinc-900 dark:text-white">{title}</h3>
+          <h3 className="break-words text-base font-bold leading-snug text-zinc-900 dark:text-white">{title}</h3>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium', badgeTone[difficulty])}>
               <Target size={12} /> {meta.label}
@@ -546,23 +849,23 @@ function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDele
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 pb-3 pt-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-3">
         <p className={cn('line-clamp-3 break-words text-sm leading-6', muted)}>{summary}</p>
 
         {idea.expected_outcome && (
-          <div className="rounded-[22px] border border-zinc-200/70 bg-zinc-50/90 px-4 py-3 text-xs leading-5 dark:border-zinc-800 dark:bg-zinc-800/60">
+          <div className="rounded-[24px] border border-zinc-200/70 bg-zinc-50/70 px-3.5 py-2.5 text-xs leading-5 dark:border-zinc-700/60 dark:bg-zinc-800/40">
             <span className="font-semibold text-zinc-900 dark:text-white">Expected outcome: </span>
-            <span className={muted}>{idea.expected_outcome}</span>
+            <span className={muted}><span className="line-clamp-2 sm:line-clamp-3">{idea.expected_outcome}</span></span>
           </div>
         )}
 
-        <div className="min-w-0 divide-y divide-zinc-100 border-y border-zinc-100 text-xs dark:divide-zinc-800 dark:border-zinc-800 sm:text-sm">
-          <div className="flex items-center justify-between gap-2 py-2">
+        <div className="min-w-0 divide-y divide-zinc-100 border-t border-zinc-100 text-xs dark:divide-zinc-700/60 dark:border-zinc-700/60 sm:text-sm">
+          <div className="idea-fact py-2">
             <span className={cn('flex items-center gap-2', muted)}><Layers size={15} className={category ? ICON.amber : 'text-zinc-400'} /> Domain</span>
-            <span className={cn('truncate font-medium', category ? 'text-zinc-900 dark:text-white' : muted)}>{category || 'General'}</span>
+            <span className={cn('break-words font-semibold', category ? 'text-zinc-900 dark:text-white' : muted)}>{category || 'General'}</span>
           </div>
-          <div className="flex items-center justify-between gap-2 py-2">
-            <span className={cn('flex items-center gap-2', muted)}><Code2 size={15} className={technologies.length ? ICON.violet : 'text-zinc-400'} /> Timeline & scope</span>
+          <div className="idea-fact py-2">
+            <span className={cn('flex items-center gap-2', muted)}><Clock size={15} className={ICON.amber} /> Timeline & scope</span>
             <span className="font-medium tabular-nums text-zinc-900 dark:text-white">
               {idea.estimated_duration || 'Flexible'} · {features.length} deliverables
             </span>
@@ -573,8 +876,9 @@ function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDele
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               <span>Tools & stack ({technologies.length})</span>
-              <button type="button" onClick={copyStack} className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-white">
-                <Copy size={12} /> Copy
+              <button type="button" onClick={copyStack} disabled={copyBusy} aria-label={copied ? "Copied" : "Copy tech stack"} className={cn('inline-flex min-h-8 items-center gap-1.5 rounded-full px-2 text-xs font-semibold whitespace-nowrap', copied ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
+                {copied ? <CheckCircle size={13}/> : <Copy size={13} className={ICON.sky}/>}
+                <span className="inline-grid"><span className={cn('col-start-1 row-start-1', copied && 'invisible')}>Copy</span><span className={cn('col-start-1 row-start-1', !copied && 'invisible')}>Copied</span></span>
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -593,10 +897,10 @@ function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDele
         )}
       </div>
 
-      <div className="mt-auto grid grid-cols-2 gap-2 border-t border-zinc-100 px-4 py-3 dark:border-zinc-800">
-        <button type="button" onClick={() => onInspect(idea)} className={secondaryButton}><Eye size={15} /> Details</button>
-        <button type="button" onClick={() => onUse(idea)} disabled={busy || isUsing} className={primaryButton}>
-          {isUsing ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
+      <div className="idea-actions mt-auto grid grid-cols-2 gap-2 pt-4">
+        <button type="button" onClick={() => onInspect(idea)} className={cn(secondaryButton, "min-w-0 px-2.5 text-xs sm:text-sm")}><Eye size={15} className={ICON.sky} /> Details</button>
+        <button type="button" onClick={() => onUse(idea)} disabled={busy || isUsing || !idea.id} className={cn(primaryButton, "min-w-0 px-2.5 text-xs sm:text-sm")}>
+          {isUsing ? <Loader2 size={15} className="animate-spin" /> : <ProjectNew size={15} />}
           {isUsing ? 'Creating…' : 'Use idea'}
         </button>
       </div>
@@ -606,13 +910,13 @@ function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDele
 
 function DetailRow({ icon: RowIcon, colorClass, label, value, subValue }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3">
-      <span className={cn('flex shrink-0 items-center gap-2.5 text-sm', muted)}>
+    <div className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-3 py-2.5">
+      <span className={cn('flex min-w-0 items-center gap-2.5 text-xs sm:text-sm', muted)}>
         <RowIcon size={16} className={colorClass} />
         {label}
       </span>
       <div className="min-w-0 text-right">
-        <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-white">{value}</span>
+        <span className="block break-words text-sm font-semibold text-zinc-900 dark:text-white">{value}</span>
         {subValue && <span className={cn('block text-xs', muted)}>{subValue}</span>}
       </div>
     </div>
@@ -621,6 +925,7 @@ function DetailRow({ icon: RowIcon, colorClass, label, value, subValue }) {
 
 function IdeaDetailsModal({ idea, onClose, onUse, isUsing, busy }) {
   useBodyScrollLock(Boolean(idea));
+  const { copied, busy: copyBusy, copy } = useCopyFeedback();
   if (!idea || typeof document === 'undefined') return null;
 
   const difficulty = getDifficulty(idea);
@@ -713,10 +1018,14 @@ function IdeaDetailsModal({ idea, onClose, onUse, isUsing, busy }) {
 
           {techs.length > 0 && (
             <section className={cn(card, 'p-4 sm:p-5')}>
-              <h3 className="flex items-center gap-2.5 font-semibold text-zinc-900 dark:text-white">
-                <Code2 size={17} className={ICON.violet} />
-                Tools & technologies ({techs.length})
-              </h3>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <h3 className="flex min-w-0 items-center gap-2.5 font-semibold text-zinc-900 dark:text-white">
+                  <Code2 size={17} className={ICON.violet} /> Tools & technologies ({techs.length})
+                </h3>
+                <button type="button" disabled={copyBusy} onClick={() => copy(techs.map(techName).join(', '), 'tech stack')} className={cn(secondaryButton, 'min-h-8 px-3 text-xs', copied && 'text-emerald-600 dark:text-emerald-400')}>
+                  {copied ? <CheckCircle size={14}/> : <Copy size={14}/>} {copied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {techs.map((t, i) => (
                   <span
@@ -742,7 +1051,6 @@ function IdeaDetailsModal({ idea, onClose, onUse, isUsing, busy }) {
                   <li key={`${f}-${i}`} className="flex items-start gap-3 py-2.5 text-zinc-800 dark:text-zinc-200">
                     <Check size={16} className={cn('mt-0.5 shrink-0', ICON.emerald)} />
                     <span className="leading-6">
-                      <strong className="mr-2 text-[#3D5875] dark:text-sky-300">0{i + 1}.</strong>
                       {f}
                     </span>
                   </li>
@@ -765,7 +1073,7 @@ function IdeaDetailsModal({ idea, onClose, onUse, isUsing, busy }) {
         <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-zinc-100 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-900 sm:px-6 sm:py-4">
           <button type="button" onClick={onClose} className={secondaryButton}>Close</button>
           <button type="button" onClick={() => onUse(idea)} disabled={busy || isUsing} className={primaryButton}>
-            {isUsing ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
+            {isUsing ? <Loader2 size={15} className="animate-spin" /> : <ProjectNew size={15} />}
             Use this idea
           </button>
         </div>
@@ -979,7 +1287,7 @@ function AddIdeaModal({ open, categories, serverTitleError, onClearTitleError, o
 
         <form id="add-idea-form" onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div ref={bodyRef} className="rf-modal-body space-y-5 px-5 py-5 sm:px-7">
-            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2">
               <label className="block min-w-0 space-y-1.5 sm:col-span-2">
                 <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Project title (min 5 letters) <span className="text-rose-500">*</span></span>
                 <IconInput
@@ -1006,31 +1314,21 @@ function AddIdeaModal({ open, categories, serverTitleError, onClearTitleError, o
                 {activeTitleError && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{activeTitleError}</p>}
               </label>
 
-              <label className="block min-w-0 space-y-1.5">
+              <div className="block min-w-0 space-y-1.5">
                 <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Primary branch</span>
-                <IconInput icon={GraduationCap} colorClass={ICON.sky} filled={Boolean(form.primaryDeptCode)}>
-                  <select
-                    value={form.primaryDeptCode}
-                    onChange={(e) => handlePrimaryBranchChange(e.target.value)}
-                    className="rf-clean-textarea min-h-10 w-full min-w-0 flex-1 bg-transparent text-sm text-zinc-950 dark:text-white"
-                  >
-                    {DEPARTMENTS.map((d) => <option key={d.id} value={d.code}>{d.code} — {d.name}</option>)}
-                  </select>
-                </IconInput>
-              </label>
+                <IdeaSelect icon={GraduationCap} colorClass={ICON.sky} filled={Boolean(form.primaryDeptCode)}
+                  label="Primary branch" value={form.primaryDeptCode} onChange={handlePrimaryBranchChange}
+                  options={DEPARTMENTS.map((d) => ({ value: d.code, label: d.code + " — " + d.name }))}
+                />
+              </div>
 
-              <label className="block min-w-0 space-y-1.5">
+              <div className="block min-w-0 space-y-1.5">
                 <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Duration</span>
-                <IconInput icon={Clock} colorClass={ICON.amber} filled={Boolean(form.durationPreset)}>
-                  <select
-                    value={form.durationPreset}
-                    onChange={(e) => setForm((f) => ({ ...f, durationPreset: e.target.value }))}
-                    className="rf-clean-textarea min-h-10 w-full min-w-0 flex-1 bg-transparent text-sm text-zinc-950 dark:text-white"
-                  >
-                    {DURATION_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-                  </select>
-                </IconInput>
-              </label>
+                <IdeaSelect icon={Clock} colorClass={ICON.amber} filled={Boolean(form.durationPreset)}
+                  label="Duration" value={form.durationPreset} onChange={(value) => setForm((f) => ({ ...f, durationPreset: value }))}
+                  options={DURATION_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
+                />
+              </div>
 
               {form.durationPreset === 'Custom' && (
                 <label className="block min-w-0 space-y-1.5 sm:col-span-2">
@@ -1091,34 +1389,21 @@ function AddIdeaModal({ open, categories, serverTitleError, onClearTitleError, o
                 </datalist>
               </label>
 
-              <label className="block min-w-0 space-y-1.5">
+              <div className="block min-w-0 space-y-1.5">
                 <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Difficulty</span>
-                <IconInput icon={Target} colorClass={ICON.emerald} filled={Boolean(form.difficulty)}>
-                  <select
-                    value={form.difficulty}
-                    onChange={(e) => setForm((f) => ({ ...f, difficulty: e.target.value }))}
-                    className="rf-clean-textarea min-h-10 w-full min-w-0 flex-1 bg-transparent text-sm text-zinc-950 dark:text-white"
-                  >
-                    <option value="easy">Easy</option>
-                    <option value="medium">Intermediate</option>
-                    <option value="hard">Hard</option>
-                    <option value="advanced">Advanced</option>
-                  </select>
-                </IconInput>
-              </label>
+                <IdeaSelect icon={Target} colorClass={ICON.emerald} filled={Boolean(form.difficulty)}
+                  label="Difficulty" value={form.difficulty} onChange={(value) => setForm((f) => ({ ...f, difficulty: value }))}
+                  options={Object.entries(DIFFICULTY).map(([value, item]) => ({ value, label: item.label }))}
+                />
+              </div>
 
-              <label className="block min-w-0 space-y-1.5 sm:col-span-2">
+              <div className="block min-w-0 space-y-1.5 sm:col-span-2">
                 <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Project track</span>
-                <IconInput icon={Sparkles} colorClass={ICON.violet} filled={Boolean(form.target_track)}>
-                  <select
-                    value={form.target_track}
-                    onChange={(e) => setForm((f) => ({ ...f, target_track: e.target.value }))}
-                    className="rf-clean-textarea min-h-10 w-full min-w-0 flex-1 bg-transparent text-sm text-zinc-950 dark:text-white"
-                  >
-                    {TRACK_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </IconInput>
-              </label>
+                <IdeaSelect icon={Sparkles} colorClass={ICON.violet} filled={Boolean(form.target_track)}
+                  label="Project track" value={form.target_track} onChange={(value) => setForm((f) => ({ ...f, target_track: value }))}
+                  options={TRACK_OPTIONS.map((t) => ({ value: t, label: t }))}
+                />
+              </div>
             </div>
 
             <div className="space-y-3.5">
@@ -1346,6 +1631,32 @@ export default function IdeasPage() {
     refetchOnWindowFocus: false,
   });
 
+  const shownError = useRef(false);
+  const refreshBusy = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    if (!isError) shownError.current = false;
+    if (isError && !shownError.current && !refreshBusy.current) {
+      shownError.current = true;
+      toast.error(error?.message || 'Unable to load project ideas.', { id: 'ideas-load' });
+    }
+  }, [isError, error]);
+  async function refreshIdeas() {
+    if (refreshBusy.current || isFetching) return;
+    refreshBusy.current = true;
+    setRefreshing(true);
+    try {
+      const result = await refetch();
+      if (result.isSuccess) toast.success('Ideas refreshed', { id: 'ideas-load' });
+      else {
+        shownError.current = true;
+        toast.error(result.error?.message || 'Unable to refresh project ideas.', { id: 'ideas-load' });
+      }
+    } catch (error) {
+      toast.error(error?.message || 'Unable to refresh project ideas.', { id: 'ideas-load' });
+    } finally { refreshBusy.current = false; setRefreshing(false); }
+  }
+
   const ideas = useMemo(() => getIdeas(data), [data]);
   const categories = useMemo(
     () => [...new Set(ideas.map(getCategory).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
@@ -1456,43 +1767,53 @@ export default function IdeasPage() {
         <StudentGroupBreadcrumb items={[{ label: 'Project ideas', icon: Lightbulb }]} />
       </div>
 
-      <section className={cn(card, 'p-4 sm:px-5 sm:py-4')}>
+      <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
         <div className="flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3.5">
-            <span className={cn(iconBox, 'h-12 w-12', TONES.violet)}><FolderKanban size={22} /></span>
+            <span className={cn(iconBox, 'h-11 w-11', TONES.sky)}><Lightbulb size={20} /></span>
             <div className="min-w-0">
               <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-2xl">Project ideas</h1>
-              <p className={cn('text-sm leading-5', muted)}>Department-wise research & capstone catalog across 11 engineering branches.</p>
+              <p className={cn('hidden text-sm leading-5 sm:block', muted)}>Explore research and capstone ideas across engineering branches.</p>
             </div>
           </div>
 
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-            <button type="button" onClick={() => refetch()} disabled={isFetching} className={secondaryButton}>
-              <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
-              {isFetching ? 'Refreshing…' : 'Refresh'}
+          <div className="ideas-header-actions">
+            <button type="button" onClick={refreshIdeas} disabled={isFetching || refreshing}
+              aria-busy={refreshing} aria-label={refreshing ? "Refreshing ideas" : "Refresh ideas"}
+              className={cn(secondaryButton, "rf-ideas-refresh", refreshing && "rf-ideas-refreshing")}>
+              <span className="rf-refresh-glyph">
+                {refreshing
+                  ? <RunningRabbit size={26} eyeColor="var(--rf-refresh-eye)" />
+                  : <RefreshCw size={17} />}
+              </span>
+              <span className="rf-refresh-label" aria-live="polite">
+                {refreshing ? 'Refreshing…' : 'Refresh'}
+              </span>
             </button>
-            <button type="button" onClick={() => { setServerTitleError(''); setAddOpen(true); }} className={secondaryButton}>
-              <Plus size={15} /> Add idea
+            <button type="button" onClick={() => setNewProjectModalOpen(true)} className={cn(primaryButton, 'rf-ideas-new-project')}>
+              <ProjectNew size={16} /> New project
             </button>
-            <button type="button" onClick={() => setNewProjectModalOpen(true)} className={cn(primaryButton, 'col-span-2 sm:col-span-1')}>
-              <Plus size={15} /> New project
+            <button type="button" onClick={() => { setServerTitleError(''); setAddOpen(true); }} className={cn(secondaryButton, "rf-ideas-create")}>
+              <Plus size={16} /> Create idea
             </button>
           </div>
         </div>
 
-        <div className="no-scrollbar mt-3.5 flex gap-1.5 overflow-x-auto pb-0.5">
+      </section>
+      <div role="group" aria-label="Filter ideas by branch" className="ideas-branch-strip rounded-full border border-zinc-200/90 bg-white dark:border-zinc-700/60 dark:bg-zinc-900">
           {['ALL', ...DEPARTMENTS.map((d) => d.code)].map((code) => {
             const active = branchFilter === code;
             return (
               <button
                 key={code}
                 type="button"
+                aria-pressed={active}
                 onClick={() => { setBranchFilter(code); setPage(1); }}
                 className={cn(
-                  'shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition',
+                  'shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
                   active
-                    ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200'
-                    : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+                    ? 'bg-[#3D5875] text-white dark:bg-[#4B6582] dark:text-white'
+                    : 'bg-transparent text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800',
                 )}
               >
                 {code === 'ALL' ? 'All branches' : code}
@@ -1500,7 +1821,6 @@ export default function IdeasPage() {
             );
           })}
         </div>
-      </section>
 
       <SummaryStrip stats={stats} loading={isLoading && !data} selected={difficultyFilter} onSelect={(v) => { setDifficultyFilter(v); setPage(1); }} />
 
@@ -1509,7 +1829,7 @@ export default function IdeasPage() {
           <span className={cn(iconBox, 'h-9 w-9', TONES.red)}><AlertCircle size={17} /></span>
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-zinc-900 dark:text-white">Unable to load project ideas</p>
-            <p className={cn('mt-1', muted)}>{error?.message || 'Backend server on port 4000 is unreachable.'}</p>
+            <p className={cn('mt-1', muted)}>{error?.message || 'Unable to load project ideas. Please try again.'}</p>
           </div>
         </div>
       )}
@@ -1521,7 +1841,7 @@ export default function IdeasPage() {
               type="search"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              placeholder="Search branches, titles, tools, outcomes…"
+              placeholder="Search ideas…"
               className="ideas-search min-h-10 w-full min-w-0 flex-1 bg-transparent text-sm text-zinc-900 placeholder:text-zinc-500 dark:text-white"
             />
             {search && <button type="button" onClick={() => { setSearch(''); setPage(1); }} aria-label="Clear search"><X size={15} /></button>}
@@ -1529,34 +1849,31 @@ export default function IdeasPage() {
 
           <div className="flex items-center gap-2">
             {hasFilters && <button type="button" onClick={clearFilters} className={cn(secondaryButton, 'hidden sm:inline-flex')}><X size={14} /> Clear</button>}
-            <button type="button" onClick={() => setFilterOpen((v) => !v)} className={secondaryButton}><Filter size={15} className={hasFilters ? ICON.sky : muted} /> Filter</button>
+            <button type="button" onClick={() => setFilterOpen((v) => !v)} aria-expanded={filterOpen} aria-controls="ideas-filter-fields" className={secondaryButton}><Filter size={15} className={hasFilters ? ICON.sky : muted} /> Filter</button>
           </div>
         </div>
 
         {filterOpen && (
-          <div className="ideas-filter-fields grid gap-2.5 rounded-[24px] border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/40">
-            <IconInput icon={GraduationCap} colorClass={ICON.sky} filled={branchFilter !== 'ALL'}>
-              <select value={branchFilter} onChange={(e) => { setBranchFilter(e.target.value); setPage(1); }} className="rf-clean-textarea min-h-10 w-full min-w-0 flex-1 bg-transparent text-sm text-zinc-950 dark:text-white">
-                <option value="ALL">All branches (11)</option>
-                {DEPARTMENTS.map((d) => <option key={d.id} value={d.code}>{d.code} — {d.name}</option>)}
-              </select>
-            </IconInput>
-            <IconInput icon={Layers} colorClass={ICON.amber} filled={categoryFilter !== 'all'}>
-              <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} className="rf-clean-textarea min-h-10 w-full min-w-0 flex-1 bg-transparent text-sm text-zinc-950 dark:text-white">
-                <option value="all">All domains</option>
-                {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </IconInput>
-            <IconInput icon={Target} colorClass={ICON.violet} filled={sort !== 'default'}>
-              <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} className="rf-clean-textarea min-h-10 w-full min-w-0 flex-1 bg-transparent text-sm text-zinc-950 dark:text-white">
-                <option value="default">Default order</option>
-                <option value="az">Title A–Z</option>
-                <option value="easiest">Easiest first</option>
-                <option value="hardest">Hardest first</option>
-              </select>
-            </IconInput>
+          <div id="ideas-filter-fields" className="ideas-filter-fields grid items-start gap-2.5 rounded-[24px] border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/40">
+            <IdeaSelect icon={GraduationCap} colorClass={ICON.sky} filled={branchFilter !== 'ALL'}
+              label="Branch" value={branchFilter} onChange={(value) => { setBranchFilter(value); setPage(1); }}
+              options={[{ value: "ALL", label: "All branches (" + DEPARTMENTS.length + ")" }, ...DEPARTMENTS.map((d) => ({ value: d.code, label: d.code + " — " + d.name }))]}
+            />
+            <IdeaSelect icon={Layers} colorClass={ICON.amber} filled={categoryFilter !== 'all'}
+              label="Domain" value={categoryFilter} onChange={(value) => { setCategoryFilter(value); setPage(1); }}
+              options={[{ value: "all", label: "All domains" }, ...categories.map((c) => ({ value: c, label: c }))]}
+            />
+            <IdeaSelect icon={Target} colorClass={ICON.emerald} filled={difficultyFilter !== 'all'}
+              label="Difficulty" value={difficultyFilter} onChange={(value) => { setDifficultyFilter(value); setPage(1); }}
+              options={[{ value: "all", label: "All difficulty levels" }, ...Object.entries(DIFFICULTY).map(([value, item]) => ({ value, label: item.label }))]}
+            />
+            <IdeaSelect icon={SortIcon} colorClass={ICON.violet} filled={sort !== 'default'}
+              label="Sort order" value={sort} onChange={(value) => { setSort(value); setPage(1); }}
+              options={[{ value: "default", label: "Default order" }, { value: "az", label: "Title A–Z" }, { value: "easiest", label: "Easiest first" }, { value: "hardest", label: "Hardest first" }]}
+            />
           </div>
         )}
+        {hasFilters && <button type="button" onClick={clearFilters} className={cn(secondaryButton, 'w-full min-h-9 text-xs sm:hidden')}><X size={14}/> Clear filters</button>}
       </section>
 
       <section className="space-y-4">
@@ -1570,7 +1887,11 @@ export default function IdeasPage() {
           </div>
         </div>
 
-        {visibleIdeas.length === 0 && !isLoading ? (
+        {isLoading ? (
+          <div className="ideas-grid grid gap-3 sm:gap-4" role="status" aria-label="Loading project ideas">
+            {Array.from({ length: 6 }, (_, index) => <div key={index} className={cn(card, 'min-h-48 space-y-4 p-4 motion-safe:animate-pulse')}><div className="flex items-center gap-3"><span className="h-11 w-11 rounded-full bg-zinc-100 dark:bg-zinc-800"/><span className="h-4 w-2/3 rounded-full bg-zinc-100 dark:bg-zinc-800"/></div><div className="h-3 w-full rounded-full bg-zinc-100 dark:bg-zinc-800"/><div className="h-3 w-3/4 rounded-full bg-zinc-100 dark:bg-zinc-800"/><div className="h-10 rounded-full bg-zinc-100 dark:bg-zinc-800"/></div>)}
+          </div>
+        ) : visibleIdeas.length === 0 && !isError ? (
           <div className={cn(card, 'border-dashed px-5 py-14 text-center')}>
             <h3 className="font-semibold text-zinc-900 dark:text-white">No matching ideas</h3>
             <div className="mt-4 flex justify-center gap-2">
@@ -1618,6 +1939,7 @@ export default function IdeasPage() {
       />
 
       <IdeaDetailsModal
+        key={inspectedIdea?.id ?? "closed"}
         idea={inspectedIdea}
         onClose={() => setInspectedIdea(null)}
         onUse={(item) => item.id && !anyBusy && useIdeaMutation.mutate(item.id)}
