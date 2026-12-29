@@ -11,6 +11,46 @@ import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 ------------------------------------------------------- */
 
 const layoutStyles = `
+  /* Direct shared PNG icon rendering with semantic color tones. */
+  .rf-invitation-glyph > .rf-invitation-png {
+    filter: var(--rf-invitation-image-tone, grayscale(1) contrast(.65) brightness(1.15));
+  }
+  .dark .rf-invitation-glyph > .rf-invitation-png {
+    filter: var(--rf-invitation-image-tone, grayscale(1) contrast(.65) brightness(1.9));
+  }
+  .rf-invitation-tone-empty { --rf-invitation-image-tone: grayscale(1) contrast(.65) brightness(1.6); }
+  .dark .rf-invitation-tone-empty { --rf-invitation-image-tone: grayscale(1) contrast(.65) brightness(1.45); }
+  .rf-invitation-tone-sky { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.2) hue-rotate(157deg); }
+  .rf-invitation-tone-indigo { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4) hue-rotate(193deg); }
+  .rf-invitation-tone-emerald { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.5) hue-rotate(105deg); }
+  .rf-invitation-tone-amber { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.7) hue-rotate(355deg); }
+  .rf-invitation-tone-orange { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4) hue-rotate(350deg); }
+  .rf-invitation-tone-rose { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4.2) hue-rotate(290deg); }
+  .dark .rf-invitation-tone-sky { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3) hue-rotate(157deg) brightness(1.75); }
+  .dark .rf-invitation-tone-indigo { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.5) hue-rotate(193deg) brightness(1.8); }
+  .dark .rf-invitation-tone-emerald { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3) hue-rotate(105deg) brightness(1.65); }
+  .dark .rf-invitation-tone-amber { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.4) hue-rotate(355deg) brightness(1.5); }
+  .dark .rf-invitation-tone-orange { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.7) hue-rotate(350deg) brightness(1.55); }
+  .dark .rf-invitation-tone-rose { --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.8) hue-rotate(290deg) brightness(1.75); }
+  .text-white > .rf-invitation-glyph > .rf-invitation-png,
+  .dark .text-white > .rf-invitation-glyph > .rf-invitation-png {
+    filter: brightness(0) invert(1);
+  }
+
+  .invitations-page .text-emerald-700 > .rf-invitation-glyph,
+  .invitations-page .text-emerald-300 > .rf-invitation-glyph {
+    --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.5) hue-rotate(105deg);
+  }
+  .invitations-page .text-rose-700 > .rf-invitation-glyph {
+    --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4.2) hue-rotate(290deg);
+  }
+  .dark .invitations-page .text-emerald-700 > .rf-invitation-glyph {
+    --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3) hue-rotate(105deg) brightness(1.65);
+  }
+  .dark .invitations-page .text-rose-700 > .rf-invitation-glyph {
+    --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.8) hue-rotate(290deg) brightness(1.75);
+  }
+
   html {
     scroll-behavior: smooth;
     overscroll-behavior-y: none;
@@ -62,6 +102,22 @@ const layoutStyles = `
   }
   .invitations-page .inbox-metric-cell + .inbox-metric-cell { border-inline-start: 1px solid #e4e4e7; }
   .dark .invitations-page .inbox-metric-cell + .inbox-metric-cell { border-color: #3f3f46; }
+  /* No mouse/touch selection tint or border; retain accessible keyboard focus. */
+  .invitations-page .inbox-metric-button,
+  .invitations-page .inbox-metric-button:hover,
+  .invitations-page .inbox-metric-button:active,
+  .invitations-page .inbox-metric-button[aria-pressed="true"] {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .invitations-page .inbox-metric-button:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+  }
+
+
   .invitations-page .inbox-item-actions {
     display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
   }
@@ -77,44 +133,77 @@ const layoutStyles = `
    Solid-Filled Geometric Icons
 ------------------------------------------------------- */
 
-function solidIcon(path, rule = 'evenodd') {
-  return function SolidIcon({ size = 16, className, ...props }) {
+const INVITATION_ICON_BASE = '/researchFlowIcons';
+
+function solidIcon(file, path, rule = 'evenodd') {
+  return function SolidIcon({ size = 16, className, style, ...props }) {
+    const [status, setStatus] = useState('loading');
+    const loaded = status === 'loaded';
     return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="currentColor"
+      <span
+        className={cn('rf-invitation-glyph shrink-0', className)}
         aria-hidden="true"
-        className={cn('shrink-0', className)}
         {...props}
+        style={{ display: 'inline-grid', width: size, height: size, gridTemplate: '100% / 100%', verticalAlign: 'middle', ...style }}
       >
-        <path fillRule={rule} clipRule={rule} d={path} />
-      </svg>
+        {status !== 'error' && (
+          <img
+            className="rf-invitation-png"
+            src={`${INVITATION_ICON_BASE}/${file}`}
+            alt=""
+            width={size}
+            height={size}
+            draggable={false}
+            onLoad={() => setStatus('loaded')}
+            onError={() => setStatus('error')}
+            style={{
+              gridArea: '1 / 1', width: '100%', height: '100%',
+              objectFit: 'contain', transform: 'scale(1.16)',
+              visibility: loaded ? 'visible' : 'hidden',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+        {!loaded && (
+          <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            focusable="false"
+            aria-hidden="true"
+            style={{ gridArea: '1 / 1', pointerEvents: 'none' }}
+          >
+            <path fillRule={rule} clipRule={rule} d={path} />
+          </svg>
+        )}
+      </span>
     );
   };
 }
 
-const AlertCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm1.1 5.05a1.1 1.1 0 0 0-2.2 0v4.4a1.1 1.1 0 0 0 2.2 0V7.3Zm-.1 9.55a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
-const CalendarDays = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
-const Check = solidIcon('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
-const CheckCircle2 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
-const ChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
-const Circle = solidIcon('M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Z');
-const Clock = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
-const ExternalLink = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
-const FilterIcon = solidIcon('M3.75 5.25A1.25 1.25 0 0 1 5 4h14a1.25 1.25 0 0 1 .98 2.02L14.5 13v5.75a1.25 1.25 0 0 1-1.95 1.03l-2.5-1.67A1.25 1.25 0 0 1 9.5 17.07V13L4.02 6.02A1.25 1.25 0 0 1 3.75 5.25Z');
-const FolderOpen = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
-const Inbox = solidIcon('M4.75 3.5h14.5A2.25 2.25 0 0 1 21.5 5.75v12.5A2.25 2.25 0 0 1 19.25 20.5H4.75A2.25 2.25 0 0 1 2.5 18.25V5.75A2.25 2.25 0 0 1 4.75 3.5Zm.25 9.5v5.25h14V13h-3.6l-1.2 2.4a1 1 0 0 1-.9.55h-4.2a1 1 0 0 1-.9-.55L8.6 13H5Z');
-const Loader2 = solidIcon('M12 2.5a1.3 1.3 0 0 1 0 2.6 6.9 6.9 0 1 0 6.9 6.9 1.3 1.3 0 0 1 2.6 0A9.5 9.5 0 1 1 12 2.5Z');
-const Mail = solidIcon('M4.25 4h15.5A2.25 2.25 0 0 1 22 6.25v11.5A2.25 2.25 0 0 1 19.75 20H4.25A2.25 2.25 0 0 1 2 17.75V6.25A2.25 2.25 0 0 1 4.25 4Zm.5 3.2v1.3l7.25 4.53 7.25-4.53V7.2L12 11.73 4.75 7.2Z');
-const MessageSquareText = solidIcon('M4.25 3.5h15.5A2.25 2.25 0 0 1 22 5.75v10.5A2.25 2.25 0 0 1 19.75 18.5H9.4l-4.65 3.1a1 1 0 0 1-1.55-.83V18.5A2.25 2.25 0 0 1 2 16.25V5.75A2.25 2.25 0 0 1 4.25 3.5Zm2.5 4a1 1 0 0 0 0 2h10.5a1 1 0 1 0 0-2H6.75Zm0 3.75a1 1 0 0 0 0 2h6.5a1 1 0 1 0 0-2h-6.5Z');
-const RefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
-const Search = solidIcon('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3Zm0 2.5a5.25 5.25 0 1 1 0 10.5 5.25 5.25 0 0 1 0-10.5Z');
-const Trash2 = solidIcon('M9.5 2.5h5A1.75 1.75 0 0 1 16.25 4.25v.5h3.25a1.1 1.1 0 0 1 0 2.2h-15a1.1 1.1 0 0 1 0-2.2h3.25v-.5A1.75 1.75 0 0 1 9.5 2.5ZM5.75 8.5h12.5l-.78 11.02a2.15 2.15 0 0 1-2.15 1.98H8.68a2.15 2.15 0 0 1-2.15-1.98L5.75 8.5Zm4.25 2.75a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Zm4 0a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Z');
-const UserRound = solidIcon('M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z');
-const X = solidIcon('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
-const XCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm3.54 6.22a1 1 0 0 0-1.42 0L12 10.59 9.88 8.47a1 1 0 0 0-1.42 1.42L10.59 12l-2.13 2.12a1 1 0 1 0 1.42 1.42L12 13.41l2.12 2.13a1 1 0 0 0 1.42-1.42L13.41 12l2.13-2.12a1 1 0 0 0 0-1.41Z');
+const AlertCircle = solidIcon('rf-alert.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm1.1 5.05a1.1 1.1 0 0 0-2.2 0v4.4a1.1 1.1 0 0 0 2.2 0V7.3Zm-.1 9.55a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
+const CalendarDays = solidIcon('rf-calendar.png', 'M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
+const Check = solidIcon('rf-check.png', 'M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
+const CheckCircle2 = solidIcon('rf-check-circle.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
+const ChevronDown = solidIcon('rf-chevron-down.png', 'M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
+function Circle({ size = 16, className }) {
+  return <span aria-hidden="true" className={cn('inline-block shrink-0 rounded-full bg-current', className)} style={{ width: size, height: size }} />;
+}
+const PendingIcon = solidIcon('rf-status-pending.png', 'M6 2.5h12a1.15 1.15 0 0 1 .2 2.28v.97c0 2.7-1.35 4.64-3.66 6.25 2.31 1.61 3.66 3.55 3.66 6.25v.97A1.15 1.15 0 0 1 18 21.5H6a1.15 1.15 0 0 1-.2-2.28v-.97c0-2.7 1.35-4.64 3.66-6.25C7.15 10.39 5.8 8.45 5.8 5.75v-.97A1.15 1.15 0 0 1 6 2.5Zm1.9 3.25c0 1.65.85 2.95 2.55 4.15L12 11l1.55-1.1c1.7-1.2 2.55-2.5 2.55-4.15v-1H7.9v1Zm.25 12.55v.95h7.7v-.95c0-1.35-.85-2.6-2.25-3.6L12 13.6l-1.6 1.1c-1.4 1-2.25 2.25-2.25 3.6Z');
+const ExternalLink = solidIcon('rf-arrow-up-right.png', 'M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
+const FilterIcon = solidIcon('rf-sliders.png', 'M3.75 5.25A1.25 1.25 0 0 1 5 4h14a1.25 1.25 0 0 1 .98 2.02L14.5 13v5.75a1.25 1.25 0 0 1-1.95 1.03l-2.5-1.67A1.25 1.25 0 0 1 9.5 17.07V13L4.02 6.02A1.25 1.25 0 0 1 3.75 5.25Z');
+
+
+const Loader2 = solidIcon('rf-loader.png', 'M12 2.5a1.3 1.3 0 0 1 0 2.6 6.9 6.9 0 1 0 6.9 6.9 1.3 1.3 0 0 1 2.6 0A9.5 9.5 0 1 1 12 2.5Z');
+const InvitationIcon = solidIcon('rf-invitation.png', 'M4.5 4.5h15A2.5 2.5 0 0 1 22 7v2c-3.8 0-3.8 6 0 6v2A2.5 2.5 0 0 1 19.5 19.5h-15A2.5 2.5 0 0 1 2 17v-2c3.8 0 3.8-6 0-6V7a2.5 2.5 0 0 1 2.5-2.5Zm5 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Zm0 5.6c-2.1 0-3.8 1.35-3.8 3.05v.35h7.6v-.35c0-1.7-1.7-3.05-3.8-3.05ZM16.2 9.9a.75.75 0 0 0-.75.75v1.15H14.3a.75.75 0 0 0 0 1.5h1.15v1.15a.75.75 0 0 0 1.5 0V13.3h1.15a.75.75 0 0 0 0-1.5h-1.15v-1.15a.75.75 0 0 0-.75-.75Z');
+const MessageSquareText = solidIcon('rf-messages.png', 'M4.25 3.5h15.5A2.25 2.25 0 0 1 22 5.75v10.5A2.25 2.25 0 0 1 19.75 18.5H9.4l-4.65 3.1a1 1 0 0 1-1.55-.83V18.5A2.25 2.25 0 0 1 2 16.25V5.75A2.25 2.25 0 0 1 4.25 3.5Zm2.5 4a1 1 0 0 0 0 2h10.5a1 1 0 1 0 0-2H6.75Zm0 3.75a1 1 0 0 0 0 2h6.5a1 1 0 1 0 0-2h-6.5Z');
+const RefreshCw = solidIcon('rf-refresh.png', 'M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
+const Search = solidIcon('rf-search.png', 'M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3Zm0 2.5a5.25 5.25 0 1 1 0 10.5 5.25 5.25 0 0 1 0-10.5Z');
+const Trash2 = solidIcon('rf-trash.png', 'M9.5 2.5h5A1.75 1.75 0 0 1 16.25 4.25v.5h3.25a1.1 1.1 0 0 1 0 2.2h-15a1.1 1.1 0 0 1 0-2.2h3.25v-.5A1.75 1.75 0 0 1 9.5 2.5ZM5.75 8.5h12.5l-.78 11.02a2.15 2.15 0 0 1-2.15 1.98H8.68a2.15 2.15 0 0 1-2.15-1.98L5.75 8.5Zm4.25 2.75a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Zm4 0a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Z');
+const UserRound = solidIcon('rf-user.png', 'M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z');
+const X = solidIcon('rf-close.png', 'M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
+const DeclinedIcon = solidIcon('rf-status-declined.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm3.54 6.22a1 1 0 0 0-1.42 0L12 10.59 9.88 8.47a1 1 0 0 0-1.42 1.42L10.59 12l-2.13 2.12a1 1 0 1 0 1.42 1.42L12 13.41l2.12 2.13a1 1 0 0 0 1.42-1.42L13.41 12l2.13-2.12a1 1 0 0 0 0-1.41Z');
 
 /* -------------------------------------------------------
    Minimal Matte-Gray Tokens & Icon Tones
@@ -129,30 +218,30 @@ const iconBox =
   'profile-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800';
 
 const ICON_TONE = {
-  sky: 'text-sky-600 dark:text-sky-400',
-  violet: 'text-violet-600 dark:text-violet-400',
-  emerald: 'text-emerald-600 dark:text-emerald-400',
-  amber: 'text-amber-600 dark:text-amber-400',
-  orange: 'text-orange-600 dark:text-orange-400',
-  red: 'text-rose-600 dark:text-rose-400',
-  rose: 'text-rose-600 dark:text-rose-400',
+  sky: 'rf-invitation-tone-sky text-sky-600 dark:text-sky-400',
+  violet: 'rf-invitation-tone-indigo text-indigo-600 dark:text-indigo-400',
+  emerald: 'rf-invitation-tone-emerald text-emerald-600 dark:text-emerald-400',
+  amber: 'rf-invitation-tone-amber text-amber-600 dark:text-amber-400',
+  orange: 'rf-invitation-tone-orange text-orange-600 dark:text-orange-400',
+  red: 'rf-invitation-tone-rose text-rose-600 dark:text-rose-400',
+  rose: 'rf-invitation-tone-rose text-rose-600 dark:text-rose-400',
   slate: 'text-zinc-600 dark:text-zinc-300',
 };
 
-const READ_ICON_TONE = 'text-zinc-400 dark:text-zinc-500';
+const READ_ICON_TONE = 'rf-invitation-tone-empty text-zinc-400 dark:text-zinc-500';
 
 function getStatusIconClass(isPending, tone) {
   return isPending ? ICON_TONE[tone] || ICON_TONE.slate : READ_ICON_TONE;
 }
 
 const BADGE_TONE = {
-  sky: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-  emerald: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-  amber: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-  orange: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-  violet: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-  red: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-  slate: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
+  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
+  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
+  violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
+  red: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
+  slate: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
 };
 
 const buttonBase =
@@ -160,17 +249,17 @@ const buttonBase =
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
+  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324a63] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 sm:px-4',
+  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:px-4',
 );
 
 const dangerButton = cn(
   buttonBase,
-  'border border-rose-200 bg-white text-rose-700 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 sm:px-4',
+  'border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/30 sm:px-4',
 );
 
 /* -------------------------------------------------------
@@ -183,7 +272,7 @@ function getInvitationStatus(status) {
       return {
         label: 'Awaiting response',
         tone: 'amber',
-        icon: Clock,
+        icon: PendingIcon,
       };
 
     case 'accepted':
@@ -197,14 +286,14 @@ function getInvitationStatus(status) {
       return {
         label: 'Declined',
         tone: 'red',
-        icon: XCircle,
+        icon: DeclinedIcon,
       };
 
     default:
       return {
         label: status || 'Unknown',
         tone: 'slate',
-        icon: Mail,
+        icon: InvitationIcon,
       };
   }
 }
@@ -217,13 +306,13 @@ function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
   return (
     <section className="inbox-metrics min-w-0" aria-label={label}>
       <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
-        <div className="inbox-metric-scroll rounded-[inherit] py-2" role="region" aria-label={label} tabIndex={0}>
+        <div className="inbox-metric-scroll rounded-[inherit] py-1.5" role="region" aria-label={label} tabIndex={0}>
           <div className="inbox-metric-track" role="group" style={{ '--metric-count': items.length }}>
             {items.map(({ id, label: metricLabel, value, icon: MetricIcon, tone }) => {
               const filled = ready && value > 0;
               return <div key={id} className="inbox-metric-cell px-1.5">
                 <button type="button" disabled={!ready} aria-pressed={selected === id} onClick={() => onSelect(id)}
-                  className="flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-full bg-transparent px-3 py-2 text-left hover:bg-transparent active:bg-transparent dark:bg-transparent dark:hover:bg-transparent dark:active:bg-transparent xl:px-4">
+                  className="inbox-metric-button flex min-h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-full border-0 bg-transparent px-3 py-2 text-left shadow-none ring-0 hover:bg-transparent active:bg-transparent focus:bg-transparent dark:bg-transparent dark:hover:bg-transparent dark:active:bg-transparent dark:focus:bg-transparent xl:px-4">
                   <MetricIcon size={18} className={filled ? ICON_TONE[tone] : READ_ICON_TONE}/>
                   <span className={cn('text-sm font-medium', filled ? 'text-zinc-900 dark:text-zinc-100' : muted)}>{metricLabel}</span>
                   <span className={cn('ml-auto text-right text-sm font-semibold tabular-nums xl:text-base', filled ? 'text-zinc-950 dark:text-white' : muted)}>{ready ? value : '—'}</span>
@@ -436,54 +525,52 @@ export default function InvitationsPage() {
       <style>{layoutStyles}</style>
 
       <div className="hidden lg:contents">
-        <StudentGroupBreadcrumb items={[{ label: 'Invitations', icon: Mail }]} />
+        <StudentGroupBreadcrumb items={[{ label: 'Invitations', icon: InvitationIcon }]} />
       </div>
 
       {/* Header Section */}
-      <section className={cn(card, 'p-4 sm:p-6')}>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
-            <span className={cn(iconBox, 'h-11 w-11 sm:h-14 sm:w-14')}>
-              <Mail
+      <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className={cn(iconBox, 'h-11 w-11')}>
+              <InvitationIcon
                 aria-hidden="true"
-                size={22}
-                className={counts.pending > 0 ? ICON_TONE.violet : READ_ICON_TONE}
+                size={19}
+                className={counts.pending > 0 ? ICON_TONE.amber : ICON_TONE.slate}
               />
             </span>
 
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-zinc-950 dark:text-white lg:text-2xl">
+                  Invitations
+                </h1>
                 {!isLoading && !hasError && counts.pending > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                     <Circle size={6} className={cn('fill-current', ICON_TONE.amber)} />
                     <span>{counts.pending} pending</span>
                   </span>
                 )}
               </div>
 
-              <h1 className="break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
-                Invitations
-              </h1>
-
-              <p className={cn('mt-0.5 text-xs leading-5 sm:text-sm', muted)}>
+              <p className={cn('mt-0.5 text-sm leading-5', muted)}>
                 Review project invitations and respond to requests to join a team.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={refresh}
               disabled={isFetching || isResponding}
               aria-busy={isFetching}
-              className={cn(secondaryButton, 'w-full sm:w-auto')}
+              className={cn(secondaryButton, 'min-h-10 w-full px-3.5 sm:w-auto')}
             >
               {isFetching ? (
                 <Loader2 size={15} className={cn('animate-spin', ICON_TONE.slate)} />
               ) : (
-                <RefreshCw size={15} className={ICON_TONE.slate} />
+                <RefreshCw size={15} className={ICON_TONE.emerald} />
               )}
               <span>{isFetching ? 'Refreshing' : 'Refresh'}</span>
             </button>
@@ -493,7 +580,7 @@ export default function InvitationsPage() {
               onClick={() => clearInboxMutation.mutate({})}
               disabled={!invitations.length || hasError || isFetching || isResponding}
               aria-busy={deletingAllActive}
-              className={cn(dangerButton, 'w-full sm:w-auto')}
+              className={cn(dangerButton, 'min-h-10 w-full px-3.5 sm:w-auto')}
             >
               {deletingAllActive ? (
                 <Loader2 size={15} className={cn('animate-spin', ICON_TONE.slate)} />
@@ -513,10 +600,10 @@ export default function InvitationsPage() {
           target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
         });
       }} ready={!isLoading && !hasError} items={[
-        { id: 'all', label: 'All invitations', value: counts.all, icon: Inbox, tone: 'sky' },
-        { id: 'pending', label: 'Pending', value: counts.pending, icon: Clock, tone: 'amber' },
+        { id: 'all', label: 'All invitations', value: counts.all, icon: InvitationIcon, tone: 'sky' },
+        { id: 'pending', label: 'Pending', value: counts.pending, icon: PendingIcon, tone: 'amber' },
         { id: 'accepted', label: 'Accepted', value: counts.accepted, icon: CheckCircle2, tone: 'emerald' },
-        { id: 'declined', label: 'Declined', value: counts.declined, icon: XCircle, tone: 'red' },
+        { id: 'declined', label: 'Declined', value: counts.declined, icon: DeclinedIcon, tone: 'red' },
       ]}/>
 
       {/* Loading */}
@@ -575,7 +662,7 @@ export default function InvitationsPage() {
           )}
         >
           <div className={cn(iconBox, 'h-16 w-16')}>
-            <Mail size={26} className={READ_ICON_TONE} />
+            <InvitationIcon size={26} className={READ_ICON_TONE} />
           </div>
           <h2 className="mt-5 text-lg font-bold text-zinc-950 dark:text-white">
             No invitations yet
@@ -600,7 +687,7 @@ export default function InvitationsPage() {
       {!isLoading && !hasError && invitations.length > 0 && (
         <section className="space-y-4 sm:space-y-5">
           {/* Search Card: Mobile shows ONLY simple search input; Tablet/Desktop shows search + Filter button & clean drawer */}
-          <div className={cn(card, 'p-3.5 sm:p-5')}>
+          <div className={cn(card, 'p-3 sm:px-4 sm:py-3')}>
             <div className="flex items-center gap-2.5">
               <div className="relative min-w-0 flex-1">
                 <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-500 dark:text-zinc-400">
@@ -719,9 +806,9 @@ export default function InvitationsPage() {
           <div id="invitations-results" style={{ scrollMarginTop: "6rem" }} className="flex items-center justify-between gap-3 px-0.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className={cn(iconBox, 'h-9 w-9')}>
-                <Mail
+                <InvitationIcon
                   size={16}
-                  className={counts.pending > 0 ? ICON_TONE.violet : READ_ICON_TONE}
+                  className={counts.pending > 0 ? ICON_TONE.amber : READ_ICON_TONE}
                 />
               </span>
               <h2 className="truncate text-base font-bold tracking-tight text-zinc-950 dark:text-white sm:text-lg">
@@ -730,9 +817,9 @@ export default function InvitationsPage() {
             </div>
 
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-zinc-200">
-              <Mail
+              <InvitationIcon
                 size={13}
-                className={counts.pending > 0 ? ICON_TONE.violet : READ_ICON_TONE}
+                className={counts.pending > 0 ? ICON_TONE.amber : READ_ICON_TONE}
               />
               <span>
                 {filteredInvitations.length}{' '}
@@ -771,7 +858,7 @@ export default function InvitationsPage() {
               </button>
             </div>
           ) : (
-            <ul className="space-y-3.5 sm:space-y-4">
+            <ul className="space-y-3 sm:space-y-3.5">
               {filteredInvitations.map((invitation) => {
                 const isPending = invitation.status === 'pending';
                 const status = getInvitationStatus(invitation.status);
@@ -789,7 +876,7 @@ export default function InvitationsPage() {
                 const isDeletingItem =
                   clearInboxMutation.isPending && deletingItemId === invitation.id;
 
-                const mainIconClass = getStatusIconClass(isPending, 'violet');
+                const mainIconClass = getStatusIconClass(isPending, 'amber');
                 const statusIconClass = ICON_TONE[status.tone] || READ_ICON_TONE;
 
                 return (
@@ -797,12 +884,13 @@ export default function InvitationsPage() {
                     key={invitation.id}
                     className={cn(
                       card,
-                      'relative min-w-0 p-3.5 sm:p-5',
+                      'relative min-w-0 p-3.5 transition-colors sm:p-4',
+                      isPending ? 'border-amber-200/90 dark:border-amber-400/25' : 'hover:border-zinc-300 dark:hover:border-zinc-600',
                     )}
                   >
                     <div className="flex items-start gap-3 sm:gap-4">
                       <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
-                        <FolderOpen size={18} className={mainIconClass} />
+                        <InvitationIcon size={18} className={mainIconClass} />
                       </div>
 
                       <div className="min-w-0 flex-1">
@@ -818,7 +906,7 @@ export default function InvitationsPage() {
                             </h3>
                           </div>
 
-                          <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                          <span className={cn('inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', BADGE_TONE[status.tone] || BADGE_TONE.slate)}>
                             <StatusIcon size={13} className={statusIconClass} />
                             <span>{status.label}</span>
                           </span>
@@ -837,7 +925,7 @@ export default function InvitationsPage() {
 
                         {/* Message */}
                         {invitation.message && (
-                          <div className="mt-3.5 rounded-[22px] border border-zinc-200/80 bg-zinc-50/90 p-3.5 dark:border-zinc-700/60 dark:bg-zinc-800/50">
+                          <div className="mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/90 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
                             <div className="flex items-center gap-2">
                               <MessageSquareText
                                 size={15}
@@ -876,7 +964,7 @@ export default function InvitationsPage() {
 
                         {invitation.status === 'declined' && (
                           <p className={cn('mt-3 flex items-center gap-2 text-xs', muted)}>
-                            <XCircle size={14} className={ICON_TONE.red} />
+                            <DeclinedIcon size={14} className={ICON_TONE.red} />
                             <span>You declined this invitation.</span>
                           </p>
                         )}

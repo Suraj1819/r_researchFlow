@@ -19,68 +19,161 @@ import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
    Solid-Filled Geometric Icons
 ------------------------------------------------------- */
 
-function solidIcon(path, rule = 'evenodd') {
-  return function SolidIcon({ size = 16, className, ...props }) {
+const PROJECT_ICON_BASE = '/researchFlowIcons';
+
+function solidIcon(file, path, rule = 'evenodd') {
+  return function SolidIcon({ size = 16, className, style, ...props }) {
+    const [status, setStatus] = useState('loading');
+    const loaded = status === 'loaded';
     return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="currentColor"
+      <span
+        className={cn('rf-project-glyph shrink-0', className)}
         aria-hidden="true"
-        className={cn('project-glyph shrink-0', className)}
         {...props}
+        style={{ display: 'inline-grid', width: size, height: size, gridTemplate: '100% / 100%', verticalAlign: 'middle', ...style }}
       >
-        <path fillRule={rule} clipRule={rule} d={path} />
-      </svg>
+        {status !== 'error' && (
+          <img
+            className="rf-project-png"
+            src={`${PROJECT_ICON_BASE}/${file}`}
+            alt=""
+            width={size}
+            height={size}
+            draggable={false}
+            onLoad={() => setStatus('loaded')}
+            onError={() => setStatus('error')}
+            style={{
+              gridArea: '1 / 1', width: '100%', height: '100%',
+              objectFit: 'contain', transform: 'scale(1.16)',
+              visibility: loaded ? 'visible' : 'hidden',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+        {!loaded && (
+          <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            focusable="false"
+            aria-hidden="true"
+            style={{ gridArea: '1 / 1', pointerEvents: 'none' }}
+          >
+            <path fillRule={rule} clipRule={rule} d={path} />
+          </svg>
+        )}
+      </span>
     );
   };
 }
 
-const Plus = solidIcon('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z');
-const Hash = solidIcon('M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
-const FolderKanban = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
-const Loader2 = solidIcon('M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z');
-const ArrowUpRight = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
-const Copy = solidIcon('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
-const Check = solidIcon('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
-const Clock3 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
-const CheckCircle2 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
-const AlertCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
-const AlertTriangle = solidIcon('M10.27 3.75a2 2 0 0 1 3.46 0l8 14a2 2 0 0 1-1.73 3H4a2 2 0 0 1-1.73-3l8-14ZM12 8.25a1.1 1.1 0 0 0-1.1 1.1v3.9a1.1 1.1 0 0 0 2.2 0v-3.9a1.1 1.1 0 0 0-1.1-1.1Zm0 7.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z');
-const FileEdit = solidIcon('M4 2h10l5 5v3h-3V8h-4V4H6v16h3v2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm13 9 4 4-6 6-5 1 1-5Zm2-2 1-1 4 4-1 1Z');
-const Send = solidIcon('M2 3 23 12 2 21l2-7 11-2L4 10z');
-const Users = solidIcon('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
-const Layers = solidIcon('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z');
-const Search = solidIcon('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z');
-const Filter = solidIcon('M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z');
-const CalendarDays = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
-const GraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
-const FolderOpen = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
-const X = solidIcon('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
-const ChevronRight = solidIcon('M8 3l9 9-9 9-2-2 7-7-7-7Z');
-const ChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
-const BriefcaseBusiness = solidIcon('M9 2h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2Zm0 2v2h6V4ZM4 12v2h7v2h2v-2h7v-2Z');
-const Edit3 = solidIcon('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z');
-const Trash2 = solidIcon('M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z');
-const RefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
-const LayoutGrid = solidIcon('M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
-const List = solidIcon('M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
-const Lock = solidIcon('M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z');
-const Flag = solidIcon('M3 2h2v2h16l-3 5 3 5H5v8H3Z');
+const ProjectNewIcon = solidIcon('rf-project-new.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm7 6.25a1 1 0 0 1 1 1v1.75h1.75a1 1 0 1 1 0 2H13v1.75a1 1 0 1 1-2 0V14.5H9.25a1 1 0 1 1 0-2H11v-1.75a1 1 0 0 1 1-1Z');
+const Hash = solidIcon('rf-hash.png', 'M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
+const FolderKanban = solidIcon('rf-projects.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const Loader2 = solidIcon('rf-loader.png', 'M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z');
+const ArrowUpRight = solidIcon('rf-arrow-up-right.png', 'M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
+const Copy = solidIcon('rf-copy.png', 'M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
+const Check = solidIcon('rf-check.png', 'M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
+const ReviewIcon = solidIcon('rf-review.png', 'M8 3h8a1.5 1.5 0 0 1 1.5 1.5V5h1.25A2.75 2.75 0 0 1 21.5 7.75v12A2.75 2.75 0 0 1 18.75 22H5.25A2.75 2.75 0 0 1 2.5 19.75v-12A2.75 2.75 0 0 1 5.25 5H6.5v-.5A1.5 1.5 0 0 1 8 3Zm.5 2v2h7V5h-7Zm7.85 5.75a1 1 0 0 0-1.42 0l-4.05 4.05-1.9-1.9a1 1 0 1 0-1.41 1.42l2.6 2.61a1 1 0 0 0 1.42 0l4.76-4.76a1 1 0 0 0 0-1.42Z');
+const CheckCircle2 = solidIcon('rf-check-circle.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
+const AlertCircle = solidIcon('rf-alert.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm1.1 5.05a1.1 1.1 0 0 0-2.2 0v4.4a1.1 1.1 0 0 0 2.2 0V7.3Zm-.1 9.55a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
+const AlertTriangle = solidIcon('rf-warning.png', 'M10.27 3.75a2 2 0 0 1 3.46 0l8 14a2 2 0 0 1-1.73 3H4a2 2 0 0 1-1.73-3l8-14ZM12 8.25a1.1 1.1 0 0 0-1.1 1.1v3.9a1.1 1.1 0 0 0 2.2 0v-3.9a1.1 1.1 0 0 0-1.1-1.1Zm0 7.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z');
+const FileEdit = solidIcon('rf-project-draft.png', 'M4 2h10l5 5v3h-3V8h-4V4H6v16h3v2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm13 9 4 4-6 6-5 1 1-5Zm2-2 1-1 4 4-1 1Z');
+const Send = solidIcon('rf-status-submitted.png', 'M2 3 23 12 2 21l2-7 11-2L4 10z');
+const Users = solidIcon('rf-users.png', 'M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
+const StatusOverviewIcon = solidIcon('rf-status-overview.png', 'M11 2.25A9.75 9.75 0 1 0 21.75 13H15.9A4.15 4.15 0 1 1 11 8.1V2.25Zm2 0V11h8.75A9.75 9.75 0 0 0 13 2.25ZM13 4.9a7.2 7.2 0 0 1 5.9 5.9H13V4.9Z');
+const Search = solidIcon('rf-search.png', 'M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z');
+const Filter = solidIcon('rf-sliders.png', 'M3.25 5.5A1.25 1.25 0 0 1 4.5 4.25h15a1.25 1.25 0 0 1 .96 2.05l-5.71 6.85v4.88c0 .48-.27.92-.7 1.13l-2.75 1.38a1.25 1.25 0 0 1-1.8-1.12v-6.27L3.54 6.3a1.25 1.25 0 0 1-.29-.8Z');
+const CalendarDays = solidIcon('rf-calendar.png', 'M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
+const GraduationCap = solidIcon('rf-graduation-cap.png', 'M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
+const FolderOpen = solidIcon('rf-projects.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const X = solidIcon('rf-close.png', 'M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
+const ChevronRight = solidIcon('rf-chevron-right.png', 'M8 3l9 9-9 9-2-2 7-7-7-7Z');
+const ChevronDown = solidIcon('rf-chevron-down.png', 'M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
+const BriefcaseBusiness = solidIcon('rf-project-type.png', 'M9 2h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2Zm0 2v2h6V4ZM4 12v2h7v2h2v-2h7v-2Z');
+const Edit3 = solidIcon('rf-edit.png', 'M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z');
+const Trash2 = solidIcon('rf-trash.png', 'M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z');
+const RefreshCw = solidIcon('rf-refresh.png', 'M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
+const LayoutGrid = solidIcon('rf-view-grid.png', 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
+const List = solidIcon('rf-view-list.png', 'M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
+const Lock = solidIcon('rf-lock.png', 'M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z');
+const Flag = solidIcon('rf-deadline.png', 'M3 2h2v2h16l-3 5 3 5H5v8H3Z');
+
+const PendingIcon = solidIcon('rf-status-pending.png', 'M6 2.5h12a1.15 1.15 0 0 1 .2 2.28v.97c0 2.7-1.35 4.64-3.66 6.25 2.31 1.61 3.66 3.55 3.66 6.25v.97A1.15 1.15 0 0 1 18 21.5H6a1.15 1.15 0 0 1-.2-2.28v-.97c0-2.7 1.35-4.64 3.66-6.25C7.15 10.39 5.8 8.45 5.8 5.75v-.97A1.15 1.15 0 0 1 6 2.5Zm1.9 3.25c0 1.65.85 2.95 2.55 4.15L12 11l1.55-1.1c1.7-1.2 2.55-2.5 2.55-4.15v-1H7.9v1Zm.25 12.55v.95h7.7v-.95c0-1.35-.85-2.6-2.25-3.6L12 13.6l-1.6 1.1c-1.4 1-2.25 2.25-2.25 3.6Z');
+const ChangesRequestedIcon = solidIcon('rf-status-changes.png', 'M4.75 3.25h9.5L19 8v2.5h-2V9h-4.75V5.25h-7v13.5h4v2h-4.5A2.5 2.5 0 0 1 2.25 18.25V5.75a2.5 2.5 0 0 1 2.5-2.5ZM15.35 13a4.7 4.7 0 0 1 5.25 1.05V12.5a.9.9 0 0 1 1.8 0v4.2h-4.2a.9.9 0 0 1 0-1.8h1.05a2.95 2.95 0 0 0-4.23 4.08 2.95 2.95 0 0 0 4.65-.78.9.9 0 0 1 1.62.78 4.75 4.75 0 1 1-5.94-5.98Z');
+const DeclinedIcon = solidIcon('rf-status-declined.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm3.54 6.22a1 1 0 0 0-1.42 0L12 10.59 9.88 8.47a1 1 0 0 0-1.42 1.42L10.59 12l-2.13 2.12a1 1 0 1 0 1.42 1.42L12 13.41l2.12 2.13a1 1 0 0 0 1.42-1.42L13.41 12l2.13-2.12a1 1 0 0 0 0-1.41Z');
+const ArchiveIcon = solidIcon('rf-archive.png', 'M4 3h16a2 2 0 0 1 2 2v3H2V5a2 2 0 0 1 2-2Zm-.5 7h17v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9ZM9 13a1 1 0 0 0 0 2h6a1 1 0 0 0 0-2H9Z');
+const SaveIcon = solidIcon('rf-save.png', 'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm1 2v5h10V5H6Zm1 9v5h10v-5H7Z');
 
 /* -------------------------------------------------------
    Layout styles — circular, mobile-first, container-query
 ------------------------------------------------------- */
 
 const layoutStyles = `
+  /* Shared PNG icons use the same semantic tones as other workspace pages. */
+  .rf-project-glyph > .rf-project-png {
+    filter: var(--rf-project-image-tone, grayscale(1) contrast(.65) brightness(1.15));
+  }
+  .dark .rf-project-glyph > .rf-project-png {
+    filter: var(--rf-project-image-tone, grayscale(1) contrast(.65) brightness(1.9));
+  }
+  .rf-project-tone-empty, .rf-project-glyph.text-zinc-400 { --rf-project-image-tone: grayscale(1) contrast(.65) brightness(1.6); }
+  .dark .rf-project-tone-empty, .dark .rf-project-glyph.text-zinc-400 { --rf-project-image-tone: grayscale(1) contrast(.65) brightness(1.45); }
+  .rf-project-tone-sky, .rf-project-glyph.text-sky-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.2) hue-rotate(157deg); }
+  .rf-project-tone-indigo, .rf-project-glyph.text-violet-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4) hue-rotate(193deg); }
+  .rf-project-tone-emerald, .rf-project-glyph.text-emerald-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.5) hue-rotate(105deg); }
+  .rf-project-tone-amber, .rf-project-glyph.text-amber-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.7) hue-rotate(355deg); }
+  .rf-project-tone-orange, .rf-project-glyph.text-orange-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4) hue-rotate(350deg); }
+  .rf-project-tone-rose, .rf-project-glyph.text-rose-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4.2) hue-rotate(290deg); }
+  .dark .rf-project-tone-sky, .dark .rf-project-glyph.text-sky-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3) hue-rotate(157deg) brightness(1.75); }
+  .dark .rf-project-tone-indigo, .dark .rf-project-glyph.text-violet-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.5) hue-rotate(193deg) brightness(1.8); }
+  .dark .rf-project-tone-emerald, .dark .rf-project-glyph.text-emerald-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3) hue-rotate(105deg) brightness(1.65); }
+  .dark .rf-project-tone-amber, .dark .rf-project-glyph.text-amber-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.4) hue-rotate(355deg) brightness(1.5); }
+  .dark .rf-project-tone-orange, .dark .rf-project-glyph.text-orange-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.7) hue-rotate(350deg) brightness(1.55); }
+  .dark .rf-project-tone-rose, .dark .rf-project-glyph.text-rose-600 { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.8) hue-rotate(290deg) brightness(1.75); }
+  .text-white > .rf-project-glyph > .rf-project-png,
+  .dark .text-white > .rf-project-glyph > .rf-project-png {
+    filter: brightness(0) invert(1);
+  }
+
+  .projects-page .text-emerald-700 > .rf-project-glyph,
+  .projects-page .text-emerald-300 > .rf-project-glyph {
+    --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.5) hue-rotate(105deg);
+  }
+  .projects-page .text-rose-700 > .rf-project-glyph {
+    --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4.2) hue-rotate(290deg);
+  }
+  .dark .projects-page .text-emerald-700 > .rf-project-glyph {
+    --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3) hue-rotate(105deg) brightness(1.65);
+  }
+  .dark .projects-page .text-rose-700 > .rf-project-glyph {
+    --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.8) hue-rotate(290deg) brightness(1.75);
+  }
+
+  .rf-project-tone-yellow { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.7) hue-rotate(7deg); }
+  .dark .rf-project-tone-yellow { --rf-project-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.4) hue-rotate(7deg) brightness(1.6); }
+  .projects-page .projects-metric-button,
+  .projects-page .projects-metric-button:hover,
+  .projects-page .projects-metric-button:active,
+  .projects-page .projects-metric-button[aria-pressed="true"] {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .projects-page .projects-metric-button:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+  }
+
   .projects-page {
     box-sizing: border-box;
     inline-size: 100%;
     max-inline-size: none;
     container: projects / inline-size;
     padding-block-start: 0.35rem;
-    padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
+    padding-inline: clamp(0.45rem, 1.2%, 1.25rem);
     overflow-x: clip;
     overflow-wrap: break-word;
     word-break: normal;
@@ -204,25 +297,25 @@ const iconBox = 'projects-icon inline-flex shrink-0 items-center justify-center 
 
 /* Constant tone palette — semantic color per status */
 const TONES = {
-  sky: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
-  emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
-  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
-  yellow: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300',
-  orange: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
-  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
-  red: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
-  neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+  sky: 'rf-project-tone-sky bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+  emerald: 'rf-project-tone-emerald bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+  amber: 'rf-project-tone-amber bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+  yellow: 'rf-project-tone-yellow bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300',
+  orange: 'rf-project-tone-orange bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
+  violet: 'rf-project-tone-indigo bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
+  red: 'rf-project-tone-rose bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+  neutral: 'rf-project-tone-empty bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
 };
 
 const ICON = {
-  sky: 'text-sky-600 dark:text-sky-400',
-  emerald: 'text-emerald-600 dark:text-emerald-400',
-  amber: 'text-amber-600 dark:text-amber-400',
-  yellow: 'text-yellow-700 dark:text-yellow-300',
-  orange: 'text-orange-600 dark:text-orange-400',
-  violet: 'text-violet-600 dark:text-violet-400',
-  red: 'text-rose-600 dark:text-rose-400',
-  neutral: 'text-zinc-500 dark:text-zinc-400',
+  sky: 'rf-project-tone-sky text-sky-600 dark:text-sky-400',
+  emerald: 'rf-project-tone-emerald text-emerald-600 dark:text-emerald-400',
+  amber: 'rf-project-tone-amber text-amber-600 dark:text-amber-400',
+  yellow: 'rf-project-tone-yellow text-yellow-700 dark:text-yellow-300',
+  orange: 'rf-project-tone-orange text-orange-600 dark:text-orange-400',
+  violet: 'rf-project-tone-indigo text-violet-600 dark:text-violet-400',
+  red: 'rf-project-tone-rose text-rose-600 dark:text-rose-400',
+  neutral: 'rf-project-tone-empty text-zinc-500 dark:text-zinc-400',
 };
 
 const buttonBase =
@@ -230,12 +323,12 @@ const buttonBase =
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
+  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324a63] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
+  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
 );
 
 const fieldClass =
@@ -278,7 +371,7 @@ const STATUS_META = {
   },
   awaiting_members: {
     label: 'Awaiting members',
-    icon: Users,
+    icon: PendingIcon,
     tone: 'orange',
     bar: 'bg-orange-500 dark:bg-orange-400',
     stroke: 'stroke-orange-500 dark:stroke-orange-400',
@@ -296,7 +389,7 @@ const STATUS_META = {
   },
   under_review: {
     label: 'Under review',
-    icon: Clock3,
+    icon: ReviewIcon,
     tone: 'sky',
     bar: 'bg-sky-500 dark:bg-sky-400',
     stroke: 'stroke-sky-500 dark:stroke-sky-400',
@@ -305,7 +398,7 @@ const STATUS_META = {
   },
   changes_requested: {
     label: 'Changes requested',
-    icon: AlertCircle,
+    icon: ChangesRequestedIcon,
     tone: 'orange',
     bar: 'bg-orange-500 dark:bg-orange-400',
     stroke: 'stroke-orange-500 dark:stroke-orange-400',
@@ -323,7 +416,7 @@ const STATUS_META = {
   },
   rejected: {
     label: 'Rejected',
-    icon: AlertCircle,
+    icon: DeclinedIcon,
     tone: 'red',
     bar: 'bg-rose-500 dark:bg-rose-400',
     stroke: 'stroke-rose-500 dark:stroke-rose-400',
@@ -332,7 +425,7 @@ const STATUS_META = {
   },
   archived: {
     label: 'Archived',
-    icon: FolderKanban,
+    icon: ArchiveIcon,
     tone: 'neutral',
     bar: 'bg-zinc-400 dark:bg-zinc-500',
     stroke: 'stroke-zinc-400 dark:stroke-zinc-500',
@@ -349,6 +442,7 @@ const FILTERS = [
   { id: 'active', label: 'In progress' },
   { id: 'review', label: 'In review' },
   { id: 'done', label: 'Completed' },
+  { id: 'approved', label: 'Approved' },
 ];
 
 const SORTS = [
@@ -417,6 +511,7 @@ function matchesFilter(status, filter) {
   if (filter === 'draft') return ['draft', 'awaiting_members'].includes(value);
   if (filter === 'active') return ['draft', 'personal', 'team_project', 'awaiting_members', 'changes_requested'].includes(value);
   if (filter === 'review') return ['submitted', 'under_review'].includes(value);
+  if (filter === 'approved') return value === 'approved';
   if (filter === 'done') return ['approved', 'rejected', 'archived', 'personal', 'team_project'].includes(value);
   return true;
 }
@@ -480,7 +575,7 @@ function SectionCard({ title, description, action, children, className = '', ico
         </div>
         {action ? <div className="max-w-full shrink-0">{action}</div> : null}
       </div>
-      <div className="flex-1 p-4 sm:p-5">{children}</div>
+      <div className="flex-1 p-4">{children}</div>
     </section>
   );
 }
@@ -489,7 +584,7 @@ function StatusBadge({ status }) {
   const meta = getStatusMeta(status);
   const Icon = meta.icon;
   return (
-    <span className={cn('projects-pill inline-flex max-w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', meta.badge)}>
+    <span className={cn('projects-pill inline-flex max-w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', meta.badge, ICON[meta.tone])}>
       <Icon size={12} aria-hidden="true" className="project-status-glyph shrink-0" />
       <span className="truncate">{meta.label}</span>
     </span>
@@ -531,27 +626,27 @@ function CopyId({ code }) {
   );
 }
 
-function ProjectMetricStrip({ items }) {
+function ProjectMetricStrip({ items, selected, onSelect, ready }) {
   return (
     <section className="projects-stats min-w-0" aria-label="Project statistics">
       <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
-        <div className="projects-metric-scroll rounded-[inherit] py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
-          tabIndex={0} role="region" aria-label="Project statistics">
-          <dl className="projects-metric-track" style={{ '--metric-count': items.length }}>
-            {items.map(({ label, value, hint, icon: MetricIcon, tone = 'neutral' }) => {
+        <div className="projects-metric-scroll rounded-[inherit] py-1.5" tabIndex={0} role="region" aria-label="Project statistics">
+          <div className="projects-metric-track" role="group" style={{ '--metric-count': items.length }}>
+            {items.map(({ id, label, value, hint, icon: MetricIcon, tone = 'neutral' }) => {
               const filled = typeof value === 'number' && value > 0;
               return (
-                <div key={label} className="projects-metric-cell flex min-h-[40px] items-center gap-3 whitespace-nowrap px-3.5 py-2 xl:px-5" title={hint}>
-                  <dt className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <MetricIcon size={18} className={filled ? ICON[tone] : 'text-zinc-400 dark:text-zinc-500'} />
+                <div key={id} className="projects-metric-cell px-1.5">
+                  <button type="button" title={hint} disabled={!ready} aria-pressed={selected === id} onClick={() => onSelect(id)}
+                    className="projects-metric-button flex min-h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-full border-0 bg-transparent px-3 py-2 text-left shadow-none hover:bg-transparent active:bg-transparent dark:bg-transparent xl:px-4">
+                    <MetricIcon size={18} className={filled ? ICON[tone] : 'rf-project-tone-empty text-zinc-400 dark:text-zinc-500'} />
                     <span className={cn('text-sm font-medium leading-5', filled ? 'text-zinc-800 dark:text-zinc-200' : muted)}>{label}</span>
+                    <span className={cn('ml-auto shrink-0 text-right text-sm font-semibold tabular-nums xl:text-base', filled ? 'text-zinc-950 dark:text-white' : muted)}>{value}</span>
                     {hint && <span className="sr-only"> — {hint}</span>}
-                  </dt>
-                  <dd className={cn('ml-auto shrink-0 text-right text-sm font-semibold tabular-nums xl:text-base', filled ? 'text-zinc-950 dark:text-white' : muted)}>{value}</dd>
+                  </button>
                 </div>
               );
             })}
-          </dl>
+          </div>
         </div>
       </div>
     </section>
@@ -634,7 +729,7 @@ function StatusOverview({ projects }) {
     <SectionCard
       title="Status overview"
       description={`${approvedCount} approved · ${progressedCount} past draft · ${total} total`}
-      icon={Layers}
+      icon={StatusOverviewIcon}
       tone="violet"
       action={<StatusRing counts={counts} total={total} centerPercent={progressedPercent} />}
     >
@@ -744,7 +839,7 @@ function EmptyState({ hasFilters, onClear }) {
       ) : (
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Link to="/app/projects/new" className={primaryButton}>
-            <Plus size={16} /> Create project
+            <ProjectNewIcon size={16} /> Create project
           </Link>
           <Link to="/app/projects/join" className={secondaryButton}>
             <Hash size={16} /> Join by ID
@@ -762,7 +857,7 @@ function ProjectMeta({ project }) {
   const updatedAt = project.updated_at || project.created_at;
 
   return (
-    <div className="space-y-2.5 text-sm">
+    <div className="space-y-2 text-sm">
       {project.project_type && (
         <div className="flex min-w-0 items-center gap-2.5">
           <BriefcaseBusiness size={15} className="shrink-0 text-zinc-500 dark:text-zinc-400" />
@@ -843,7 +938,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
   const progressColor = progress === 100 ? 'bg-emerald-500 dark:bg-emerald-400' : ownershipTone === 'violet' ? 'bg-violet-600 dark:bg-violet-400' : meta.bar;
 
   return (
-    <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col overflow-hidden')}>
+    <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col overflow-hidden transition-colors hover:border-zinc-300 dark:hover:border-zinc-600')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 flex-col focus-visible:outline-none">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
@@ -862,7 +957,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
         </div>
 
         {/* Body */}
-        <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex flex-1 flex-col p-4">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={status} />
             <OwnershipBadge project={project} status={status} />
@@ -884,7 +979,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
             </div>
           )}
 
-          <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-700/60">
+          <div className="mt-3.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60">
             <ProjectMeta project={project} />
           </div>
         </div>
@@ -908,7 +1003,7 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
   const updatedAt = project.updated_at || project.created_at;
 
   return (
-    <article className={cn(card, interactiveCard, 'flex flex-col gap-4 p-4 lg:flex-row lg:items-center')}>
+    <article className={cn(card, interactiveCard, 'flex flex-col gap-3 p-4 transition-colors hover:border-zinc-300 dark:hover:border-zinc-600 lg:flex-row lg:items-center')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 items-center gap-4 focus-visible:outline-none">
         <div className={cn(iconBox, 'h-11 w-11', TONES[ownershipTone || meta.tone])}>
           <FolderOpen size={20} aria-hidden="true" />
@@ -1408,17 +1503,17 @@ export default function ProjectsPage() {
       </div>
 
       {/* Hero */}
-      <section className={cn(card, 'p-4 sm:p-6')}>
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <span className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14', TONES.violet)}>
-              <FolderKanban aria-hidden="true" size={22} />
+      <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className={cn(iconBox, 'h-11 w-11 bg-zinc-100 dark:bg-zinc-800', ICON.sky)}>
+              <FolderKanban aria-hidden="true" size={19} />
             </span>
             <div className="min-w-0">
-              <h1 className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+              <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-zinc-950 dark:text-white lg:text-2xl">
                 My projects
               </h1>
-              <p className={cn('mt-0.5 max-w-2xl break-words text-xs leading-5 sm:mt-1 sm:text-sm sm:leading-6', muted)}>
+              <p className={cn('mt-0.5 max-w-2xl break-words text-sm leading-5', muted)}>
                 Manage projects, track submissions and review feedback.
               </p>
 
@@ -1427,15 +1522,15 @@ export default function ProjectsPage() {
 
           <div className="projects-hero-actions">
             <button type="button" onClick={refreshProjects} disabled={isFetching}
-              className={cn(secondaryButton, 'w-full sm:w-auto')}>
-              <RefreshCw size={15} className={isRefetching ? 'animate-spin' : ''} />
+              className={cn(secondaryButton, 'min-h-10 w-full px-4 sm:w-auto')}>
+              <RefreshCw size={15} className={cn(ICON.emerald, isRefetching && 'animate-spin')} />
               {isRefetching ? 'Refreshing…' : 'Refresh'}
             </button>
-            <Link to="/app/projects/join" className={cn(secondaryButton, 'w-full sm:w-auto')}>
+            <Link to="/app/projects/join" className={cn(secondaryButton, 'min-h-10 w-full px-4 sm:w-auto')}>
               <Hash size={16} /> Join by ID
             </Link>
-            <Link to="/app/projects/new" className={cn(primaryButton, 'w-full sm:w-auto')}>
-              <Plus size={16} /> New project
+            <Link to="/app/projects/new" className={cn(primaryButton, 'min-h-10 w-full px-4 sm:w-auto')}>
+              <ProjectNewIcon size={16} /> New project
             </Link>
           </div>
         </div>
@@ -1453,11 +1548,20 @@ export default function ProjectsPage() {
         </div>
       )}
 
-      <ProjectMetricStrip items={[
-        { label: 'Total', value: dash ? '—' : stats.total, hint: 'All workspaces', icon: FolderOpen, tone: 'sky' },
-        { label: 'Drafts', value: dash ? '—' : stats.draft, hint: 'Not yet submitted', icon: FileEdit, tone: 'violet' },
-        { label: 'In review', value: dash ? '—' : stats.review, hint: 'Awaiting feedback', icon: Clock3, tone: 'sky' },
-        { label: 'Approved', value: dash ? '—' : stats.approved, hint: 'Completed successfully', icon: CheckCircle2, tone: 'emerald' },
+      <ProjectMetricStrip ready={!dash} selected={filter} onSelect={(id) => {
+        setFilter(id);
+        setVisible(PAGE_SIZE);
+        requestAnimationFrame(() => {
+          pageRef.current?.querySelector('#projects-results')?.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        });
+      }} items={[
+        { id: 'all', label: 'Total', value: dash ? '—' : stats.total, hint: 'All workspaces', icon: FolderOpen, tone: 'sky' },
+        { id: 'draft', label: 'Drafts', value: dash ? '—' : stats.draft, hint: 'Not yet submitted', icon: FileEdit, tone: 'neutral' },
+        { id: 'review', label: 'In review', value: dash ? '—' : stats.review, hint: 'Awaiting feedback', icon: ReviewIcon, tone: 'sky' },
+        { id: 'approved', label: 'Approved', value: dash ? '—' : stats.approved, hint: 'Completed successfully', icon: CheckCircle2, tone: 'emerald' },
       ]} />
 
       {/* Keep actionable attention visible on phones; summary chart is desktop-only. */}
@@ -1565,7 +1669,7 @@ export default function ProjectsPage() {
       </SectionCard>
 
       {/* Projects list */}
-      <section className="space-y-4">
+      <section id="projects-results" style={{ scrollMarginTop: "6rem" }} className="space-y-4">
         <div className="flex items-center gap-3">
           <span className={cn(iconBox, 'hidden h-9 w-9 sm:inline-flex', TONES.emerald)}>
             <FolderKanban size={17} aria-hidden="true" />
@@ -1693,7 +1797,7 @@ export default function ProjectsPage() {
                   Cancel
                 </button>
                 <button type="submit" disabled={updateMutation.isPending} className={primaryButton}>
-                  {updateMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
+                  {updateMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <SaveIcon size={15} />}
                   Save changes
                 </button>
               </div>

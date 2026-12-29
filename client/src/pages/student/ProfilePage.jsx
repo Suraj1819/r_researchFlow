@@ -1,7 +1,7 @@
 import { mergePrefill, useAssistantPrefill } from '../../lib/assistantPrefill';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '../../features/auth/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -14,6 +14,32 @@ import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 ------------------------------------------------------- */
 
 const layoutStyles = `
+  /* Direct image display; selectors also cover the profile-photo portal. */
+  .rf-profile-glyph > .rf-profile-png {
+    filter: var(--rf-profile-image-tone, none);
+  }
+  .dark .rf-profile-glyph > .rf-profile-png {
+    filter: var(--rf-profile-image-tone, brightness(1.9) saturate(.85));
+  }
+  .rf-profile-tone-empty { --rf-profile-image-tone: grayscale(1) contrast(.65) brightness(1.6); }
+  .dark .rf-profile-tone-empty { --rf-profile-image-tone: grayscale(1) contrast(.65) brightness(1.45); }
+  .rf-profile-tone-sky { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.2) hue-rotate(157deg); }
+  .rf-profile-tone-indigo { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4) hue-rotate(193deg); }
+  .rf-profile-tone-emerald { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.5) hue-rotate(105deg); }
+  .rf-profile-tone-amber { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.7) hue-rotate(355deg); }
+  .rf-profile-tone-orange { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4) hue-rotate(350deg); }
+  .rf-profile-tone-rose { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(4.2) hue-rotate(290deg); }
+  .dark .rf-profile-tone-sky { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3) hue-rotate(157deg) brightness(1.75); }
+  .dark .rf-profile-tone-indigo { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.5) hue-rotate(193deg) brightness(1.8); }
+  .dark .rf-profile-tone-emerald { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3) hue-rotate(105deg) brightness(1.65); }
+  .dark .rf-profile-tone-amber { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.4) hue-rotate(355deg) brightness(1.5); }
+  .dark .rf-profile-tone-orange { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.7) hue-rotate(350deg) brightness(1.55); }
+  .dark .rf-profile-tone-rose { --rf-profile-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.8) hue-rotate(290deg) brightness(1.75); }
+  .text-white > .rf-profile-glyph > .rf-profile-png,
+  .dark .text-white > .rf-profile-glyph > .rf-profile-png {
+    filter: brightness(0) invert(1);
+  }
+
   html {
     scroll-behavior: smooth;
     overscroll-behavior-y: none;
@@ -60,49 +86,82 @@ const layoutStyles = `
    Solid-Filled Geometric Icons
 ------------------------------------------------------- */
 
-function solidIcon(path, rule = 'evenodd') {
-  return function SolidIcon({ size = 16, className, ...props }) {
+// Display real PNG images directly rather than drawing a CSS mask.
+// A missing/unloaded PNG never hides the original vector fallback.
+const PROFILE_ICON_BASE = '/researchFlowIcons';
+
+function solidIcon(file, path, rule = 'evenodd') {
+  return function SolidIcon({ size = 16, className, style, ...props }) {
+    const [status, setStatus] = useState('loading');
+    const loaded = status === 'loaded';
     return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="currentColor"
+      <span
+        className={cn('rf-profile-glyph shrink-0', className)}
         aria-hidden="true"
-        className={cn('shrink-0', className)}
         {...props}
+        style={{ display: 'inline-grid', width: size, height: size, gridTemplate: '100% / 100%', verticalAlign: 'middle', ...style }}
       >
-        <path fillRule={rule} clipRule={rule} d={path} />
-      </svg>
+        {status !== 'error' && (
+          <img
+            className="rf-profile-png"
+            src={`${PROFILE_ICON_BASE}/${file}`}
+            alt=""
+            width={size}
+            height={size}
+            draggable={false}
+            onLoad={() => setStatus('loaded')}
+            onError={() => setStatus('error')}
+            style={{
+              gridArea: '1 / 1', width: '100%', height: '100%',
+              objectFit: 'contain', transform: 'scale(1.16)',
+              visibility: loaded ? 'visible' : 'hidden',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+        {!loaded && (
+          <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            focusable="false"
+            aria-hidden="true"
+            style={{ gridArea: '1 / 1', pointerEvents: 'none' }}
+          >
+            <path fillRule={rule} clipRule={rule} d={path} />
+          </svg>
+        )}
+      </span>
     );
   };
 }
 
-const BadgeCheck = solidIcon('M12 1.9l2.45 1.8 3.03-.02.93 2.89 2.46 1.78L19.92 11.25l.95 2.9-2.46 1.78-.93 2.89-3.03-.02L12 20.6l-2.45-1.8-3.03.02-.93-2.89-2.46-1.78.95-2.9-.95-2.9 2.46-1.78.93-2.89 3.03.02L12 1.9Zm4.03 7.38a1 1 0 0 0-1.42-1.4l-3.86 3.9-1.46-1.46a1 1 0 0 0-1.42 1.42l2.17 2.17a1 1 0 0 0 1.42 0l4.57-4.63Z');
-const BookOpen = solidIcon('M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z', 'nonzero');
-const Building2 = solidIcon('M6 2.5h8A2 2 0 0 1 16 4.5V9h2.5a2 2 0 0 1 2 2v9.25a1.25 1.25 0 0 1-1.25 1.25H4.75A.75.75 0 0 1 4 20.75V4.5a2 2 0 0 1 2-2ZM7 6v2h2V6H7Zm4 0v2h2V6h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm5-2v2h2v-2h-2Zm0 4v2h2v-2h-2Z');
-const Camera = solidIcon('M8 4h8l2 3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2Zm4 5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z');
-const Check = solidIcon('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
-const ChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
-const CodeRepoIcon = solidIcon('M7 2.75a3 3 0 0 1 1.2 5.75v1.25c0 .7.55 1.25 1.25 1.25h5.1c.7 0 1.25-.55 1.25-1.25V8.5a3 3 0 1 1 2.4 0v1.25a3.65 3.65 0 0 1-3.65 3.65H13.2v2.1a3 3 0 1 1-2.4 0v-2.1H9.45A3.65 3.65 0 0 1 5.8 9.75V8.5A3 3 0 0 1 7 2.75Z');
-const Copy = solidIcon('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
-const Edit3 = solidIcon('M16.86 3.49a2.25 2.25 0 0 1 3.18 3.18L8.29 18.42a2.25 2.25 0 0 1-1.06.59l-3.44.86a.75.75 0 0 1-.91-.91l.86-3.44a2.25 2.25 0 0 1 .59-1.06L16.86 3.49ZM15.8 6.67l-9.9 9.9-.42 1.69 1.69-.42 9.9-9.9-1.27-1.27Z');
-const ExternalLink = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
-const Eye = solidIcon('M12 4.75c4.9 0 8.7 3.05 10.4 6.55a1.6 1.6 0 0 1 0 1.4c-1.7 3.5-5.5 6.55-10.4 6.55S3.3 16.2 1.6 12.7a1.6 1.6 0 0 1 0-1.4C3.3 7.8 7.1 4.75 12 4.75Zm0 3.5a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z');
-const Globe = solidIcon('M12 2.25a9.75 9.75 0 1 0 0 19.5 9.75 9.75 0 0 0 0-19.5ZM4.7 11h3.05c.1-1.9.5-3.6 1.15-4.9A7.55 7.55 0 0 0 4.7 11Zm0 2a7.55 7.55 0 0 0 4.2 4.9c-.65-1.3-1.05-3-1.15-4.9H4.7Zm5.05-2h4.5c-.15-2.9-1.25-5.7-2.25-6.4-1 .7-2.1 3.5-2.25 6.4Zm0 2c.15 2.9 1.25 5.7 2.25 6.4 1-.7 2.1-3.5 2.25-6.4h-4.5Zm6.5 0c-.1 1.9-.5 3.6-1.15 4.9A7.55 7.55 0 0 0 19.3 13h-3.05Zm3.05-2a7.55 7.55 0 0 0-4.2-4.9c.65 1.3 1.05 3 1.15 4.9h3.05Z');
-const GraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z', 'nonzero');
-const Hash = solidIcon('M10.3 3.3a1.2 1.2 0 0 1 .9 1.45L10.65 7h3.9l.7-2.8a1.2 1.2 0 1 1 2.33.58L17.03 7H19a1.2 1.2 0 0 1 0 2.4h-2.57l-1.3 5.2H18a1.2 1.2 0 0 1 0 2.4h-3.47l-.7 2.8a1.2 1.2 0 1 1-2.33-.58L12.05 17h-3.9l-.7 2.8a1.2 1.2 0 1 1-2.33-.58L5.67 17H4a1.2 1.2 0 0 1 0-2.4h2.27l1.3-5.2H5a1.2 1.2 0 0 1 0-2.4h3.17l.7-2.8a1.2 1.2 0 0 1 1.43-.9Zm-.25 6.1-1.3 5.2h3.9l1.3-5.2h-3.9Z');
-const Link2 = solidIcon('M10.6 13.4a1 1 0 0 1 0-1.4l2.8-2.8a3 3 0 0 1 4.24 4.24l-1.4 1.4a1 1 0 0 1-1.42-1.42l1.4-1.4a1 1 0 0 0-1.41-1.41l-2.8 2.8a1 1 0 0 1-1.4 0Zm2.8-2.8a1 1 0 0 1 0 1.4l-2.8 2.8a3 3 0 0 1-4.24-4.24l1.4-1.4a1 1 0 0 1 1.42 1.42l-1.4 1.4a1 1 0 0 0 1.41 1.41l2.8-2.8a1 1 0 0 1 1.4 0Z', 'nonzero');
-const Loader2 = solidIcon('M12 2.5a1.3 1.3 0 0 1 0 2.6 6.9 6.9 0 1 0 6.9 6.9 1.3 1.3 0 0 1 2.6 0A9.5 9.5 0 1 1 12 2.5Z');
-const Mail = solidIcon('M4.5 4.5h15a2.25 2.25 0 0 1 2.1 1.45L12 12.3 2.4 5.95A2.25 2.25 0 0 1 4.5 4.5ZM2.25 8.4l9.13 6.05a1.1 1.1 0 0 0 1.24 0l9.13-6.05v8.85a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V8.4Z');
-const ProfileIcon = solidIcon('M5 3.5h14a2.75 2.75 0 0 1 2.75 2.75v11.5A2.75 2.75 0 0 1 19 20.5H5a2.75 2.75 0 0 1-2.75-2.75V6.25A2.75 2.75 0 0 1 5 3.5Zm3.75 4a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5ZM5 16.75h7.5c0-2-1.7-3.4-3.75-3.4S5 14.75 5 16.75ZM14.5 9a.9.9 0 0 0 0 1.8h3.75a.9.9 0 0 0 0-1.8H14.5Zm0 3.75a.9.9 0 0 0 0 1.8h3.75a.9.9 0 0 0 0-1.8H14.5Z');
-const RefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
-const Save = solidIcon('M5.25 3h11.1c.6 0 1.17.24 1.59.66l2.4 2.4c.42.42.66.99.66 1.59v11.1A2.25 2.25 0 0 1 18.75 21H5.25A2.25 2.25 0 0 1 3 18.75V5.25A2.25 2.25 0 0 1 5.25 3ZM7 5v3.5h8V5H7Zm5 7.25a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z');
-const SessionCalendar = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm2.5 3.75a.95.95 0 0 1 .95-.95h7.6a.95.95 0 1 1 0 1.9H8.2a.95.95 0 0 1-.95-.95Z');
-const AcademicYearLayers = solidIcon('M12 2.5 2.5 7l9.5 4.5L21.5 7 12 2.5Zm-8.5 7.4L12 14l8.5-4.1 1 2L12 16.5 2.5 11.9l1-2Zm0 4.5L12 18.5l8.5-4.1 1 2L12 21 2.5 16.4l1-2Z', 'nonzero');
-const Trash2 = solidIcon('M9.5 2.5h5A1.75 1.75 0 0 1 16.25 4.25v.5h3.25a1.1 1.1 0 0 1 0 2.2h-15a1.1 1.1 0 0 1 0-2.2h3.25v-.5A1.75 1.75 0 0 1 9.5 2.5ZM5.75 8.5h12.5l-.78 11.02a2.15 2.15 0 0 1-2.15 1.98H8.68a2.15 2.15 0 0 1-2.15-1.98L5.75 8.5Zm4.25 2.75a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Zm4 0a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Z');
-const UserRound = solidIcon('M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z', 'nonzero');
-const X = solidIcon('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
+const BadgeCheck = solidIcon('rf-check-circle.png', 'M12 1.9l2.45 1.8 3.03-.02.93 2.89 2.46 1.78L19.92 11.25l.95 2.9-2.46 1.78-.93 2.89-3.03-.02L12 20.6l-2.45-1.8-3.03.02-.93-2.89-2.46-1.78.95-2.9-.95-2.9 2.46-1.78.93-2.89 3.03.02L12 1.9Zm4.03 7.38a1 1 0 0 0-1.42-1.4l-3.86 3.9-1.46-1.46a1 1 0 0 0-1.42 1.42l2.17 2.17a1 1 0 0 0 1.42 0l4.57-4.63Z');
+const BookOpen = solidIcon('rf-book-open.png', 'M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z', 'nonzero');
+const Building2 = solidIcon('rf-building.png', 'M6 2.5h8A2 2 0 0 1 16 4.5V9h2.5a2 2 0 0 1 2 2v9.25a1.25 1.25 0 0 1-1.25 1.25H4.75A.75.75 0 0 1 4 20.75V4.5a2 2 0 0 1 2-2ZM7 6v2h2V6H7Zm4 0v2h2V6h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm5-2v2h2v-2h-2Zm0 4v2h2v-2h-2Z');
+const Camera = solidIcon('rf-camera.png', 'M8 4h8l2 3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2Zm4 5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z');
+const Check = solidIcon('rf-check.png', 'M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
+const ChevronDown = solidIcon('rf-chevron-down.png', 'M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
+const CodeRepoIcon = solidIcon('rf-code-repo.png', 'M7 2.75a3 3 0 0 1 1.2 5.75v1.25c0 .7.55 1.25 1.25 1.25h5.1c.7 0 1.25-.55 1.25-1.25V8.5a3 3 0 1 1 2.4 0v1.25a3.65 3.65 0 0 1-3.65 3.65H13.2v2.1a3 3 0 1 1-2.4 0v-2.1H9.45A3.65 3.65 0 0 1 5.8 9.75V8.5A3 3 0 0 1 7 2.75Z');
+const Copy = solidIcon('rf-copy.png', 'M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
+const Edit3 = solidIcon('rf-edit.png', 'M16.86 3.49a2.25 2.25 0 0 1 3.18 3.18L8.29 18.42a2.25 2.25 0 0 1-1.06.59l-3.44.86a.75.75 0 0 1-.91-.91l.86-3.44a2.25 2.25 0 0 1 .59-1.06L16.86 3.49ZM15.8 6.67l-9.9 9.9-.42 1.69 1.69-.42 9.9-9.9-1.27-1.27Z');
+const ExternalLink = solidIcon('rf-arrow-up-right.png', 'M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
+const Eye = solidIcon('rf-eye.png', 'M12 4.75c4.9 0 8.7 3.05 10.4 6.55a1.6 1.6 0 0 1 0 1.4c-1.7 3.5-5.5 6.55-10.4 6.55S3.3 16.2 1.6 12.7a1.6 1.6 0 0 1 0-1.4C3.3 7.8 7.1 4.75 12 4.75Zm0 3.5a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z');
+const Globe = solidIcon('rf-globe.png', 'M12 2.25a9.75 9.75 0 1 0 0 19.5 9.75 9.75 0 0 0 0-19.5ZM4.7 11h3.05c.1-1.9.5-3.6 1.15-4.9A7.55 7.55 0 0 0 4.7 11Zm0 2a7.55 7.55 0 0 0 4.2 4.9c-.65-1.3-1.05-3-1.15-4.9H4.7Zm5.05-2h4.5c-.15-2.9-1.25-5.7-2.25-6.4-1 .7-2.1 3.5-2.25 6.4Zm0 2c.15 2.9 1.25 5.7 2.25 6.4 1-.7 2.1-3.5 2.25-6.4h-4.5Zm6.5 0c-.1 1.9-.5 3.6-1.15 4.9A7.55 7.55 0 0 0 19.3 13h-3.05Zm3.05-2a7.55 7.55 0 0 0-4.2-4.9c.65 1.3 1.05 3 1.15 4.9h3.05Z');
+const GraduationCap = solidIcon('rf-graduation-cap.png', 'M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z', 'nonzero');
+const Hash = solidIcon('rf-hash.png', 'M10.3 3.3a1.2 1.2 0 0 1 .9 1.45L10.65 7h3.9l.7-2.8a1.2 1.2 0 1 1 2.33.58L17.03 7H19a1.2 1.2 0 0 1 0 2.4h-2.57l-1.3 5.2H18a1.2 1.2 0 0 1 0 2.4h-3.47l-.7 2.8a1.2 1.2 0 1 1-2.33-.58L12.05 17h-3.9l-.7 2.8a1.2 1.2 0 1 1-2.33-.58L5.67 17H4a1.2 1.2 0 0 1 0-2.4h2.27l1.3-5.2H5a1.2 1.2 0 0 1 0-2.4h3.17l.7-2.8a1.2 1.2 0 0 1 1.43-.9Zm-.25 6.1-1.3 5.2h3.9l1.3-5.2h-3.9Z');
+const Link2 = solidIcon('rf-link.png', 'M10.6 13.4a1 1 0 0 1 0-1.4l2.8-2.8a3 3 0 0 1 4.24 4.24l-1.4 1.4a1 1 0 0 1-1.42-1.42l1.4-1.4a1 1 0 0 0-1.41-1.41l-2.8 2.8a1 1 0 0 1-1.4 0Zm2.8-2.8a1 1 0 0 1 0 1.4l-2.8 2.8a3 3 0 0 1-4.24-4.24l1.4-1.4a1 1 0 0 1 1.42 1.42l-1.4 1.4a1 1 0 0 0 1.41 1.41l2.8-2.8a1 1 0 0 1 1.4 0Z', 'nonzero');
+const Loader2 = solidIcon('rf-loader.png', 'M12 2.5a1.3 1.3 0 0 1 0 2.6 6.9 6.9 0 1 0 6.9 6.9 1.3 1.3 0 0 1 2.6 0A9.5 9.5 0 1 1 12 2.5Z');
+const Mail = solidIcon('rf-mail.png', 'M4.5 4.5h15a2.25 2.25 0 0 1 2.1 1.45L12 12.3 2.4 5.95A2.25 2.25 0 0 1 4.5 4.5ZM2.25 8.4l9.13 6.05a1.1 1.1 0 0 0 1.24 0l9.13-6.05v8.85a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V8.4Z');
+const ProfileIcon = solidIcon('rf-contact.png', 'M5 3.5h14a2.75 2.75 0 0 1 2.75 2.75v11.5A2.75 2.75 0 0 1 19 20.5H5a2.75 2.75 0 0 1-2.75-2.75V6.25A2.75 2.75 0 0 1 5 3.5Zm3.75 4a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5ZM5 16.75h7.5c0-2-1.7-3.4-3.75-3.4S5 14.75 5 16.75ZM14.5 9a.9.9 0 0 0 0 1.8h3.75a.9.9 0 0 0 0-1.8H14.5Zm0 3.75a.9.9 0 0 0 0 1.8h3.75a.9.9 0 0 0 0-1.8H14.5Z');
+const RefreshCw = solidIcon('rf-refresh.png', 'M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
+const Save = solidIcon('rf-save.png', 'M5.25 3h11.1c.6 0 1.17.24 1.59.66l2.4 2.4c.42.42.66.99.66 1.59v11.1A2.25 2.25 0 0 1 18.75 21H5.25A2.25 2.25 0 0 1 3 18.75V5.25A2.25 2.25 0 0 1 5.25 3ZM7 5v3.5h8V5H7Zm5 7.25a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z');
+const SessionCalendar = solidIcon('rf-calendar.png', 'M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm2.5 3.75a.95.95 0 0 1 .95-.95h7.6a.95.95 0 1 1 0 1.9H8.2a.95.95 0 0 1-.95-.95Z');
+const AcademicYearLayers = solidIcon('rf-layers.png', 'M12 2.5 2.5 7l9.5 4.5L21.5 7 12 2.5Zm-8.5 7.4L12 14l8.5-4.1 1 2L12 16.5 2.5 11.9l1-2Zm0 4.5L12 18.5l8.5-4.1 1 2L12 21 2.5 16.4l1-2Z', 'nonzero');
+const Trash2 = solidIcon('rf-trash.png', 'M9.5 2.5h5A1.75 1.75 0 0 1 16.25 4.25v.5h3.25a1.1 1.1 0 0 1 0 2.2h-15a1.1 1.1 0 0 1 0-2.2h3.25v-.5A1.75 1.75 0 0 1 9.5 2.5ZM5.75 8.5h12.5l-.78 11.02a2.15 2.15 0 0 1-2.15 1.98H8.68a2.15 2.15 0 0 1-2.15-1.98L5.75 8.5Zm4.25 2.75a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Zm4 0a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Z');
+const UserRound = solidIcon('rf-user.png', 'M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z', 'nonzero');
+const X = solidIcon('rf-close.png', 'M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
 
 /* -------------------------------------------------------
    Matte-gray neutral tokens
@@ -145,17 +204,17 @@ const dangerButton = cn(
 );
 
 const ICON_TONE = {
-  sky: 'text-sky-600 dark:text-sky-400',
-  violet: 'text-indigo-600 dark:text-indigo-400',
-  emerald: 'text-emerald-600 dark:text-emerald-400',
-  amber: 'text-amber-600 dark:text-amber-400',
-  orange: 'text-orange-600 dark:text-orange-400',
-  red: 'text-rose-600 dark:text-rose-400',
-  rose: 'text-rose-600 dark:text-rose-400',
+  sky: 'rf-profile-tone-sky text-sky-600 dark:text-sky-400',
+  violet: 'rf-profile-tone-indigo text-indigo-600 dark:text-indigo-400',
+  emerald: 'rf-profile-tone-emerald text-emerald-600 dark:text-emerald-400',
+  amber: 'rf-profile-tone-amber text-amber-600 dark:text-amber-400',
+  orange: 'rf-profile-tone-orange text-orange-600 dark:text-orange-400',
+  red: 'rf-profile-tone-rose text-rose-600 dark:text-rose-400',
+  rose: 'rf-profile-tone-rose text-rose-600 dark:text-rose-400',
   slate: 'text-zinc-600 dark:text-zinc-300',
 };
 
-const EMPTY_ICON = 'text-zinc-400 dark:text-zinc-500';
+const EMPTY_ICON = 'rf-profile-tone-empty text-zinc-400 dark:text-zinc-500';
 
 function isFilled(value) {
   if (value === null || value === undefined) return false;
@@ -350,10 +409,87 @@ const professionalLinksConfig = [
    Main ProfilePage Component
 ------------------------------------------------------- */
 
+const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+const PHOTO_MIME_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const PHOTO_ACCEPT = Object.keys(PHOTO_MIME_EXT).join(',');
+const photoBucket = () => supabase.storage.from('avatars');
+
+function validatePhoto(file) {
+  const extension = PHOTO_MIME_EXT[file.type];
+  if (!extension) throw new Error('Choose a JPG, PNG, or WebP image.');
+  if (!file.size || file.size > PHOTO_MAX_BYTES) throw new Error('Choose an image up to 2 MB.');
+  return extension;
+}
+
+async function uploadProfilePhoto(userId, kind, file, extension) {
+  // Unique keys prevent stale browser/CDN caches and avoid overwriting the saved photo.
+  const path = `${userId}/${kind}-${crypto.randomUUID()}.${extension}`;
+  const { error } = await photoBucket().upload(path, file, {
+    upsert: false, contentType: file.type, cacheControl: '3600',
+  });
+  if (error) throw error;
+  return path;
+}
+
+function publicPhotoUrl(path) {
+  return path ? photoBucket().getPublicUrl(path).data.publicUrl : null;
+}
+
+function ownedPhotoPath(path, userId, kind) {
+  if (typeof path !== 'string' || !path.startsWith(userId + '/')) return null;
+  const filename = path.slice(userId.length + 1);
+  return new RegExp('^' + kind + '(?:-[0-9a-f-]{36})?\\.(?:jpg|jpeg|png|webp)$', 'i').test(filename) ? path : null;
+}
+
+function avatarStoragePath(url, userId) {
+  try {
+    const current = new URL(url);
+    const bucketRoot = new URL(publicPhotoUrl('avatar.jpg'));
+    if (current.origin !== bucketRoot.origin) return null;
+    const marker = ['/storage/v1/object/public/avatars/', '/storage/v1/object/sign/avatars/']
+      .find((prefix) => current.pathname.startsWith(prefix));
+    return marker ? ownedPhotoPath(decodeURIComponent(current.pathname.slice(marker.length)), userId, 'avatar') : null;
+  } catch {
+    return null; // External or legacy data URL: never delete an unrelated object.
+  }
+}
+
+async function removePreviousPhoto(path, userId, kind) {
+  const owned = ownedPhotoPath(path, userId, kind);
+  if (!owned) return;
+  try {
+    const { error } = await photoBucket().remove([owned]);
+    if (error) throw error;
+  } catch (error) {
+    console.warn('Previous photo cleanup failed:', error);
+  }
+}
+
+async function readMyCover() {
+  const { data, error } = await supabase.rpc('get_my_profile_cover');
+  if (error) throw error;
+  return data || null;
+}
+
 export default function ProfilePage() {
   const pageRef = useRef(null);
   const { profile, user, refreshProfile } = useAuth();
   const [refreshFeedback, setRefreshFeedback] = useState(null);
+  const queryClient = useQueryClient();
+  const coverKey = ['researchflow-profile-cover', user?.id];
+  const { data: coverPath = null, isLoading: coverPending, isError: coverError, refetch: reloadCover } = useQuery({
+    queryKey: coverKey,
+    queryFn: readMyCover,
+    enabled: Boolean(user?.id),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const [coverBusy, setCoverBusy] = useState('');
+  const [confirmCoverDelete, setConfirmCoverDelete] = useState(false);
+  const [failedCoverPath, setFailedCoverPath] = useState(null);
+  const coverInputRef = useRef(null);
+  const photoMutation = useRef(false);
+  const coverUrl = coverPath && failedCoverPath !== coverPath ? publicPhotoUrl(coverPath) : null;
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -549,99 +685,43 @@ export default function ProfilePage() {
 
   const onAvatar = async (event) => {
     const file = event.target.files?.[0];
-    if (!file || !user) return;
+    event.target.value = '';
+    if (!file || !user?.id || photoMutation.current || saving || refreshing) return;
 
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      toast.error('Choose a JPG, PNG, or WebP image');
-      event.target.value = '';
-      return;
-    }
+    let extension;
+    try { extension = validatePhoto(file); }
+    catch (error) { toast.error(error.message); return; }
 
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Image must be under 2 MB');
-      event.target.value = '';
-      return;
-    }
-
+    photoMutation.current = true;
     setUploading(true);
-
     try {
-      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-      const path = `${user.id}/avatar.${extension}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(path, file, {
-          upsert: true,
-          contentType: file.type,
-        });
-
-      let avatarUrl;
-
-      if (uploadError) {
-        const reader = new FileReader();
-        const dataUrl = await new Promise((resolve, reject) => {
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(new Error('Could not read image'));
-          reader.readAsDataURL(file);
-        });
-
-        if (String(dataUrl).length > 500_000) {
-          throw new Error(
-            'Storage upload failed. Please use an image under 300 KB or configure the avatars bucket.',
-          );
-        }
-
-        avatarUrl = dataUrl;
-      } else {
-        const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-        avatarUrl = `${data.publicUrl}?t=${Date.now()}`;
-      }
-
-      await api.updateProfile({ avatar_url: avatarUrl });
-      await refreshProfile?.();
-
+      const previous = avatarStoragePath(profile?.avatar_url, user.id);
+      const path = await uploadProfilePhoto(user.id, 'avatar', file, extension);
+      await api.updateProfile({ avatar_url: publicPhotoUrl(path) });
+      await removePreviousPhoto(previous, user.id, 'avatar');
+      try { await refreshProfile?.(); } catch (error) { console.warn('Profile refresh failed:', error); }
       setPhotoMenuOpen(false);
       setConfirmDeleteInline(false);
       setViewPhotoOpen(false);
       toast.success('Profile photo updated');
     } catch (error) {
       console.error('Profile photo upload failed:', error);
-      toast.error(error?.message || 'Photo upload failed');
+      toast.error(error?.message || 'Photo upload failed. Check avatars storage permissions.');
     } finally {
       setUploading(false);
-      if (fileRef.current) fileRef.current.value = '';
+      photoMutation.current = false;
     }
   };
 
   const onDeleteAvatar = async () => {
-    if (!user || !profile?.avatar_url || deletingPhoto) return;
-
+    if (!user?.id || !profile?.avatar_url || photoMutation.current || saving || refreshing) return;
+    photoMutation.current = true;
     setDeletingPhoto(true);
-
     try {
-      const avatarUrl = profile.avatar_url;
-      const isAvatarStorageUrl =
-        avatarUrl.includes('/storage/v1/object/public/avatars/') ||
-        avatarUrl.includes('/storage/v1/object/sign/avatars/');
-
-      if (isAvatarStorageUrl) {
-        const url = new URL(avatarUrl);
-        const marker = '/avatars/';
-        const markerIndex = url.pathname.indexOf(marker);
-
-        if (markerIndex !== -1) {
-          const storagePath = decodeURIComponent(url.pathname.slice(markerIndex + marker.length));
-          if (storagePath) {
-            const { error } = await supabase.storage.from('avatars').remove([storagePath]);
-            if (error) throw error;
-          }
-        }
-      }
-
+      const previous = avatarStoragePath(profile.avatar_url, user.id);
       await api.updateProfile({ avatar_url: null });
-      await refreshProfile?.();
-
+      await removePreviousPhoto(previous, user.id, 'avatar');
+      try { await refreshProfile?.(); } catch (error) { console.warn('Profile refresh failed:', error); }
       setPhotoMenuOpen(false);
       setConfirmDeleteInline(false);
       setViewPhotoOpen(false);
@@ -651,22 +731,65 @@ export default function ProfilePage() {
       toast.error(error?.message || 'Could not delete profile photo');
     } finally {
       setDeletingPhoto(false);
+      photoMutation.current = false;
     }
   };
 
+  const changeCover = async (file) => {
+    if (!user?.id || photoMutation.current || saving || refreshing) return;
+    if (coverError) {
+      toast.error('Cover photo setup is unavailable. Refresh or run the cover photo SQL setup.');
+      return;
+    }
+    let extension;
+    if (file) {
+      try { extension = validatePhoto(file); }
+      catch (error) { toast.error(error.message); return; }
+    }
+    photoMutation.current = true;
+    setCoverBusy(file ? 'uploading' : 'removing');
+    setConfirmCoverDelete(false);
+    try {
+      await queryClient.cancelQueries({ queryKey: coverKey, exact: true });
+      const path = file ? await uploadProfilePhoto(user.id, 'cover', file, extension) : null;
+      const { data: previous, error } = await supabase.rpc('set_my_profile_cover', { p_path: path });
+      if (error) throw error;
+      queryClient.setQueryData(coverKey, path);
+      setFailedCoverPath(null);
+      if (previous !== path) await removePreviousPhoto(previous, user.id, 'cover');
+      toast.success(file ? 'Cover photo updated' : 'Cover photo removed');
+    } catch (error) {
+      console.error('Cover photo update failed:', error);
+      toast.error(error?.message || 'Could not save cover photo. Please try again.');
+    } finally {
+      setCoverBusy('');
+      photoMutation.current = false;
+    }
+  };
+
+  const onCover = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) void changeCover(file);
+  };
+
   const handleRefresh = async () => {
-    if (refreshing || saving || uploading || deletingPhoto) return;
+    if (refreshing || saving || uploading || deletingPhoto || Boolean(coverBusy)) return;
     setRefreshing(true);
     setRefreshFeedback(null);
 
     try {
-      const [profileResult, departmentResult] = await Promise.allSettled([
+      const [profileResult, departmentResult, coverResult] = await Promise.allSettled([
         refreshProfile(),
-        ...(isEditing || branchCode ? [reloadDepartments({ throwOnError: true, cancelRefetch: false })] : []),
+        isEditing || branchCode ? reloadDepartments({ throwOnError: true, cancelRefetch: false }) : Promise.resolve(),
+        user?.id ? reloadCover({ throwOnError: true, cancelRefetch: false }) : Promise.resolve(),
       ]);
+      if (coverResult.status === 'fulfilled') setFailedCoverPath(null);
 
       if (profileResult.status === 'rejected' || !profileResult.value) {
         setRefreshFeedback({ error: true, message: 'Could not refresh your profile. Please try again.' });
+      } else if (coverResult.status === 'rejected') {
+        setRefreshFeedback({ error: true, message: 'Profile refreshed. Cover photo could not be updated.' });
       } else if (departmentResult?.status === 'rejected') {
         setRefreshFeedback({ error: true, message: 'Profile refreshed. Department information could not be updated.' });
       } else {
@@ -681,7 +804,7 @@ export default function ProfilePage() {
   };
 
   const startEditing = ({ scrollToTopOnMobile = false } = {}) => {
-    if (saving || uploading || deletingPhoto) return;
+    if (saving || uploading || deletingPhoto || Boolean(coverBusy)) return;
     const prefilled = buildFormState(profile);
     setFormState(prefilled);
     formStateRef.current = prefilled;
@@ -734,40 +857,39 @@ export default function ProfilePage() {
       </div>
 
       {/* Tablet & Desktop Header Card */}
-      <section className={cn(card, 'hidden p-4 sm:p-6 md:block')}>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
-            <span className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14')}>
-              <UserRound size={22} className={ICON_TONE.violet} />
+      <section className={cn(card, 'hidden min-h-[80px] px-5 py-3.5 md:block')}>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className={cn(iconBox, 'h-11 w-11')}>
+              <UserRound size={18} className={ICON_TONE.violet} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={cn('text-xs font-semibold', muted)}>Account</span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-zinc-950 dark:text-white lg:text-2xl">
+                  My Profile
+                </h1>
+                <span className="inline-flex shrink-0 items-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold capitalize leading-4 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                   {profile?.role || 'Student'}
                 </span>
               </div>
-              <h1 className="mt-1 break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
-                My Profile
-              </h1>
-              <p className={cn('mt-0.5 hidden text-xs leading-5 sm:block sm:text-sm', muted)}>
+              <p className={cn('mt-0.5 text-sm leading-5', muted)}>
                 View and edit your personal information, academic details and professional links.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
             <button
               type="button"
               onClick={handleRefresh}
-              disabled={refreshing || saving || uploading || deletingPhoto}
+              disabled={refreshing || saving || uploading || deletingPhoto || Boolean(coverBusy)}
               aria-busy={refreshing}
               className={cn(
                 buttonBase,
-                'w-full border border-zinc-300 bg-white text-zinc-800 shadow-sm hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 sm:w-[132px]',
+                'min-h-10 w-auto border border-zinc-200 bg-white px-4 text-zinc-800 shadow-sm hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700',
               )}
             >
-              <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
+              <RefreshCw size={15} className={cn(ICON_TONE.emerald, refreshing && 'animate-spin')} />
               <span>{refreshing ? 'Refreshing' : 'Refresh'}</span>
             </button>
 
@@ -775,8 +897,8 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => startEditing({ scrollToTopOnMobile: false })}
-                disabled={saving || uploading || deletingPhoto}
-                className={cn(primaryButton, 'inline-flex w-full sm:w-[146px]')}
+                disabled={saving || uploading || deletingPhoto || Boolean(coverBusy)}
+                className={cn(primaryButton, 'inline-flex min-h-10 w-auto px-4')}
               >
                 <Edit3 size={15} />
                 <span>Edit profile</span>
@@ -786,7 +908,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={cancelEdit}
                 disabled={saving}
-                className={cn(secondaryButton, 'inline-flex w-full sm:w-[132px]')}
+                className={cn(secondaryButton, 'inline-flex min-h-10 w-auto px-4')}
               >
                 <X size={15} />
                 <span>Cancel</span>
@@ -812,18 +934,74 @@ export default function ProfilePage() {
 
       {/* Top Profile Card with Right-Side Overview Panel on Laptop/Desktop */}
       <section className={cn(card, 'overflow-visible')}>
-        <div className="h-20 rounded-t-[28px] border-b border-zinc-200/80 bg-zinc-100/90 dark:border-zinc-700/60 dark:bg-zinc-800/80 sm:h-28 sm:rounded-t-[34px]" />
+        <div className="relative h-20 rounded-t-[28px] border-b border-zinc-200/80 bg-zinc-100/90 dark:border-zinc-700/60 dark:bg-zinc-800/80 sm:h-28 sm:rounded-t-[34px]">
+          <div className="absolute inset-0 overflow-hidden rounded-t-[28px] sm:rounded-t-[34px]">
+            {coverUrl && (
+              <img
+                key={coverPath}
+                src={coverUrl}
+                alt="Profile cover"
+                className="h-full w-full object-cover object-center"
+                onError={() => setFailedCoverPath(coverPath)}
+              />
+            )}
+          </div>
+          <input
+            ref={coverInputRef}
+            type="file"
+            accept={PHOTO_ACCEPT}
+            onChange={onCover}
+            className="hidden"
+            aria-label="Choose cover photo, maximum 2 MB"
+          />
+          <div className="absolute right-2.5 top-2.5 z-10 flex items-center gap-1.5 sm:right-4 sm:top-3" aria-busy={Boolean(coverBusy)}>
+            {confirmCoverDelete ? (
+              <div className="flex items-center gap-1 rounded-full bg-white p-1 shadow-md dark:bg-zinc-900">
+                <button type="button" onClick={() => changeCover(null)} className="rounded-full px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-zinc-800">Remove?</button>
+                <button type="button" aria-label="Cancel removing cover" onClick={() => setConfirmCoverDelete(false)} className="grid h-9 w-9 place-items-center rounded-full text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><X size={14} /></button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  title="JPG, PNG or WebP · Up to 2 MB"
+                  aria-label={coverPath ? 'Change cover photo' : 'Add cover photo'}
+                  disabled={!user?.id || coverPending || Boolean(coverBusy) || uploading || deletingPhoto || saving || refreshing}
+                  onClick={() => coverInputRef.current?.click()}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-zinc-200/80 bg-white/95 px-3 text-xs font-semibold text-zinc-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-900/95 dark:text-zinc-200 dark:hover:bg-zinc-800 sm:px-4"
+                >
+                  {coverBusy ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}
+                  {coverBusy ? <span role="status">{coverBusy === 'removing' ? 'Removing…' : 'Uploading…'}</span> : (
+                    <><span className="sm:hidden">Cover</span><span className="hidden sm:inline">{coverPath ? 'Change cover' : 'Add cover'}</span></>
+                  )}
+                </button>
+                {coverPath && !coverBusy && (
+                  <button
+                    type="button"
+                    aria-label="Remove cover photo"
+                    title="Remove cover photo"
+                    disabled={uploading || deletingPhoto || saving || refreshing}
+                    onClick={() => setConfirmCoverDelete(true)}
+                    className="grid h-10 w-10 place-items-center rounded-full border border-zinc-200/80 bg-white/95 text-zinc-600 shadow-sm transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-900/95 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
 
         <div className="relative px-4 pb-6 sm:px-8 sm:pb-8">
           <div
             ref={photoMenuRef}
-            className="absolute -top-14 left-4 sm:-top-16 sm:left-8"
+            className="absolute -top-14 left-4 z-20 sm:-top-16 sm:left-8"
           >
             <div className="group relative h-28 w-28 sm:h-32 sm:w-32">
               <div className="relative h-full w-full overflow-hidden rounded-full border-4 border-white bg-zinc-100 shadow-lg ring-1 ring-zinc-200 dark:border-zinc-900 dark:bg-zinc-800 dark:ring-zinc-700">
                 <button
                   type="button"
-                  disabled={uploading}
+                  disabled={uploading || Boolean(coverBusy)}
                   onClick={() => {
                     setPhotoMenuOpen((open) => !open);
                     setConfirmDeleteInline(false);
@@ -886,7 +1064,7 @@ export default function ProfilePage() {
 
                   <button
                     type="button"
-                    disabled={uploading}
+                    disabled={uploading || Boolean(coverBusy)}
                     onClick={() => {
                       setPhotoMenuOpen(false);
                       setConfirmDeleteInline(false);
@@ -902,11 +1080,11 @@ export default function ProfilePage() {
                     <div className="relative">
                       <button
                         type="button"
-                        disabled={deletingPhoto}
+                        disabled={deletingPhoto || Boolean(coverBusy)}
                         onClick={() => setConfirmDeleteInline((prev) => !prev)}
                         className="flex w-full items-center gap-2.5 rounded-full px-3.5 py-2.5 text-left text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} className="rf-profile-tone-rose" />
                         <span>Delete photo</span>
                       </button>
 
@@ -922,7 +1100,7 @@ export default function ProfilePage() {
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              disabled={deletingPhoto}
+                              disabled={deletingPhoto || Boolean(coverBusy)}
                               onClick={() => setConfirmDeleteInline(false)}
                               className={cn(secondaryButton, 'min-h-9 flex-1 px-3 py-1.5 text-xs')}
                             >
@@ -930,7 +1108,7 @@ export default function ProfilePage() {
                             </button>
                             <button
                               type="button"
-                              disabled={deletingPhoto}
+                              disabled={deletingPhoto || Boolean(coverBusy)}
                               onClick={onDeleteAvatar}
                               className={cn(
                                 buttonBase,
@@ -940,7 +1118,7 @@ export default function ProfilePage() {
                               {deletingPhoto ? (
                                 <Loader2 size={13} className="animate-spin" />
                               ) : (
-                                <Trash2 size={13} />
+                                <Trash2 size={13} className="rf-profile-tone-rose" />
                               )}
                               <span>{deletingPhoto ? '...' : 'Delete'}</span>
                             </button>
@@ -955,7 +1133,7 @@ export default function ProfilePage() {
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept={PHOTO_ACCEPT}
                 className="hidden"
                 onChange={onAvatar}
               />
@@ -1195,7 +1373,7 @@ export default function ProfilePage() {
                   {profile?.session_year || <span className={cn('font-medium', muted)}>Not specified</span>}
                 </InfoRow>
                 <InfoRow
-                  icon={Building2}
+                  icon={BookOpen}
                   label="Branch"
                   filled={isFilled(profile?.branch)}
                   tone="orange"
@@ -1245,7 +1423,7 @@ export default function ProfilePage() {
                               title={`Copy ${item.label}`}
                             >
                               {copiedLinkKey === item.key ? (
-                                <Check size={15} className="text-emerald-600 dark:text-emerald-400" />
+                                <Check size={15} className="rf-profile-tone-emerald text-emerald-600 dark:text-emerald-400" />
                               ) : (
                                 <Copy size={15} />
                               )}
@@ -1306,7 +1484,7 @@ export default function ProfilePage() {
                             aria-label={`Copy ${item.label}`}
                           >
                             {copiedLinkKey === item.key ? (
-                              <Check size={15} className="text-emerald-600 dark:text-emerald-400" />
+                              <Check size={15} className="rf-profile-tone-emerald text-emerald-600 dark:text-emerald-400" />
                             ) : (
                               <Copy size={15} />
                             )}
@@ -1339,7 +1517,7 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={() => startEditing({ scrollToTopOnMobile: true })}
-              disabled={saving || uploading || deletingPhoto}
+              disabled={saving || uploading || deletingPhoto || Boolean(coverBusy)}
               className={cn(primaryButton, 'w-full py-3')}
             >
               <Edit3 size={16} aria-hidden="true" />
@@ -1447,7 +1625,7 @@ export default function ProfilePage() {
               <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                 <button
                   type="button"
-                  disabled={uploading}
+                  disabled={uploading || Boolean(coverBusy)}
                   onClick={() => {
                     setViewPhotoOpen(false);
                     fileRef.current?.click();
@@ -1461,10 +1639,10 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={onDeleteAvatar}
-                  disabled={deletingPhoto}
+                  disabled={deletingPhoto || Boolean(coverBusy)}
                   className={cn(dangerButton, 'min-h-10')}
                 >
-                  {deletingPhoto ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                  {deletingPhoto ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} className="rf-profile-tone-rose" />}
                   <span>{deletingPhoto ? 'Deleting...' : 'Delete photo'}</span>
                 </button>
               </div>
