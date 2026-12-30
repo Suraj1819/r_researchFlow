@@ -4,8 +4,12 @@ import multer from 'multer';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
 import * as groupService from '../services/groupService.js';
+import groupFilesRouter from './groupFiles.js';
 
 const router = Router();
+
+// Supporting project files: mount the authenticated file routes.
+router.use(groupFilesRouter);
 
 const upload = multer({
   storage: multer.memoryStorage(),

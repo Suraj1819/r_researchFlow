@@ -99,24 +99,63 @@ router.get('/', requireAuth, async (req, res, next) => {
   }
 });
 
+// Join by ID is now a request, not a membership write.
+// Requires the matching projectService join-request implementation and migration.
+const joinRequestSchema = z.object({
+  project_code: z.string().trim().min(1).max(80),
+});
+const joinDecisionSchema = z.object({
+  decision: z.enum(['approve', 'reject']),
+});
+
 // POST /api/v1/projects/join
 router.post('/join', requireAuth, async (req, res, next) => {
   try {
     const userId = requireUserId(req);
-    const projectCode = requireParam(
-      req.body?.project_code,
-      'Project code',
-    );
+    const { project_code } = joinRequestSchema.parse(req.body || {});
+    const result = await projectService.requestJoinByProjectCode(userId, project_code);
+    res.set('Cache-Control', 'private, no-store');
+    return res.status(result.status === 'pending' ? 202 : 200).json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
 
-    const result = await projectService.joinByProjectCode(
-      userId,
-      projectCode,
-    );
+// GET /api/v1/projects/join-requests
+// The service returns { received, sent }, scoped to the authenticated user.
+router.get('/join-requests', requireAuth, async (req, res, next) => {
+  try {
+    const requests = await projectService.listProjectJoinRequests(requireUserId(req));
+    res.set('Cache-Control', 'private, no-store');
+    return res.json(requests);
+  } catch (err) {
+    return next(err);
+  }
+});
 
+// POST /api/v1/projects/join-requests/:requestId/decision
+// Owner authorization, request state and membership limits are enforced in the service/DB.
+router.post('/join-requests/:requestId/decision', requireAuth, async (req, res, next) => {
+  try {
+    const userId = requireUserId(req);
+    const requestId = z.string().uuid().parse(req.params.requestId);
+    const { decision } = joinDecisionSchema.parse(req.body || {});
+    const result = await projectService.decideProjectJoinRequest(userId, requestId, decision);
+    res.set('Cache-Control', 'private, no-store');
     return res.json(result);
   } catch (err) {
     return next(err);
   }
+});
+
+router.delete(['/join-requests','/join-requests/:requestId'], requireAuth, async (req,res,next) => {
+  try {
+    const direction = z.enum(['received','sent']).parse(req.query.direction);
+    const id = req.params.requestId ? z.string().uuid().parse(req.params.requestId) : null;
+    const result = await projectService.deleteProjectJoinRequests(requireUserId(req),direction,id);
+    res.set('Cache-Control','private, no-store');
+    return res.json(result);
+  } catch(err) { return next(err); }
 });
 
 // GET /api/v1/projects/lookup/:code
@@ -134,6 +173,7 @@ router.get('/lookup/:code', requireAuth, async (req, res, next) => {
       });
     }
 
+    res.set('Cache-Control', 'private, no-store');
     return res.json({ project });
   } catch (err) {
     return next(err);

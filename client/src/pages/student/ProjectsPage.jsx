@@ -11,9 +11,12 @@ import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '../../lib/api';
+import { useAuth } from '../../features/auth/AuthContext';
+import { useProjectJoinRequests } from '../../lib/projectJoinRequests';
 import { PROJECT_TYPES } from '../../schemas/project';
 import { formatDate, cn } from '../../lib/utils';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 
 /* -------------------------------------------------------
    Solid-Filled Geometric Icons
@@ -473,7 +476,7 @@ function normalizeStatus(status) {
 
 function getProjectStatus(project) {
   const status = normalizeStatus(project.status);
-  if (status === 'personal' && ['team', 'team_only'].includes(project.visibility)) return 'team_project';
+  if (status === 'personal' && !['solo', 'personal'].includes(String(project.ownership_mode ?? '').trim().toLowerCase()) && ['team', 'team_only'].includes(project.visibility)) return 'team_project';
   return status;
 }
 
@@ -490,6 +493,30 @@ function getOwnershipTone(project) {
   return null;
 }
 
+const PROJECT_SCOPES = [
+  { id: 'all', label: 'All categories', tone: 'neutral' },
+  { id: 'personal', label: 'Personal', tone: 'violet' },
+  { id: 'team', label: 'Team', tone: 'yellow' },
+  { id: 'faculty', label: 'Faculty submitted', tone: 'sky' },
+];
+function projectScope(project) {
+  const status = getProjectStatus(project);
+  if (['submitted', 'under_review', 'changes_requested', 'approved', 'rejected'].includes(status)) return 'faculty';
+  const tone = getOwnershipTone(project);
+  if (status === 'personal' || tone === 'violet') return 'personal';
+  if (status === 'team_project' || tone === 'yellow' || ['team', 'team_only'].includes(project.visibility)) return 'team';
+  if (project.visibility === 'private') return 'personal';
+  return 'other';
+}
+function ProjectFolder({ project, size }) {
+  const status = getProjectStatus(project);
+  const tone = ({ approved: 'emerald', rejected: 'red', draft: 'neutral', archived: 'neutral', personal: 'violet', team_project: 'yellow' })[status] || PROJECT_SCOPES.find(item => item.id === projectScope(project))?.tone || 'neutral';
+  return (
+    <span className={cn(iconBox, 'h-11 w-11', TONES[tone])}>
+      <FolderOpen size={size} aria-hidden="true" className={ICON[tone]} style={tone === 'violet' ? { '--rf-project-image-tone': 'brightness(0) saturate(100%) invert(35%) sepia(94%) saturate(2500%) hue-rotate(245deg) brightness(95%) contrast(95%)' } : undefined} />
+    </span>
+  );
+}
 function OwnershipBadge({ project, status }) {
   const tone = getOwnershipTone(project);
   if (!tone || status === 'personal' || status === 'team_project') return null;
@@ -943,9 +970,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className={cn(iconBox, 'h-11 w-11', TONES[ownershipTone || meta.tone])}>
-              <FolderOpen size={21} aria-hidden="true" />
-            </div>
+            <ProjectFolder project={project} size={21} />
             <div className="min-w-0">
               <h3 className="break-words text-base font-bold text-zinc-950 dark:text-white">{title}</h3>
               {project.project_code && (
@@ -1005,9 +1030,7 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
   return (
     <article className={cn(card, interactiveCard, 'flex flex-col gap-3 p-4 transition-colors hover:border-zinc-300 dark:hover:border-zinc-600 lg:flex-row lg:items-center')}>
       <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 items-center gap-4 focus-visible:outline-none">
-        <div className={cn(iconBox, 'h-11 w-11', TONES[ownershipTone || meta.tone])}>
-          <FolderOpen size={20} aria-hidden="true" />
-        </div>
+        <ProjectFolder project={project} size={20} />
         <div className="min-w-0 flex-1">
           <h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">
             {project.title || 'Untitled project'}
@@ -1034,13 +1057,13 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
 }
 
 /* Custom rounded sort dropdown — no native blue select popup */
-function SortDropdown({ value, onChange, ariaLabel = 'Sort projects' }) {
+function SortDropdown({ value, onChange, ariaLabel = 'Sort projects', options = SORTS, icon: FieldIcon, tone = 'sky' }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
   const [coords, setCoords] = useState({ left: 0, top: 0, width: 0 });
 
-  const selected = SORTS.find((item) => item.id === value) || SORTS[0];
+  const selected = options.find((item) => item.id === value) || options[0];
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -1094,7 +1117,7 @@ function SortDropdown({ value, onChange, ariaLabel = 'Sort projects' }) {
         onClick={() => setOpen((prev) => !prev)}
         className="projects-control flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-left text-sm font-medium text-zinc-950 transition-colors hover:border-zinc-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:hover:border-zinc-600"
       >
-        <span className="truncate">{selected.label}</span>
+        <span className="flex min-w-0 items-center gap-2">{FieldIcon && <FieldIcon size={16} className={ICON[tone]} />}<span className="truncate">{selected.label}</span></span>
         <ChevronDown
           size={16}
           className={cn('shrink-0 text-zinc-500 transition-transform dark:text-zinc-400', open && 'rotate-180')}
@@ -1110,7 +1133,7 @@ function SortDropdown({ value, onChange, ariaLabel = 'Sort projects' }) {
             style={{ position: 'fixed', left: coords.left, top: coords.top, width: coords.width, zIndex: 120 }}
             className="overflow-hidden rounded-[22px] border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
           >
-            {SORTS.map((item) => {
+            {options.map((item) => {
               const active = item.id === value;
               return (
                 <button
@@ -1239,75 +1262,115 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
   );
 }
 
-/* Mobile filter sheet */
-function MobileFilterSheet({ open, onClose, filter, setFilter, filterCounts, sort, setSort, dash }) {
-  const sheetRef = useRef(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    function handleEscape(event) { if (event.key === 'Escape') onClose(); }
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.body.style.overflow = previous;
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [open, onClose]);
-
+/* Inline filter panel, matching the Tasks page. */
+function MobileFilterSheet({ open, onClose, filter, setFilter, filterCounts, sort, setSort, dash, scope, setScope, scopeCounts, onReset, resultCount, totalCount }) {
   if (!open) return null;
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[90] flex items-end justify-center bg-zinc-950/50 p-0 sm:items-center sm:p-4"
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-    >
-      <div
-        ref={sheetRef}
-        role="dialog"
-        aria-label="Filter projects"
-        className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-zinc-200 bg-white p-5 text-zinc-950 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-white sm:rounded-[30px]"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className={cn('text-lg', heading)}>Filter projects</h2>
-          <button type="button" onClick={onClose} aria-label="Close filters"
-            className="projects-control flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800">
-            <X size={17} />
-          </button>
-        </div>
-
-        <div className="mt-4 space-y-2">
-          {FILTERS.map((item) => (
-            <button key={item.id} type="button"
-              onClick={() => { setFilter(item.id); onClose(); }}
-              aria-pressed={filter === item.id}
-              className={cn(
-                'flex w-full items-center justify-between gap-2 rounded-full px-4 py-3 text-sm font-medium transition-colors',
-                filter === item.id
-                  ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
-                  : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-              )}>
-              <span>{item.label}</span>
-              {!dash && <span className="tabular-nums opacity-60">{filterCounts[item.id]}</span>}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-4">
-          <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Sort by</label>
-          <div className="mt-1.5">
-            <SortDropdown value={sort} onChange={setSort} />
-          </div>
-        </div>
+  const withCounts = (items, counts) => items.map(item => ({ ...item, label: dash ? item.label : `${item.label} (${counts[item.id] ?? 0})` }));
+  return (
+    <div id="project-filter-panel" aria-label="Filter projects" className="mt-3 rounded-3xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/40 sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={cn('text-sm', heading)}>Filter &amp; sort projects</h2>
+        <button type="button" onClick={onClose} aria-label="Close filters" className="grid h-8 w-8 place-items-center rounded-full text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-700"><X size={16} /></button>
       </div>
-    </div>,
-    document.body,
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div><p className={cn('mb-1.5 text-xs font-medium', muted)}>Project category</p><SortDropdown value={scope} onChange={setScope} ariaLabel="Project category" options={withCounts(PROJECT_SCOPES, scopeCounts)} icon={FolderOpen} tone={PROJECT_SCOPES.find(item => item.id === scope)?.tone || 'sky'} /></div>
+        <div><p className={cn('mb-1.5 text-xs font-medium', muted)}>Status</p><SortDropdown value={filter} onChange={setFilter} ariaLabel="Project status" options={withCounts(FILTERS, filterCounts)} icon={StatusOverviewIcon} /></div>
+        <div><p className={cn('mb-1.5 text-xs font-medium', muted)}>Sort projects</p><SortDropdown value={sort} onChange={setSort} icon={Filter} /></div>
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
+        <button type="button" onClick={onReset} className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-zinc-700"><RefreshCw size={14} /> Reset filters</button>
+        <span className={cn('text-xs tabular-nums', muted)}>{resultCount} of {totalCount} projects</span>
+      </div>
+    </div>
   );
 }
 
 /* -------------------------------------------------------
    Page
 ------------------------------------------------------- */
+
+function MyJoinRequests() {
+  const { session, profile } = useAuth();
+  const userId = session?.user?.id || profile?.id;
+  const client = useQueryClient();
+  const { query, sent, remove } = useProjectJoinRequests(userId, [], true);
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState('all');
+  const [limit, setLimit] = useState(5);
+  const retry = useMutation({
+    mutationFn: row => api.joinByCode(row.project.project_code),
+    onSuccess: async result => {
+      if (result?.status === 'pending') toast.success('Request sent. Awaiting approval.');
+      else if (result?.already_member) toast.info('You are already a member.');
+      else toast.error('Request was not renewed. Check the server migration.');
+      await Promise.all([client.invalidateQueries({queryKey:['project-join-requests',userId]}),client.invalidateQueries({queryKey:['projects']}),client.invalidateQueries({queryKey:['notifications']})]);
+    },
+    onError: error => toast.error(error.message || 'Could not send request.'),
+  });
+  const rows = sent.filter(row => status === 'all' || row.status === status);
+  const pending = sent.filter(row => row.status === 'pending').length;
+  const options = [
+    { value: 'all', label: 'All', glyph: FolderKanban, tone: 'sky' },
+    { value: 'pending', label: 'Pending', glyph: AlertCircle, tone: 'amber' },
+    { value: 'approved', label: 'Approved', glyph: CheckCircle2, tone: 'emerald' },
+    { value: 'rejected', label: 'Rejected', glyph: X, tone: 'red' },
+  ];
+  const dateTime = value => value && Number.isFinite(new Date(value).getTime())
+    ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
+  return (
+    <section className={cn(card, 'overflow-hidden')}>
+      <div className="flex items-center gap-2 p-3 sm:px-5 sm:py-4">
+        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500">
+          <span className={cn(iconBox, 'h-11 w-11', TONES.sky)}><Users size={19}/></span>
+          <span className="min-w-0 flex-1"><span className={cn(heading, 'block text-base')}>My join requests</span><span className={cn('block text-xs', muted)}>{sent.length} {sent.length === 1 ? 'request' : 'requests'} · Track your responses</span></span>
+          {pending > 0 && <span className="rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{pending > 99 ? '99+' : pending}</span>}
+          <ChevronDown size={16} className={cn(ICON.neutral, 'transition-transform', open && 'rotate-180')}/>
+        </button>
+        <button type="button" aria-label="Refresh join requests" aria-busy={query.isFetching} disabled={query.isFetching} onClick={() => query.refetch()} className={cn(secondaryButton, 'h-11 w-11 shrink-0 px-0', query.isFetching && 'disabled:opacity-100')}>{query.isFetching ? <RunningRabbit size={25}/> : <RefreshCw size={16} className={ICON.emerald}/>}</button>
+      </div>
+      {open && <div className="space-y-2 border-t border-zinc-100 p-2.5 dark:border-zinc-700/60 sm:px-4 sm:py-3">
+        <div className="min-w-0 max-w-full overflow-x-auto rounded-full border border-zinc-200 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden overscroll-x-contain dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" role="group" aria-label="Filter join requests">
+          <div className="flex divide-x divide-zinc-200 dark:divide-zinc-700/60" style={{ display: 'flex', width: '100%', minWidth: 720 }}>
+            {options.map(({value,label,glyph: Glyph,tone}) => {
+              const count = value === 'all' ? sent.length : sent.filter(r => r.status === value).length;
+              return <div key={value} className="min-w-0" style={{ flex: '1 0 180px', minWidth: 180 }}><button type="button" aria-pressed={status === value} onClick={() => {setStatus(value); setLimit(5);}} className="flex w-full min-h-10 min-w-[145px] items-center gap-2 whitespace-nowrap !rounded-none !border-0 !bg-transparent px-4 py-2 text-left text-xs sm:text-sm font-medium text-zinc-800 !shadow-none hover:!bg-transparent active:!bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-500 dark:text-zinc-200 sm:px-5">
+                <Glyph size={18} className={cn('shrink-0', ICON[count ? tone : 'neutral'])}/>
+                <span className="whitespace-nowrap">{value === 'all' ? 'Total' : label}</span>
+                <span className={cn('ml-auto shrink-0 text-sm font-semibold tabular-nums xl:text-base', count ? 'text-zinc-950 dark:text-white' : muted)}>{count}</span>
+              </button></div>;
+            })}
+          </div>
+        </div>
+        {query.isError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{query.error?.message || 'Unable to load requests.'}</p> : query.isLoading ? <div className={cn('flex items-center justify-center gap-2 py-5 text-sm',muted)}><RunningRabbit size={32}/> Loading requests…</div> : rows.length === 0 ? <div className="flex items-center justify-center gap-2 py-2"><FolderKanban size={19} className={ICON.neutral}/><p className={cn('text-sm',muted)}>No requests to show.</p></div> : <div className="flex flex-col gap-2">
+          {rows.slice(0,limit).map(row => {
+            const meta = options.find(o => o.value === row.status) || options[0];
+            const Glyph = meta.glyph;
+            const tone = meta.tone;
+            const canRetry = row.status === 'rejected' && row.project?.join_requests_allowed && row.project?.project_code;
+            const sending = retry.isPending && retry.variables?.id === row.id;
+            return <article key={row.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[28px] border border-zinc-200/90 bg-white px-3.5 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 lg:flex-nowrap sm:px-4">
+              <span className={cn(iconBox,'h-10 w-10 rounded-full',TONES[tone])}><FolderKanban size={19}/></span>
+              <div className="min-w-0 flex-1 basis-[65%] lg:basis-auto">
+                <h3 className={cn(heading,'break-words text-sm leading-5')}>{row.project?.title || 'Project'}</h3>
+                <div className={cn('mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs',muted)}>
+                  <span className="inline-flex items-center gap-1 font-medium"><Hash size={12}/>{row.project?.project_code || '—'}</span>
+                  <span className="inline-flex items-center gap-1"><CalendarDays size={12}/>Requested: {dateTime(row.created_at)}</span>
+                  {row.responded_at && <span className="inline-flex items-center gap-1"><Glyph size={12}/>Responded: {dateTime(row.responded_at)}</span>}
+                </div>
+              </div>
+              <div className="flex w-full flex-col items-start gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-800 lg:w-auto lg:shrink-0 lg:flex-row lg:items-center lg:border-0 lg:pt-0">
+                <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold capitalize',TONES[tone])}><Glyph size={13}/>{row.status || 'Unknown'}</span>
+                <div className={cn("grid w-full gap-2 lg:flex lg:w-auto", row.already_member || canRetry ? "grid-cols-2" : "grid-cols-1")}>{row.already_member ? <Link className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')} to={`/app/projects/${row.project_id}`}>Open project <ArrowUpRight size={13}/></Link> : canRetry ? <button type="button" disabled={retry.isPending || remove.isPending} onClick={() => retry.mutate(row)} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')}>{sending ? <RunningRabbit size={22}/> : <Send size={13} className={ICON.sky}/>} {sending ? 'Sending…' : 'Request again'}</button> : null}
+                <button type="button" disabled={remove.isPending || retry.isPending || query.isError} aria-busy={remove.isPending && remove.variables?.id === row.id} onClick={() => remove.mutate({direction:'sent',id:row.id})} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-3 !text-rose-600 dark:!text-rose-400 !border-rose-200 dark:!border-rose-500/30')}>{remove.isPending && remove.variables?.id === row.id ? <Loader2 size={14} className="animate-spin"/> : <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z"/></svg>} {remove.isPending && remove.variables?.id === row.id ? 'Deleting…' : 'Delete'}</button></div>
+              </div>
+            </article>;
+          })}
+        </div>}
+        {rows.length > limit && <div className="flex items-center justify-center gap-3"><span className={cn('text-xs',muted)}>{limit} of {rows.length}</span><button type="button" className={cn(secondaryButton,'min-h-9 px-4')} onClick={() => setLimit(n => n + 5)}>Show more <ChevronDown size={14}/></button></div>}
+      </div>}
+    </section>
+  );
+}
 
 export default function ProjectsPage() {
   const queryClient = useQueryClient();
@@ -1326,23 +1389,12 @@ export default function ProjectsPage() {
   }, []);
 
   const [filter, setFilter] = useState('all');
+  const [scope, setScope] = useState('all');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('recent');
   const [view, setView] = useState('grid');
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-
-  useEffect(() => {
-    const wideView = window.matchMedia('(min-width: 640px)');
-    function resetHiddenFilter(event) {
-      if (!event.matches) {
-        setFilter('all');
-        setVisible(PAGE_SIZE);
-      }
-    }
-    wideView.addEventListener('change', resetHiddenFilter);
-    return () => wideView.removeEventListener('change', resetHiddenFilter);
-  }, []);
 
   const [editingProject, setEditingProject] = useState(null);
   const [editForm, setEditForm] = useState(initialForm);
@@ -1408,17 +1460,19 @@ export default function ProjectsPage() {
     approved: projects.filter((p) => getProjectStatus(p) === 'approved').length,
   }), [projects]);
 
+  const scopeCounts = useMemo(() => Object.fromEntries(PROJECT_SCOPES.map(item => [item.id, projects.filter(p => item.id === 'all' || projectScope(p) === item.id).length])), [projects]);
   const filterCounts = useMemo(
     () => Object.fromEntries(FILTERS.map((item) => [
       item.id,
-      projects.filter((p) => matchesFilter(getProjectStatus(p), item.id)).length,
+      projects.filter((p) => (scope === 'all' || projectScope(p) === scope) && matchesFilter(getProjectStatus(p), item.id)).length,
     ])),
-    [projects],
+    [projects, scope],
   );
 
   const filteredProjects = useMemo(() => {
     const term = search.trim().toLowerCase();
     const list = projects.filter((project) => {
+      if (scope !== 'all' && projectScope(project) !== scope) return false;
       if (!matchesFilter(getProjectStatus(project), filter)) return false;
       if (!term) return true;
       return [
@@ -1435,16 +1489,18 @@ export default function ProjectsPage() {
     if (sort === 'title') sorted.sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
     if (sort === 'status') sorted.sort((a, b) => STATUS_ORDER.indexOf(getProjectStatus(a)) - STATUS_ORDER.indexOf(getProjectStatus(b)));
     return sorted;
-  }, [projects, filter, search, sort]);
+  }, [projects, filter, scope, search, sort]);
 
   const shownProjects = filteredProjects.slice(0, visible);
-  const hasFilters = Boolean(search.trim()) || filter !== 'all';
+  const hasFilters = Boolean(search.trim()) || filter !== 'all' || scope !== 'all' || sort !== 'recent';
   const dash = isLoading || (!data && Boolean(error));
   const hasAttention = projects.some(p => ['changes_requested', 'awaiting_members'].includes(getProjectStatus(p)));
 
   function clearFilters() {
     setSearch('');
     setFilter('all');
+    setScope('all');
+    setSort('recent');
     setVisible(PAGE_SIZE);
   }
 
@@ -1521,9 +1577,9 @@ export default function ProjectsPage() {
           </div>
 
           <div className="projects-hero-actions">
-            <button type="button" onClick={refreshProjects} disabled={isFetching}
-              className={cn(secondaryButton, 'min-h-10 w-full px-4 sm:w-auto')}>
-              <RefreshCw size={15} className={cn(ICON.emerald, isRefetching && 'animate-spin')} />
+            <button type="button" onClick={refreshProjects} disabled={isFetching} aria-busy={isRefetching}
+              className={cn(secondaryButton, 'min-h-10 w-full whitespace-nowrap px-4 sm:w-auto sm:min-w-[155px]', isRefetching && 'disabled:opacity-100 disabled:cursor-wait')}>
+              <span className="inline-flex w-7 shrink-0 items-center justify-center text-emerald-600 dark:text-emerald-400">{isRefetching ? <RunningRabbit size={28} eyeColor="currentColor" /> : <RefreshCw size={15} className={ICON.emerald} />}</span>
               {isRefetching ? 'Refreshing…' : 'Refresh'}
             </button>
             <Link to="/app/projects/join" className={cn(secondaryButton, 'min-h-10 w-full px-4 sm:w-auto')}>
@@ -1535,6 +1591,8 @@ export default function ProjectsPage() {
           </div>
         </div>
       </section>
+
+      <MyJoinRequests />
 
       {deleteError && !deleteTarget && (
         <div className={cn(card, 'flex items-start gap-3 border-rose-200 bg-rose-50 p-3 text-sm dark:border-rose-500/30 dark:bg-rose-500/10')}>
@@ -1573,22 +1631,9 @@ export default function ProjectsPage() {
       )}
 
       {/* Filters */}
-      <SectionCard
-        title="Find a project"
-        description="Search, filter and sort your workspaces."
-        icon={Filter}
-        tone="neutral"
-        action={
-          hasFilters ? (
-            <button type="button" onClick={clearFilters}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 transition-colors dark:text-zinc-300">
-              <X size={14} aria-hidden="true" /> Clear all
-            </button>
-          ) : null
-        }
-      >
-        <div className="projects-filters grid gap-3">
-          <div className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-950 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-zinc-400 dark:focus-within:ring-zinc-400/20">
+      <section className={cn(card, 'p-4 sm:p-5')}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:flex lg:flex-nowrap">
+          <div className="col-span-2 flex min-h-11 min-w-0 w-full flex-1 items-center lg:w-auto gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-950 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-zinc-400 dark:focus-within:ring-zinc-400/20">
             <Search size={16} className="pointer-events-none shrink-0 text-sky-600 dark:text-sky-400" />
             <input
               type="search"
@@ -1610,10 +1655,7 @@ export default function ProjectsPage() {
             )}
           </div>
 
-          <div className="relative min-w-0">
-            <SortDropdown value={sort} onChange={setSort} />
-          </div>
-
+          <button type="button" onClick={() => setMobileFilterOpen(value => !value)} aria-expanded={mobileFilterOpen} aria-controls="project-filter-panel" className={cn(secondaryButton, 'w-full justify-center shrink-0 px-4 lg:w-auto', mobileFilterOpen && 'border-zinc-400 dark:border-zinc-500')}><Filter size={16} className={ICON.sky} /> Filter <ChevronDown size={14} className={cn('transition-transform', mobileFilterOpen && 'rotate-180')} /></button>
           <div className="flex w-fit rounded-full border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800"
             role="group" aria-label="Change layout">
             {[
@@ -1634,39 +1676,23 @@ export default function ProjectsPage() {
           </div>
         </div>
 
-        {/* Mobile filter trigger */}
-        <div className="projects-mobile-filter-bar mt-4 items-center gap-2">
-          <button type="button" onClick={() => setMobileFilterOpen(true)}
-            className={cn(secondaryButton, 'min-h-10 flex-1 px-4 text-sm')}>
-            <Filter size={15} /> Filters
-            {filter !== 'all' && <span className="rounded-full bg-[#3D5875] px-2 py-0.5 text-[10px] font-bold text-white">1</span>}
-          </button>
-        </div>
-
-        {/* Desktop filter pills */}
-        <div className="projects-desktop-filters mt-4 flex-wrap items-center gap-2">
-          {FILTERS.map((item) => (
-            <button key={item.id} type="button"
-              onClick={() => { setFilter(item.id); setVisible(PAGE_SIZE); }}
-              aria-pressed={filter === item.id}
-              className={cn(
-                'inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500',
-                filter === item.id
-                  ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
-                  : 'border border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-              )}>
-              {item.label}
-              {!dash && <span className="tabular-nums opacity-60">{filterCounts[item.id]}</span>}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-700/60">
-          <span className={cn('text-sm', muted)}>
-            {filteredProjects.length} of {projects.length} projects
-          </span>
-        </div>
-      </SectionCard>
+      <MobileFilterSheet
+        open={mobileFilterOpen}
+        onClose={() => setMobileFilterOpen(false)}
+        filter={filter}
+        setFilter={(value) => { setFilter(value); setVisible(PAGE_SIZE); }}
+        scope={scope}
+        setScope={(value) => { setScope(value); setVisible(PAGE_SIZE); }}
+        scopeCounts={scopeCounts}
+        onReset={clearFilters}
+        filterCounts={filterCounts}
+        sort={sort}
+        setSort={(value) => { setSort(value); setVisible(PAGE_SIZE); }}
+        dash={dash}
+        resultCount={filteredProjects.length}
+        totalCount={projects.length}
+      />
+      </section>
 
       {/* Projects list */}
       <section id="projects-results" style={{ scrollMarginTop: "6rem" }} className="space-y-4">
@@ -1697,8 +1723,8 @@ export default function ProjectsPage() {
             <p className={cn('mx-auto mt-2 max-w-md break-words text-sm leading-6', muted)}>
               {error.message || 'Something went wrong while fetching projects.'}
             </p>
-            <button type="button" onClick={refreshProjects} className={cn(primaryButton, 'mt-5')}>
-              <RefreshCw size={15} /> Try again
+            <button type="button" onClick={refreshProjects} disabled={isFetching} aria-busy={isFetching} className={cn(primaryButton, 'mt-5 min-w-[155px] whitespace-nowrap', isFetching && 'disabled:opacity-100 disabled:cursor-wait')}>
+              {isFetching ? <RunningRabbit size={28} /> : <RefreshCw size={15} />} {isFetching ? 'Refreshing…' : 'Try again'}
             </button>
           </div>
         ) : filteredProjects.length === 0 ? (
@@ -1817,16 +1843,7 @@ export default function ProjectsPage() {
         />
       )}
 
-      <MobileFilterSheet
-        open={mobileFilterOpen}
-        onClose={() => setMobileFilterOpen(false)}
-        filter={filter}
-        setFilter={setFilter}
-        filterCounts={filterCounts}
-        sort={sort}
-        setSort={setSort}
-        dash={dash}
-      />
+
     </div>
   );
 }

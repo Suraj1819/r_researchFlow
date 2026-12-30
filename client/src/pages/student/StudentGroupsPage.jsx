@@ -103,7 +103,7 @@ const layoutStyles = `
 ------------------------------------------------------- */
 
 // Refreshed shared semantic PNGs (same filenames, no duplicate icons).
-const GROUP_ICON_BASE = '/researchFlowIcons';
+const GROUP_ICON_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/researchFlowIcons`;
 
 function solidIcon(file, path, rule = 'evenodd', accent = '') {
   return function SolidIcon({size = 16, className, style, ...props}) {

@@ -12,6 +12,88 @@ const REVIEWABLE_STATUSES = [
 
 const DASHBOARD_STATUSES = [...REVIEWABLE_STATUSES, 'approved', 'rejected'];
 
+// Reuse the review notification types already written by this service.
+// A notification failure must not turn a saved review into a failed API request.
+const uniqueRecipients = ids => [...new Set(ids.filter(Boolean))];
+const stableReviewValue = value => JSON.stringify(value ?? null, (key, item) =>
+  item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(k => [k, item[k]]))
+    : item
+);
+
+async function activeReviewTeam(project) {
+  try {
+    const { data, error } = await supabaseAdmin.from('project_members')
+      .select('student_id').eq('project_id', project.id).eq('membership_status', 'active');
+    if (error) throw error;
+    return uniqueRecipients([project.created_by, ...(data || []).map(member => member.student_id)]);
+  } catch (error) {
+    console.warn('[review notification members]', error?.code || error?.message);
+    // The owner is already known from the authorized project lookup.
+    return uniqueRecipients([project.created_by]);
+  }
+}
+
+async function insertReviewNotifications(rows) {
+  for (let offset = 0; offset < rows.length; offset += 200) {
+    try {
+      const { error } = await supabaseAdmin.from('notifications').insert(rows.slice(offset, offset + 200));
+      if (error) throw error;
+    } catch (error) {
+      console.warn('[review notifications]', error?.code || error?.message);
+    }
+  }
+}
+
+const reviewDecisionLabels = {
+  approved: ['Project approved', 'approved your project'],
+  rejected: ['Project rejected', 'rejected your project'],
+  changes_requested: ['Changes requested', 'requested changes to your project'],
+};
+
+async function notifyReviewDecision(project, review, reviewerId, profile) {
+  const decision = review.decision;
+  const labels = reviewDecisionLabels[decision];
+  if (!labels || project.visibility !== 'faculty') return;
+  const recipients = (await activeReviewTeam(project)).filter(id => id !== reviewerId);
+  const facultyName = typeof profile?.full_name === 'string' && profile.full_name.trim()
+    ? profile.full_name.trim() : 'Faculty';
+  const feedback = [review.overall_comment, review.requested_changes].filter(Boolean).join(' — ');
+  // Keep the full text in project_reviews; notification stores a small preview.
+  const preview = feedback.replace(/\s+/g, ' ').trim();
+  const shortPreview = preview.length > 220 ? preview.slice(0, 217) + '…' : preview;
+  const isFeedbackUpdate = project.status === 'changes_requested' && decision === 'changes_requested';
+  const title = isFeedbackUpdate ? 'Faculty feedback updated' : labels[0];
+  const summary = (project.title || 'Your project') + ' — ' + facultyName + ' ' +
+    (isFeedbackUpdate ? 'updated the requested changes' : labels[1]) + '.';
+  const message = [summary, shortPreview, preview ? 'Open the project review for full feedback.' : ''].filter(Boolean).join(' ');
+  await insertReviewNotifications(recipients.map(recipient_id => ({
+    recipient_id, type: 'review_' + decision, title, message, project_id: project.id,
+    metadata: {
+      event: isFeedbackUpdate ? 'faculty_feedback_updated' : 'review_' + decision,
+      review_id: review.id, decision, revision: review.revision ?? project.current_revision ?? 1,
+      reviewer_id: reviewerId, faculty_name: facultyName, previous_status: project.status,
+      status: decision, has_feedback: Boolean(preview),
+    },
+  })));
+}
+
+async function notifyReviewResubmission(project, actorId, revision) {
+  if (project.visibility !== 'faculty') return;
+  const team = await activeReviewTeam(project);
+  const faculty = Array.isArray(project.assigned_faculty_ids) ? project.assigned_faculty_ids : [];
+  const recipients = uniqueRecipients([...faculty, ...team]).filter(id => id !== actorId);
+  const facultySet = new Set(faculty);
+  await insertReviewNotifications(recipients.map(recipient_id => ({
+    recipient_id, project_id: project.id,
+    type: facultySet.has(recipient_id) ? 'project' : 'project_update',
+    title: 'Project resubmitted',
+    message: (project.title || 'Project') + ' — Revision ' + revision + ' has been resubmitted for faculty review.',
+    metadata: { event: 'project_resubmitted', revision, actor_id: actorId,
+      previous_status: 'changes_requested', status: 'submitted' },
+  })));
+}
+
 function assertFaculty(profile) {
   if (!profile || !FACULTY_ROLES.includes(profile.role)) {
     throw AppError(403, 'FORBIDDEN', 'Faculty access required');
@@ -34,7 +116,7 @@ function throwQueryError(error, code, message) {
 async function getProjectForReview(projectId) {
   const { data: project, error } = await supabaseAdmin
     .from('projects')
-    .select('id, status, created_by, current_revision, visibility, assigned_faculty_ids')
+    .select('id, title, status, created_by, current_revision, visibility, assigned_faculty_ids')
     .eq('id', projectId)
     .maybeSingle();
 
@@ -277,6 +359,23 @@ export async function submitReview(projectId, reviewerId, profile, payload) {
     }
   }
 
+  // A repeated save of the exact same latest feedback is idempotent. Do not
+  // create another review row or notification for an unchanged revision.
+  if (project.status === 'changes_requested' && decision === 'changes_requested') {
+    const { data: latest, error: latestError } = await supabaseAdmin.from('project_reviews')
+      .select('*').eq('project_id', projectId).eq('revision', project.current_revision || 1)
+      .order('created_at', { ascending: false }).order('id', { ascending: false })
+      .limit(1).maybeSingle();
+    if (latestError) console.warn('[review duplicate check]', latestError.code || latestError.message);
+    if (!latestError && latest?.reviewer_id === reviewerId && latest.decision === decision &&
+      (latest.overall_comment || null) === overallComment &&
+      (latest.requested_changes || null) === requestedChanges &&
+      (latest.rubric_id || null) === (payload.rubric_id || null) &&
+      stableReviewValue(latest.scores || {}) === stableReviewValue(scores)) {
+      return latest;
+    }
+  }
+
   const { data: review, error: reviewError } = await supabaseAdmin
     .from('project_reviews')
     .insert({
@@ -304,16 +403,19 @@ export async function submitReview(projectId, reviewerId, profile, payload) {
         ? 'rejected'
         : 'changes_requested';
 
-  const { data: updatedProject, error: statusError } = await supabaseAdmin
-    .from('projects')
+  let statusWrite = supabaseAdmin.from('projects')
     .update({
       status: newStatus,
       updated_at: new Date().toISOString(),
     })
     .eq('id', projectId)
-    .in('status', REVIEWABLE_STATUSES)
-    .select('id')
-    .maybeSingle();
+    .eq('status', project.status)
+    .eq('visibility', 'faculty');
+  if (profile.role !== 'admin') statusWrite = statusWrite.contains('assigned_faculty_ids', [reviewerId]);
+  statusWrite = project.current_revision == null
+    ? statusWrite.is('current_revision', null)
+    : statusWrite.eq('current_revision', project.current_revision);
+  const { data: updatedProject, error: statusError } = await statusWrite.select('id').maybeSingle();
 
   if (statusError || !updatedProject) {
     console.error('[submitReview:status]', statusError);
@@ -324,62 +426,8 @@ export async function submitReview(projectId, reviewerId, profile, payload) {
     );
   }
 
-  const { data: members, error: membersError } = await supabaseAdmin
-    .from('project_members')
-    .select('student_id')
-    .eq('project_id', projectId)
-    .eq('membership_status', 'active');
-
-  if (membersError) {
-    console.error('[submitReview:members]', membersError);
-  } else {
-    const recipientIds = [
-      ...new Set([
-        project.created_by,
-        ...(members || []).map((member) => member.student_id),
-      ]),
-    ].filter(Boolean);
-
-    const notificationTitle =
-      decision === 'approved'
-        ? 'Project approved'
-        : decision === 'rejected'
-          ? 'Project rejected'
-          : 'Changes requested';
-
-    const fallbackMessage =
-      decision === 'approved'
-        ? 'Your project has been approved by faculty.'
-        : decision === 'rejected'
-          ? 'Faculty has rejected your project. Open the review for details.'
-          : `Faculty has requested changes to your project. ${requestedChanges || 'Check the review comments.'}`;
-
-    const notificationMessage =
-      [overallComment, requestedChanges].filter(Boolean).join('\n\n') || fallbackMessage;
-
-    const notificationRows = recipientIds.map((recipientId) => ({
-      recipient_id: recipientId,
-      type: `review_${decision}`,
-      title: notificationTitle,
-      message: notificationMessage,
-      project_id: projectId,
-      metadata: {
-        review_id: review.id,
-        decision,
-        revision: project.current_revision || 1,
-      },
-    }));
-
-    if (notificationRows.length > 0) {
-      const { error: notificationError } = await supabaseAdmin
-        .from('notifications')
-        .insert(notificationRows);
-
-      if (notificationError) {
-        console.error('[submitReview:notifications]', notificationError);
-      }
-    }
-  }
+  // Only send after both the review and project status have been saved.
+  await notifyReviewDecision(project, review, reviewerId, profile);
 
   const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({
     actor_id: reviewerId,
@@ -405,8 +453,8 @@ export async function resubmitProject(projectId, userId) {
     throw AppError(403, 'FORBIDDEN', 'Only the leader can resubmit');
   }
 
-  if (project.status !== 'changes_requested') {
-    throw AppError(400, 'INVALID_STATE', 'Project is not in changes_requested state');
+  if (project.status !== 'changes_requested' || project.visibility !== 'faculty') {
+    throw AppError(400, 'INVALID_STATE', 'Project is not in changes_requested state or is not faculty-visible');
   }
 
   const nextRevision = (project.current_revision || 1) + 1;
@@ -422,8 +470,7 @@ export async function resubmitProject(projectId, userId) {
 
   throwQueryError(revisionError, 'CREATE_FAILED', 'Failed to create project revision');
 
-  const { data: updated, error: updateError } = await supabaseAdmin
-    .from('projects')
+  let resubmitWrite = supabaseAdmin.from('projects')
     .update({
       status: 'submitted',
       current_revision: nextRevision,
@@ -431,9 +478,13 @@ export async function resubmitProject(projectId, userId) {
       updated_at: new Date().toISOString(),
     })
     .eq('id', projectId)
-    .eq('status', 'changes_requested')
-    .select()
-    .maybeSingle();
+    .eq('created_by', userId)
+    .eq('visibility', 'faculty')
+    .eq('status', 'changes_requested');
+  resubmitWrite = project.current_revision == null
+    ? resubmitWrite.is('current_revision', null)
+    : resubmitWrite.eq('current_revision', project.current_revision);
+  const { data: updated, error: updateError } = await resubmitWrite.select().maybeSingle();
 
   throwQueryError(updateError, 'UPDATE_FAILED', 'Failed to resubmit project');
 
@@ -444,6 +495,10 @@ export async function resubmitProject(projectId, userId) {
       'Project status changed before resubmission. Refresh and try again.',
     );
   }
+
+  // Direct review resubmission is a separate route from projectService.submitProject.
+  // Only the successful state transition above sends this notification.
+  await notifyReviewResubmission(updated, userId, nextRevision);
 
   const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({
     actor_id: userId,

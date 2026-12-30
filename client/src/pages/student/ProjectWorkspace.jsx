@@ -1,10 +1,12 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import RunningRabbit from '../../components/ui/RunningRabbit';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
+import { supabase } from '../../lib/supabase';
+import { useProjectJoinRequests } from '../../lib/projectJoinRequests';
 import { useAuth } from '../../features/auth/AuthContext';
 import { cn, formatDate } from '../../lib/utils';
 import { useWorkspaceItems, useWorkspaceAcademics, transferLeadership, WorkspaceExtraView, LeaderTransfer, TaskDetailDialog, workspaceThemes } from './WorkspaceExtensions';
@@ -46,7 +48,7 @@ const Link2 = solid('M8.5 6h3v2.5h-3a3.5 3.5 0 0 0 0 7h3V18h-3a6 6 0 0 1 0-12Zm7
 const Activity = solid('M1 11h5l3-7 4.5 12 2.5-5H23v2.5h-5.5L13 22 8.8 10l-1.4 3.5H1z');
 const Plus = solid('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z', 'evenodd', 'rf-add.png');
 const Copy = solid('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z', 'evenodd', 'rf-copy.png');
-const Upload = solid('M12 2l6 6-2 2-2.5-2.5V16h-3V7.5L8 10 6 8zM2 15h3v4h14v-4h3v7H2z');
+const Upload = solid('M12 2l6 6-2 2-2.5-2.5V16h-3V7.5L8 10 6 8zM2 15h3v4h14v-4h3v7H2z', 'evenodd', 'rf-upload.png');
 const Download = solid('M10.5 2h3v9l2.5-2.5 2 2-6 6-6-6 2-2 2.5 2.5zM2 15h3v4h14v-4h3v7H2z');
 const Trash2 = solid('M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z', 'evenodd', 'rf-trash.png');
 const Search = solid('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z', 'evenodd', 'rf-search.png');
@@ -65,7 +67,7 @@ const Github = solid('M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-
 const PencilLine = solid('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z', 'evenodd', 'rf-edit.png');
 const Rocket = solid('M21.5 2c.2 5-1.1 8.4-5.9 12.4l-.5 4.2-4.5 3.4-.5-5.2-2.9-2.9-5.2-.5 3.4-4.5 4.2-.5C13.7 3.6 17 2.3 21.5 2Zm-5 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM7 16c0 3-2 5-5 5 0-3 2-5 5-5Z');
 const Layers = solid('M12 2 2 7l10 5 10-5-10-5ZM3 10l9 4.5 9-4.5 1 2-10 5-10-5Zm0 5 9 4.5 9-4.5 1 2-10 5-10-5Z', 'evenodd', 'rf-layers.png');
-const UserPlus = solid('M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM2 19c0-3.3 3-6 7-6 2 0 4 .7 5 2v5H2Zm15-9h2v3h3v2h-3v3h-2v-3h-3v-2h3Z');
+const UserPlus = solid('M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM2 19c0-3.3 3-6 7-6 2 0 4 .7 5 2v5H2Zm15-9h2v3h3v2h-3v3h-2v-3h-3v-2h3Z', 'evenodd', 'rf-user-plus.png');
 const X = solid('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z', 'evenodd', 'rf-close.png');
 const FileIcon = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5Z');
 const ImageIcon = solid('M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM4.5 18h15l-4.3-6-3.7 4.2-2.5-3Z');
@@ -74,7 +76,7 @@ const FileVideo = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1
 const FileSpreadsheet = solid('M5 2h9l6 6v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v5h5ZM6 11v8h11v-8Zm2 2h2.5v1.3H8Zm4.5 0H15v1.3h-2.5ZM8 15.7h2.5V17H8Zm4.5 0H15V17h-2.5Z');
 const ListChecks = solid('M3 5l2 2 3-4 1.5 1.5L5 10 1.5 6.5Zm8 1h11v2H11ZM3 15l2 2 3-4 1.5 1.5L5 20l-3.5-3.5Zm8 1h11v2H11Z');
 const GraduationCap = solid('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z', 'evenodd', 'rf-graduation-cap.png');
-const ShieldCheck = solid('M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z');
+const ShieldCheck = solid('M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z', 'evenodd', 'rf-shield-check.png');
 const BadgeCheck = solid('M12 1.9l2.45 1.8 3.03-.02.93 2.89 2.46 1.78L19.92 11.25l.95 2.9-2.46 1.78-.93 2.89-3.03-.02L12 20.6l-2.45-1.8-3.03.02-.93-2.89-2.46-1.78.95-2.9-.95-2.9 2.46-1.78.93-2.89 3.03.02L12 1.9Zm4.03 7.38a1 1 0 0 0-1.42-1.4l-3.86 3.9-1.46-1.46a1 1 0 0 0-1.42 1.42l2.17 2.17a1 1 0 0 0 1.42 0l4.57-4.63Z');
 const Hourglass = solid('M6 2.5h12a1.1 1.1 0 0 1 0 2.2h-.5v1.55a4 4 0 0 1-1.6 3.2L12.9 12l3 2.55a4 4 0 0 1 1.6 3.2v1.55h.5a1.1 1.1 0 0 1 0 2.2H6a1.1 1.1 0 0 1 0-2.2h.5v-1.55a4 4 0 0 1 1.6-3.2l3-2.55-3-2.55a4 4 0 0 1-1.6-3.2V4.7H6a1.1 1.1 0 0 1 0-2.2Z');
 const Crown = solid('M3.2 6.6a1.1 1.1 0 0 1 1.54-.23l3.64 2.73L11.1 4.1a1.1 1.1 0 0 1 1.9 0l2.72 5 3.64-2.73a1.1 1.1 0 0 1 1.72 1.1l-1.9 9.5a1.5 1.5 0 0 1-1.47 1.2H6.3a1.5 1.5 0 0 1-1.47-1.2l-1.9-9.5a1.1 1.1 0 0 1 .27-.87ZM6 19.75a1 1 0 1 0 0 2h12a1 1 0 1 0 0-2H6Z', 'nonzero', 'rf-team-leader.png');
@@ -86,6 +88,15 @@ const MessageSquare = solid('M5 3.5h14a2.75 2.75 0 0 1 2.75 2.75v8.5A2.75 2.75 0
 const SessionCalendar = solid('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm2.5 3.75a.95.95 0 0 1 .95-.95h7.6a.95.95 0 1 1 0 1.9H8.2a.95.95 0 0 1-.95-.95Z', 'evenodd', 'rf-calendar.png');
 const AcademicYearLayers = solid('M12 2.5 2.5 7l9.5 4.5L21.5 7 12 2.5Zm-8.5 7.4L12 14l8.5-4.1 1 2L12 16.5 2.5 11.9l1-2Zm0 4.5L12 18.5l8.5-4.1 1 2L12 21 2.5 16.4l1-2Z', 'nonzero', 'rf-layers.png');
 const LockClosed = solid('M12 2.25a4.75 4.75 0 0 1 4.75 4.75v2.5h.5A2.25 2.25 0 0 1 19.5 11.75v7.5a2.25 2.25 0 0 1-2.25 2.25H6.75a2.25 2.25 0 0 1-2.25-2.25v-7.5A2.25 2.25 0 0 1 6.75 9.5h.5V7A4.75 4.75 0 0 1 12 2.25Zm-2.55 7.25h5.1V7a2.55 2.55 0 1 0-5.1 0v2.5ZM12 13a1.75 1.75 0 0 0-.9 3.25v1.35a.9.9 0 0 0 1.8 0v-1.35A1.75 1.75 0 0 0 12 13Z', 'evenodd', 'rf-lock.png');
+
+// Project Settings: use the same public/researchFlowIcons PNG pack as the rest of ResearchFlow.
+const SettingsGear = solid('M10 2h4l.6 2.7 1.7 1 2.6-.8 2 3.5-2 2v2.1l2 2-2 3.5-2.6-.8-1.7 1L14 22h-4l-.6-3-1.7-1-2.6.8-2-3.5 2-2v-2.1l-2-2 2-3.5 2.6.8 1.7-1L10 2Zm2 6.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z', 'evenodd', 'rf-settings.png');
+const SettingsSliders = solid('M3 5h18v2H3zM3 11h18v2H3zM3 17h18v2H3zM7 3h4v6H7zM14 9h4v6h-4zM6 15h4v6H6z', 'nonzero', 'rf-sliders.png');
+const SettingsInvite = solid('M3 5h18v14H3zM4 7l8 6 8-6-8 4Z', 'evenodd', 'rf-invitation.png');
+const SettingsJoin = solid('M12 2h9v20h-9v-3h6V5h-6zM2 10.5h10L8 6.5l2-2 7 7-7 7-2-2 4-4H2Z', 'evenodd', 'rf-project-join.png');
+const SettingsTasks = solid('M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm12 5-6.5 6.5L7 10l-1.5 1.5 5 5L18.5 8.5Z', 'evenodd', 'rf-tasks.png');
+const SettingsWorkspace = solid('M3 3h8v10H3zm10 0h8v6h-8zM3 15h8v6H3zm10-4h8v10h-8z', 'evenodd', 'rf-workspaces.png');
+const SettingsReset = solid('M12 3a9 9 0 1 1-8.3 12.5l2.5-1.1A6.2 6.2 0 1 0 8 7.3L11 10H2V1l3.3 3.3A9 9 0 0 1 12 3Z', 'evenodd', 'rf-reset.png');
 
 /* -------------------------------------------------------
    Layout styles (container queries, same system as before)
@@ -837,7 +848,7 @@ function Avatar({ name, src, size = 28 }) {
       title={name}
     >
       {src && !broken ? (
-        <img src={src} alt={name} onError={() => setBroken(true)} className="h-full w-full object-cover" />
+        <img src={src} alt={name} loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover" />
       ) : (
         <span className="font-bold" style={{ fontSize: Math.max(10, size * 0.34) }}>{initials}</span>
       )}
@@ -1211,6 +1222,7 @@ const PRIMARY_NAV = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, tone: 'sky' },
   { id: 'tasks', label: 'Tasks', icon: CheckSquare, tone: 'emerald' },
   { id: 'team', label: 'Team', icon: Users, tone: 'violet' },
+  { id: 'settings', label: 'Settings', icon: SettingsGear, tone: 'sky' },
 ];
 
 const VAULT_NAV = [
@@ -1411,6 +1423,109 @@ const COLUMN_BORDER = {
    Page
 ------------------------------------------------------- */
 
+// Shared animated disclosure: content stays mounted during closing.
+function WorkspaceCollapse({ open, children, className = '' }) {
+  return <div className={cn('grid min-w-0 transition-[grid-template-rows,opacity,visibility] duration-300 ease-in-out motion-reduce:transition-none', className)} style={{gridTemplateRows:open?'1fr':'0fr',opacity:open?1:0,visibility:open?'visible':'hidden',transitionDelay:open?'0ms':'0ms,0ms,300ms'}} aria-hidden={!open}>
+    <div className="min-h-0 min-w-0 overflow-hidden">{children}</div>
+  </div>;
+}
+function WorkspaceDisclosure({ className, triggerClassName, trigger, children }) {
+  const [open,setOpen]=useState(false);
+  return <div className={className}><button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className={cn(triggerClassName,'w-full text-left')}>{trigger}<ChevronDown size={15} className={cn('shrink-0 transition-transform duration-300 motion-reduce:transition-none',open&&'rotate-180')}/></button><WorkspaceCollapse open={open}>{children}</WorkspaceCollapse></div>;
+}
+
+function WorkspaceTeamRequests({ projectId, userId, members }) {
+  const accessKey = ['rf-project-settings',projectId,userId];
+ const accessQuery=useQuery({queryKey:accessKey,enabled:!!projectId&&!!userId,staleTime:60000,refetchOnWindowFocus:true,refetchOnMount:"always",queryFn:async()=>{const {data,error}=await supabase.rpc('rf_get_project_access_settings',{p_project:projectId});if(error)throw error;return data;}});
+  const access=accessQuery.data;
+  const permissionReady = !accessQuery.isError && Boolean(access);
+  const canInvite = permissionReady && access.can_invite === true;
+  const canListInvites = permissionReady && access.can_list_invitations === true;
+  const canViewRequests = permissionReady && access.can_view_join_requests === true;
+  const canDecide = permissionReady && access.can_decide_join_requests === true;
+  const isCurrentLeader = permissionReady && access.is_leader === true;
+  const requests = useProjectJoinRequests(userId, [], true);
+  const invitations = useQuery({
+    queryKey: ['project-invitations', projectId, userId],
+    queryFn: () => api.listProjectInvitations(projectId),
+    enabled: Boolean(canListInvites && userId && projectId), staleTime: 60000,
+    refetchOnWindowFocus: false, refetchInterval: false,
+  });
+  const client = useQueryClient();
+  const history = useQuery({queryKey:['sent-project-invitations',userId],queryFn:async()=>{const {data,error}=await supabase.rpc('rf_list_sent_project_invitations');if(error)throw error;return data;},enabled:Boolean(canListInvites&&userId),staleTime:60000,refetchOnWindowFocus:false});
+  const hideInvite = useMutation({
+    mutationFn: async row => {
+      const pending = row.status === 'pending';
+      const {data,error} = pending
+        ? await supabase.rpc('rf_withdraw_team_invitation',{p_invitation_id:row.id,p_project_id:projectId,p_expires_at:row.expires_at??null})
+        : await supabase.rpc('rf_hide_sent_project_invitations',{p_invitation_id:row.id,p_clear_all:false});
+      if(error) throw error;
+      return data;
+    },
+    onSuccess: async (data,row) => {
+      if (Array.isArray(data?.invitations)) client.setQueryData(['sent-project-invitations',userId],data.invitations);
+      await client.invalidateQueries({queryKey:['sent-project-invitations',userId]});
+      toast.success(row.status==='pending'?'Invitation withdrawn':'Invitation removed from history');
+      await Promise.all([invitations.refetch(),client.invalidateQueries({queryKey:['notifications']}),client.invalidateQueries({queryKey:['project',projectId]})]);
+    },
+    onError: () => toast.error('Unable to remove invitation. Refresh and try again.'),
+  });
+  const [filter, setFilter] = useState('all');
+  const [open, setOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [reg, setReg] = useState('');
+  const [roll, setRoll] = useState('');
+  const [candidate, setCandidate] = useState(null);
+  useEffect(()=>{if(!canInvite){setInviteOpen(false);setCandidate(null);}},[canInvite]);
+  const lookup = useMutation({mutationFn: async ({reg,roll}) => {
+    const result = await client.fetchQuery({queryKey:['team-student-exact',userId,reg,roll], staleTime:300000,retry:false,queryFn:()=>typeof api.lookupTeamStudent==='function'?api.lookupTeamStudent(reg,roll):api.getStudentByIdentifiers(reg,roll)});
+    const data=result?.data??result;
+    const list=Array.isArray(data)?data:data?.students??data?.items??(data?.student?[data.student]:data?.id?[data]:[]);
+    const matches=list.map(x=>x.profile||x.student||x).filter(x=>String(x.registration_number??x.registration_no??'').trim().toLowerCase()===reg.toLowerCase()&&String(x.roll_number??x.roll_no??'').trim().toLowerCase()===roll.toLowerCase());
+    if(matches.length!==1||!matches[0].id) throw new Error('Student not found. Check the registration and roll numbers and try again.');
+    return matches[0];
+  },onSuccess:setCandidate,onError:e=>toast.error(e.message?.includes('Student not found')?'Student not found. Please check both numbers.':'Unable to find student. Please try again.')});
+  const send = useMutation({mutationFn: student=>{if(!canInvite) throw new Error("Invitations are disabled");return api.inviteMember(projectId,{invitee_id:student.id,registration_number:student.registration_number??student.registration_no});},onSuccess:async()=>{toast.success('Invitation sent');setCandidate(null);setReg('');setRoll('');setInviteOpen(false);setFilter('all');await Promise.all([...(canListInvites?[invitations.refetch(),history.refetch()]:[]),client.invalidateQueries({queryKey:['notifications']}),client.invalidateQueries({queryKey:['project',projectId]})]);},onError:e=>{toast.error(e.message||'Could not send invitation');accessQuery.refetch();}});
+  const [limit, setLimit] = useState(3);
+  const activeIds = new Set(members.map(m => String(m.student_id)));
+  const sameProject = r => String(r.project_id ?? r.project?.id) === String(projectId);
+  const incoming = canViewRequests ? requests.received.filter(sameProject).map(r=>({...r,kind:'incoming'})) : [];
+  const outgoing = requests.sent.filter(sameProject).map(r=>({...r,kind:'sent'}));
+  const inviteData = invitations.data?.invitations ?? invitations.data;
+  const invites = canListInvites && Array.isArray(inviteData) ? inviteData.map(r=>({...r,kind:'invite'})) : [];
+  const visibleInvites = invites.filter(r=>String(r.invited_by??r.inviter?.id)!==String(userId)||!Array.isArray(history.data)||history.data.some(h=>String(h.id)===String(r.id)));
+  const rows = [...incoming,...visibleInvites,...outgoing].filter(r => {
+    const id = r.kind==='invite' ? r.invitee_id ?? r.invitee?.id : r.kind==='sent' ? userId : r.requester_id ?? r.requester?.id;
+    return !r.already_member && !activeIds.has(String(id)) && !['approved','accepted'].includes(r.status);
+  }).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  const rejected = r=>['rejected','declined'].includes(r.status);
+  const displayed = rows.filter(r=>filter==='all'||(filter==='rejected'?rejected(r):filter==='closed'?r.status!=='pending'&&!rejected(r):r.status===filter));
+  const pending = rows.filter(r=>r.status==='pending').length;
+  const loading = accessQuery.isLoading || requests.query.isLoading || (canListInvites && invitations.isLoading);
+  const failed = requests.query.isError || (canListInvites && invitations.isError);
+  const refreshing = accessQuery.isFetching || requests.query.isFetching || (canListInvites && invitations.isFetching);
+  const tone = s => s === 'pending' ? 'amber' : ['rejected','declined','cancelled'].includes(s) ? 'red' : 'gray';
+  const date = v => v && Number.isFinite(new Date(v).getTime()) ? new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : '—';
+  return <section className={cn(card,'overflow-hidden px-4 py-3.5 sm:px-5 sm:py-4')}>
+    <div className="flex items-center gap-2 sm:gap-3"><span className={cn(iconBox,'h-10 w-10 shrink-0')}><UserPlus size={20} className={pending?ICON.sky:EMPTY_ICON}/></span><button type="button" aria-expanded={open} onClick={()=>{setOpen(!open);if(open)setInviteOpen(false);}} className="flex min-w-0 flex-1 items-center gap-2 text-left"><span className="min-w-0 flex-1"><span className="block font-bold text-zinc-950 dark:text-white">Team requests</span><span className={cn('block text-xs',muted)}>{rows.length} {rows.length===1?'request':'requests'} · {pending} pending</span></span><ChevronDown size={16} className={cn(muted,'transition-transform duration-300',open&&'rotate-180')}/></button><button type="button" aria-label="Refresh team requests" disabled={refreshing} onClick={()=>{accessQuery.refetch();requests.query.refetch();if(canListInvites) {invitations.refetch();history.refetch();}client.invalidateQueries({queryKey:['project',projectId]});}} className={cn(secondaryButton,'!h-10 !w-10 !min-h-0 !shrink-0 !p-0')}>{refreshing?<RunningRabbit size={26} eyeColor="var(--rf-workspace-refresh-eye)"/>:<RefreshCw size={17} className={ICON.emerald}/>}</button></div>
+    <WorkspaceCollapse open={open}><div className="mt-2 space-y-3 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+    {accessQuery.isError&&<div className="flex flex-wrap items-center justify-between gap-2"><p role="alert" className={cn('text-xs',muted)}>Unable to verify team permissions.</p><button type="button" onClick={()=>accessQuery.refetch()} className={cn(secondaryButton,'text-xs')}><RefreshCw size={15}/> Retry access</button></div>}
+    {canInvite&&<div className="flex items-center justify-start">
+      <button type="button" aria-expanded={inviteOpen} onClick={()=>setInviteOpen(v=>!v)} className={cn(secondaryButton,'!min-h-10')}>
+        <UserPlus size={19} className={ICON.sky}/> Add member
+        <ChevronDown size={14} className={cn(muted,'transition-transform duration-200',inviteOpen&&'rotate-180')}/>
+      </button>
+    </div>}
+    {canInvite&&<>
+    <WorkspaceCollapse open={inviteOpen}><form className="space-y-3 rounded-[28px] border border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-700 dark:bg-zinc-800/30" onSubmit={e=>{e.preventDefault();setCandidate(null);lookup.mutate({reg:reg.trim(),roll:roll.trim()});}}><div className="grid gap-2 sm:grid-cols-2">{[[reg,setReg,'Registration number',UserCircle],[roll,setRoll,'Roll number',Hash]].map(([value,set,label,Glyph])=><label key={label} className="min-w-0 text-xs font-medium">{label}<span className="relative mt-1.5 block"><Glyph size={18} className={cn("pointer-events-none absolute left-4 top-1/2 -translate-y-1/2",value.trim()?ICON.sky:EMPTY_ICON)}/><input placeholder={label==='Roll number'?'Enter roll number':'Enter registration number'} required disabled={lookup.isPending||send.isPending} value={value} onChange={e=>{set(e.target.value);setCandidate(null);}} className={cn(workspaceField,"!pl-11 !pr-4")}/></span></label>)}</div><button disabled={lookup.isPending||send.isPending||!reg.trim()||!roll.trim()} className={cn(secondaryButton,'w-full sm:w-auto')} type="submit">{lookup.isPending?<RunningRabbit size={22} eyeColor="var(--rf-workspace-refresh-eye)"/>:<Search size={16} className={reg.trim()&&roll.trim()?ICON.sky:EMPTY_ICON}/>} {lookup.isPending?'Searching…':'Find member'}</button>{candidate&&<div className="flex flex-wrap items-center gap-3"><Avatar name={candidate.full_name} src={extractAvatarUrl(candidate)} size={42}/><div className="min-w-0 flex-1"><p className="font-semibold break-words">{candidate.full_name}</p><p className={cn('text-xs',muted)}>{reg} · {roll}</p></div><button type="button" disabled={send.isPending||String(candidate.id)===String(userId)||activeIds.has(String(candidate.id))||invites.some(r=>r.status==='pending'&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))} onClick={()=>send.mutate(candidate)} className={cn(secondaryButton,'!text-sky-600')}>{send.isPending?'Sending…':activeIds.has(String(candidate.id))?'Already a member':invites.some(r=>r.status==='pending'&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))?'Already invited':'Send invitation'}</button></div>}</form></WorkspaceCollapse></>}
+    <div className="min-w-0 max-w-full overflow-hidden rounded-full border border-zinc-200 dark:border-zinc-700"><div className="min-w-0 w-full overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{overflowX:"auto",touchAction:"pan-x pan-y"}}><div className="divide-x divide-zinc-200 py-1 dark:divide-zinc-700" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(160px,1fr))",width:"100%",minWidth:640}}>{[['all','Total',rows.length,Users,'sky'],['pending','Pending',pending,Clock,'amber'],['rejected','Rejected',rows.filter(rejected).length,X,'red'],['closed','Closed',rows.filter(r=>r.status!=='pending'&&!rejected(r)).length,CheckCircle2,'neutral']].map(([id,label,count,Glyph,t])=><button key={id} type="button" data-square-btn="true" aria-pressed={filter===id} onClick={()=>{setFilter(id);setLimit(3);}} className="flex items-center gap-2 whitespace-nowrap !rounded-none !border-0 !bg-transparent px-4 py-3 text-sm !shadow-none hover:!bg-transparent" style={{minWidth:160,borderRadius:0}}><Glyph size={17} className={count?ICON[t]:EMPTY_ICON}/><span className="shrink-0">{label}</span><span className="ml-auto shrink-0 font-semibold tabular-nums">{count}</span></button>)}</div></div></div>
+    {failed?<p role="alert" className="text-sm text-rose-600">Unable to load requests. Refresh to retry.</p>:loading?<p className={cn('text-sm',muted)}>Loading requests…</p>:!displayed.length?<p className={cn('text-sm',muted)}>{filter==='pending'?'No pending requests.': 'No requests in this view.'}</p>:displayed.slice(0,limit).map(r=>{const person=r.kind==='invite'?r.invitee:r.kind==='sent'?r.owner:r.requester;const busy=requests.decision.isPending&&requests.decision.variables?.id===r.id;return <article key={r.kind+":"+r.id} className="flex min-w-0 flex-col gap-1.5 rounded-[24px] border border-zinc-200 px-3 py-2.5 dark:border-zinc-700 sm:flex-row sm:items-center sm:gap-3"><div className="flex min-w-0 flex-1 items-start gap-2.5"><Avatar name={person?.full_name||'Student'} src={extractAvatarUrl(person)} size={36}/><div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold leading-snug">{person?.full_name||'Student'}</p><p className={cn('text-xs',muted)}>{[r.kind==='invite'?'Sent invitation':r.kind==='sent'?'My request':'Join request',person?.registration_number,person?.roll_number,person?.branch].filter(Boolean).join(' · ')}</p><div className={cn("mt-1 flex flex-wrap gap-x-3 text-xs",muted)}><span>{r.kind==='invite'?'Invited':'Requested'}: {date(r.created_at)}</span>{r.responded_at&&<span>Responded: {date(r.responded_at)}</span>}</div></div><span className="hidden shrink-0 sm:inline-flex"><Pill tone={tone(r.status)}>{String(r.status||'Unknown').replace(/^./,c=>c.toUpperCase())}</Pill></span></div><div className="flex flex-wrap items-center justify-end gap-1.5 pl-[46px] sm:pl-0"><span className="mr-auto shrink-0 sm:hidden"><Pill tone={tone(r.status)}>{String(r.status||'Unknown').replace(/^./,c=>c.toUpperCase())}</Pill></span>{canDecide&&r.can_decide!==false&&r.kind==='incoming'&&r.status==='pending'&&!r.already_member&&<div className="flex gap-2"><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'approve'})} className={cn(secondaryButton,'flex-1 !text-emerald-600')}>{busy&&requests.decision.variables?.action==='approve'?'Approving…':'Approve'}</button><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'reject'})} className={cn(secondaryButton,'flex-1 !text-rose-600')}>{busy&&requests.decision.variables?.action==='reject'?'Rejecting…':'Reject'}</button></div>}{(r.kind==='sent'||(r.kind==='incoming'&&isCurrentLeader)||(r.kind==='invite'&&String(r.invited_by??r.inviter?.id)===String(userId)))&&<div className="flex justify-end"><button type="button" disabled={hideInvite.isPending||requests.remove?.isPending||requests.decision.isPending|| (r.kind==='invite'?!Array.isArray(history.data):!requests.remove)} onClick={()=>r.kind==='invite'?hideInvite.mutate(r):requests.remove.mutate({id:r.id,direction:r.kind==='incoming'?'received':'sent'})} className={cn(secondaryButton,'!min-h-8 !px-2.5 !py-1 !text-xs !text-rose-600')}>{(r.kind==='invite'?hideInvite.isPending&&hideInvite.variables?.id===r.id:requests.remove?.isPending&&requests.remove.variables?.id===r.id)?<><Loader2 size={15} className="animate-spin"/> Deleting…</>:<><Trash2 size={15}/> Delete</>}</button></div>}</div></article>})}
+    {canViewRequests&&!canDecide&&incoming.some(r=>r.status==='pending')&&<p className={cn('text-xs',muted)}>Join request decisions are currently disabled.</p>}
+    {displayed.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+3)} className={cn(secondaryButton,'w-full')}>See more ({displayed.length-limit}) <ChevronDown size={14}/></button>}
+    </div></WorkspaceCollapse>
+  </section>;
+}
+
 export default function ProjectWorkspace() {
   const { projectId } = useParams();
   const workspaceRef = useRef(null);
@@ -1568,6 +1683,17 @@ export default function ProjectWorkspace() {
   });
 
   /* Mutations */
+  const removeMemberMutation = useMutation({
+    mutationFn: async (studentId) => {
+      if (!isLeader || studentId === user?.id || studentId === p.created_by) throw new Error('Only the current leader can remove another member.');
+      return api.kickMember(projectId, studentId);
+    },
+    onSuccess: async () => {
+      toast.success('Team member removed');
+      await Promise.all([['project',projectId],['projects'],['activity',projectId],['notifications'],['project-join-requests',user?.id]].map(queryKey => queryClient.invalidateQueries({queryKey})));
+    },
+    onError: e => toast.error(e.message || 'Unable to remove team member.'),
+  });
   const createTaskMutation = useMutation({
     mutationFn: (data) => api.createTask(projectId, data),
     onSuccess: (_d, vars) => {
@@ -2115,16 +2241,13 @@ export default function ProjectWorkspace() {
             </div>
 
             {p.short_description && (
-              <details className="workspace-description group">
-                <summary className="workspace-disclosure-trigger flex cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-sm font-semibold text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
-                  <FileText size={16} className={ICON.sky}/>
+              <WorkspaceDisclosure className="workspace-description group" triggerClassName="workspace-disclosure-trigger flex cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" trigger={<> <FileText size={16} className={ICON.sky}/>
                   <span className="min-w-0 flex-1">Project description</span>
-                  <ChevronDown size={15} className="workspace-disclosure-chevron"/>
-                </summary>
+                   </>}> 
                 <div className="workspace-description-body">
                   <p className={cn('whitespace-pre-wrap text-sm leading-6', muted)}>{p.short_description}</p>
                 </div>
-              </details>
+              </WorkspaceDisclosure>
             )}
 
             {(p.start_date || p.end_date) && (
@@ -2727,36 +2850,9 @@ export default function ProjectWorkspace() {
           )}
 
           {/* ═══════════════ TEAM ═══════════════ */}
+          {tab === 'settings' && <ProjectAccessSettings key={projectId} projectId={projectId} userId={user?.id} isLeader={isLeader} members={members} />}
           {tab === 'team' && (
             <div className="space-y-3 sm:space-y-5">
-              {/* Join code — copy & paste section */}
-              {isTeamProject && normalizeKey(p.status) !== 'draft' && p.project_code && (
-                <section className={cn(card, 'p-4 sm:p-5')}>
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      <span className={cn(iconBox, 'h-12 w-12')}>
-                        <Link2 size={21} className={ICON.violet} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className={cn('text-[11px] font-semibold uppercase tracking-wider', muted)}>Project join code</p>
-                        <p className="mt-0.5 break-all font-mono text-xl font-bold tracking-wide text-zinc-950 dark:text-white sm:text-2xl">
-                          {p.project_code}
-                        </p>
-                        <p className={cn('mt-0.5 text-xs', muted)}>Share this code with teammates so they can join.</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => copyText('project-code', p.project_code)}
-                      className={cn(codeCopied ? secondaryButton : primaryButton, 'w-full sm:w-auto sm:min-w-[9rem]')}
-                    >
-                      {codeCopied ? <Check size={16} className={ICON.emerald} /> : <Copy size={16} />}
-                      <span aria-live="polite">{codeCopied ? 'Copied' : 'Copy code'}</span>
-                    </button>
-                  </div>
-                </section>
-              )}
-
               {isLeader && isTeamProject && (
                 <LeaderTransfer members={members} userId={user?.id} onTransfer={async (id) => {
                   await transferLeadership(projectId, id);
@@ -2764,28 +2860,17 @@ export default function ProjectWorkspace() {
                     queryClient.invalidateQueries({queryKey:['project',projectId]}),
                     queryClient.invalidateQueries({queryKey:['activity',projectId]}),
                     queryClient.invalidateQueries({queryKey:['projects']}),
+                    queryClient.invalidateQueries({queryKey:['rf-project-settings',projectId]}),
+                    queryClient.invalidateQueries({queryKey:['project-join-requests']}),
+                    queryClient.invalidateQueries({queryKey:['project-invitations',projectId]}),
                     academics.refetch(),
                   ]);
                 }} />
               )}
               {academics.isError && <p role="alert" className="text-xs text-zinc-500">Academic profile lookup unavailable. Existing values are preserved; refresh after running the migration.</p>}
-              {/* Team workload chart */}
-              <WorkspaceBarChart
-                title={isPersonalProject ? 'My workload' : 'Team workload'}
-                description={isPersonalProject ? 'Tasks assigned to the project owner.' : 'Tasks assigned to each member.'}
-                icon={Users}
-                tone="violet"
-                rows={tasksRes && displayedWorkload.some(({ total }) => total > 0) ? displayedWorkload.map(({ member, total, done, inProgress, blocked }) => ({
-                  id: member.student_id,
-                  label: member.student?.full_name || 'Member',
-                  value: total,
-                  fill: 'bg-violet-500',
-                  detail: `${total} assigned · ${done} completed · ${inProgress} in progress · ${blocked} blocked`,
-                })) : []}
-                emptyText={tasksFailed ? 'Could not load workload.' : tasksRes ? (isPersonalProject ? 'No tasks assigned to the owner yet.' : 'No tasks assigned to team members yet.') : 'Loading workload…'}
-              />
-
+              {isTeamProject && <WorkspaceTeamRequests key={projectId} projectId={projectId} userId={user?.id} members={members} />}
               {/* Member cards — same layout as the "Current project group" card */}
+              <div className="flex items-center gap-2 px-2"><Users size={18} className={ICON.sky}/><h2 className="font-semibold">Team members</h2><span className={cn("text-sm tabular-nums",muted)}>{displayedWorkload.length}</span></div>
               <div className="workspace-member-grid grid gap-3 sm:gap-5">
                 {displayedWorkload.map(({ member: m }) => {
                   const student = m.student;
@@ -2797,9 +2882,9 @@ export default function ProjectWorkspace() {
                     : '';
 
                   return (
-                    <article key={m.id || m.student_id} className={cn(card, 'flex h-full flex-col p-4 sm:p-5')}>
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <Avatar name={name} src={avatarFor(m.student_id, student)} size={52} />
+                    <article key={m.id || m.student_id} className={cn(card, 'flex h-full flex-col p-3 sm:p-4')}>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <Avatar name={name} src={avatarFor(m.student_id, student)} size={44} />
                         <div className="min-w-0 flex-1">
                           <p className={cn('text-[11px] font-semibold uppercase tracking-wider', muted)}>{isPersonalProject ? 'Project owner' : 'Team member'}</p>
                           <h3 className="mt-0.5 break-words text-base font-bold leading-snug tracking-tight text-zinc-950 dark:text-white sm:text-lg">
@@ -2815,10 +2900,7 @@ export default function ProjectWorkspace() {
                         </div>
                       </div>
 
-                      <details className="workspace-academic group mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
-                        <summary className="workspace-disclosure-trigger flex cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-sm font-semibold text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
-                          <GraduationCap size={16} className={ICON.sky}/><span className="min-w-0 flex-1">Academic details</span><ChevronDown size={15} className="workspace-disclosure-chevron"/>
-                        </summary>
+                      <WorkspaceDisclosure className="workspace-academic group mt-2.5 border-t border-zinc-100 pt-2 dark:border-zinc-700/60" triggerClassName="workspace-disclosure-trigger flex cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" trigger={<> <GraduationCap size={16} className={ICON.sky}/><span className="min-w-0 flex-1">Academic details</span> </>}> 
                         <div className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-700/60">
                         <InfoRow icon={Hash} label="Registration no." filled={Boolean(student?.registration_number)} tone="violet">
                           {student?.registration_number || 'Not specified'}
@@ -2839,15 +2921,22 @@ export default function ProjectWorkspace() {
                           {student?.academic_year || 'Not specified'}
                         </InfoRow>
                         </div>
-                      </details>
+                      </WorkspaceDisclosure>
 
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-700/60">
                       {/* Member since — instead of the old completion block */}
-                      <div className={cn('mt-4 flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-xs font-semibold', insetSurface)}>
+                      <div className={cn('flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium')}>
                         <CalendarDays size={15} className={joinedAt ? ICON.sky : EMPTY_ICON} />
                         <span className="text-zinc-700 dark:text-zinc-200">
                           {isPersonalProject ? 'Since' : memberIsLeader ? 'Leader since' : 'Member since'}{' '}
                           <span className="font-bold text-zinc-950 dark:text-white">{joinedAt ? formatDate(joinedAt) : 'Not available'}</span>
                         </span>
+                      </div>
+                      {isTeamProject && isLeader && !memberIsLeader && m.student_id !== p.created_by && m.student_id !== user?.id && (
+                        <button type="button" disabled={removeMemberMutation.isPending} onClick={() => removeMemberMutation.mutate(m.student_id)} className={cn(secondaryButton,'ml-auto shrink-0 !min-h-8 !px-2.5 !py-1 !text-xs !text-rose-600')}>
+                          {removeMemberMutation.isPending && removeMemberMutation.variables === m.student_id ? <><Loader2 size={15} className="animate-spin"/> Removing…</> : <><Trash2 size={15}/> Remove member</>}
+                        </button>
+                      )}
                       </div>
                     </article>
                   );
@@ -3188,4 +3277,209 @@ export default function ProjectWorkspace() {
       <FileActionDialog action={fileAction} closing={fileActionClosing} onClose={closeFileDialog} onDelete={handleDeleteFile} />
     </div>
   );
+}
+// Match the backend defaults from rf_team_request_access / workspace access rules.
+const TEAM_PERMISSION_FEATURES = [
+  {key:'invite',label:'Send invitations',description:'Find and invite new members.',icon:SettingsInvite,tone:'sky',requires:'invitations_enabled'},
+  {key:'manage_join_requests',label:'Approve or reject join requests',description:'Review incoming requests to join this project.',icon:ShieldCheck,tone:'emerald',requires:'join_requests_enabled'},
+  {key:'tasks',label:'Create and edit tasks',description:'Manage own or assigned tasks.',icon:SettingsTasks,tone:'violet'},
+  {key:'upload',label:'Upload files',description:'Add project documents and attachments.',icon:Upload,tone:'sky'},
+  {key:'delete_files',label:'Delete files',description:'Remove own uploaded files.',icon:Trash2,tone:'red'},
+  {key:'links',label:'Add links',description:'Add project resources and references.',icon:Link2,tone:'sky'},
+  {key:'workspace',label:'Edit workspace items',description:'Manage own workspace content.',icon:SettingsWorkspace,tone:'violet'},
+];
+function permissionEnabled(map,id,key) {
+  const saved=map?.[id]?.[key];
+  return key==='invite'||key==='manage_join_requests' ? saved===true : saved!==false;
+}
+// Preserve all other flags and other member rows. One payload for every selected member.
+function updateTeamPermissionMap(map,ids,changes) {
+  const next={...(map||{})};
+  for(const id of ids) next[id]={...(next[id]||{}),...changes};
+  return next;
+}
+function SettingsSectionHeading({icon:Glyph,title,description,tone='neutral',children}) {
+  return <div className="flex min-w-0 flex-wrap items-center gap-3">
+    <span className={cn(iconBox,'h-10 w-10 sm:h-11 sm:w-11')}><Glyph size={22} className={ICON[tone]||ICON.neutral}/></span>
+    <div className="min-w-0 flex-1"><h3 className="font-bold text-zinc-950 dark:text-white">{title}</h3>{description&&<p className={cn('mt-0.5 text-xs leading-relaxed',muted)}>{description}</p>}</div>
+    {children}
+  </div>;
+}
+function SettingsPermissionRow({icon:Glyph,label,description,tone='neutral',value,mixed=false,bulk=false,onChange,disabled=false,locked=false}) {
+  const state=mixed?'Mixed':value?'Enabled':'Disabled';
+  return <div className="flex min-w-0 items-center gap-3 py-3 sm:gap-4">
+    <span className={cn(iconBox,'h-10 w-10')}><Glyph size={20} className={value&&!locked?ICON[tone]:mixed?ICON.amber:EMPTY_ICON}/></span>
+    <div className="min-w-0 flex-1">
+      <p className="text-sm font-semibold leading-snug text-zinc-950 dark:text-white">{label}</p>
+      {description&&<p className={cn('mt-0.5 text-xs leading-relaxed',muted)}>{description}</p>}
+      {locked&&<p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">Restricted by team access</p>}
+    </div>
+    <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      <span className={cn('text-[11px] font-medium sm:text-xs',mixed?'text-amber-600 dark:text-amber-400':value?'text-emerald-600 dark:text-emerald-400':muted)}>{state}</span>
+      <button type="button" role={bulk?'checkbox':'switch'} aria-label={label} aria-checked={mixed?'mixed':Boolean(value)} disabled={disabled} title={mixed?'Mixed permissions: click to enable for all selected members':state} onClick={()=>onChange(mixed||!value)}
+        className={cn(focus,'relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60',mixed?'bg-amber-500':value?'bg-emerald-600':'bg-zinc-300 dark:bg-zinc-600')}>
+        <span className={cn('absolute top-1 grid h-5 w-5 place-items-center rounded-full bg-white shadow-sm transition-transform duration-200',mixed?'left-1 translate-x-2.5':value?'left-1 translate-x-5':'left-1 translate-x-0')}>{mixed&&<span className="h-0.5 w-2 rounded-full bg-amber-500"/>}</span>
+      </button>
+    </div>
+  </div>;
+}
+// A single compact selector replaces member chips and the separate selection/action card.
+function SettingsMemberSelect({members,value,onChange,disabled=false}) {
+  const [open,setOpen]=useState(false);
+  const rootRef=useRef(null);
+  const triggerRef=useRef(null);
+  const optionRefs=useRef([]);
+  const listId=useId();
+  const options=[
+    {id:'all',name:'All members',count:members.length},
+    ...members.map(member=>({id:String(member.student_id),name:member.student?.full_name||member.full_name||'Team member',src:extractAvatarUrl(member.student||member)})),
+  ];
+  const current=options.find(option=>option.id===value)||options[0];
+  const activeIndex=Math.max(0,options.findIndex(option=>option.id===current.id));
+  useEffect(()=>{
+    if(!open)return;
+    const onOutside=event=>{if(!rootRef.current?.contains(event.target))setOpen(false);};
+    document.addEventListener('pointerdown',onOutside);
+    return ()=>document.removeEventListener('pointerdown',onOutside);
+  },[open]);
+  useEffect(()=>{
+    if(disabled)setOpen(false);
+  },[disabled]);
+  useEffect(()=>{
+    if(open)optionRefs.current[activeIndex]?.focus();
+  },[open,activeIndex]);
+  const close=()=>{setOpen(false);triggerRef.current?.focus();};
+  const choose=id=>{onChange(id);close();};
+  const handleOptionKey=(event,index)=>{
+    if(event.key==='Escape'){event.preventDefault();close();return;}
+    let next=index;
+    if(event.key==='ArrowDown')next=(index+1)%options.length;
+    else if(event.key==='ArrowUp')next=(index+options.length-1)%options.length;
+    else if(event.key==='Home')next=0;
+    else if(event.key==='End')next=options.length-1;
+    else return;
+    event.preventDefault();optionRefs.current[next]?.focus();
+  };
+  const optionIcon=option=>option.id==='all'
+    ?<span className={cn(iconBox,'h-8 w-8')}><Users size={18} className={ICON.sky}/></span>
+    :<Avatar name={option.name} src={option.src} size={32}/>;
+  return <div ref={rootRef} className={cn('relative mt-4 min-w-0',open&&'z-30')}
+    onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}>
+    <button ref={triggerRef} type="button" disabled={disabled} aria-label={'Select member: '+current.name} aria-haspopup="listbox" aria-expanded={open} aria-controls={open?listId:undefined}
+      onClick={()=>setOpen(previous=>!previous)}
+      onKeyDown={event=>{if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();setOpen(true);}else if(event.key==='Escape'&&open){event.preventDefault();close();}}}
+      className={cn(focus,'flex min-h-[52px] w-full items-center gap-3 rounded-full border bg-white px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-900 sm:px-4',open?'border-[#3D5875] ring-2 ring-[#3D5875]/10 dark:border-[#6885A5]':'border-zinc-200 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800/70')}>
+      {optionIcon(current)}
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{current.name}</span>
+      {current.id==='all'&&<span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums',neutralBadge)}>{current.count}</span>}
+      <ChevronDown size={17} className={cn('shrink-0 transition-transform duration-200',muted,open&&'rotate-180')}/>
+    </button>
+    {open&&!disabled&&<div id={listId} role="listbox" aria-label="Select member" className="absolute inset-x-0 top-full z-40 mt-2 max-h-64 overflow-y-auto overscroll-contain rounded-[23px] border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/20">
+      {options.map((option,index)=>{
+        const selected=option.id===current.id;
+        return <button key={option.id} ref={element=>{optionRefs.current[index]=element;}} type="button" role="option" aria-selected={selected}
+          tabIndex={selected?0:-1} onClick={()=>choose(option.id)} onKeyDown={event=>handleOptionKey(event,index)}
+          className={cn('flex min-h-11 w-full items-center gap-3 rounded-[18px] px-3 py-2 text-left text-sm transition-colors',selected?'bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white':'text-zinc-700 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800/80')}>
+          {optionIcon(option)}<span className="min-w-0 flex-1 truncate">{option.name}</span>
+          {option.id==='all'&&<span className={cn('rounded-full px-2 py-0.5 text-xs tabular-nums',neutralBadge)}>{option.count}</span>}
+          {selected&&<Check size={16} className={ICON.emerald}/>}
+        </button>;
+      })}
+    </div>}
+  </div>;
+}
+function ProjectAccessSettings({projectId,userId,isLeader:leaderFromProject,members=[]}) {
+  const client=useQueryClient();
+  const key=['rf-project-settings',projectId,userId];
+  const query=useQuery({
+    queryKey:key,enabled:!!projectId&&!!userId,staleTime:60000,refetchOnWindowFocus:true,refetchOnMount:'always',
+    queryFn:async()=>{const {data,error}=await supabase.rpc('rf_get_project_access_settings',{p_project:projectId});if(error)throw error;if(!data)throw new Error('Settings unavailable');return data;},
+  });
+  const data=query.data;
+  const isLeader=data?.is_leader??leaderFromProject;
+  // Input comes from the active project members list. Never include the leader or future members.
+  const eligibleMembers=members.filter(m=>m.student_id&&m.team_role!=='leader'&&m.membership_status==='active');
+  const [selected,setSelected]=useState('');
+  const scope=selected==='all'?'all':eligibleMembers.some(m=>String(m.student_id)===selected)?selected:String(eligibleMembers[0]?.student_id||'');
+  const bulk=scope==='all';
+  const selectedMember=eligibleMembers.find(m=>String(m.student_id)===scope);
+  const selectedIds=bulk?eligibleMembers.map(m=>String(m.student_id)):selectedMember?[String(selectedMember.student_id)]:[];
+  const mutation=useMutation({
+    mutationFn:async values=>{
+      if(!isLeader)throw new Error('Only the current leader can change permissions.');
+      const {error}=await supabase.rpc('rf_save_access_settings',{p_project:projectId,p_settings:{
+        invitations_enabled:values.invitations_enabled,join_requests_enabled:values.join_requests_enabled,
+        read_only:values.read_only,member_permissions:values.member_permissions,
+      }});if(error)throw error;return values;
+    },
+    onSuccess:async()=>{
+      await Promise.all([client.invalidateQueries({queryKey:['rf-project-settings',projectId]}),client.invalidateQueries({queryKey:['project-join-requests']}),client.invalidateQueries({queryKey:['project-invitations',projectId]})]);
+      toast.success('Project settings saved');
+    },
+    onError:e=>toast.error(e.message||'Unable to save settings'),
+  });
+  const saving=mutation.isPending;
+  const editable=!!data&&isLeader&&!query.isError&&!saving;
+  const change=(field,value)=>{if(editable)mutation.mutate({...data,[field]:value});};
+  const locked=f=>data?.read_only||(f.requires&&!data?.[f.requires]);
+  const changeSelected=changes=>{
+    if(!editable||!selectedIds.length)return;
+    change('member_permissions',updateTeamPermissionMap(data.member_permissions,selectedIds,changes));
+  };
+  const resetSelected=()=>{
+    if(!editable||!selectedIds.length)return;
+    const next={...(data.member_permissions||{})};
+    for(const id of selectedIds)delete next[id];
+    change('member_permissions',next);
+  };
+  const panel=cn(card,'min-w-0 rounded-[28px] p-4 sm:p-5');
+
+  return <div className="min-w-0 space-y-3 sm:space-y-4">
+    <section className={panel}>
+      <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
+        <span className={cn(iconBox,'h-12 w-12 sm:h-14 sm:w-14')}><SettingsGear size={29} className={ICON.neutral}/></span>
+        <div className="min-w-0 flex-1"><h2 className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white sm:text-xl">Project settings</h2><p className={cn('text-xs sm:text-sm',muted)}>Workspace access and team permissions</p></div>
+        <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium',isLeader?'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400':neutralBadge)}>{isLeader?<Crown size={15}/>:<UserCircle size={15}/>} {isLeader?'Leader':'Member'}</span>
+        {saving?<span className={cn('inline-flex items-center gap-2 text-xs',muted)}><RunningRabbit size={22} eyeColor="var(--rf-workspace-refresh-eye)"/> Saving…</span>:<button type="button" aria-label="Refresh settings" disabled={query.isFetching} onClick={()=>query.refetch()} className={cn(secondaryButton,'!h-10 !w-10 !min-h-0 !p-0')}>{query.isFetching?<RunningRabbit size={25} eyeColor="var(--rf-workspace-refresh-eye)"/>:<RefreshCw size={17} className={ICON.emerald}/>}</button>}
+      </div>
+    </section>
+    {query.isError?<section className={panel}><div className="flex items-center justify-between gap-3"><p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Unable to load settings.</p><button type="button" onClick={()=>query.refetch()} className={secondaryButton}><RefreshCw size={16}/> Retry</button></div></section>:!data?<section className={cn(panel,'flex items-center justify-center gap-3 py-8')}><RunningRabbit size={32}/><span className={muted}>Loading permissions…</span></section>:<>
+      <section className={panel}>
+        <SettingsSectionHeading icon={ShieldCheck} title="Team access" description="Project-wide rules for invitations and workspace actions." tone="sky"/>
+        <div className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
+          <SettingsPermissionRow icon={SettingsInvite} label="Allow invitations" description="Allow the leader and authorized members to invite students." tone="sky" value={data.invitations_enabled} disabled={!editable} onChange={v=>change('invitations_enabled',v)}/>
+          <SettingsPermissionRow icon={SettingsJoin} label="Allow join requests" description="Allow students to request access using the project ID." tone="emerald" value={data.join_requests_enabled} disabled={!editable} onChange={v=>change('join_requests_enabled',v)}/>
+          <SettingsPermissionRow icon={LockClosed} label="Read-only workspace" description="Restrict member writes in supported features." tone="amber" value={data.read_only} disabled={!editable} onChange={v=>change('read_only',v)}/>
+        </div>
+      </section>
+      {isLeader?<section className={panel}>
+        <SettingsSectionHeading icon={SettingsSliders} title="Member permissions" description="Select one member or apply permissions to the whole team." tone="violet"/>
+        {eligibleMembers.length?<>
+          <SettingsMemberSelect members={eligibleMembers} value={scope} onChange={setSelected} disabled={saving}/>
+          <div className="mt-3 divide-y divide-zinc-100 dark:divide-zinc-700/60">
+            {TEAM_PERMISSION_FEATURES.map(f=>{
+              const enabledCount=selectedIds.filter(id=>permissionEnabled(data.member_permissions,id,f.key)).length;
+              const mixed=enabledCount>0&&enabledCount<selectedIds.length;
+              return <SettingsPermissionRow key={f.key} icon={f.icon} label={f.label} description={f.description} tone={f.tone} value={enabledCount===selectedIds.length&&selectedIds.length>0} mixed={mixed} bulk={bulk} locked={!!locked(f)} disabled={!editable||!!locked(f)} onChange={value=>changeSelected({[f.key]:value})}/>;
+            })}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+            <p className={cn('text-xs',muted)}>Changes save automatically for the selected {bulk?'members':'member'}.</p>
+            <button type="button" disabled={!editable} onClick={resetSelected} className={cn(secondaryButton,'!min-h-9 !text-xs')}><SettingsReset size={17} className={ICON.neutral}/> Reset permissions</button>
+          </div>
+        </>:<p className={cn('mt-4 text-sm',muted)}>No other active members.</p>}
+      </section>:<section className={panel}>
+        <SettingsSectionHeading icon={SettingsSliders} title="My team permissions" description="Only the leader can change these permissions." tone="violet"/>
+        <div className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
+          <SettingsPermissionRow icon={SettingsInvite} label="Send invitations" description={data.can_invite?'Invite a student from the Team tab.':data.invitations_locked_by_status?'Invitations are locked for this project status.':!data.invitations_enabled?'Team invitations are disabled.':data.read_only?'Workspace is read-only.':'Ask your leader to enable your invitation permission.'} tone="sky" value={data.can_invite===true} disabled onChange={()=>{}}/>
+          <SettingsPermissionRow icon={ShieldCheck} label="Approve or reject join requests" description={data.can_decide_join_requests?'Review incoming requests from the Team tab.':!data.join_requests_enabled?'Team join requests are disabled.':data.read_only?'Workspace is read-only.':'Permission is disabled or the project is not open to join requests.'} tone="emerald" value={data.can_decide_join_requests===true} disabled onChange={()=>{}}/>
+          {TEAM_PERMISSION_FEATURES.filter(f=>!['invite','manage_join_requests'].includes(f.key)).map(f=><SettingsPermissionRow key={f.key} icon={f.icon} label={f.label} description={f.description} tone={f.tone} value={!data.read_only&&permissionEnabled(data.member_permissions,String(userId),f.key)} locked={!!data.read_only} disabled onChange={()=>{}}/>)}
+        </div>
+      </section>}
+      <section className={panel}>
+        <SettingsSectionHeading icon={Crown} title="Leadership management" description="Only the current leader can transfer leadership or remove members." tone="amber"/>
+        {isLeader&&<div className="mt-4"><LeaderTransfer members={members} userId={userId} onTransfer={async id=>{await transferLeadership(projectId,id);await Promise.all([client.invalidateQueries({queryKey:['project',projectId]}),client.invalidateQueries({queryKey:['projects']}),client.invalidateQueries({queryKey:['activity',projectId]}),client.invalidateQueries({queryKey:['rf-project-settings',projectId]}),client.invalidateQueries({queryKey:['project-join-requests']}),client.invalidateQueries({queryKey:['project-invitations',projectId]})]);}}/></div>}
+      </section>
+    </>}
+  </div>;
 }

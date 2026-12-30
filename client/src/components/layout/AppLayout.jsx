@@ -2,13 +2,17 @@ import ResearchFlowChat from '../ai/ResearchFlowChat.jsx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, NavLink, Link, useNavigate, useLocation, matchPath } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { flushSync } from 'react-dom';
+import { toast } from 'sonner';
 
 import { useAuth } from '../../features/auth/AuthContext';
 import { useTheme } from '../../lib/ThemeContext';
 import { api } from '../../lib/api';
+import { useProjectJoinRequestsQuery } from '../../lib/projectJoinRequests';
+import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
 
-export function WorkspaceLoading() {
+export function WorkspaceLoading({ label = "Loading Research Flow Workspace..." } = {}) {
   return (
     <div
       role="status"
@@ -33,7 +37,7 @@ export function WorkspaceLoading() {
           />
         </div>
       </div>
-      <span className="sr-only">Loading Research Flow Workspace...</span>
+      <span className="sr-only">{label}</span>
     </div>
   );
 }
@@ -403,7 +407,58 @@ function SidebarHoverNavigation({ children, className, label = 'Workspace naviga
   );
 }
 
-function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
+// One badge style for all navigation surfaces. Never depends on the active
+// route's icon color, and never shows a zero badge.
+function CountBadge({ count, className, label }) {
+  if (!(count > 0)) return null;
+  return (
+    <span
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      className={cn(
+        'pointer-events-none inline-flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-red-600 text-[10px] font-bold tabular-nums leading-none text-white dark:bg-red-600 dark:text-white',
+        count < 100 ? 'w-5' : 'px-1.5',
+        className,
+      )}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+function getPendingInvitations(items, now = Date.now()) {
+  return items.filter((item) => {
+    if (String(item?.status || '').trim().toLowerCase() !== 'pending' || item.is_expired) return false;
+    const expiry = Date.parse(item.expires_at || '');
+    return !Number.isFinite(expiry) || expiry > now;
+  });
+}
+
+// Same task states and response shape as MyTasksPage.
+function getTaskCounts(payload) {
+  const tasks = Array.isArray(payload?.tasks) ? payload.tasks : Array.isArray(payload) ? payload : [];
+  const valid = tasks.filter(task => task && typeof task === 'object');
+  const total = valid.length;
+  const closed = new Set(['completed', 'complete', 'done', 'cancelled', 'canceled', 'archived']);
+  const active = valid.filter(task => !closed.has(String(task.status || 'todo').trim().toLowerCase().replace(/[\s-]+/g, '_'))).length;
+  return { total, active };
+}
+
+function getTaskNoticeIds(notifications) {
+  return new Set(notifications.filter(item => item?.id && (
+    String(item.type || '').toLowerCase().startsWith('task_') ||
+    String(item.metadata?.event || '').toLowerCase().startsWith('task_')
+  )).map(item => String(item.id)));
+}
+
+function getNavCount(to, unreadCount, pendingInvitationCount, taskCount = 0) {
+  if (to === '/app/notifications') return unreadCount;
+  if (to === '/app/invitations') return pendingInvitationCount;
+  if (to === '/app/tasks') return taskCount;
+  return 0;
+}
+
+function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0, pendingInvitationCount = 0, taskCount = 0, totalTaskCount = 0 }) {
   return (
     <div className={cn('mb-4', iconOnly && 'mb-3')}>
       {title && !iconOnly ? (
@@ -415,8 +470,11 @@ function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
 
       <ul className={cn('rf-nav-track space-y-1', iconOnly && 'flex flex-col items-center')}>
         {items.map(({ to, label, icon: Icon }) => {
-          const isNotifications = to === '/app/notifications';
-          const showBadge = isNotifications && unreadCount > 0;
+          const count = getNavCount(to, unreadCount, pendingInvitationCount, taskCount);
+          const countDescription = to === '/app/notifications' ? 'unread' : 'pending';
+          const accessibleLabel = to === '/app/tasks'
+            ? `${label}, ${taskCount} open of ${totalTaskCount} total`
+            : count > 0 ? `${label}, ${count} ${countDescription}` : label;
           return (
             <li key={to} className={cn('min-w-0', iconOnly && 'flex w-full justify-center')}>
               <NavLink
@@ -424,8 +482,8 @@ function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
                 end={to === '/app/dashboard' || to === '/app/groups' || to === '/app/projects'}
                 onClick={onNavigate}
                 data-rf-sidebar-item
-                title={iconOnly ? `${label}${showBadge ? ` (${unreadCount} unread)` : ''}` : undefined}
-                aria-label={isNotifications ? `${label}${showBadge ? `, ${unreadCount} unread` : ''}` : label}
+                title={iconOnly || to === '/app/tasks' ? accessibleLabel : undefined}
+                aria-label={accessibleLabel}
                 className={({ isActive }) =>
                   cn(
                     'group relative z-10 flex touch-manipulation items-center font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500',
@@ -445,28 +503,12 @@ function NavSection({ title, items, iconOnly, onNavigate, unreadCount = 0 }) {
                       )}
                     >
                       <Icon size={iconOnly ? 22 : 20} />
-                      {showBadge && iconOnly && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-zinc-950"
-                        />
-                      )}
+                      {iconOnly && <CountBadge count={count} className="absolute -right-1.5 -top-1.5 z-10 h-[18px] min-w-[18px] px-1 text-[9px] ring-2 ring-white dark:ring-[#0e0e11]" />}
                     </span>
                     {!iconOnly ? (
                       <>
                         <span className="min-w-0 flex-1 truncate">{label}</span>
-                        {showBadge ? (
-                          <span
-                            className={cn(
-                              'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold tabular-nums leading-none',
-                              isActive
-                                ? 'bg-[#3159d4] text-white dark:bg-[#4567d8] dark:text-white'
-                                : 'bg-black text-white dark:bg-white dark:text-black',
-                            )}
-                          >
-                            {unreadCount > 99 ? '99+' : unreadCount}
-                          </span>
-                        ) : null}
+                        <CountBadge count={count} />
                       </>
                     ) : null}
                   </>
@@ -617,7 +659,7 @@ function CollapsedProfileMenu({
    Notifications / Invitations Popovers
 ------------------------------------------------------- */
 
-function NotificationListPopover({ open, onClose, anchorRef, notifications, loading }) {
+function NotificationListPopover({ open, onClose, anchorRef, notifications, loading, unreadCount }) {
   const menuRef = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -649,43 +691,41 @@ function NotificationListPopover({ open, onClose, anchorRef, notifications, load
       ref={menuRef}
       role="dialog"
       aria-label="Notifications"
-      className="rf-modal-enter fixed right-3 top-16 z-50 w-[min(92vw,22rem)] overflow-hidden rounded-3xl border border-zinc-200/90 bg-white p-2 shadow-2xl shadow-zinc-900/15 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/60 sm:right-5"
+      className="rf-modal-enter fixed inset-x-3 top-16 z-50 max-h-[calc(100dvh-5rem)] flex flex-col overflow-hidden rounded-[28px] sm:left-auto sm:w-[22rem] border border-zinc-200/90 bg-white p-2 shadow-2xl shadow-zinc-900/15 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/60 sm:right-5"
     >
       <div className="flex items-center justify-between px-2 py-1.5">
         <p className="text-sm font-bold text-zinc-950 dark:text-white">Notifications</p>
-        <span className="rounded-full bg-black px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-white dark:text-black">
-          {list.length}
-        </span>
+        <CountBadge count={unreadCount} label={`${unreadCount} unread notifications`} />
       </div>
-      <div className="rf-scrollbar max-h-80 overflow-y-auto overscroll-contain">
+      <div className="rf-scrollbar min-h-0 max-h-80 overflow-y-auto overscroll-contain">
         {loading ? (
           <p className="px-3 py-6 text-center text-sm text-zinc-500">Loading...</p>
         ) : list.length === 0 ? (
           <p className="px-3 py-6 text-center text-sm text-zinc-500">No notifications</p>
         ) : (
           <ol className="space-y-1">
-            {list.map((n, idx) => (
+            {[...list].sort((a,b) => Number(Boolean(a.is_read)) - Number(Boolean(b.is_read)) || (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)).slice(0, 8).map((n, idx) => (
               <li key={n.id || idx}>
                 <Link
                   to="/app/notifications"
                   onClick={onClose}
-                  className="flex items-start gap-3 rounded-full px-3 py-2.5 text-sm transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="flex items-start gap-3 rounded-2xl px-3 py-2.5 text-sm transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 >
-                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black text-[11px] font-bold text-white dark:bg-white dark:text-black">
-                    {idx + 1}
+                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300">
+                    {/^project_join_/.test(n.metadata?.event || '') ? <SolidGroupsIcon size={18} className={n.metadata?.join_request_status === 'approved' ? 'text-emerald-600 dark:text-emerald-400' : n.metadata?.join_request_status === 'rejected' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'} /> : <SolidBellIcon size={18} />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span
                       className={cn(
-                        'block truncate font-medium',
+                        'block break-words font-medium',
                         n.is_read ? 'text-zinc-600 dark:text-zinc-400' : 'text-zinc-950 dark:text-white',
                       )}
                     >
                       {n.title || n.message || 'Notification'}
                     </span>
-                    {n.body || n.description ? (
-                      <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
-                        {n.body || n.description}
+                    {n.message || n.body || n.description ? (
+                      <span className="block break-words text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                        {n.message || n.body || n.description}
                       </span>
                     ) : null}
                   </span>
@@ -696,11 +736,18 @@ function NotificationListPopover({ open, onClose, anchorRef, notifications, load
           </ol>
         )}
       </div>
+      <Link
+        to="/app/notifications"
+        onClick={onClose}
+        className="mt-1.5 flex shrink-0 min-h-10 items-center justify-center rounded-full border border-zinc-200 text-xs font-semibold text-[#3D5875] transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:text-sky-200 dark:hover:bg-zinc-900"
+      >
+        View all notifications
+      </Link>
     </div>
   );
 }
 
-function InvitationsPopover({ open, onClose, anchorRef, invitations, loading }) {
+function InvitationsPopover({ open, onClose, anchorRef, invitations, loading, pendingInvitationCount, pendingJoinRequests = [], requestsLoading = false, requestsError }) {
   const menuRef = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -732,45 +779,42 @@ function InvitationsPopover({ open, onClose, anchorRef, invitations, loading }) 
       ref={menuRef}
       role="dialog"
       aria-label="Invitations"
-      className="rf-modal-enter fixed right-3 top-16 z-50 w-[min(92vw,22rem)] overflow-hidden rounded-3xl border border-zinc-200/90 bg-white p-2 shadow-2xl shadow-zinc-900/15 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/60 sm:right-5"
+      className="rf-modal-enter fixed inset-x-3 top-16 z-50 max-h-[calc(100dvh-5rem)] flex flex-col overflow-hidden rounded-[28px] sm:left-auto sm:w-[22rem] border border-zinc-200/90 bg-white p-2 shadow-2xl shadow-zinc-900/15 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/60 sm:right-5"
     >
       <div className="flex items-center justify-between px-2 py-1.5">
         <p className="text-sm font-bold text-zinc-950 dark:text-white">Invitations</p>
-        <span className="rounded-full bg-black px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-white dark:text-black">
-          {list.length}
-        </span>
+        <CountBadge count={pendingInvitationCount} label={`${pendingInvitationCount} pending invitations and join requests`} />
       </div>
-      <div className="rf-scrollbar max-h-80 overflow-y-auto overscroll-contain">
-        {loading ? (
-          <p className="px-3 py-6 text-center text-sm text-zinc-500">Loading...</p>
-        ) : list.length === 0 ? (
-          <p className="px-3 py-6 text-center text-sm text-zinc-500">No invitations</p>
-        ) : (
-          <ol className="space-y-1">
-            {list.map((inv, idx) => (
-              <li key={inv.id || idx}>
-                <Link
-                  to="/app/invitations"
-                  onClick={onClose}
-                  className="flex items-start gap-3 rounded-full px-3 py-2.5 text-sm transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black text-[11px] font-bold text-white dark:bg-white dark:text-black">
-                    {idx + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-zinc-950 dark:text-white">
-                      {inv.project_name || inv.title || inv.group_name || 'Invitation'}
-                    </span>
-                    <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
-                      {inv.sender_name || inv.from || inv.email || 'Invited you'}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 pb-2 text-xs text-zinc-500 dark:text-zinc-400">
+        <Link to="/app/invitations" onClick={onClose} className="inline-flex items-center gap-1.5"><SolidInvitationIcon size={14} className={list.length ? 'text-sky-600 dark:text-sky-300' : 'text-zinc-400'}/>Received <span className="font-semibold tabular-nums">{loading ? '—' : list.length}</span></Link>
+        <Link to="/app/invitations?tab=requested&direction=received" onClick={onClose} className="inline-flex items-center gap-1.5"><SolidGroupsIcon size={14} className={pendingJoinRequests.length ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-400'}/>Requested <span className="font-semibold tabular-nums">{requestsLoading || requestsError ? '—' : pendingJoinRequests.length}</span></Link>
       </div>
+      <div className="rf-scrollbar min-h-0 max-h-80 overflow-y-auto overscroll-contain">
+        <ol className="space-y-1">
+          {pendingJoinRequests.slice(0,5).map(row => (
+            <li key={`request-${row.id}`}><Link to="/app/invitations?tab=requested&direction=received" onClick={onClose} className="flex items-start gap-3 rounded-2xl px-3 py-2.5 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">
+              <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-100 text-amber-600 dark:bg-zinc-800 dark:text-amber-400"><SolidGroupsIcon size={18}/></span>
+              <span className="min-w-0 flex-1"><span className="block break-words font-medium text-zinc-950 dark:text-white">{row.project?.title || 'Project join request'}</span><span className="block break-words text-xs leading-5 text-zinc-500 dark:text-zinc-400">{row.requester?.full_name || 'Student'} wants to join</span><span className="text-xs font-medium text-amber-600 dark:text-amber-400">Requested</span></span>
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-500"/>
+            </Link></li>
+          ))}
+          {list.slice(0,5).map((inv,idx) => (
+            <li key={`invite-${inv.id || idx}`}><Link to="/app/invitations" onClick={onClose} className="flex items-start gap-3 rounded-2xl px-3 py-2.5 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">
+              <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-100 text-sky-600 dark:bg-zinc-800 dark:text-sky-300"><SolidInvitationIcon size={18}/></span>
+              <span className="min-w-0 flex-1"><span className="block break-words font-medium text-zinc-950 dark:text-white">{inv.project?.title || inv.project_name || inv.title || inv.group_name || 'Invitation'}</span><span className="block break-words text-xs leading-5 text-zinc-500 dark:text-zinc-400">{inv.sender?.full_name || inv.sender_name || (typeof inv.from === 'string' ? inv.from : null) || inv.email || 'Invited you'}</span><span className="text-xs font-medium text-sky-600 dark:text-sky-300">Received</span></span>
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-500"/>
+            </Link></li>
+          ))}
+        </ol>
+        {!list.length && !pendingJoinRequests.length && <p className="px-3 py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">{loading || requestsLoading ? 'Loading…' : requestsError ? 'Could not load join requests' : 'No pending invitations or requests'}</p>}
+      </div>
+      <Link
+        to="/app/invitations"
+        onClick={onClose}
+        className="mt-1.5 flex shrink-0 min-h-10 items-center justify-center rounded-full border border-zinc-200 text-xs font-semibold text-[#3D5875] transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:text-sky-200 dark:hover:bg-zinc-900"
+      >
+        View all invitations
+      </Link>
     </div>
   );
 }
@@ -779,7 +823,7 @@ function InvitationsPopover({ open, onClose, anchorRef, invitations, loading }) 
    Command Palette
 ------------------------------------------------------- */
 
-function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }) {
+function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme, unreadCount, pendingInvitationCount, taskCount = 0 }) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
@@ -921,7 +965,9 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }
                           active ? 'text-blue-700 dark:text-blue-300' : 'text-zinc-500 dark:text-zinc-400',
                         )}
                       >
-                        {item.hint}
+                        {getNavCount(item.id, unreadCount, pendingInvitationCount, taskCount) > 0 ? (
+                          <CountBadge count={getNavCount(item.id, unreadCount, pendingInvitationCount, taskCount)} label={`${getNavCount(item.id, unreadCount, pendingInvitationCount, taskCount)} ${item.id === '/app/notifications' ? 'unread' : item.id === '/app/tasks' ? 'open tasks' : 'pending'}`} />
+                        ) : item.hint}
                       </span>
                     </button>
                   </li>
@@ -942,6 +988,21 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme }
 ------------------------------------------------------- */
 
 export default function AppLayout() {
+  return <AppLayoutShell key="stable-join-query-v1" />;
+}
+
+// Keep query keys shared with the existing pages. Do not retry denied requests:
+// token refresh and session recovery belong to the API/AuthContext layer.
+function retryWorkspaceQuery(failureCount, error) {
+  const status = Number(error?.status ?? error?.statusCode ?? error?.response?.status);
+  const code = String(error?.code || '').toUpperCase();
+  return failureCount < 1
+    && status !== 401 && status !== 403
+    && !['AUTH_REQUIRED', 'AUTH_SESSION_MISSING', 'UNAUTHORIZED', 'FORBIDDEN', 'PGRST301', '42501'].includes(code)
+    && error?.name !== 'AbortError';
+}
+
+function AppLayoutShell() {
   const { profile, user, signOut, loading } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -969,6 +1030,17 @@ export default function AppLayout() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const signingOutRef = useRef(false);
+  const authReady = Boolean(user?.id && !loading && !isSigningOut);
+
+  // Protect even a stale query callback that was queued before the logout click.
+  const assertWorkspaceSession = () => {
+    if (signingOutRef.current || !authReady) {
+      const error = new Error('Workspace session is not available.');
+      error.code = 'AUTH_REQUIRED';
+      throw error;
+    }
+  };
 
   const profileButtonRef = useRef(null);
   const notifButtonRef = useRef(null);
@@ -1004,26 +1076,84 @@ export default function AppLayout() {
 
   const { data: notificationsData, isLoading: notifLoading } = useQuery({
     queryKey: ['notifications'],
-    queryFn: () => api.listNotifications(false),
-    enabled: Boolean(user),
-    refetchInterval: 180_000,
+    queryFn: () => {
+      assertWorkspaceSession();
+      return api.listNotifications(false);
+    },
+    enabled: authReady,
+    refetchInterval: authReady ? 180_000 : false,
     refetchIntervalInBackground: false,
+    refetchOnWindowFocus: authReady,
+    refetchOnReconnect: authReady,
     staleTime: 60_000,
-    retry: 1,
+    retry: retryWorkspaceQuery,
   });
-  const notifications = notificationsData?.notifications || [];
+  const notifications = authReady && Array.isArray(notificationsData?.notifications) ? notificationsData.notifications : [];
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
-  const { data: invitationsData, isLoading: inviteLoading } = useQuery({
+  const { data: invitationsData, isLoading: inviteLoading, dataUpdatedAt: invitationsUpdatedAt } = useQuery({
     queryKey: ['invitations'],
-    queryFn: () => (api.listInvitations ? api.listInvitations() : Promise.resolve({ invitations: [] })),
-    enabled: Boolean(user),
-    refetchInterval: 180_000,
+    // Use the same endpoint and cache shape as InvitationsPage.
+    queryFn: () => {
+      assertWorkspaceSession();
+      return api.listMyInvitations();
+    },
+    enabled: authReady,
+    refetchInterval: authReady ? 180_000 : false,
     refetchIntervalInBackground: false,
+    refetchOnWindowFocus: authReady,
+    refetchOnReconnect: authReady,
     staleTime: 60_000,
-    retry: 1,
+    retry: retryWorkspaceQuery,
   });
-  const invitations = invitationsData?.invitations || invitationsData || [];
+  const invitations = !authReady ? [] : Array.isArray(invitationsData?.invitations) ? invitationsData.invitations
+    : Array.isArray(invitationsData) ? invitationsData : [];
+  // Recalculate even when an unchanged response passes its expiry time.
+  // Both queries already refresh every three minutes; no extra poll.
+  const pendingInvitations = useMemo(
+    () => getPendingInvitations(invitations),
+    [invitations, invitationsUpdatedAt],
+  );
+  const joinRequests = useProjectJoinRequestsQuery(user?.id, notifications, authReady);
+  const pendingJoinRequests = authReady ? joinRequests.received.filter(row => String(row.status || '').toLowerCase() === 'pending') : [];
+  const pendingInvitationCount = pendingInvitations.length + pendingJoinRequests.length;
+
+  // Reuse MyTasksPage's exact query key. No separate count API or timer.
+  const { data: myTasksData } = useQuery({
+    queryKey: ['my-tasks'],
+    queryFn: async () => {
+      assertWorkspaceSession();
+      const { data, error, status } = await supabase.rpc('rf_list_my_task_inbox');
+      if (error) throw Object.assign(new Error(error.message), { code: error.code, status });
+      if (!Array.isArray(data)) throw new Error('Unexpected task inbox response.');
+      return { tasks: data };
+    },
+    enabled: authReady,
+    staleTime: 60_000,
+    refetchInterval: false,
+    refetchOnWindowFocus: authReady,
+    refetchOnReconnect: authReady,
+    retry: retryWorkspaceQuery,
+  });
+  const { active: taskCount, total: totalTaskCount } = useMemo(() => getTaskCounts(authReady ? myTasksData : undefined), [myTasksData, authReady]);
+
+  // The existing notification refresh can signal newly assigned or changed
+  // tasks. A read/delete action or an unrelated notice must not fetch tasks.
+  const previousTaskNotices = useRef(null);
+  useEffect(() => {
+    if (signingOutRef.current || !authReady || !notificationsData) {
+      previousTaskNotices.current = null;
+      return;
+    }
+    const next = getTaskNoticeIds(notifications);
+    const previous = previousTaskNotices.current;
+    previousTaskNotices.current = { userId: user.id, ids: next };
+    if (!previous || previous.userId !== user.id) return;
+    if ([...next].some(id => !previous.ids.has(id))) {
+      queryClient.invalidateQueries({ queryKey: ['my-tasks'], exact: true }, { cancelRefetch: false });
+      queryClient.invalidateQueries({ queryKey: ['student-dashboard-tasks'], refetchType: 'none' });
+    }
+  }, [notificationsData, user?.id, authReady, queryClient]);
 
   useEffect(() => {
     if (!iconOnly) setProfileMenuOpen(false);
@@ -1180,15 +1310,36 @@ export default function AppLayout() {
     }
   }
   async function handleSignOut() {
-    if (isSigningOut) return;
-    setIsSigningOut(true);
+    if (signingOutRef.current || isSigningOut || !user?.id) return;
+    signingOutRef.current = true;
+    // Commit the disabled observers and detach protected route content before
+    // ending the session. A double-click cannot start a second sign-out.
+    flushSync(() => {
+      setIsSigningOut(true);
+      setNotifOpen(false);
+      setInviteOpen(false);
+      setProfileMenuOpen(false);
+      setCommandOpen(false);
+      setMobileOpen(false);
+    });
+
     try {
-      await signOut();
-      queryClient.removeQueries({ queryKey: ['notifications'] });
-      queryClient.removeQueries({ queryKey: ['invitations'] });
+      // Stop queued/refetching workspace queries, including the active page.
+      // Requests whose transport does not accept AbortSignal may still finish;
+      // do not try to bypass authentication or swallow their server errors.
+      await queryClient.cancelQueries();
+      const result = await signOut();
+      if (result?.error) throw result.error;
+
+      // A signed-out account must not leave private workspace data in memory.
+      // Keep local theme/sidebar preferences; only reset this QueryClient.
+      queryClient.clear();
       navigate('/auth', { replace: true });
-    } catch {
+    } catch (error) {
+      // Do not claim logout succeeded when AuthContext reports failure.
+      signingOutRef.current = false;
       setIsSigningOut(false);
+      toast.error(error?.message || 'Could not sign out. Please try again.');
     }
   }
   function closeMobile() {
@@ -1278,11 +1429,11 @@ export default function AppLayout() {
             showIconsOnly ? 'rf-nav-compact-only rf-scrollbar-hidden px-2' : 'rf-scrollbar px-3',
           )}
         >
-          <NavSection title="Workspace" items={PRIMARY_NAV} iconOnly={showIconsOnly} onNavigate={closeMobile} unreadCount={unreadCount} />
-          <NavSection title="Collaboration" items={SECONDARY_NAV} iconOnly={showIconsOnly} onNavigate={closeMobile} unreadCount={unreadCount} />
-          <NavSection title="Quick Actions" items={QUICK_NAV} iconOnly={showIconsOnly} onNavigate={closeMobile} unreadCount={unreadCount} />
+          <NavSection title="Workspace" items={PRIMARY_NAV} iconOnly={showIconsOnly} onNavigate={closeMobile} unreadCount={unreadCount} pendingInvitationCount={pendingInvitationCount} taskCount={taskCount} totalTaskCount={totalTaskCount} />
+          <NavSection title="Collaboration" items={SECONDARY_NAV} iconOnly={showIconsOnly} onNavigate={closeMobile} unreadCount={unreadCount} pendingInvitationCount={pendingInvitationCount} taskCount={taskCount} totalTaskCount={totalTaskCount} />
+          <NavSection title="Quick Actions" items={QUICK_NAV} iconOnly={showIconsOnly} onNavigate={closeMobile} unreadCount={unreadCount} pendingInvitationCount={pendingInvitationCount} taskCount={taskCount} totalTaskCount={totalTaskCount} />
           {!showIconsOnly && (
-            <NavSection title="Account" items={ACCOUNT_NAV} iconOnly={false} onNavigate={closeMobile} unreadCount={unreadCount} />
+            <NavSection title="Account" items={ACCOUNT_NAV} iconOnly={false} onNavigate={closeMobile} unreadCount={unreadCount} pendingInvitationCount={pendingInvitationCount} taskCount={taskCount} totalTaskCount={totalTaskCount} />
           )}
         </SidebarHoverNavigation>
 
@@ -1375,7 +1526,9 @@ export default function AppLayout() {
     );
   }
 
-  if (loading) return <WorkspaceLoading />;
+  // Hooks always run in the same order, including the loading/logout render.
+  if (isSigningOut) return <WorkspaceLoading label="Signing out of Research Flow..." />;
+  if (loading || !user?.id) return <WorkspaceLoading />;
 
   return (
     <div className="min-h-dvh overflow-x-clip bg-[#FAFAFA] text-zinc-950 antialiased selection:bg-zinc-500/20 dark:bg-[#09090B] dark:text-zinc-50">
@@ -1488,13 +1641,18 @@ export default function AppLayout() {
         anchorRef={notifButtonRef}
         notifications={notifications}
         loading={notifLoading}
+        unreadCount={unreadCount}
       />
       <InvitationsPopover
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
         anchorRef={inviteButtonRef}
-        invitations={invitations}
+        invitations={pendingInvitations}
+        pendingJoinRequests={pendingJoinRequests}
+        requestsLoading={joinRequests.query.isLoading}
+        requestsError={joinRequests.query.error}
         loading={inviteLoading}
+        pendingInvitationCount={pendingInvitationCount}
       />
 
       <CommandPaletteModal
@@ -1506,6 +1664,9 @@ export default function AppLayout() {
         }}
         onToggleTheme={toggleTheme}
         theme={theme}
+        unreadCount={unreadCount}
+        pendingInvitationCount={pendingInvitationCount}
+        taskCount={taskCount}
       />
 
       <div className="flex w-full min-w-0 overflow-x-clip">
@@ -1567,7 +1728,7 @@ export default function AppLayout() {
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className={cn(circularIconButtonClass, 'h-11 w-11')}
+                className={cn(circularIconButtonClass, 'h-11 w-11 max-[380px]:h-9 max-[380px]:w-9')}
                 aria-label="Open menu"
               >
                 <SolidMenuIcon size={20} />
@@ -1581,11 +1742,11 @@ export default function AppLayout() {
                 <BrandLogo size={40} />
               </Link>
             </div>
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 max-[380px]:gap-0.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setCommandOpen(true)}
-                className={cn(circularIconButtonClass, 'h-11 w-11')}
+                className={cn(circularIconButtonClass, 'h-11 w-11 max-[380px]:h-9 max-[380px]:w-9')}
                 aria-label="Search workspace"
                 title="Search"
               >
@@ -1594,7 +1755,7 @@ export default function AppLayout() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className={cn(circularIconButtonClass, 'h-11 w-11')}
+                className={cn(circularIconButtonClass, 'h-11 w-11 max-[380px]:h-9 max-[380px]:w-9')}
                 title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 aria-label="Toggle theme"
               >
@@ -1611,16 +1772,14 @@ export default function AppLayout() {
                   setNotifOpen((p) => !p);
                   setInviteOpen(false);
                 }}
-                className={cn(circularIconButtonClass, 'relative h-11 w-11')}
+                className={cn(circularIconButtonClass, 'relative h-11 w-11 max-[380px]:h-9 max-[380px]:w-9')}
                 aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
                 title="Notifications"
+                aria-expanded={notifOpen}
+                aria-haspopup="dialog"
               >
                 <SolidBellIcon size={21} />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:bg-white dark:text-black dark:ring-zinc-950">
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
+                <CountBadge count={unreadCount} className="absolute -right-0.5 -top-0.5 z-10 ring-2 ring-white dark:ring-zinc-950" />
               </button>
               <button
                 ref={inviteButtonRef}
@@ -1629,22 +1788,20 @@ export default function AppLayout() {
                   setInviteOpen((p) => !p);
                   setNotifOpen(false);
                 }}
-                className={cn(circularIconButtonClass, 'relative h-11 w-11')}
-                aria-label="Invitations"
+                className={cn(circularIconButtonClass, 'relative h-11 w-11 max-[380px]:h-9 max-[380px]:w-9')}
+                aria-label={pendingInvitationCount > 0 ? `Invitations, ${pendingInvitationCount} pending` : 'Invitations'}
                 title="Invitations"
+                aria-expanded={inviteOpen}
+                aria-haspopup="dialog"
               >
                 <SolidInvitationIcon size={19} />
-                {invitations.length > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:bg-white dark:text-black dark:ring-zinc-950">
-                    {invitations.length > 9 ? '9+' : invitations.length}
-                  </span>
-                )}
+                <CountBadge count={pendingInvitationCount} className="absolute -right-0.5 -top-0.5 z-10 ring-2 ring-white dark:ring-zinc-950" />
               </button>
               <NavLink
                 to="/app/projects/new"
                 aria-label="New Project"
                 title="New Project"
-                className="rf-workspace-inverse inline-flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full bg-[#3159d4] text-white shadow-sm transition-all hover:bg-[#2749b9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-[#4567d8] dark:hover:bg-[#3858c4]"
+                className="rf-workspace-inverse inline-flex h-11 w-11 max-[380px]:h-9 max-[380px]:w-9 shrink-0 touch-manipulation items-center justify-center rounded-full bg-[#3159d4] text-white shadow-sm transition-all hover:bg-[#2749b9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-[#4567d8] dark:hover:bg-[#3858c4]"
               >
                 <SolidProjectNewIcon size={21} />
               </NavLink>
@@ -1679,7 +1836,7 @@ export default function AppLayout() {
         aria-label="Mobile quick navigation"
         className="pointer-events-none fixed inset-x-0 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:hidden"
       >
-        <MobileDock />
+        <MobileDock taskCount={taskCount} totalTaskCount={totalTaskCount} />
       </nav>
     </div>
   );
@@ -1689,7 +1846,7 @@ export default function AppLayout() {
    Mobile Dock (clean 5-slot circular alignment)
 ------------------------------------------------------- */
 
-function MobileDock() {
+function MobileDock({ taskCount = 0, totalTaskCount = 0 }) {
   return (
     <ul className="pointer-events-auto grid w-full max-w-[22rem] grid-cols-5 items-center justify-items-center gap-1 rounded-full border border-zinc-200/90 bg-white/95 px-2 py-1.5 shadow-[0_8px_28px_-12px_rgba(24,24,27,0.3)] backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95 dark:shadow-black/50">
       {MOBILE_BOTTOM_TABS.map(({ to, label, icon: Icon, end }) => (
@@ -1697,11 +1854,11 @@ function MobileDock() {
           <NavLink
             to={to}
             end={end}
-            aria-label={label}
-            title={label}
+            aria-label={to === '/app/tasks' ? `${label}, ${taskCount} open of ${totalTaskCount} total` : label}
+            title={to === '/app/tasks' ? `${label}, ${taskCount} open of ${totalTaskCount} total` : label}
             className={({ isActive }) =>
               cn(
-                'grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 motion-reduce:transition-none',
+                'relative grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-full transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 motion-reduce:transition-none',
                 isActive
                   ? 'rf-workspace-selected text-[#3159d4] dark:text-blue-300'
                   : 'text-zinc-500 hover:text-[#3159d4] dark:text-zinc-400 dark:hover:text-blue-300',
@@ -1709,6 +1866,9 @@ function MobileDock() {
             }
           >
             <Icon size={21} />
+            {to === '/app/tasks' && (
+              <CountBadge count={taskCount} className="absolute right-0 top-0 z-10 h-[18px] min-w-[18px] px-1 text-[9px] ring-2 ring-white dark:ring-zinc-950" />
+            )}
           </NavLink>
         </li>
       ))}

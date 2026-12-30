@@ -1,12 +1,18 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
+import { beginApiSignOut, endApiSignOut } from '../../lib/api';
 import { useQueryClient } from '@tanstack/react-query';
 
 const AuthContext = createContext(null);
 const FACULTY_ROLES = new Set(['faculty', 'reviewer', 'coordinator', 'admin']);
 const normalizeRole = (role) => String(role || '').trim().toLowerCase();
 const knownRole = (role) => role === 'student' || FACULTY_ROLES.has(role);
-const EMPTY = { session: null, profile: null, loading: false };
+const EMPTY = { session: null, profile: null, loading: false, profileError: null };
+const validProfile = (profile, id) => Boolean(
+  id && profile?.id === id && profile.is_active !== false && knownRole(normalizeRole(profile.role))
+);
+const PROFILE_ERROR = 'Unable to load your account profile. Please try again.';
+const INVALID_PROFILE = 'Your account profile is missing, inactive or unavailable. Please contact your institution if this continues.';
 const authError = (message, code) => Object.assign(new Error(message), { code });
 
 // Pass portal explicitly from the login form. The URL fallback also supports
@@ -43,17 +49,19 @@ export function AuthProvider({ children }) {
   const rejectedUser = useRef(null);
 
   const publish = useCallback((next) => {
-    snapshot.current = next;
-    setState(next);
+    const value = { ...EMPTY, ...next };
+    snapshot.current = value;
+    setState(value);
   }, []);
 
-  const resetIdentity = useCallback((id = null, loading = false) => {
+  const resetIdentity = useCallback((id = null, loading = false, profileError = null) => {
     generation.current += 1;
+    pending.current?.controller?.abort();
     if (activeUser.current !== id || snapshot.current.session) queryClient.clear();
     activeUser.current = id;
     pending.current = null;
     cached.current = null;
-    publish({ ...EMPTY, loading });
+    publish({ ...EMPTY, loading, profileError });
   }, [publish, queryClient]);
 
   // No session or profile is published by this function. It only resolves
@@ -68,9 +76,13 @@ export function AuthProvider({ children }) {
       return Promise.resolve(cached.current.data);
     }
 
+    const controller = new AbortController();
+    const readProfile = () => {
+      const query = supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      return typeof query.abortSignal === 'function' ? query.abortSignal(controller.signal) : query;
+    };
     const promise = (async () => {
-      const { data, error } = await supabase.from('profiles')
-        .select('*').eq('id', user.id).maybeSingle();
+      const { data, error } = await readProfile();
       if (!current()) return null;
       if (error) throw error;
       let result = data;
@@ -90,8 +102,7 @@ export function AuthProvider({ children }) {
           .upsert(row, { onConflict: 'id', ignoreDuplicates: true });
         if (!current()) return null;
         if (insertError) console.warn('Profile create:', insertError.message);
-        const lookup = await supabase.from('profiles').select('*')
-          .eq('id', user.id).maybeSingle();
+        const lookup = await readProfile();
         if (lookup.error) throw lookup.error;
         result = lookup.data;
       }
@@ -101,7 +112,7 @@ export function AuthProvider({ children }) {
     })().finally(() => {
       if (pending.current?.promise === promise) pending.current = null;
     });
-    pending.current = { epoch, promise };
+    pending.current = { epoch, promise, controller };
     return promise;
   }, []);
 
@@ -121,26 +132,28 @@ export function AuthProvider({ children }) {
     // A refresh of a verified session must not remount the dashboard or clear
     // the query cache. A new identity must be verified before it is published.
     const existing = snapshot.current;
-    if (existing.session?.user?.id === id && existing.profile?.id === id &&
-        knownRole(normalizeRole(existing.profile.role))) {
+    if (existing.session?.user?.id === id && validProfile(existing.profile, id)) {
       publish({ session: nextSession, profile: existing.profile, loading: false });
       return;
     }
 
+    // An unavailable profile is retried explicitly, not on every focus or
+    // repeated SIGNED_IN/TOKEN_REFRESHED event for the same identity.
+    if (activeUser.current === id && existing.profileError) return;
     if (activeUser.current !== id) resetIdentity(id, true);
     const epoch = generation.current;
     try {
       const profile = await ensureProfile(nextSession.user);
       if (!isCurrentEvent() || generation.current !== epoch) return;
-      if (!profile || profile.id !== id || !knownRole(normalizeRole(profile.role))) {
-        resetIdentity();
+      if (!validProfile(profile, id)) {
+        resetIdentity(id, false, INVALID_PROFILE);
         return;
       }
       publish({ session: nextSession, profile, loading: false });
     } catch (error) {
       if (!isCurrentEvent() || generation.current !== epoch) return;
-      console.warn('Profile load:', error.message);
-      resetIdentity();
+      console.warn('Profile load failed:', error?.code || error?.name || 'PROFILE_LOAD_FAILED');
+      resetIdentity(id, false, PROFILE_ERROR);
     }
   }, [ensureProfile, publish, resetIdentity]);
 
@@ -153,6 +166,11 @@ export function AuthProvider({ children }) {
       // Supabase emits SIGNED_IN before signInWithPassword finishes. During
       // an explicit login/signup/logout, only that operation may publish auth.
       if (authOperation.current) return;
+      if (_event === 'SIGNED_OUT') {
+        // Clear private state immediately; no SDK call inside the auth callback.
+        resetIdentity();
+        return;
+      }
       timer = setTimeout(() => {
         if (mounted && eventVersion.current === version) {
           void applySession(nextSession, version);
@@ -162,11 +180,12 @@ export function AuthProvider({ children }) {
     const initialVersion = eventVersion.current;
     supabase.auth.getSession().then(({ data, error }) => {
       if (mounted && eventVersion.current === initialVersion && !authOperation.current) {
-        void applySession(error ? null : data?.session, initialVersion);
+        if (error) resetIdentity(null, false, 'Unable to verify your session. Please try again.');
+        else void applySession(data?.session, initialVersion);
       }
     }).catch(() => {
       if (mounted && eventVersion.current === initialVersion && !authOperation.current) {
-        resetIdentity();
+        resetIdentity(null, false, 'Unable to verify your session. Please try again.');
       }
     });
     return () => {
@@ -181,12 +200,16 @@ export function AuthProvider({ children }) {
     if (authOperation.current) return false;
     authOperation.current = true;
     eventVersion.current += 1;
+    // Pause authenticated REST calls during explicit identity transitions.
+    // Supabase auth/profile operations use the SDK directly, not this API gate.
+    beginApiSignOut();
     return true;
   }, []);
 
   const endOperation = useCallback(() => {
     eventVersion.current += 1;
     authOperation.current = false;
+    endApiSignOut();
   }, []);
 
   const rejectSession = useCallback(async (id) => {
@@ -208,8 +231,8 @@ export function AuthProvider({ children }) {
     const epoch = generation.current;
     const result = await ensureProfile(nextSession.user, { force: true, create });
     const role = normalizeRole(result?.role);
-    if (!result || result.id !== id || !knownRole(role)) {
-      throw authError('Unable to verify your account profile.', 'PROFILE_UNVERIFIED');
+    if (!validProfile(result, id)) {
+      throw authError(result?.is_active === false ? 'Your account is inactive. Please contact your institution.' : 'Unable to verify your account profile.', result?.is_active === false ? 'ACCOUNT_INACTIVE' : 'PROFILE_UNVERIFIED');
     }
     if (!portalAllows(portal, role)) {
       throw authError('Invalid credentials.', 'PORTAL_ROLE_MISMATCH');
@@ -220,6 +243,8 @@ export function AuthProvider({ children }) {
       throw authError('Your login session changed. Please try again.', 'SESSION_CHANGED');
     }
     rejectedUser.current = null;
+    // The identity is verified. Open the REST gate before rendering the workspace.
+    endApiSignOut();
     publish({ session: data.session, profile: result, loading: false });
     return result;
   };
@@ -279,12 +304,52 @@ export function AuthProvider({ children }) {
 
   const signOut = async () => {
     if (!beginOperation()) return { error: authError('Authentication is already in progress.', 'AUTH_BUSY') };
+    const previous = snapshot.current;
+    // Remove protected route content while the API gate is closed.
+    publish({ ...previous, loading: true, profileError: null });
+    let failure = null;
     try {
-      const { error } = await supabase.auth.signOut();
-      if (!error) resetIdentity();
-      return { error };
+      await queryClient.cancelQueries();
+      // Logout means this browser/session, not every device. Never manually
+      // delete token storage or pretend the server accepted a failed logout.
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (!error) {
+        rejectedUser.current = null;
+        resetIdentity();
+        return { error: null };
+      }
+      failure = error;
     } catch (error) {
-      return { error };
+      failure = error || authError('Unable to sign out. Please try again.', 'SIGNOUT_FAILED');
+    } finally {
+      // On a failure, keep the gate closed until session recovery below.
+      if (!failure) endOperation();
+    }
+
+    try {
+      // A revoked/expired session may already have been cleared by the SDK.
+      // Only treat the browser as signed out when it confirms no session.
+      const { data, error: checkError } = await supabase.auth.getSession();
+      if (!checkError && !data?.session) {
+        rejectedUser.current = null;
+        resetIdentity();
+        return { error: null };
+      }
+      const currentSession = data?.session;
+      const currentId = currentSession?.user?.id;
+      if (!checkError && currentId && currentId === previous.session?.user?.id &&
+          validProfile(previous.profile, currentId)) {
+        // Restore the still-valid identity on a genuine logout failure.
+        endApiSignOut();
+        publish({ ...previous, session: currentSession, loading: false, profileError: null });
+      } else {
+        // Never restore another identity or a session whose status is unknown.
+        resetIdentity(null, false, 'Could not verify whether you signed out. Retry or sign in again.');
+      }
+      return { error: failure };
+    } catch {
+      resetIdentity(null, false, 'Could not verify whether you signed out. Retry or sign in again.');
+      return { error: failure };
     } finally {
       endOperation();
     }
@@ -309,8 +374,8 @@ export function AuthProvider({ children }) {
     try {
       const result = await ensureProfile(existing.session.user, { force: true });
       if (generation.current !== epoch || authOperation.current) return null;
-      if (!result || result.id !== existing.session.user.id || !knownRole(normalizeRole(result.role))) {
-        resetIdentity();
+      if (!validProfile(result, existing.session.user.id)) {
+        resetIdentity(existing.session.user.id, false, INVALID_PROFILE);
         return null;
       }
       publish({ ...snapshot.current, profile: result });
@@ -321,14 +386,35 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const { session, profile, loading } = state;
+  // User-triggered recovery only. No retry timer, auth ping, or polling.
+  const retryProfile = async () => {
+    if (authOperation.current || snapshot.current.loading) return null;
+    const version = ++eventVersion.current;
+    publish({ ...EMPTY, loading: true });
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (authOperation.current || eventVersion.current !== version) return null;
+      if (error) throw error;
+      await applySession(data?.session, version);
+      return snapshot.current.profile;
+    } catch {
+      if (!authOperation.current && eventVersion.current === version) {
+        resetIdentity(null, false, 'Unable to verify your session. Please try again.');
+      }
+      return null;
+    }
+  };
+
+  const { session, profile, loading, profileError } = state;
   const role = normalizeRole(profile?.role) || null;
-  const isAuthenticated = Boolean(session?.user?.id && profile?.id === session.user.id && knownRole(role));
+  const isAuthenticated = Boolean(!loading && validProfile(profile, session?.user?.id));
   const value = {
     session,
     user: session?.user ?? null,
     profile,
     loading,
+    profileError,
+    retryProfile,
     isAuthenticated,
     role,
     signUp,

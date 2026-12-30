@@ -1,9 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api';
+import { useAuth } from '../../features/auth/AuthContext';
+import { useProjectJoinRequests, joinRequestEvent, joinRequestStatus } from '../../lib/projectJoinRequests';
 import { cn, formatDate } from '../../lib/utils';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 
 /* -------------------------------------------------------
    Styles (Matched to ProfilePage Matte-Gray Rounded System)
@@ -117,10 +120,77 @@ const layoutStyles = `
   }
 
   .notifications-page .inbox-item-actions {
-    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .5rem;
+  }
+  .notifications-page .inbox-item-actions > * {
+    min-height: 44px;
+    flex: 0 0 auto;
+    gap: .45rem;
+    padding-inline: 1rem;
+  }
+  .notifications-page .inbox-item-actions .inbox-delete {
+    min-width: 104px;
+  }
+  @media (min-width: 640px) {
+    .notifications-page .inbox-item-actions { margin-inline-start: 3.75rem; }
   }
   @media (max-width: 639px) {
-    .notifications-page .inbox-item-actions > * { flex: 1 1 8rem; }
+    .notifications-page {
+      padding-block-end: max(5.75rem, calc(5rem + env(safe-area-inset-bottom, 0px)));
+    }
+    .notifications-page .inbox-item-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-inline-start: 0;
+      gap: .5rem;
+    }
+    .notifications-page .inbox-item-actions > * {
+      inline-size: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding-inline: .55rem;
+      gap: .35rem;
+    }
+    .notifications-page .inbox-item-actions .inbox-delete,
+    .notifications-page .inbox-item-actions[data-action-count="1"] > :not(.inbox-delete) {
+      grid-column: 1 / -1;
+    }
+  }
+  .notifications-page .inbox-filter-popover {
+    animation: rf-notification-filter-in .14s ease-out;
+  }
+  @media (max-width: 639px) {
+    /* In-flow compact filter on Android: the page scrolls normally and the
+       options cannot be clipped under the floating bottom navigation. */
+    .notifications-page .inbox-filter-popover {
+      position: static;
+      inset: auto;
+      inline-size: 100%;
+      max-inline-size: none;
+      margin-block-start: .75rem;
+      box-shadow: none;
+    }
+    .notifications-page .inbox-filter-options {
+      max-height: min(34vh, 240px);
+      max-height: min(34dvh, 240px);
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+  @keyframes rf-notification-filter-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .notifications-page .inbox-filter-popover { animation: none; }
+  }
+  .notifications-page input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
   }
   .notifications-page .profile-field-with-icon {
     padding-inline-start: 2.75rem;
@@ -229,7 +299,7 @@ const ICON_TONE = {
   slate: 'text-zinc-600 dark:text-zinc-300',
 };
 
-const READ_ICON_TONE = 'rf-notification-tone-empty text-zinc-400 dark:text-zinc-500';
+const READ_ICON_TONE = 'rf-notification-tone-empty text-zinc-500 dark:text-zinc-400';
 
 function getNotificationIconClass(unread, tone) {
   return unread ? ICON_TONE[tone] || ICON_TONE.slate : READ_ICON_TONE;
@@ -242,6 +312,7 @@ const BADGE_TONE = {
   orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   violet: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
   red: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
+  rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
   slate: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
 };
 
@@ -267,44 +338,115 @@ const dangerButton = cn(
    Helpers
 ------------------------------------------------------- */
 
-function getNotificationStyle(type) {
-  if (type === 'supervision_meeting') {
-    return {
-      icon: MeetingIcon,
-      label: 'Meeting invitation',
-      tone: 'sky',
-    };
-  }
+// Central semantic mapping: metadata.event is the new server contract;
+// type/title fallbacks keep older notifications working without extra requests.
+const notificationStyle = (icon, label, tone, category) => ({ icon, label, tone, category });
+const inviteStates = {
+  accepted: ['Invitation accepted', 'emerald', Check],
+  declined: ['Invitation declined', 'red', X],
+  expired: ['Invitation expired', 'amber', Clock],
+  cancelled: ['Invitation cancelled', 'red', X],
+  revoked: ['Invitation cancelled', 'red', X],
+};
+function getInvitationStatus(item) {
+  const metadata = item.metadata || {};
+  const status = String(metadata.invitation_status || 'pending').toLowerCase();
+  const expiry = Date.parse(metadata.expires_at || '');
+  return status === 'pending' && Number.isFinite(expiry) && expiry <= Date.now() ? 'expired' : status;
+}
+function isInvitationHistory(item) {
+  return item.type !== 'invitation' && Boolean(item.metadata?.invitation_id) &&
+    (['invitation_created', 'invitation_resent'].includes(item.metadata?.event) ||
+      /project (team )?invitation( resent)?$/i.test(String(item.title || '')));
+}
 
-  if (type === 'submission_group') {
-    return {
-      icon: Users,
-      label: 'Submission group',
-      tone: 'violet',
-    };
-  }
+function getNotificationStyle(item) {
+  const type = String(item.type || '').toLowerCase();
+  const metadata = item.metadata || {};
+  const event = String(metadata.event || '').toLowerCase();
+  const title = String(item.title || '').toLowerCase();
+  const make = (icon, label, tone, category) => notificationStyle(icon, label, tone, category);
 
-  if (type === 'invitation') {
-    return {
-      icon: InvitationIcon,
-      label: 'Project invitation',
-      tone: 'violet',
-    };
+  if (joinRequestEvent(item)) {
+    const status = joinRequestStatus(item);
+    if (status === 'approved') return make(Check, 'Join request approved', 'emerald', 'join-requests');
+    if (status === 'rejected') return make(X, 'Join request rejected', 'red', 'join-requests');
+    return make(InvitationIcon, 'Join request', 'amber', 'join-requests');
   }
-
-  if (type === 'project' || type === 'project_update') {
-    return {
-      icon: FolderOpen,
-      label: 'Project update',
-      tone: 'emerald',
-    };
+  if (type === 'supervision_meeting' || metadata.meeting_id) {
+    if (event === 'deleted' || event === 'cancelled' || /meeting (removed|cancelled)/.test(title)) return make(X, 'Meeting cancelled', 'red', 'meetings');
+    if (event === 'rescheduled' || /reschedul/.test(title)) return make(Clock, 'Meeting rescheduled', 'amber', 'meetings');
+    if (event === 'completed' || /meeting completed/.test(title)) return make(Check, 'Meeting completed', 'emerald', 'meetings');
+    if (event === 'updated') return make(MeetingIcon, 'Meeting update', 'sky', 'meetings');
+    if (event === 'scheduled') return make(MeetingIcon, 'Meeting scheduled', 'sky', 'meetings');
+    return make(MeetingIcon, 'Meeting invitation', 'sky', 'meetings');
   }
+  if (type === 'submission_group' || metadata.group_id) {
+    if (['group_deleted', 'group_unpublished'].includes(event)) return make(X, 'Group unavailable', 'red', 'groups');
+    if (event === 'deadline_updated' || event === 'group_deadline_updated' || /deadline/.test(title)) return make(Clock, 'Submission deadline', 'amber', 'groups');
+    if (event === 'group_updated') return make(Users, 'Group updated', 'sky', 'groups');
+    if (event === 'group_created' || event === 'group_published') return make(Users, 'New submission group', 'violet', 'groups');
+    if (/approv|accept/.test(title)) return make(Check, 'Submission approved', 'emerald', 'groups');
+    if (/reject/.test(title)) return make(X, 'Submission rejected', 'red', 'groups');
+    return make(Users, 'Submission group', 'violet', 'groups');
+  }
+  if (type === 'invitation' || event.startsWith('invitation_') || metadata.invitation_id) {
+    if (isInvitationHistory(item)) return make(InvitationIcon, 'Invitation history', 'slate', 'invitations');
+    const status = getInvitationStatus(item);
+    const outcome = Object.prototype.hasOwnProperty.call(inviteStates, status) ? inviteStates[status] : null;
+    if (outcome) return make(outcome[2], outcome[0], outcome[1], 'invitations');
+    return make(InvitationIcon, event === 'invitation_resent' ? 'Invitation resent' : 'Project invitation', 'violet', 'invitations');
+  }
+  if (type.startsWith('review_') || event.startsWith('review_') || event === 'faculty_feedback_updated' || metadata.review_id) {
+    const decision = String(metadata.decision || type.replace(/^review_/, '') || event).toLowerCase();
+    if (decision === 'approved' || event === 'review_approved') return make(Check, 'Approved', 'emerald', 'reviews');
+    if (decision === 'rejected' || event === 'review_rejected') return make(X, 'Rejected', 'red', 'reviews');
+    if (event === 'faculty_feedback_updated') return make(NotificationUnread, 'Faculty feedback updated', 'amber', 'reviews');
+    if (decision === 'changes_requested' || event === 'review_changes_requested') return make(NotificationUnread, 'Changes requested', 'amber', 'reviews');
+    return make(NotificationUnread, 'Faculty review', 'sky', 'reviews');
+  }
+  if (type.startsWith('task_') || /^(task|module|milestone)_/.test(event)) {
+    if (event === 'task_deleted') return make(Trash2, 'Task deleted', 'red', 'tasks');
+    const status = String(metadata.changes?.status?.to || '').toLowerCase();
+    if (event === 'task_deadline_updated' || metadata.changes?.due_date || metadata.changes?.planned_date) return make(Clock, 'Deadline updated', 'amber', 'tasks');
+    if (['completed', 'done'].includes(status)) return make(Check, 'Completed', 'emerald', 'tasks');
+    if (['blocked', 'cancelled'].includes(status)) return make(AlertCircle, 'Task blocked', 'red', 'tasks');
+    if (event.startsWith('milestone_')) return make(Clock, event.endsWith('_created') ? 'New milestone' : 'Milestone update', 'violet', 'tasks');
+    if (event.startsWith('module_')) return make(FolderOpen, event.endsWith('_created') ? 'New module' : 'Module update', 'sky', 'tasks');
+    if (type === 'task_assigned') return make(NotificationUnread, 'Task assigned', 'sky', 'tasks');
+    return make(NotificationUnread, event === 'task_status_updated' ? 'Task status updated' : event === 'task_updated' ? 'Task updated' : 'New task', 'sky', 'tasks');
+  }
+  if (type === 'project' || type === 'project_update' || type.startsWith('member_') || event.startsWith('project_') || event.startsWith('member_')) {
+    if (event === 'project_deleted' || type === 'member_removed' || event === 'member_removed') return make(X, type === 'member_removed' || event === 'member_removed' ? 'Member removed' : 'Project removed', 'red', 'projects');
+    if (event === 'project_deadline_updated') return make(Clock, 'Project deadline', 'amber', 'projects');
+    if (type === 'member_joined' || event === 'member_joined') return make(Users, 'Member joined', 'emerald', 'projects');
+    if (event === 'project_team_updated' || event === 'project_roster_updated') return make(Users, 'Team updated', 'sky', 'projects');
+    if (event === 'project_finalized') return make(Check, 'Project finalized', 'emerald', 'projects');
+    if (event === 'project_resubmitted') return make(FolderOpen, 'Project resubmitted', 'sky', 'projects');
+    if (event === 'project_submitted') return make(FolderOpen, 'Project submitted', 'sky', 'projects');
+    return make(FolderOpen, 'Project update', 'sky', 'projects');
+  }
+  if (type === 'success') return make(Check, 'Success', 'emerald', 'general');
+  if (type === 'error' || type === 'warning') return make(AlertCircle, type === 'error' ? 'Alert' : 'Warning', type === 'error' ? 'red' : 'amber', 'general');
+  return make(Bell, 'General', 'slate', 'general');
+}
 
-  return {
-    icon: Bell,
-    label: 'General notification',
-    tone: 'orange',
-  };
+function getNotificationDestination(item) {
+  const metadata = item.metadata || {};
+  if (metadata.deleted || ['deleted', 'project_deleted', 'group_deleted', 'group_unpublished', 'member_removed'].includes(metadata.event) || item.type === 'member_removed') return null;
+  if (joinRequestEvent(item)) return { url: '/app/invitations?tab=requested&direction=' + (metadata.event === 'project_join_requested' ? 'received' : 'sent'), label: 'View request' };
+  if (metadata.meeting_id) return { url: '/app/meetings/' + encodeURIComponent(metadata.meeting_id), label: metadata.event === 'cancelled' ? 'View meeting' : 'Open meeting' };
+  if (metadata.group_id) return { url: '/app/groups/' + encodeURIComponent(metadata.group_id), label: 'Open group' };
+  // Only accepted inbound invitation cards may link into the team workspace.
+  if ((item.type === 'invitation' || isInvitationHistory(item)) && getInvitationStatus(item) !== 'accepted') return null;
+  if (!item.project_id) return null;
+  return { url: '/app/projects/' + encodeURIComponent(item.project_id), label: getNotificationStyle(item).category === 'reviews' ? 'View review' : 'Open project' };
+}
+
+function RefreshGlyph({ busy, colored = false }) {
+  return <span className={cn('inline-flex h-5 w-7 shrink-0 items-center justify-center', colored && 'text-emerald-600 dark:text-emerald-400')} aria-hidden="true">
+    {busy ? <RunningRabbit size={28} eyeColor="currentColor" /> : <RefreshCw size={15} className={colored ? ICON_TONE.emerald : undefined} />}
+  </span>;
 }
 
 function formatRelativeOrDate(dateValue) {
@@ -386,15 +528,35 @@ export default function NotificationsPage() {
   }, []);
 
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const [deletingItemId, setDeletingItemId] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const filterRef = useRef(null);
+  useEffect(() => {
+    if (!filterDrawerOpen) return undefined;
+    const dismiss = (event) => {
+      if (!filterRef.current?.contains(event.target)) setFilterDrawerOpen(false);
+    };
+    const keyboard = (event) => {
+      if (event.key === 'Escape') setFilterDrawerOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', keyboard);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', keyboard);
+    };
+  }, [filterDrawerOpen]);
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => api.listNotifications(false),
+    staleTime: 30_000,
+    refetchInterval: false,
   });
 
   const items = useMemo(
@@ -402,70 +564,65 @@ export default function NotificationsPage() {
     [data],
   );
 
+  const requests = useProjectJoinRequests(user?.id, items, items.some(joinRequestEvent));
+  const requestMap = useMemo(() => new Map(requests.received.map(row => [row.id,row])), [requests.received]);
   const unreadCount = useMemo(
     () => items.filter((item) => !item.is_read).length,
     [items],
   );
   const readCount = items.length - unreadCount;
 
-  const invitationCount = useMemo(
-    () =>
-      items.filter((item) =>
-        ['invitation', 'submission_group'].includes(item.type),
-      ).length,
-    [items],
-  );
-
-  const projectActivityCount = useMemo(
-    () =>
-      items.filter((item) =>
-        [
-          'project',
-          'project_update',
-          'supervision_meeting',
-        ].includes(item.type),
-      ).length,
-    [items],
-  );
+  const categoryCounts = useMemo(() => {
+    const counts = {};
+    for (const item of items) {
+      const key = getNotificationStyle(item).category;
+      counts[key] = (counts[key] || 0) + 1;
+    }
+    return counts;
+  }, [items]);
+  const invitationCount = categoryCounts.invitations || 0;
+  const projectActivityCount = (categoryCounts.projects || 0) + (categoryCounts.meetings || 0);
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return items.filter((item) => {
       if (activeFilter === 'unread' && item.is_read) return false;
       if (activeFilter === 'read' && !item.is_read) return false;
-      if (
-        activeFilter === 'invitations' &&
-        !['invitation', 'submission_group'].includes(item.type)
-      ) {
-        return false;
-      }
-      if (
-        activeFilter === 'projects' &&
-        !['project', 'project_update', 'supervision_meeting'].includes(
-          item.type,
-        )
-      ) {
-        return false;
-      }
-
+      const style = getNotificationStyle(item);
+      if (activeFilter === 'project-activity' && !['projects', 'meetings'].includes(style.category)) return false;
+      if (!['all', 'unread', 'read', 'project-activity'].includes(activeFilter) && activeFilter !== style.category) return false;
       if (!query) return true;
-      const title = String(item.title || '').toLowerCase();
-      const message = String(item.message || '').toLowerCase();
-      return title.includes(query) || message.includes(query);
+      return [item.title, item.message, style.label, item.metadata?.faculty_name, item.metadata?.actor_name]
+        .some(value => String(value || '').toLowerCase().includes(query));
     });
   }, [items, activeFilter, searchQuery]);
 
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+  const refreshNotifications = async () => {
+    const result = await refetch({ cancelRefetch: false });
+    if (items.some(joinRequestEvent)) await requests.query.refetch({ cancelRefetch: false });
+    return result;
+  };
+  const refreshing = (isFetching && !isLoading) || (requests.query.isFetching && !requests.query.isLoading);
+
+  const updateNotificationCache = (transform) => {
+    queryClient.setQueryData(['notifications'], old => (
+      old && Array.isArray(old.notifications)
+        ? { ...old, notifications: transform(old.notifications) }
+        : old
+    ));
+  };
+  const cancelNotificationFetch = () => queryClient.cancelQueries({ queryKey: ['notifications'] });
 
   const markRead = useMutation({
     mutationFn: (id) => api.markNotificationRead(id),
-    onSuccess: refresh,
+    onMutate: cancelNotificationFetch,
+    onSuccess: (_result, id) => updateNotificationCache(list => list.map(item => item.id === id ? { ...item, is_read: true } : item)),
   });
 
   const markAllRead = useMutation({
     mutationFn: () => api.markAllNotificationsRead(),
-    onSuccess: refresh,
+    onMutate: cancelNotificationFetch,
+    onSuccess: () => updateNotificationCache(list => list.map(item => ({ ...item, is_read: true }))),
   });
 
   const respondToInvitation = useMutation({
@@ -493,7 +650,9 @@ export default function NotificationsPage() {
           ...old,
           notifications: old.notifications.map((item) => {
             if (
-              String(item.metadata?.invitation_id) !== String(invitationId)
+              item.type !== 'invitation' ||
+              String(item.metadata?.invitation_id) !== String(invitationId) ||
+              getInvitationStatus(item) !== 'pending'
             ) {
               return item;
             }
@@ -512,9 +671,13 @@ export default function NotificationsPage() {
       return { previousData };
     },
 
-    onError: (_error, _variables, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(['notifications'], context.previousData);
+    onError: (_error, variables, context) => {
+      const oldList = context?.previousData?.notifications;
+      if (Array.isArray(oldList)) {
+        const previous = new Map(oldList.filter(item => item.type === 'invitation' &&
+          String(item.metadata?.invitation_id) === String(variables.invitationId)).map(item => [item.id, item.metadata]));
+        updateNotificationCache(list => list.map(item => previous.has(item.id)
+          ? { ...item, metadata: previous.get(item.id) } : item));
       }
     },
 
@@ -530,18 +693,18 @@ export default function NotificationsPage() {
 
   const deleteNotification = useMutation({
     mutationFn: (id) => api.deleteNotification(id),
-    onMutate: (id) => {
+    onMutate: async (id) => {
       setDeletingItemId(id);
+      await cancelNotificationFetch();
     },
-    onSettled: () => {
-      setDeletingItemId(null);
-    },
-    onSuccess: refresh,
+    onSettled: () => setDeletingItemId(null),
+    onSuccess: (_result, id) => updateNotificationCache(list => list.filter(item => item.id !== id)),
   });
 
   const deleteAllNotifications = useMutation({
     mutationFn: () => api.deleteAllNotifications(),
-    onSuccess: refresh,
+    onMutate: cancelNotificationFetch,
+    onSuccess: () => updateNotificationCache(() => []),
   });
 
   const mutationError =
@@ -562,22 +725,22 @@ export default function NotificationsPage() {
   const anyDeletePending =
     deleteNotification.isPending || deleteAllNotifications.isPending;
 
-  const dash = isLoading || Boolean(error);
+  const hasLoadError = Boolean(error) && !data;
+  const dash = isLoading || hasLoadError;
 
   const filterOptions = [
-    { id: 'all', label: 'All', count: items.length },
-    { id: 'unread', label: 'Unread', count: unreadCount },
-    { id: 'read', label: 'Read', count: readCount },
-    { id: 'invitations', label: 'Invitations', count: invitationCount },
-    {
-      id: 'projects',
-      label: 'Projects & Meetings',
-      count: items.filter((item) =>
-        ['project', 'project_update', 'supervision_meeting'].includes(
-          item.type,
-        ),
-      ).length,
-    },
+    { id: 'all', label: 'All notifications', count: items.length, icon: Bell, tone: 'sky' },
+    { id: 'unread', label: 'Unread', count: unreadCount, icon: NotificationUnread, tone: 'violet' },
+    { id: 'read', label: 'Read', count: readCount, icon: NotificationRead, tone: 'slate' },
+    { id: 'invitations', label: 'Invitations', count: invitationCount, icon: InvitationIcon, tone: 'violet' },
+    { id: 'join-requests', label: 'Join requests', count: categoryCounts['join-requests'] || 0, icon: InvitationIcon, tone: 'amber' },
+    { id: 'groups', label: 'Submission groups', count: categoryCounts.groups || 0, icon: Users, tone: 'violet' },
+    { id: 'projects', label: 'Projects', count: categoryCounts.projects || 0, icon: FolderOpen, tone: 'sky' },
+    { id: 'meetings', label: 'Meetings', count: categoryCounts.meetings || 0, icon: MeetingIcon, tone: 'sky' },
+    { id: 'reviews', label: 'Faculty reviews', count: categoryCounts.reviews || 0, icon: NotificationUnread, tone: 'emerald' },
+    { id: 'tasks', label: 'Tasks & milestones', count: categoryCounts.tasks || 0, icon: Activity, tone: 'amber' },
+    { id: 'general', label: 'General', count: categoryCounts.general || 0, icon: Bell, tone: 'slate' },
+    { id: 'project-activity', label: 'Projects & meetings', count: projectActivityCount, icon: ProjectMeetings, tone: 'sky' },
   ];
 
   const activeFilterOption =
@@ -636,22 +799,18 @@ export default function NotificationsPage() {
           <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
             <button
               type="button"
-              onClick={() => refetch({ cancelRefetch: false })}
-              disabled={isFetching || anyDeletePending}
-              aria-busy={isFetching}
-              className={cn(secondaryButton, 'min-h-10 w-full px-3.5 sm:w-auto')}
+              onClick={refreshNotifications}
+              disabled={isFetching || anyDeletePending || markRead.isPending || markAllRead.isPending || respondToInvitation.isPending}
+              aria-busy={refreshing}
+              className={cn(secondaryButton, 'min-h-10 w-full whitespace-nowrap px-3.5 sm:w-auto sm:min-w-[148px]', refreshing && 'disabled:opacity-100 disabled:cursor-wait')}
             >
-              {isFetching ? (
-                <Loader2 size={15} className={cn('animate-spin', ICON_TONE.slate)} />
-              ) : (
-                <RefreshCw size={15} className={ICON_TONE.emerald} />
-              )}
-              <span>{isFetching ? 'Refreshing' : 'Refresh'}</span>
+              <RefreshGlyph busy={refreshing} colored />
+              <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => deleteAllNotifications.mutate()}
+              onClick={() => setConfirmDeleteAll(true)}
               disabled={items.length === 0 || anyDeletePending || respondToInvitation.isPending || markAllRead.isPending || markRead.isPending}
               aria-busy={deleteAllNotifications.isPending}
               className={cn(dangerButton, 'min-h-10 w-full px-3.5 sm:w-auto')}
@@ -683,6 +842,19 @@ export default function NotificationsPage() {
         </div>
       </section>
 
+      {confirmDeleteAll && (
+        <section role="alert" className={cn(card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between')}>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className={cn(iconBox, 'h-10 w-10')}><Trash2 size={18} className={ICON_TONE.red} /></span>
+            <div><p className="text-sm font-semibold">Delete all notifications?</p><p className={cn('text-xs', muted)}>This clears your notification inbox only.</p></div>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" className={secondaryButton} onClick={() => setConfirmDeleteAll(false)}>Cancel</button>
+            <button type="button" className={dangerButton} disabled={anyDeletePending || markRead.isPending || markAllRead.isPending || respondToInvitation.isPending} onClick={() => {setConfirmDeleteAll(false); deleteAllNotifications.mutate();}}>Delete all</button>
+          </div>
+        </section>
+      )}
+
       <InboxMetricStrip label="Notification summary" selected={activeFilter} onSelect={(id) => {
         setActiveFilter(id);
         requestAnimationFrame(() => {
@@ -694,7 +866,7 @@ export default function NotificationsPage() {
         { id: 'unread', label: 'Unread', value: unreadCount, icon: NotificationUnread, tone: 'violet' },
         { id: 'read', label: 'Read', value: readCount, icon: NotificationRead, tone: 'emerald' },
         { id: 'invitations', label: 'Invitations', value: invitationCount, icon: InvitationIcon, tone: 'amber' },
-        { id: 'projects', label: 'Projects & meetings', value: projectActivityCount, icon: ProjectMeetings, tone: 'sky' },
+        { id: 'project-activity', label: 'Projects & meetings', value: projectActivityCount, icon: ProjectMeetings, tone: 'sky' },
       ]}/>
 
       {/* Mutation error */}
@@ -728,8 +900,15 @@ export default function NotificationsPage() {
         </div>
       )}
 
+      {error && data && (
+        <div role="status" className="flex items-center gap-2 px-2 text-xs text-amber-700 dark:text-amber-300">
+          <AlertCircle size={14} className={ICON_TONE.amber} />
+          Refresh failed. Showing your last loaded notifications.
+        </div>
+      )}
+
       {/* Load error */}
-      {error && !isLoading && (
+      {hasLoadError && !isLoading && (
         <section
           className={cn(
             card,
@@ -747,15 +926,11 @@ export default function NotificationsPage() {
           </p>
           <button
             type="button"
-            onClick={() => refetch()}
+            onClick={refreshNotifications}
             disabled={isFetching}
             className={cn(primaryButton, 'mt-5')}
           >
-            {isFetching ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <RefreshCw size={15} />
-            )}
+            <RefreshGlyph busy={isFetching} />
             <span>Try again</span>
           </button>
         </section>
@@ -765,7 +940,7 @@ export default function NotificationsPage() {
       {isLoading && (
         <section className="space-y-3" role="status" aria-busy="true" aria-label="Loading notifications">
           <div className="flex items-center gap-2 pb-1">
-            <Loader2 size={16} className={cn('animate-spin', ICON_TONE.violet)} />
+            <RefreshGlyph busy colored />
             <p className={cn('text-sm', muted)}>Loading notifications...</p>
           </div>
           <NotificationSkeleton />
@@ -775,7 +950,7 @@ export default function NotificationsPage() {
       )}
 
       {/* Empty */}
-      {!isLoading && !error && items.length === 0 && (
+      {!isLoading && !hasLoadError && items.length === 0 && (
         <section id="notifications-results" style={{ scrollMarginTop: "6rem" }}
           className={cn(
             card,
@@ -794,25 +969,21 @@ export default function NotificationsPage() {
           </p>
           <button
             type="button"
-            onClick={() => refetch()}
+            onClick={refreshNotifications}
             disabled={isFetching}
             className={cn(secondaryButton, 'mt-5')}
           >
-            {isFetching ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <RefreshCw size={15} />
-            )}
+            <RefreshGlyph busy={isFetching} />
             <span>Check again</span>
           </button>
         </section>
       )}
 
       {/* Search + Desktop Filter + Recent Activity */}
-      {!isLoading && !error && items.length > 0 && (
+      {!isLoading && !hasLoadError && items.length > 0 && (
         <section className="space-y-4 sm:space-y-5">
           {/* Search Card: Mobile shows ONLY simple search input; Tablet/Desktop shows search + Filter button & clean drawer */}
-          <div className={cn(card, 'p-3 sm:px-4 sm:py-3')}>
+          <div ref={filterRef} className={cn(card, 'relative z-20 p-3 sm:px-4 sm:py-3')}>
             <div className="flex items-center gap-2.5">
               <div className="relative min-w-0 flex-1">
                 <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-500 dark:text-zinc-400">
@@ -842,7 +1013,7 @@ export default function NotificationsPage() {
                 )}
               >
                 <FilterIcon size={15} className={ICON_TONE.slate} />
-                <span>Filter</span>
+                <span>{activeFilter === 'all' ? 'Filter' : 'Filtered'}</span>
                 <ChevronDown
                   size={14}
                   className={cn(
@@ -872,55 +1043,26 @@ export default function NotificationsPage() {
             )}
 
             {filterDrawerOpen && (
-              <div
-                id="notifications-filter-panel"
-                className="mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/80 p-3.5 dark:border-zinc-700/60 dark:bg-zinc-800/40"
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    Filter notifications
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setFilterDrawerOpen(false)}
-                    aria-label="Close filter options"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400"
-                  >
-                    <X size={14} />
-                  </button>
+              <div id="notifications-filter-panel" role="group" aria-label="Filter notifications"
+                className="inbox-filter-popover absolute right-3 top-full z-30 mt-1.5 w-72 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4">
+                <div className="mb-1 flex items-center justify-between px-2">
+                  <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Filter notifications</span>
+                  <button type="button" onClick={() => setFilterDrawerOpen(false)} aria-label="Close filter options"
+                    className="inline-flex h-8 w-8 items-center justify-center text-zinc-500 dark:text-zinc-400"><X size={14} /></button>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {filterOptions.map((option) => {
+                <div className="inbox-filter-options max-h-[min(60vh,390px)] space-y-0.5 overflow-y-auto pr-0.5">
+                  {filterOptions.filter(option => option.id !== 'project-activity' || activeFilter === 'project-activity').map(option => {
                     const selected = activeFilter === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveFilter(option.id);
-                          setFilterDrawerOpen(false);
-                        }}
-                        className={cn(
-                          'inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors',
-                          selected
-                            ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]'
-                            : 'border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200',
-                        )}
-                      >
-                        <span>{option.label}</span>
-                        <span
-                          className={cn(
-                            'rounded-full px-2 py-0.5 text-[11px] tabular-nums',
-                            selected
-                              ? 'bg-white/20 text-white'
-                              : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
-                          )}
-                        >
-                          {option.count}
-                        </span>
-                      </button>
-                    );
+                    const OptionIcon = option.icon;
+                    return <button key={option.id} type="button" aria-pressed={selected}
+                      onClick={() => { setActiveFilter(option.id); setFilterDrawerOpen(false); }}
+                      className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition-colors sm:min-h-9',
+                        selected ? 'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white' : 'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}>
+                      <OptionIcon size={16} className={option.count ? ICON_TONE[option.tone] : READ_ICON_TONE} />
+                      <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                      <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{option.count}</span>
+                      <span className="inline-flex w-4 shrink-0 justify-center">{selected && <Check size={13} className={ICON_TONE.emerald} />}</span>
+                    </button>;
                   })}
                 </div>
               </div>
@@ -985,38 +1127,26 @@ export default function NotificationsPage() {
             <ul className="space-y-3 sm:space-y-3.5">
               {filteredItems.map((item) => {
                 const unread = !item.is_read;
-                const style = getNotificationStyle(item.type);
+                const style = getNotificationStyle(item);
                 const NotificationIcon = style.icon;
                 const mainIconClass = getNotificationIconClass(unread, style.tone);
 
                 const invitationId = item.metadata?.invitation_id;
-                const invitationStatus = String(
-                  item.metadata?.invitation_status || 'pending',
-                ).toLowerCase();
-
+                const invitationStatus = getInvitationStatus(item);
                 const isInvitationNotification = item.type === 'invitation';
                 const responding = isInvitationNotification &&
                   respondToInvitation.isPending &&
                   String(respondToInvitation.variables?.invitationId) === String(invitationId);
                 const isInvitation = isInvitationNotification && Boolean(invitationId) &&
                   (invitationStatus === 'pending' || responding);
-                const invitationAccepted = !responding && invitationStatus === 'accepted';
-                const invitationDeclined = !responding && invitationStatus === 'declined';
-
-                const projectUrl = item.project_id
-                  ? `/app/projects/${item.project_id}`
-                  : null;
-
-                const groupUrl = item.metadata?.group_id
-                  ? `/app/groups/${item.metadata.group_id}`
-                  : null;
-
-                const meetingUrl =
-                  item.type === 'supervision_meeting' &&
-                  item.metadata?.meeting_id
-                    ? `/app/meetings/${encodeURIComponent(item.metadata.meeting_id)}`
-                    : null;
-                const destination = meetingUrl || groupUrl || projectUrl;
+                const destination = getNotificationDestination(item);
+                const metadata = item.metadata || {};
+                const joinRow = metadata.event === 'project_join_requested' ? requestMap.get(metadata.join_request_id) : null;
+                const pendingJoin = joinRow?.status === 'pending' && joinRequestStatus(item) === 'pending';
+                const joinBusy = requests.decision.isPending && requests.decision.variables?.id === joinRow?.id;
+                const canApproveJoin = joinRow?.already_member || joinRow?.project?.join_requests_allowed !== false;
+                const actorName = metadata.faculty_name || metadata.actor_name;
+                const showActor = actorName && !String(item.message || '').toLowerCase().includes(String(actorName).toLowerCase());
 
                 const deleting =
                   deleteNotification.isPending && deletingItemId === item.id;
@@ -1029,7 +1159,7 @@ export default function NotificationsPage() {
                     key={item.id}
                     className={cn(
                       card,
-                      'relative min-w-0 p-3.5 transition-colors sm:p-4',
+                      'relative min-w-0 p-3 transition-colors sm:p-4',
                       unread ? 'border-indigo-200/90 dark:border-indigo-400/25' : 'hover:border-zinc-300 dark:hover:border-zinc-600',
                     )}
                   >
@@ -1045,41 +1175,16 @@ export default function NotificationsPage() {
                               <span
                                 className={cn(
                                   'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
-                                  unread ? BADGE_TONE[style.tone] : BADGE_TONE.slate,
+                                  BADGE_TONE[style.tone] || BADGE_TONE.slate,
                                 )}
                               >
                                 {style.label}
                               </span>
 
-                              {unread ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-                                  <Circle size={6} className={cn('fill-current', mainIconClass)} />
+                              {unread && (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-300">
+                                  <Circle size={6} className={ICON_TONE.violet} />
                                   <span>Unread</span>
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-                                  <NotificationRead size={12} className={READ_ICON_TONE} />
-                                  <span>Read</span>
-                                </span>
-                              )}
-
-                              {isInvitationNotification && invitationAccepted && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-                                  <Check
-                                    size={11}
-                                    className={ICON_TONE.emerald}
-                                  />
-                                  <span>Accepted</span>
-                                </span>
-                              )}
-
-                              {isInvitationNotification && invitationDeclined && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-                                  <X
-                                    size={11}
-                                    className={ICON_TONE.red}
-                                  />
-                                  <span>Declined</span>
                                 </span>
                               )}
                             </div>
@@ -1090,15 +1195,15 @@ export default function NotificationsPage() {
                                 unread ? 'font-bold' : 'font-semibold',
                               )}
                             >
-                              {meetingUrl ? (
+                              {destination && !responding ? (
                                 <Link
-                                  to={meetingUrl}
+                                  to={destination.url}
                                   onClick={() => {
-                                    if (unread) markRead.mutate(item.id);
+                                    if (unread && !markRead.isPending) markRead.mutate(item.id);
                                   }}
-                                  className="hover:underline"
+                                  className="transition-colors hover:text-[#3D5875] dark:hover:text-sky-300"
                                 >
-                                  {item.title || 'Meeting invitation'}
+                                  {item.title || style.label}
                                 </Link>
                               ) : (
                                 item.title || 'Notification'
@@ -1118,6 +1223,13 @@ export default function NotificationsPage() {
                           </span>
                         </div>
 
+                        {(showActor || (metadata.revision && !String(item.message || '').includes('Revision ' + metadata.revision))) && (
+                          <div className={cn('mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]', muted)}>
+                            {showActor && <span className="inline-flex items-center gap-1"><Users size={12} className={READ_ICON_TONE} />{actorName}</span>}
+                            {metadata.revision && !String(item.message || '').includes('Revision ' + metadata.revision) && <span>Revision {metadata.revision}</span>}
+                          </div>
+                        )}
+
                         {item.message && (
                           <p
                             className={cn(
@@ -1128,6 +1240,26 @@ export default function NotificationsPage() {
                             {item.message}
                           </p>
                         )}
+
+                        {pendingJoin && !requests.query.error && (
+                          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                            <button type="button" disabled={requests.decision.isPending || anyDeletePending || !canApproveJoin}
+                              onClick={() => requests.decision.mutate({id:joinRow.id,action:'approve'})}
+                              className={cn(buttonBase,'min-h-11 border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300')}>
+                              {joinBusy && requests.decision.variables?.action==='approve' ? <Loader2 size={15} className="animate-spin"/> : <Check size={15}/>}
+                              {joinBusy && requests.decision.variables?.action==='approve' ? 'Approving…' : 'Approve'}
+                            </button>
+                            <button type="button" disabled={requests.decision.isPending || anyDeletePending || joinRow.already_member}
+                              onClick={() => requests.decision.mutate({id:joinRow.id,action:'reject'})}
+                              className={cn(dangerButton,'min-h-11 px-4 text-sm')}>
+                              {joinBusy && requests.decision.variables?.action==='reject' ? <Loader2 size={15} className="animate-spin"/> : <X size={15}/>}
+                              {joinBusy && requests.decision.variables?.action==='reject' ? 'Rejecting…' : 'Reject'}
+                            </button>
+                            {joinRow.already_member && <p className={cn('col-span-2 w-full text-xs',muted)}>Already a member. Approve to resolve the request.</p>}
+                            {!canApproveJoin && <p className={cn('col-span-2 w-full text-xs',muted)}>Project is closed to new members.</p>}
+                          </div>
+                        )}
+                        {metadata.event === 'project_join_requested' && joinRequestStatus(item)==='pending' && requests.query.error && <p className={cn('mt-2 text-xs',muted)}>Unable to verify this request. Open Requested to retry.</p>}
 
                         {isInvitation && (
                           <div className="mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/90 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
@@ -1193,23 +1325,22 @@ export default function NotificationsPage() {
                           </div>
                         )}
 
-                        <div className="inbox-item-actions mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-                          {destination &&
-                            (!isInvitationNotification || invitationAccepted) && (
+                      </div>
+                    </div>
+
+                    <div
+                      className="inbox-item-actions mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800"
+                      data-action-count={Number(Boolean(destination && !responding)) + Number(unread)}
+                    >
+                          {destination && !responding && (
                               <Link
-                                to={destination}
+                                to={destination.url}
                                 onClick={() => {
-                                  if (unread) markRead.mutate(item.id);
+                                  if (unread && !markRead.isPending) markRead.mutate(item.id);
                                 }}
-                                className={cn(primaryButton, 'min-h-9 px-4 py-1.5 text-xs')}
+                                className={cn(primaryButton, 'min-h-11 px-4 py-2 text-xs sm:text-sm')}
                               >
-                                <span>
-                                  {meetingUrl
-                                    ? 'Open Meeting Room'
-                                    : groupUrl
-                                      ? 'Open group'
-                                      : 'Open project'}
-                                </span>
+                                <span>{destination.label}</span>
                                 <ExternalLink size={13} />
                               </Link>
                             )}
@@ -1223,7 +1354,7 @@ export default function NotificationsPage() {
                                 anyDeletePending ||
                                 respondToInvitation.isPending
                               }
-                              className={cn(secondaryButton, 'min-h-10 px-3.5 py-1.5 text-xs')}
+                              className={cn(secondaryButton, 'min-h-11 px-4 py-2 text-xs sm:text-sm')}
                             >
                               {markingRead ? (
                                 <Loader2 size={13} className="animate-spin" />
@@ -1246,17 +1377,15 @@ export default function NotificationsPage() {
                             aria-busy={deleting}
                             aria-label={`Delete ${item.title || 'notification'}`}
                             title="Delete notification"
-                            className={cn(dangerButton, 'min-h-10 px-3.5 py-1.5 text-xs')}
+                            className={cn(dangerButton, 'inbox-delete min-h-11 px-4 py-2 text-xs sm:text-sm')}
                           >
                             {deleting ? (
-                              <Loader2 size={13} className="animate-spin" />
+                              <Loader2 size={16} className="animate-spin" />
                             ) : (
-                              <Trash2 size={13} className={ICON_TONE.red} />
+                              <Trash2 size={16} className={ICON_TONE.red} />
                             )}
-                            <span>{deleting ? 'Deleting...' : 'Delete'}</span>
+                            <span>{deleting ? 'Deleting…' : 'Delete'}</span>
                           </button>
-                        </div>
-                      </div>
                     </div>
                   </li>
                 );

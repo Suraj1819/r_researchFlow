@@ -1,10 +1,14 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { useProjectJoinRequests } from '../../lib/projectJoinRequests';
 import { api } from '../../lib/api';
+import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../features/auth/AuthContext';
 import { cn, formatDate } from '../../lib/utils';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 
 /* -------------------------------------------------------
    Styles (Matched to Minimal Matte-Gray Rounded System)
@@ -121,9 +125,27 @@ const layoutStyles = `
   .invitations-page .inbox-item-actions {
     display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
   }
-  @media (max-width: 639px) {
-    .invitations-page .inbox-item-actions > * { flex: 1 1 8rem; }
+  .invitations-page .inbox-item-actions > * { min-height: 44px; }
+  @media (min-width: 640px) {
+    .invitations-page .inbox-item-actions { margin-inline-start: 3.75rem; }
   }
+  @media (max-width: 639px) {
+    .invitations-page {
+      padding-block-end: max(5.75rem, calc(5rem + env(safe-area-inset-bottom, 0px)));
+    }
+    .invitations-page .inbox-item-actions {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem;
+    }
+    .invitations-page .inbox-item-actions > * { width: 100%; min-width: 0; padding-inline: .55rem; }
+    .invitations-page .inbox-item-actions .inbox-delete,
+    .invitations-page .inbox-item-actions[data-action-count="1"] > :not(.inbox-delete) { grid-column: 1 / -1; }
+    .invitations-page .invitation-filter-popup {
+      position: static; inset: auto; width: 100%; max-width: none; margin-top: .75rem; box-shadow: none;
+    }
+    .invitations-page .invitation-filter-options { max-height: 240px; max-height: min(36dvh, 240px); overscroll-behavior-y: contain; }
+  }
+  .invitations-page input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
+
   .invitations-page .profile-field-with-icon {
     padding-inline-start: 2.75rem;
   }
@@ -182,6 +204,7 @@ function solidIcon(file, path, rule = 'evenodd') {
   };
 }
 
+const Bell = solidIcon('rf-bell.png', 'M12 2a2.25 2.25 0 0 1 2.25 2.25v.28a6.75 6.75 0 0 1 4.5 6.37v3.35l1.95 2.45a1.1 1.1 0 0 1-.86 1.8H4.16a1.1 1.1 0 0 1-.86-1.8l1.95-2.45V10.9a6.75 6.75 0 0 1 4.5-6.37v-.28A2.25 2.25 0 0 1 12 2Zm-3 17.5h6a3 3 0 0 1-6 0Z');
 const AlertCircle = solidIcon('rf-alert.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm1.1 5.05a1.1 1.1 0 0 0-2.2 0v4.4a1.1 1.1 0 0 0 2.2 0V7.3Zm-.1 9.55a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
 const CalendarDays = solidIcon('rf-calendar.png', 'M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
 const Check = solidIcon('rf-check.png', 'M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
@@ -228,7 +251,7 @@ const ICON_TONE = {
   slate: 'text-zinc-600 dark:text-zinc-300',
 };
 
-const READ_ICON_TONE = 'rf-invitation-tone-empty text-zinc-400 dark:text-zinc-500';
+const READ_ICON_TONE = 'rf-invitation-tone-empty text-zinc-500 dark:text-zinc-400';
 
 function getStatusIconClass(isPending, tone) {
   return isPending ? ICON_TONE[tone] || ICON_TONE.slate : READ_ICON_TONE;
@@ -266,6 +289,46 @@ const dangerButton = cn(
    Helpers
 ------------------------------------------------------- */
 
+const formatCount = count => count > 99 ? '99+' : String(count);
+function effectiveInvitationStatus(item) {
+  const status = String(item?.status || 'unknown').toLowerCase();
+  const expires = Date.parse(item?.expires_at || '');
+  if (status === 'pending' && (item.is_expired || (Number.isFinite(expires) && expires <= Date.now()))) return 'expired';
+  return status;
+}
+
+function invitationNotificationIndex(data) {
+  const index = new Map();
+  for (const item of Array.isArray(data?.notifications) ? data.notifications : []) {
+    if (item.type !== 'invitation' || !item.metadata?.invitation_id) continue;
+    const key = String(item.metadata.invitation_id);
+    const entry = { notificationId: String(item.id), status: String(item.metadata.invitation_status || 'pending'), expiresAt: String(item.metadata.expires_at || ''), createdAt: Date.parse(item.created_at || '') || 0 };
+    // Keep the newest actionable record if legacy data contains duplicate cards.
+    if (!index.has(key) || entry.createdAt > index.get(key).createdAt) index.set(key, entry);
+  }
+  return index;
+}
+
+function invitationNotificationChanged(previous, next, cachedInvitations) {
+  if (!previous) return false;
+  const known = new Map(cachedInvitations.map(item => [String(item.id), item]));
+  for (const [id, entry] of next) {
+    const old = previous.get(id);
+    if (old && old.notificationId === entry.notificationId && old.status === entry.status && old.expiresAt === entry.expiresAt) continue;
+    const invite = known.get(id);
+    if (entry.status === 'pending' && !invite) return true;
+    if (invite && (effectiveInvitationStatus(invite) !== entry.status ||
+      (entry.expiresAt && Date.parse(entry.expiresAt) !== Date.parse(invite.expires_at || '')))) return true;
+  }
+  return false;
+}
+
+function RefreshGlyph({ busy, colored }) {
+  return <span className={cn('inline-flex h-5 w-7 shrink-0 items-center justify-center', colored && 'text-emerald-600 dark:text-emerald-400')} aria-hidden="true">
+    {busy ? <RunningRabbit size={28} eyeColor="currentColor" /> : <RefreshCw size={15} className={colored ? ICON_TONE.emerald : undefined} />}
+  </span>;
+}
+
 function getInvitationStatus(status) {
   switch (status) {
     case 'pending':
@@ -289,6 +352,11 @@ function getInvitationStatus(status) {
         icon: DeclinedIcon,
       };
 
+    case 'expired':
+      return { label: 'Expired', tone: 'amber', icon: CalendarDays };
+    case 'cancelled':
+    case 'revoked':
+      return { label: 'Cancelled', tone: 'red', icon: DeclinedIcon };
     default:
       return {
         label: status || 'Unknown',
@@ -296,6 +364,218 @@ function getInvitationStatus(status) {
         icon: InvitationIcon,
       };
   }
+}
+
+function sentStatus(item) {
+  const value = effectiveInvitationStatus(item);
+  return value === 'rejected' ? 'declined' : ['revoked','canceled'].includes(value) ? 'cancelled' : value;
+}
+
+function sentCounts(items) {
+  const result = { all: items.length, pending: 0, accepted: 0, declined: 0, expired: 0, cancelled: 0, unknown: 0 };
+  for (const item of items) {
+    const status = sentStatus(item);
+    if (status !== 'all' && Object.prototype.hasOwnProperty.call(result,status)) result[status]++;
+    else result.unknown++;
+  }
+  return result;
+}
+
+function sentNoticeSignatures(payload) {
+  return new Set((Array.isArray(payload?.notifications) ? payload.notifications : []).filter(item =>
+    item?.id && item.metadata?.invitation_id &&
+    ['invitation_accepted','invitation_declined','invitation_rejected','invitation_expired','invitation_cancelled','invitation_revoked'].includes(String(item.metadata.event || '').toLowerCase())
+  ).map(item => String(item.id) + ':' + String(item.metadata.event) + ':' + String(item.metadata.invitation_status || '')));
+}
+
+function groupSentInvitations(items, visible) {
+  const groups = new Map();
+  for (const item of items) {
+    const id = String(item.project_id);
+    if (!groups.has(id)) groups.set(id,{ project: item.project, all: [], visible: [] });
+    groups.get(id).all.push(item);
+  }
+  for (const item of visible) groups.get(String(item.project_id))?.visible.push(item);
+  return [...groups.values()].filter(group => group.visible.length);
+}
+
+function sentDate(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(date) : null;
+}
+
+function SentStatusBadge({item}) {
+  const status = sentStatus(item);
+  const meta = getInvitationStatus(status);
+  const StatusIcon = meta.icon;
+  return <span className={cn('inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold',BADGE_TONE[meta.tone] || BADGE_TONE.slate)}>
+    <StatusIcon size={13} className={ICON_TONE[meta.tone] || READ_ICON_TONE}/>
+    <span>{status === 'pending' ? 'Pending' : meta.label}</span>
+  </span>;
+}
+
+function SentDetailRow({icon: Icon, label, value, tone='sky'}) {
+  return <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start gap-2 py-2 text-xs sm:text-sm">
+    <dt className={cn('flex min-w-0 items-center gap-2',muted)}><Icon size={15} className={value ? ICON_TONE[tone] : READ_ICON_TONE}/><span>{label}</span></dt>
+    <dd className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-200">{value || 'Not specified'}</dd>
+  </div>;
+}
+
+// Fixed-size pages keep cards compact even for large teams. Details expand only on demand.
+const SENT_PAGE_SIZE = 3;
+
+function SentProjectCard({group, options, onDelete, deleting, deletingProjectId}) {
+  const [page,setPage] = useState(0);
+  const [expandedId,setExpandedId] = useState(null);
+  const project = group.project;
+  const summary = sentCounts(group.all);
+  const busy = deleting && deletingProjectId === project.id;
+  const totalPages = Math.max(1, Math.ceil(group.visible.length / SENT_PAGE_SIZE));
+  const currentPage = Math.min(page,totalPages-1);
+  const visible = group.visible.slice(currentPage*SENT_PAGE_SIZE,(currentPage+1)*SENT_PAGE_SIZE);
+  const visibleSignature = group.visible.map(item=>item.id).join(',');
+  useEffect(()=>{setPage(0);setExpandedId(null);},[visibleSignature]);
+  const changePage = next => {setPage(next);setExpandedId(null);};
+  return (
+    <li className={cn(card,'relative min-w-0 p-3.5 sm:p-4')}>
+      <div className="flex min-w-0 items-start gap-3">
+        <div className={cn(iconBox,'h-10 w-10 sm:h-11 sm:w-11')}><InvitationIcon size={18} className={summary.pending ? ICON_TONE.amber : READ_ICON_TONE}/></div>
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words text-sm font-semibold leading-5 sm:text-base">{project.title || 'Untitled project'}</h3>
+          <div className={cn('mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs',muted)}>
+            {project.project_code && <span>{project.project_code}</span>}
+            <span className="font-medium text-zinc-700 dark:text-zinc-200">{summary.all} {summary.all===1?'student':'students'} invited</span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
+            {options.slice(1).filter(option=>summary[option.id]>0).map(option=>{
+              const Glyph=option.icon;
+              return <span key={option.id} className={cn('inline-flex items-center gap-1.5',ICON_TONE[option.tone] || READ_ICON_TONE)}><Glyph size={13}/><span className="tabular-nums">{summary[option.id]} {option.label.toLowerCase()}</span></span>;
+            })}
+          </div>
+        </div>
+
+      </div>
+      <ul className="mt-3 divide-y divide-zinc-100 border-y border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+        {visible.map(item=>{
+          const name=item.invitee?.full_name || 'Name unavailable';
+          const ids=[item.invitee?.registration_number,item.invitee?.roll_number].filter(Boolean).join(' · ');
+          const status=sentStatus(item), meta=getInvitationStatus(status);
+          const expanded=expandedId===item.id;
+          const response=sentDate(item.responded_at), expires=sentDate(item.expires_at);
+          return <li key={item.id} className="min-w-0 py-2">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+              <button type="button" aria-expanded={expanded} aria-label={(expanded?'Hide':'Show')+' details for '+name}
+                onClick={()=>setExpandedId(expanded?null:item.id)}
+                className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 !rounded-xl text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/60 sm:px-1">
+                <span className={cn(iconBox,'h-9 w-9')}><UserRound size={16} className={ICON_TONE.sky}/></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words text-sm font-semibold leading-5">{name}</span>
+                  {ids && <span className={cn('block break-words text-[11px] leading-4',muted)}>{ids}</span>}
+                  <span className="mt-1 inline-flex sm:hidden"><SentStatusBadge item={item}/></span>
+                </span>
+                <span className="hidden shrink-0 sm:inline-flex"><SentStatusBadge item={item}/></span>
+                <ChevronDown size={14} className={cn(READ_ICON_TONE,'shrink-0 transition-transform',expanded&&'rotate-180')}/>
+              </button>
+
+            </div>
+            {expanded && <dl className="mt-2 min-w-0 rounded-2xl bg-zinc-50 px-3 dark:bg-zinc-800/50">
+              <SentDetailRow icon={CalendarDays} label="Invitation date" value={sentDate(item.created_at)} tone="amber"/>
+              {response && <SentDetailRow icon={meta.icon} label={status==='accepted'?'Accepted on':status==='declined'?'Declined on':'Responded on'} value={response} tone={meta.tone}/>}
+              {expires && ['pending','expired'].includes(status) && <SentDetailRow icon={PendingIcon} label={status==='expired'?'Expired on':'Expires on'} value={expires} tone="amber"/>}
+            </dl>}
+          </li>;
+        })}
+      </ul>
+      {totalPages>1 && <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <span className={cn('text-xs tabular-nums',muted)}>{currentPage*SENT_PAGE_SIZE+1}–{Math.min((currentPage+1)*SENT_PAGE_SIZE,group.visible.length)} of {group.visible.length} students</span>
+        <div className="flex items-center gap-1">
+          <button type="button" disabled={currentPage===0} onClick={()=>changePage(currentPage-1)} aria-label="Previous students" className={cn(secondaryButton,'!min-h-9 !px-3')}><ChevronDown size={14} className="rotate-90"/></button>
+          <button type="button" disabled={currentPage>=totalPages-1} onClick={()=>changePage(currentPage+1)} aria-label="Next students" className={cn(secondaryButton,'!min-h-9 !px-3')}><ChevronDown size={14} className="-rotate-90"/></button>
+        </div>
+      </div>}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <Link to={`/app/projects/${project.id}`} aria-label={'Open project: '+(project.title||'Untitled project')}
+          className={cn(secondaryButton,'min-h-11 flex-1 !gap-1.5 !px-4 !text-xs sm:flex-none sm:!text-sm')}>
+          <span>Open project</span><ExternalLink size={14} className={ICON_TONE.slate}/>
+        </Link>
+        <button type="button" title="Remove this project's invitations from sent history"
+          aria-label={(busy?'Deleting invitations for ':'Delete all sent invitations for ')+(project.title||'this project')}
+          disabled={deleting || !project.id} aria-busy={busy} onClick={()=>onDelete(project.id)}
+          className={cn(dangerButton,'min-h-11 flex-1 !gap-1.5 !px-4 !text-xs sm:flex-none sm:min-w-[122px] sm:!text-sm',busy && 'disabled:opacity-100 disabled:cursor-wait')}>
+          {busy?<Loader2 size={15} className="animate-spin"/>:<Trash2 size={15} className={ICON_TONE.red}/>}
+          <span aria-live="polite">{busy?'Deleting…':'Delete'}</span>
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function SentInvitationsPanel({ items, loading, error, onRefresh, fetching, onDelete, deleting, deletingProjectId }) {
+  const [search,setSearch] = useState('');
+  const [statusFilter,setStatusFilter] = useState('all');
+  const [open,setOpen] = useState(false);
+  const filterRef = useRef(null);
+  const buttonRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = event => { if (!filterRef.current?.contains(event.target)) setOpen(false); };
+    const escape = event => { if (event.key === 'Escape') { setOpen(false);buttonRef.current?.focus(); } };
+    document.addEventListener('pointerdown',close);document.addEventListener('keydown',escape);
+    return () => {document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape);};
+  },[open]);
+  const counts = sentCounts(items);
+  const options = [
+    {id:'all',label:'All invitations',icon:InvitationIcon,tone:'sky'},
+    {id:'pending',label:'Pending',icon:PendingIcon,tone:'amber'},
+    {id:'accepted',label:'Accepted',icon:CheckCircle2,tone:'emerald'},
+    {id:'declined',label:'Declined',icon:DeclinedIcon,tone:'red'},
+    {id:'expired',label:'Expired',icon:CalendarDays,tone:'amber'},
+    {id:'cancelled',label:'Cancelled',icon:X,tone:'red'},
+    ...(counts.unknown ? [{id:'unknown',label:'Other',icon:InvitationIcon,tone:'slate'}] : []),
+  ];
+  const term = search.trim().toLowerCase();
+  const filtered = items.filter(item => {
+    const status = sentStatus(item);
+    const category = ['pending','accepted','declined','expired','cancelled'].includes(status) ? status : 'unknown';
+    return (statusFilter === 'all' || statusFilter === category) &&
+      (!term || [item.project?.title,item.project?.project_code,item.invitee?.full_name,item.invitee?.registration_number,item.invitee?.roll_number].some(value => String(value || '').toLowerCase().includes(term)));
+  });
+  const groups = groupSentInvitations(items,filtered);
+  const clear = () => {setSearch('');setStatusFilter('all');};
+  return <section className="space-y-4 sm:space-y-5" aria-label="Sent project invitations">
+    {loading && <div className={cn(card,'flex items-center justify-center gap-3 p-5 text-sm',muted)} role="status"><RefreshGlyph busy colored/><span>Loading sent invitations…</span></div>}
+    {error && <div className={cn(card,'flex flex-wrap items-center justify-between gap-3 p-4')} role="alert"><div className="min-w-0"><p className="text-sm font-bold">Could not refresh sent invitations</p><p className={cn('mt-1 break-words text-xs',muted)}>{error.message || 'Please try again.'}</p></div><button type="button" className={secondaryButton} disabled={fetching} onClick={onRefresh}><RefreshCw size={15}/> Retry</button></div>}
+    {!loading && (!error || items.length > 0) && <>
+      <InboxMetricStrip label="Sent invitation summary" selected={statusFilter} onSelect={setStatusFilter}
+        ready={!loading} items={options.filter(option => ['all','pending','accepted','declined','expired'].includes(option.id)).map(option => ({...option, value: counts[option.id]}))}/>
+      {items.length > 0 && <div ref={filterRef} className={cn(card,'relative z-20 p-3 sm:px-4')}>
+        <div className="flex items-center gap-2.5">
+          <div className="relative min-w-0 flex-1"><span className="pointer-events-none absolute inset-y-0 left-4 flex items-center"><Search size={16} className={term ? ICON_TONE.sky : READ_ICON_TONE}/></span><input value={search} onChange={event=>setSearch(event.target.value)} type="search" aria-label="Search sent invitations" placeholder="Search invitations..." className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-9 text-base text-zinc-950 outline-none placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white sm:text-sm"/>{search && <button type="button" aria-label="Clear search" onClick={()=>setSearch('')} className="absolute inset-y-0 right-2 my-auto grid h-8 w-8 place-items-center text-zinc-500"><X size={13}/></button>}</div>
+          <button ref={buttonRef} type="button" className={cn(secondaryButton,'shrink-0 gap-1.5 px-2.5 sm:px-4', (open||statusFilter!=='all') && 'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white')} aria-expanded={open} aria-controls="sent-invitation-filter" onClick={()=>setOpen(v=>!v)}><FilterIcon size={15} className={ICON_TONE.slate}/><span>Filter</span><ChevronDown size={13} className={cn('transition-transform',open&&'rotate-180')}/></button>
+        </div>
+        {(term || statusFilter!=='all') && <div className="mt-2 flex items-center justify-between gap-2 px-1 text-xs"><span className={muted}>{filtered.length} of {items.length} invitations</span><button type="button" className="font-semibold text-zinc-700 dark:text-zinc-200" onClick={clear}>Clear filters</button></div>}
+        {open && <div id="sent-invitation-filter" role="group" aria-label="Filter sent invitations" className="invitation-filter-popup absolute right-3 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4">
+          <div className="mb-1 flex items-center justify-between px-2"><span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Filter by status</span><button type="button" className="grid h-8 w-8 place-items-center text-zinc-500" aria-label="Close filter" onClick={()=>{setOpen(false);buttonRef.current?.focus();}}><X size={14}/></button></div>
+          <div className="invitation-filter-options max-h-80 space-y-0.5 overflow-y-auto">{options.map(option=>{const OptionIcon=option.icon;return <button key={option.id} type="button" aria-pressed={statusFilter===option.id} onClick={()=>{setStatusFilter(option.id);setOpen(false);buttonRef.current?.focus();}} className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-xs font-medium sm:min-h-9',statusFilter===option.id?'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white':'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}><OptionIcon size={16} className={counts[option.id]?ICON_TONE[option.tone]:READ_ICON_TONE}/><span className="min-w-0 flex-1">{option.label}</span><span className={cn('tabular-nums',option.id==='pending' && counts.pending ? 'font-bold text-rose-600 dark:text-rose-400' : muted)}>{counts[option.id]}</span><span className="inline-flex w-4 justify-center">{statusFilter===option.id&&<Check size={13} className={ICON_TONE.emerald}/>}</span></button>;})}</div>
+        </div>}
+      </div>}
+      <div className="flex items-center justify-between gap-3 px-0.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className={cn(iconBox,'h-9 w-9')}><InvitationIcon size={16} className={counts.pending ? ICON_TONE.amber : READ_ICON_TONE}/></span>
+          <h2 className="truncate text-base font-bold tracking-tight text-zinc-950 dark:text-white sm:text-lg">Sent invitations</h2>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-zinc-200">
+          <InvitationIcon size={13} className={counts.pending ? ICON_TONE.amber : READ_ICON_TONE}/>
+          {filtered.length} {filtered.length === 1 ? 'item' : 'items'}
+        </span>
+      </div>
+      <ul className="space-y-3 sm:space-y-3.5">
+        {groups.map(group => <SentProjectCard key={group.project.id} group={group} options={options} onDelete={onDelete} deleting={deleting} deletingProjectId={deletingProjectId}/>)}
+      </ul>
+      {!groups.length&&<div className={cn(card,'border-dashed px-5 py-8 text-center')}><span className={cn(iconBox,'mx-auto h-12 w-12')}><InvitationIcon size={21} className={READ_ICON_TONE}/></span><h3 className="mt-3 text-sm font-bold">{items.length?'No matching sent invitations':'No invitations sent yet'}</h3><p className={cn('mt-1 text-xs',muted)}>{items.length?'Try another search or status.':'Invite students to a team project to track their responses here.'}</p>{items.length>0?<button type="button" className={cn(secondaryButton,'mt-3')} onClick={clear}>Clear filters</button>:<Link className={cn(secondaryButton,'mt-3')} to="/app/projects">My projects <ExternalLink size={13}/></Link>}</div>}
+    </>}
+  </section>;
 }
 
 /* -------------------------------------------------------
@@ -315,7 +595,7 @@ function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
                   className="inbox-metric-button flex min-h-10 w-full items-center gap-2.5 whitespace-nowrap rounded-full border-0 bg-transparent px-3 py-2 text-left shadow-none ring-0 hover:bg-transparent active:bg-transparent focus:bg-transparent dark:bg-transparent dark:hover:bg-transparent dark:active:bg-transparent dark:focus:bg-transparent xl:px-4">
                   <MetricIcon size={18} className={filled ? ICON_TONE[tone] : READ_ICON_TONE}/>
                   <span className={cn('text-sm font-medium', filled ? 'text-zinc-900 dark:text-zinc-100' : muted)}>{metricLabel}</span>
-                  <span className={cn('ml-auto text-right text-sm font-semibold tabular-nums xl:text-base', filled ? 'text-zinc-950 dark:text-white' : muted)}>{ready ? value : '—'}</span>
+                  <span className={cn('ml-auto text-right text-sm font-semibold tabular-nums xl:text-base', filled ? (id === 'pending' ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-950 dark:text-white') : muted)}>{ready ? value : '—'}</span>
                 </button>
               </div>;
             })}
@@ -346,8 +626,102 @@ function InvitationSkeleton() {
    Page
 ------------------------------------------------------- */
 
+function RequestedPanel({ requests, refresh, fetching, initialDirection }) {
+  const {query, decision, remove, received, sent} = requests;
+  const [direction,setDirection] = useState(initialDirection === 'sent' ? 'sent' : 'received');
+  useEffect(() => { if (initialDirection === 'sent' || initialDirection === 'received') setDirection(initialDirection); },[initialDirection]);
+  const [search,setSearch] = useState('');
+  const [filter,setFilter] = useState('all');
+  const [open,setOpen] = useState(false);
+  const filterRef = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = e => { if (!filterRef.current?.contains(e.target)) setOpen(false); };
+    const escape = e => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',escape);
+    return () => { document.removeEventListener('pointerdown',close); document.removeEventListener('keydown',escape); };
+  },[open]);
+  const incoming = direction === 'received';
+  const items = incoming ? received : sent;
+  const pending = received.filter(row => row.status === 'pending').length;
+  const options = [
+    {id:'all',label:'All requests',icon:InvitationIcon,tone:'sky'},
+    {id:'pending',label:'Pending',icon:PendingIcon,tone:'amber'},
+    {id:'approved',label:'Approved',icon:CheckCircle2,tone:'emerald'},
+    {id:'rejected',label:'Rejected',icon:DeclinedIcon,tone:'red'},
+  ].map(option => ({...option,value:option.id==='all'?items.length:items.filter(row=>row.status===option.id).length}));
+  const term = search.trim().toLowerCase();
+  const visible = items.filter(row => (filter==='all'||row.status===filter) &&
+    (!term || [row.project?.title,row.project?.project_code,row.requester?.full_name,row.owner?.full_name,row.requester?.registration_number,row.requester?.roll_number].some(v=>String(v||'').toLowerCase().includes(term))));
+  const clear = () => {setSearch('');setFilter('all');};
+  return <section className="space-y-3.5 sm:space-y-5" aria-label="Project join requests">
+    <div className={cn(card,'flex gap-1 p-1.5 sm:max-w-lg')}>
+      {[{id:'received',label:'Incoming requests',count:pending},{id:'sent',label:'My requests',count:sent.length}].map(tab=><button key={tab.id} type="button" aria-pressed={direction===tab.id}
+        onClick={()=>{setDirection(tab.id);clear();setOpen(false);}} className={cn('flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold sm:text-sm',direction===tab.id?'bg-[#3D5875] text-white dark:bg-[#4B6582]':'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
+        <span>{tab.label}</span><span className={cn('inline-flex !h-6 !w-6 shrink-0 items-center justify-center !rounded-full !p-0 text-[10px] font-bold leading-none tabular-nums',tab.id==='received'&&tab.count?'bg-red-600 text-white':direction===tab.id?'bg-white/20 text-white':'bg-zinc-100 dark:bg-zinc-800')} title={String(tab.count)}>{tab.count>99?'99+':tab.count}</span>
+      </button>)}
+    </div>
+    {query.isLoading && <div className={cn(card,'flex items-center justify-center gap-3 p-6 text-sm',muted)} role="status"><RefreshGlyph busy colored/> Loading join requests…</div>}
+    {query.error && <div className={cn(card,'flex flex-wrap items-center justify-between gap-3 p-4')} role="alert"><div><p className="text-sm font-bold">Could not load join requests</p><p className={cn('mt-1 text-xs',muted)}>{query.error.message}</p></div><button type="button" className={secondaryButton} disabled={fetching} onClick={refresh}><RefreshCw size={15}/> Retry</button></div>}
+    {!query.isLoading && (!query.error||query.data) && <>
+      <InboxMetricStrip label="Join request summary" selected={filter} onSelect={setFilter} ready={!query.isLoading} items={options}/>
+      <div ref={filterRef} className={cn(card,'relative z-20 p-3 sm:px-4')}>
+        <div className="flex items-center gap-2.5">
+          <div className="relative min-w-0 flex-1"><span className="pointer-events-none absolute inset-y-0 left-4 flex items-center"><Search size={16} className={term?ICON_TONE.sky:READ_ICON_TONE}/></span><input type="search" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Search join requests" placeholder="Search requests..." className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-9 text-base outline-none placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white sm:text-sm"/></div>
+          <button type="button" aria-expanded={open} aria-controls="join-request-filter" className={cn(secondaryButton,'shrink-0 gap-1.5 px-3')} onClick={()=>setOpen(v=>!v)}><FilterIcon size={15}/> Filter <ChevronDown size={13} className={open?'rotate-180':''}/></button>
+        </div>
+        {open&&<div id="join-request-filter" className="invitation-filter-popup absolute right-3 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="flex items-center justify-between px-2 py-1"><span className="text-xs font-semibold">Filter requests</span><button type="button" aria-label="Close filter" onClick={()=>setOpen(false)} className="grid h-8 w-8 place-items-center"><X size={14}/></button></div>
+          {options.map(opt=><button key={opt.id} type="button" aria-pressed={filter===opt.id} onClick={()=>{setFilter(opt.id);setOpen(false);}} className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-3 text-left text-xs font-medium',filter===opt.id?'bg-zinc-100 dark:bg-zinc-800':'hover:bg-zinc-50 dark:hover:bg-zinc-800')}><opt.icon size={16} className={opt.value?ICON_TONE[opt.tone]:READ_ICON_TONE}/><span className="flex-1">{opt.label}</span><span className={muted}>{opt.value}</span>{filter===opt.id&&<Check size={13} className={ICON_TONE.emerald}/>}</button>)}
+        </div>}
+        {(term||filter!=='all')&&<div className="mt-2 flex justify-between px-1 text-xs"><span className={muted}>{visible.length} of {items.length} requests</span><button type="button" onClick={clear} className="font-semibold">Clear filters</button></div>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 px-1"><h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold sm:text-lg"><InvitationIcon size={18} className={pending&&incoming?ICON_TONE.amber:READ_ICON_TONE}/>{incoming?'Incoming join requests':'My join requests'}</h2><span className="shrink-0 whitespace-nowrap !rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-semibold dark:border-zinc-700">{visible.length} {visible.length===1?'item':'items'}</span><button type="button" className={cn(dangerButton,'ml-auto shrink-0 whitespace-nowrap !rounded-full px-3 disabled:cursor-wait',remove.isPending&&!remove.variables?.id&&'disabled:opacity-100')} disabled={!items.length||remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&!remove.variables?.id} onClick={()=>remove.mutate({direction})}>{remove.isPending&&!remove.variables?.id?<Loader2 size={15} className="animate-spin"/>:<Trash2 size={15}/>} {remove.isPending&&!remove.variables?.id?'Deleting…':'Delete all'}</button></div>
+      <ul className="space-y-3">
+        {visible.map(row=>{
+          const option = options.find(o=>o.id===row.status)||options[0];
+          const StatusIcon=option.icon;
+          const person=incoming?row.requester:row.owner;
+          const busy=decision.isPending&&decision.variables?.id===row.id;
+          const action=decision.variables?.action;
+          const canApprove=row.already_member||row.project?.join_requests_allowed!==false;
+          return <li key={row.id} className={cn(card,'!rounded-[32px] p-3.5 sm:!rounded-[34px] sm:p-4',row.status==='pending'&&incoming?'border-amber-200 dark:border-amber-500/25':'')}>
+            <div className="flex items-start gap-3">
+              <span className={cn(iconBox,'h-10 w-10')}><InvitationIcon size={18} className={ICON_TONE[option.tone]}/></span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words text-sm font-bold sm:text-base">{row.project?.title||'Project'}</h3><p className={cn('mt-0.5 text-xs',muted)}>{row.project?.project_code||'Project join request'}</p></div><span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold',BADGE_TONE[option.tone])}><StatusIcon size={13}/>{option.label}</span></div>
+                <div className="mt-3 space-y-1.5 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={cn('flex items-center gap-1.5',muted)}><UserRound size={14} className={ICON_TONE.sky}/>{incoming?'Requested by':'Project owner'}</span><span className="break-words font-semibold">{person?.full_name||'Student'}</span></div>
+                  {incoming&&(person?.registration_number||person?.roll_number)&&<p className={cn('text-xs sm:text-right',muted)}>{[person.registration_number,person.roll_number,person.branch].filter(Boolean).join(' · ')}</p>}
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={cn('flex items-center gap-1.5',muted)}><CalendarDays size={14} className={ICON_TONE.amber}/>Requested on</span><span>{sentDate(row.created_at)}</span></div>
+                  {row.responded_at&&<div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={muted}>Responded on</span><span>{sentDate(row.responded_at)}</span></div>}
+                  {row.status==='pending'&&<p className={cn('text-xs',muted)}>{row.already_member?'Student is already a team member. Approve to resolve this request.':incoming?(canApprove?'Student is waiting for your decision.':'Project is currently closed to new members.'):'Waiting for the project owner to respond.'}</p>}
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap border-t border-zinc-100 pt-3 dark:border-zinc-800">
+              {incoming&&row.status==='pending'&&<>
+                <button type="button" disabled={remove.isPending||decision.isPending||!canApprove||Boolean(query.error)} onClick={()=>decision.mutate({id:row.id,action:'approve'})} className={cn(buttonBase,'min-h-11 w-full !rounded-full border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:w-auto')}>{busy&&action==='approve'?<Loader2 size={15} className="animate-spin"/>:<Check size={15}/>} {busy&&action==='approve'?'Approving…':'Approve'}</button>
+                <button type="button" disabled={remove.isPending||decision.isPending||row.already_member||Boolean(query.error)} onClick={()=>decision.mutate({id:row.id,action:'reject'})} className={cn(dangerButton,'min-h-11 w-full !rounded-full px-3 sm:w-auto')}>{busy&&action==='reject'?<Loader2 size={15} className="animate-spin"/>:<X size={15}/>} {busy&&action==='reject'?'Rejecting…':'Reject'}</button>
+              </>}
+              {(incoming||row.status==='approved'&&row.already_member)&&<Link to={'/app/projects/'+encodeURIComponent(row.project_id)} className={cn(secondaryButton,'min-h-11 w-full !rounded-full whitespace-nowrap px-3 sm:ml-auto sm:w-auto')}>Open project <ExternalLink size={13}/></Link>}
+              <button type="button" className={cn(dangerButton,'min-h-11 w-full !rounded-full whitespace-nowrap px-3 sm:w-auto',remove.isPending&&remove.variables?.id===row.id&&'disabled:opacity-100 disabled:cursor-wait')} disabled={remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&remove.variables?.id===row.id} onClick={()=>remove.mutate({direction,id:row.id})}>{remove.isPending&&remove.variables?.id===row.id?<Loader2 size={15} className="animate-spin"/>:<Trash2 size={15}/>} {remove.isPending&&remove.variables?.id===row.id?'Deleting…':'Delete'}</button>
+            </div>
+          </li>;
+        })}
+      </ul>
+      {!visible.length&&<div className={cn(card,'border-dashed px-5 py-8 text-center')}><span className={cn(iconBox,'mx-auto h-12 w-12')}><InvitationIcon size={21} className={READ_ICON_TONE}/></span><h3 className="mt-3 text-sm font-bold">{items.length?'No matching requests':incoming?'No incoming requests':'No join requests sent'}</h3><p className={cn('mt-1 text-xs',muted)}>{items.length?'Try another search or filter.':incoming?'Requests from students will appear here.':'Use a project code to request access.'}</p>{items.length>0&&<button type="button" className={cn(secondaryButton,'mt-3')} onClick={clear}>Clear filters</button>}</div>}
+    </>}
+  </section>;
+}
+
 export default function InvitationsPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const location = useLocation();
+  const [inboxMode,setInboxMode] = useState(() => new URLSearchParams(location.search).get('tab') === 'requested' ? 'requested' : 'received');
+  useEffect(() => { if (new URLSearchParams(location.search).get('tab') === 'requested') setInboxMode('requested'); }, [location.search, location.key]);
   const pageRef = useRef(null);
 
   useLayoutEffect(() => {
@@ -369,6 +743,18 @@ export default function InvitationsPage() {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [deletingItemId, setDeletingItemId] = useState(null);
   const [deletingAllActive, setDeletingAllActive] = useState(false);
+  const filterRef = useRef(null);
+  useEffect(() => {
+    if (!filterDrawerOpen) return undefined;
+    const outside = event => { if (!filterRef.current?.contains(event.target)) setFilterDrawerOpen(false); };
+    const escape = event => { if (event.key === 'Escape') setFilterDrawerOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [filterDrawerOpen]);
 
   const {
     data,
@@ -379,26 +765,124 @@ export default function InvitationsPage() {
   } = useQuery({
     queryKey: ['invitations'],
     queryFn: api.listMyInvitations,
+    staleTime: 30_000,
+    refetchInterval: false,
   });
+
+  // Same key and response shape as AppLayout and NotificationsPage. Reuse their
+  // cache, no new periodic fetch. On the existing global refresh the badge
+  // updates automatically, including notifications unrelated to invitations.
+  const notificationQuery = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => api.listNotifications(false),
+    staleTime: 60_000,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+  });
+  const joinRequests = useProjectJoinRequests(user?.id, notificationQuery.data?.notifications);
+  const pendingRequests = joinRequests.received.filter(row => row.status === "pending").length;
+  const sentQuery = useQuery({
+    queryKey: ['sent-project-invitations',user?.id],
+    queryFn: async () => {
+      const { data,error } = await supabase.rpc('rf_list_sent_project_invitations');
+      if (error) throw new Error(error.message);
+      if (!Array.isArray(data)) throw new Error('Unexpected sent invitations response.');
+      return data;
+    },
+    enabled: Boolean(user?.id),
+    staleTime: 60_000,
+    refetchOnMount: 'always',
+    refetchInterval: false,
+    retry: 1,
+  });
+  const sentInvitations = Array.isArray(sentQuery.data) ? sentQuery.data : [];
+  const clearSentMutation = useMutation({
+    mutationFn: async ({projectId, all, ownerId}) => {
+      if (!ownerId || ownerId !== user?.id) throw new Error('Authentication required.');
+      if (all !== true && !projectId) throw new Error('Project is required.');
+      const {data,error} = all === true
+        ? await supabase.rpc('rf_hide_sent_project_invitations', {p_invitation_id:null,p_clear_all:true})
+        : await supabase.rpc('rf_hide_sent_project_group', {p_project_id:projectId});
+      if (error) throw new Error(error.message);
+      if (!Array.isArray(data?.invitations)) throw new Error('Unexpected sent invitation response. Refresh to check the result.');
+      return data;
+    },
+    onMutate: ({ownerId}) => queryClient.cancelQueries({queryKey:['sent-project-invitations',ownerId],exact:true}),
+    onSuccess: async (result, selection) => {
+      const key=['sent-project-invitations',selection.ownerId];
+      await queryClient.cancelQueries({queryKey:key,exact:true});
+      queryClient.setQueryData(key,result.invitations);
+      toast.success(result.removed_count ? `${result.removed_count} invitation${result.removed_count===1?'':'s'} removed from your sent history.` : 'No matching invitations remained.');
+    },
+    onError: error => toast.error(error?.message || 'Could not delete sent invitations.'),
+  });
+  function deleteSent(projectId) {
+    if (!user?.id || clearSentMutation.isPending || !projectId) return;
+    clearSentMutation.mutate({projectId,all:false,ownerId:user.id});
+  }
+  const previousSentNotice = useRef(null);
+  useEffect(() => {
+    if (!user?.id || !notificationQuery.data) return;
+    const next = sentNoticeSignatures(notificationQuery.data);
+    const previous = previousSentNotice.current;
+    previousSentNotice.current = { userId:user.id, signatures:next };
+    if (!previous || previous.userId !== user.id) return;
+    if ([...next].some(sig => !previous.signatures.has(sig))) {
+      queryClient.invalidateQueries({ queryKey:['sent-project-invitations',user.id], exact:true }, { cancelRefetch:false });
+    }
+  },[user?.id,notificationQuery.data,queryClient]);
+  const unreadCount = Array.isArray(notificationQuery.data?.notifications)
+    ? notificationQuery.data.notifications.filter(item => !item.is_read).length : 0;
+
+  // Refresh invitation data only when an incoming actionable notification is
+  // new or its status/expiry changed; unrelated notifications and read flags
+  // must not cause an invitation request. Clearing an inbox does not recreate it.
+  const previousInvitationNotices = useRef(null);
+  useEffect(() => {
+    if (!notificationQuery.data) return;
+    const next = invitationNotificationIndex(notificationQuery.data);
+    const previous = previousInvitationNotices.current;
+    previousInvitationNotices.current = next;
+    const cached = queryClient.getQueryData(['invitations']);
+    if (Array.isArray(cached?.invitations) && invitationNotificationChanged(previous, next, cached.invitations)) {
+      queryClient.invalidateQueries({ queryKey: ['invitations'], exact: true }, { cancelRefetch: false });
+      queryClient.invalidateQueries({ queryKey: ['student-dashboard-invitations'], refetchType: 'none' });
+    }
+  }, [notificationQuery.data, queryClient]);
 
   const invitations = useMemo(
     () => (Array.isArray(data?.invitations) ? data.invitations : []),
     [data],
   );
 
-  const counts = useMemo(
-    () => ({
-      all: invitations.length,
-      pending: invitations.filter((item) => item.status === 'pending').length,
-      accepted: invitations.filter((item) => item.status === 'accepted').length,
-      declined: invitations.filter((item) => item.status === 'declined').length,
-    }),
-    [invitations],
-  );
+  const counts = useMemo(() => {
+    const result = { all: invitations.length, pending: 0, accepted: 0, declined: 0, expired: 0, cancelled: 0 };
+    for (const item of invitations) {
+      const status = effectiveInvitationStatus(item);
+      if (status === 'revoked') result.cancelled++;
+      else if (status !== 'all' && Object.prototype.hasOwnProperty.call(result, status)) result[status]++;
+    }
+    return result;
+  }, [invitations, notificationQuery.dataUpdatedAt]);
 
+  const refreshing = notificationQuery.isFetching || (inboxMode === 'requested' ? joinRequests.query.isFetching : inboxMode === 'sent' ? sentQuery.isFetching : isFetching);
   async function refresh() {
-    const result = await refetch({ cancelRefetch: false });
-    if (result.isError) toast.error(result.error?.message || 'Could not refresh invitations.');
+    const [result, notices] = await Promise.all([
+      inboxMode === 'requested' ? joinRequests.query.refetch({ cancelRefetch:false }) : inboxMode === 'sent' ? sentQuery.refetch({ cancelRefetch:false }) : refetch({ cancelRefetch:false }),
+      notificationQuery.refetch({ cancelRefetch:false }),
+    ]);
+    if (result.isError || notices.isError) toast.error(result.error?.message || notices.error?.message || 'Could not refresh invitations.');
+  }
+
+  function patchInvitationInbox(transform) {
+    queryClient.setQueryData(['invitations'], old => Array.isArray(old?.invitations)
+      ? { ...old, invitations: transform(old.invitations) } : old);
+  }
+  function patchInvitationResponse(id, response, status) {
+    patchInvitationInbox(list => list.map(item => String(item.id) === String(id)
+      ? { ...item, ...(response?.invitation || {}), status, is_expired: false,
+          project: response?.invitation?.project || item.project,
+          inviter: response?.invitation?.inviter || item.inviter } : item));
   }
 
   const clearInboxMutation = useMutation({
@@ -408,7 +892,8 @@ export default function InvitationsPage() {
       }
       return api.clearMyInvitationInbox(id);
     },
-    onMutate: ({ id }) => {
+    onMutate: async ({ id }) => {
+      await queryClient.cancelQueries({ queryKey: ['invitations'], exact: true });
       if (id) {
         setDeletingItemId(id);
       } else {
@@ -422,9 +907,11 @@ export default function InvitationsPage() {
         setDeletingAllActive(false);
       }
     },
-    onSuccess: async ({ cleared_count: count }, selection) => {
+    onSuccess: async (result, selection) => {
+      const count = result?.cleared_count;
+      patchInvitationInbox(list => selection?.id ? list.filter(item => String(item.id) !== String(selection.id)) : []);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['invitations'] }),
+        queryClient.invalidateQueries({ queryKey: ['invitations'], refetchType: 'none' }),
         queryClient.invalidateQueries({ queryKey: ['student-dashboard-invitations'] }),
       ]);
       if (!selection?.id) {
@@ -454,11 +941,14 @@ export default function InvitationsPage() {
 
   const acceptMutation = useMutation({
     mutationFn: (invitationId) => api.acceptInvitation(invitationId),
-    onSuccess: async (_, invitationId) => {
+    onMutate: () => queryClient.cancelQueries({ queryKey: ['invitations'], exact: true }),
+    onSuccess: async (response, invitationId) => {
+      patchInvitationResponse(invitationId, response, 'accepted');
       updateNotificationResponse(invitationId, 'accepted');
       toast.success('Invitation accepted successfully');
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['invitations'] }),
+        queryClient.invalidateQueries({ queryKey: ['invitations'], refetchType: 'none' }),
+        queryClient.invalidateQueries({ queryKey: ['student-dashboard-invitations'] }),
         queryClient.invalidateQueries({ queryKey: ['projects'] }),
         queryClient.invalidateQueries({ queryKey: ['my-projects'] }),
         queryClient.invalidateQueries({ queryKey: ['project-members'] }),
@@ -471,12 +961,15 @@ export default function InvitationsPage() {
 
   const declineMutation = useMutation({
     mutationFn: (invitationId) => api.declineInvitation(invitationId),
-    onSuccess: async (_, invitationId) => {
+    onMutate: () => queryClient.cancelQueries({ queryKey: ['invitations'], exact: true }),
+    onSuccess: async (response, invitationId) => {
+      patchInvitationResponse(invitationId, response, 'declined');
       updateNotificationResponse(invitationId, 'declined');
       toast.success('Invitation declined');
-      await queryClient.invalidateQueries({
-        queryKey: ['invitations'],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['invitations'], refetchType: 'none' }),
+        queryClient.invalidateQueries({ queryKey: ['student-dashboard-invitations'] }),
+      ]);
     },
     onError: (err) => {
       toast.error(err.message || 'Failed to decline invitation');
@@ -487,8 +980,9 @@ export default function InvitationsPage() {
     const term = search.trim().toLowerCase();
 
     return invitations.filter((invitation) => {
-      const matchesStatus =
-        activeFilter === 'all' || invitation.status === activeFilter;
+      const status = effectiveInvitationStatus(invitation);
+      const matchesStatus = activeFilter === 'all' || status === activeFilter ||
+        (activeFilter === 'cancelled' && status === 'revoked');
 
       const matchesSearch =
         !term ||
@@ -498,20 +992,22 @@ export default function InvitationsPage() {
 
       return matchesStatus && matchesSearch;
     });
-  }, [invitations, activeFilter, search]);
+  }, [invitations, activeFilter, search, notificationQuery.dataUpdatedAt]);
 
   const isResponding =
     acceptMutation.isPending ||
     declineMutation.isPending ||
     clearInboxMutation.isPending;
 
-  const hasError = Boolean(error);
+  const hasError = Boolean(error) && !data;
 
   const filterOptions = [
-    { id: 'all', label: 'All statuses', count: counts.all },
-    { id: 'pending', label: 'Pending', count: counts.pending },
-    { id: 'accepted', label: 'Accepted', count: counts.accepted },
-    { id: 'declined', label: 'Declined', count: counts.declined },
+    { id: 'all', label: 'All statuses', count: counts.all, icon: InvitationIcon, tone: 'sky' },
+    { id: 'pending', label: 'Pending', count: counts.pending, icon: PendingIcon, tone: 'amber' },
+    { id: 'accepted', label: 'Accepted', count: counts.accepted, icon: CheckCircle2, tone: 'emerald' },
+    { id: 'declined', label: 'Declined', count: counts.declined, icon: DeclinedIcon, tone: 'red' },
+    { id: 'expired', label: 'Expired', count: counts.expired, icon: CalendarDays, tone: 'amber' },
+    { id: 'cancelled', label: 'Cancelled', count: counts.cancelled, icon: X, tone: 'red' },
   ];
 
   const activeFilterOption =
@@ -532,12 +1028,13 @@ export default function InvitationsPage() {
       <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className={cn(iconBox, 'h-11 w-11')}>
+            <span className={cn(iconBox, 'relative h-11 w-11')}>
               <InvitationIcon
                 aria-hidden="true"
                 size={19}
-                className={counts.pending > 0 ? ICON_TONE.amber : ICON_TONE.slate}
+                className={counts.pending + pendingRequests > 0 ? ICON_TONE.amber : ICON_TONE.slate}
               />
+              {counts.pending + pendingRequests > 0 && <span aria-label={(counts.pending + pendingRequests) + ' pending invitations and requests'} className="absolute -right-1 -top-1 inline-flex min-h-[19px] min-w-[19px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white dark:bg-red-500 dark:ring-zinc-900">{formatCount(counts.pending + pendingRequests)}</span>}
             </span>
 
             <div className="min-w-0 flex-1">
@@ -546,41 +1043,43 @@ export default function InvitationsPage() {
                   Invitations
                 </h1>
                 {!isLoading && !hasError && counts.pending > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                    <Circle size={6} className={cn('fill-current', ICON_TONE.amber)} />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300" aria-live="polite">
+                    <Circle size={6} className={ICON_TONE.red} />
                     <span>{counts.pending} pending</span>
                   </span>
                 )}
               </div>
 
               <p className={cn('mt-0.5 text-sm leading-5', muted)}>
-                Review project invitations and respond to requests to join a team.
+                Manage received and sent invitations, and approve project join requests.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
+            <Link to="/app/notifications" aria-label={unreadCount ? unreadCount + ' unread notifications' : 'Open notifications'}
+              className={cn(secondaryButton, 'relative col-span-2 min-h-11 w-full sm:w-auto')}>
+              <Bell size={17} className={unreadCount ? ICON_TONE.red : READ_ICON_TONE} />
+              <span>Notifications</span>
+              {unreadCount > 0 && <span aria-hidden="true" className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold tabular-nums text-white dark:bg-red-500">{formatCount(unreadCount)}</span>}
+            </Link>
             <button
               type="button"
               onClick={refresh}
-              disabled={isFetching || isResponding}
-              aria-busy={isFetching}
-              className={cn(secondaryButton, 'min-h-10 w-full px-3.5 sm:w-auto')}
+              disabled={refreshing || isResponding || clearSentMutation.isPending || joinRequests.decision.isPending}
+              aria-busy={refreshing}
+              className={cn(secondaryButton, 'min-h-11 w-full whitespace-nowrap px-3.5 sm:w-auto sm:min-w-[145px]', refreshing && 'disabled:opacity-100 disabled:cursor-wait', inboxMode==='requested' && 'col-span-2')}
             >
-              {isFetching ? (
-                <Loader2 size={15} className={cn('animate-spin', ICON_TONE.slate)} />
-              ) : (
-                <RefreshCw size={15} className={ICON_TONE.emerald} />
-              )}
-              <span>{isFetching ? 'Refreshing' : 'Refresh'}</span>
+              <RefreshGlyph busy={refreshing} colored />
+              <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
             </button>
 
-            <button
+            {inboxMode === 'received' && <button
               type="button"
               onClick={() => clearInboxMutation.mutate({})}
               disabled={!invitations.length || hasError || isFetching || isResponding}
               aria-busy={deletingAllActive}
-              className={cn(dangerButton, 'min-h-10 w-full px-3.5 sm:w-auto')}
+              className={cn(dangerButton, 'min-h-11 w-full px-3.5 sm:w-auto sm:min-w-[126px]',deletingAllActive && 'disabled:opacity-100 disabled:cursor-wait')}
             >
               {deletingAllActive ? (
                 <Loader2 size={15} className={cn('animate-spin', ICON_TONE.slate)} />
@@ -588,11 +1087,40 @@ export default function InvitationsPage() {
                 <Trash2 size={15} className={ICON_TONE.red} />
               )}
               <span>{deletingAllActive ? 'Deleting...' : 'Delete all'}</span>
-            </button>
+            </button>}
+            {inboxMode === 'sent' && <button type="button" onClick={()=>{if(user?.id && !clearSentMutation.isPending) clearSentMutation.mutate({all:true,ownerId:user.id});}}
+              disabled={!user?.id || !sentInvitations.length || sentQuery.isFetching || clearSentMutation.isPending}
+              aria-busy={clearSentMutation.isPending && clearSentMutation.variables?.all}
+              className={cn(dangerButton,'min-h-11 w-full px-3.5 sm:w-auto sm:min-w-[126px]',clearSentMutation.isPending && clearSentMutation.variables?.all && 'disabled:opacity-100 disabled:cursor-wait')}>
+              {clearSentMutation.isPending && clearSentMutation.variables?.all ? <Loader2 size={15} className="animate-spin"/> : <Trash2 size={15} className={ICON_TONE.red}/>}
+              <span>{clearSentMutation.isPending && clearSentMutation.variables?.all ? 'Deleting…' : 'Delete all'}</span>
+            </button>}
           </div>
         </div>
       </section>
 
+      <div className="flex min-w-0 items-center" role="group" aria-label="Invitation direction">
+        <div className="inline-flex w-full min-w-0 items-center gap-1 rounded-full border border-zinc-200 bg-white p-1 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:w-auto">
+          {[
+            {id:'received',label:'Received',count:counts.all,icon:InvitationIcon},
+            {id:'sent',label:'Sent',count:sentQuery.data ? sentInvitations.length : null,icon:ExternalLink},
+            {id:'requested',label:'Requested',count:joinRequests.query.data ? pendingRequests || joinRequests.received.length + joinRequests.sent.length : null,icon:UserRound},
+          ].map(tab => {
+            const TabIcon = tab.icon;
+            const selected = inboxMode===tab.id;
+            return <button key={tab.id} type="button" aria-pressed={selected}
+              onClick={()=>{setInboxMode(tab.id);setFilterDrawerOpen(false);}}
+              className={cn('flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5 text-xs font-semibold transition-colors sm:flex-none sm:gap-1.5 sm:px-5 sm:text-sm',selected?'bg-[#3D5875] text-white dark:bg-[#4B6582]':'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
+              <TabIcon size={16} className={cn('hidden sm:inline-flex',selected?'text-white':READ_ICON_TONE)}/>
+              <span>{tab.label}</span>
+              {tab.count!==null && <span className={cn('inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums',tab.id==='requested'&&pendingRequests?'bg-red-600 text-white':selected?'bg-white/20 text-white':'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400')}>{formatCount(tab.count)}</span>}
+            </button>;
+          })}
+        </div>
+      </div>
+      {inboxMode==='requested' ? <RequestedPanel requests={joinRequests} refresh={refresh} fetching={refreshing} initialDirection={new URLSearchParams(location.search).get('direction')}/> : inboxMode==='sent' ? <>
+        <SentInvitationsPanel items={sentInvitations} loading={sentQuery.isLoading} error={sentQuery.error} onRefresh={refresh} fetching={refreshing} onDelete={deleteSent} deleting={clearSentMutation.isPending} deletingProjectId={clearSentMutation.variables?.projectId}/>
+      </> : <>
       <InboxMetricStrip label="Invitation summary" selected={activeFilter} onSelect={(id) => {
         setActiveFilter(id);
         requestAnimationFrame(() => {
@@ -604,6 +1132,7 @@ export default function InvitationsPage() {
         { id: 'pending', label: 'Pending', value: counts.pending, icon: PendingIcon, tone: 'amber' },
         { id: 'accepted', label: 'Accepted', value: counts.accepted, icon: CheckCircle2, tone: 'emerald' },
         { id: 'declined', label: 'Declined', value: counts.declined, icon: DeclinedIcon, tone: 'red' },
+        { id: 'expired', label: 'Expired', value: counts.expired, icon: CalendarDays, tone: 'amber' },
       ]}/>
 
       {/* Loading */}
@@ -618,6 +1147,8 @@ export default function InvitationsPage() {
           <InvitationSkeleton />
         </section>
       )}
+
+      {error && data && <p role="status" className="px-2 text-xs text-amber-700 dark:text-amber-300">Refresh failed. Showing your last loaded invitations.</p>}
 
       {/* Error */}
       {!isLoading && hasError && (
@@ -643,11 +1174,7 @@ export default function InvitationsPage() {
             disabled={isFetching}
             className={cn(primaryButton, 'mt-5')}
           >
-            {isFetching ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <RefreshCw size={15} />
-            )}
+            <RefreshGlyph busy={refreshing} />
             <span>Try again</span>
           </button>
         </section>
@@ -677,7 +1204,7 @@ export default function InvitationsPage() {
             disabled={isFetching}
             className={cn(secondaryButton, 'mt-5')}
           >
-            <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
+            <RefreshGlyph busy={refreshing} colored />
             <span>Check again</span>
           </button>
         </section>
@@ -687,7 +1214,7 @@ export default function InvitationsPage() {
       {!isLoading && !hasError && invitations.length > 0 && (
         <section className="space-y-4 sm:space-y-5">
           {/* Search Card: Mobile shows ONLY simple search input; Tablet/Desktop shows search + Filter button & clean drawer */}
-          <div className={cn(card, 'p-3 sm:px-4 sm:py-3')}>
+          <div ref={filterRef} className={cn(card, 'relative z-20 p-3 sm:px-4 sm:py-3')}>
             <div className="flex items-center gap-2.5">
               <div className="relative min-w-0 flex-1">
                 <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-500 dark:text-zinc-400">
@@ -747,55 +1274,25 @@ export default function InvitationsPage() {
             )}
 
             {filterDrawerOpen && (
-              <div
-                id="invitations-filter-panel"
-                className="mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/80 p-3.5 dark:border-zinc-700/60 dark:bg-zinc-800/40"
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    Filter by status
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setFilterDrawerOpen(false)}
-                    aria-label="Close filter options"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400"
-                  >
-                    <X size={14} />
-                  </button>
+              <div id="invitations-filter-panel" role="group" aria-label="Filter by status"
+                className="invitation-filter-popup absolute right-3 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4">
+                <div className="mb-1 flex items-center justify-between px-2">
+                  <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Filter by status</span>
+                  <button type="button" onClick={() => setFilterDrawerOpen(false)} aria-label="Close filter options" className="inline-flex h-8 w-8 items-center justify-center text-zinc-500 dark:text-zinc-400"><X size={14}/></button>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {filterOptions.map((option) => {
+                <div className="invitation-filter-options max-h-80 space-y-0.5 overflow-y-auto">
+                  {filterOptions.map(option => {
                     const selected = activeFilter === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveFilter(option.id);
-                          setFilterDrawerOpen(false);
-                        }}
-                        className={cn(
-                          'inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors',
-                          selected
-                            ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]'
-                            : 'border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200',
-                        )}
-                      >
-                        <span>{option.label}</span>
-                        <span
-                          className={cn(
-                            'rounded-full px-2 py-0.5 text-[11px] tabular-nums',
-                            selected
-                              ? 'bg-white/20 text-white'
-                              : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
-                          )}
-                        >
-                          {option.count}
-                        </span>
-                      </button>
-                    );
+                    const OptionIcon = option.icon;
+                    return <button key={option.id} type="button" aria-pressed={selected}
+                      onClick={() => {setActiveFilter(option.id);setFilterDrawerOpen(false);}}
+                      className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-xs font-medium sm:min-h-9',
+                        selected ? 'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white' : 'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}>
+                      <OptionIcon size={16} className={option.count ? ICON_TONE[option.tone] : READ_ICON_TONE}/>
+                      <span className="flex-1">{option.label}</span>
+                      <span className={cn('tabular-nums', option.id === 'pending' && option.count ? 'font-bold text-rose-600 dark:text-rose-400' : muted)}>{option.count}</span>
+                      <span className="inline-flex w-4 justify-center">{selected && <Check size={13} className={ICON_TONE.emerald}/>}</span>
+                    </button>;
                   })}
                 </div>
               </div>
@@ -860,8 +1357,9 @@ export default function InvitationsPage() {
           ) : (
             <ul className="space-y-3 sm:space-y-3.5">
               {filteredInvitations.map((invitation) => {
-                const isPending = invitation.status === 'pending';
-                const status = getInvitationStatus(invitation.status);
+                const currentStatus = effectiveInvitationStatus(invitation);
+                const isPending = currentStatus === 'pending';
+                const status = getInvitationStatus(currentStatus);
                 const StatusIcon = status.icon;
                 const inviterName = invitation.inviter?.full_name || 'Name unavailable';
 
@@ -921,6 +1419,12 @@ export default function InvitationsPage() {
                             <dt className={cn('flex min-w-0 items-center gap-2', muted)}><CalendarDays size={15} className={invitation.created_at ? ICON_TONE.amber : READ_ICON_TONE}/>Invitation date</dt>
                             <dd className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-200">{invitation.created_at ? formatDate(invitation.created_at) : 'Not specified'}</dd>
                           </div>
+                          {invitation.expires_at && (isPending || currentStatus === 'expired') && (
+                            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2 py-2 text-xs sm:text-sm">
+                              <dt className={cn('flex min-w-0 items-center gap-2', muted)}><PendingIcon size={15} className={ICON_TONE.amber}/>Expires</dt>
+                              <dd className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-200">{formatDate(invitation.expires_at)}</dd>
+                            </div>
+                          )}
                         </dl>
 
                         {/* Message */}
@@ -955,22 +1459,29 @@ export default function InvitationsPage() {
                           </p>
                         )}
 
-                        {invitation.status === 'accepted' && (
+                        {currentStatus === 'accepted' && (
                           <p className={cn('mt-3 flex items-center gap-2 text-xs font-medium', muted)}>
                             <CheckCircle2 size={14} className={ICON_TONE.emerald} />
                             <span>You accepted this invitation.</span>
                           </p>
                         )}
 
-                        {invitation.status === 'declined' && (
+                        {currentStatus === 'declined' && (
                           <p className={cn('mt-3 flex items-center gap-2 text-xs', muted)}>
                             <DeclinedIcon size={14} className={ICON_TONE.red} />
                             <span>You declined this invitation.</span>
                           </p>
                         )}
 
-                        {/* Actions */}
-                        <div className="inbox-item-actions mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                        {currentStatus === 'expired' && (
+                          <p className={cn('mt-3 flex items-center gap-2 text-xs', muted)}><CalendarDays size={14} className={ICON_TONE.amber}/>This invitation has expired.</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="inbox-item-actions mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800"
+                      data-action-count={isPending ? 2 : (currentStatus === 'accepted' && invitation.project?.id ? 1 : 0)}>
                           {isPending && (
                             <>
                               <button
@@ -1005,7 +1516,7 @@ export default function InvitationsPage() {
                             </>
                           )}
 
-                          {invitation.status === 'accepted' && invitation.project?.id && (
+                          {currentStatus === 'accepted' && invitation.project?.id && (
                             <Link
                               to={`/app/projects/${invitation.project.id}`}
                               className={cn(primaryButton, 'min-h-9 px-4 py-1.5 text-xs')}
@@ -1022,7 +1533,7 @@ export default function InvitationsPage() {
                             onClick={() =>
                               clearInboxMutation.mutate({ id: invitation.id })
                             }
-                            className={cn(dangerButton, 'min-h-10 px-3.5 py-1.5 text-xs')}
+                            className={cn(dangerButton, 'inbox-delete min-h-11 px-4 py-2 text-xs sm:text-sm sm:min-w-[104px]',isDeletingItem && 'disabled:opacity-100 disabled:cursor-wait')}
                           >
                             {isDeletingItem ? (
                               <Loader2 size={14} className="animate-spin" />
@@ -1031,8 +1542,6 @@ export default function InvitationsPage() {
                             )}
                             <span>{isDeletingItem ? 'Deleting...' : 'Delete'}</span>
                           </button>
-                        </div>
-                      </div>
                     </div>
                   </li>
                 );
@@ -1041,6 +1550,7 @@ export default function InvitationsPage() {
           )}
         </section>
       )}
+      </>}
     </div>
   );
 }

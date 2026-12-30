@@ -14,6 +14,18 @@ const TRAIL_STORAGE_KEY = 'rf_student_breadcrumb_trail_v1';
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const breadcrumbStyles = `
+        .rf-breadcrumb-glyph { grid-template: 100% / 100%; vertical-align: middle; pointer-events: none; }
+        .rf-breadcrumb-glyph-source, .rf-breadcrumb-glyph-mask, .rf-breadcrumb-glyph-fallback { grid-area: 1 / 1; width: 100%; height: 100%; pointer-events: none; }
+        /* Render only the original silhouette, with no duplicate colored layer. */
+        .rf-breadcrumb-glyph-source { opacity: 0; object-fit: contain; transform: scale(1.18); }
+        .rf-breadcrumb-glyph-mask { background: currentColor; transform: scale(1.18); -webkit-mask: var(--rf-breadcrumb-icon-url) center / contain no-repeat; mask: var(--rf-breadcrumb-icon-url) center / contain no-repeat; }
+        @supports not ((mask-image: url("")) or (-webkit-mask-image: url(""))) {
+          .rf-breadcrumb-glyph-mask { display: none; }
+          .rf-breadcrumb-glyph[data-ready="true"] > .rf-breadcrumb-glyph-source { opacity: 1; filter: grayscale(1) contrast(.85) brightness(1.2); }
+          .dark .rf-breadcrumb-glyph[data-ready="true"] > .rf-breadcrumb-glyph-source { filter: grayscale(1) contrast(.75) brightness(2.1); }
+        }
+
+
   :where(main, [role="main"]):has(.student-breadcrumb),
   :where(main, [role="main"]) :where(div, section, article):has(.student-breadcrumb),
   :where(div, section, article):has(> .student-breadcrumb) {
@@ -40,7 +52,7 @@ const breadcrumbStyles = `
   /* Keep the sticky area's height constant so collapsing never jumps the page. */
   .rf-crumb-outer {
     padding-top: 10px;
-    min-height: 70px;
+    min-height: 66px;
     pointer-events: none;
     overflow-anchor: none;
   }
@@ -54,12 +66,12 @@ const breadcrumbStyles = `
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
-    height: 60px;
+    height: 56px;
     min-width: 0;
     gap: 12px;
     padding-inline: 16px;
     border-radius: 9999px;
-    background-color: rgba(255,255,255,.97);
+    background-color: #fff;
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     overflow: hidden;
@@ -70,11 +82,11 @@ const breadcrumbStyles = `
       padding 460ms ${EASE}, gap 460ms ${EASE}, box-shadow 460ms ${EASE};
   }
   .dark .rf-crumb-shell {
-    background-color: rgba(12,12,15,.97);
+    background-color: #18181b;
     box-shadow: 0 4px 16px -6px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08);
   }
   .rf-crumb-outer[data-collapsed="true"] .rf-crumb-shell {
-    width: 184px;
+    width: 174px;
     height: 50px;
     gap: 0;
     padding-inline: 8px;
@@ -266,6 +278,48 @@ const breadcrumbStyles = `
     }
   }
 
+
+  /* Compact floating capsule: fixed, symmetric control slots. */
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-shell {
+    width: 176px;
+    height: 48px;
+    padding-inline: 8px;
+    gap: 0;
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account {
+    margin-left: 4px;
+    gap: 4px;
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-brand-link,
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > :is(a, button) {
+    box-sizing: border-box;
+    width: 36px;
+    min-width: 36px;
+    max-width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-brand-copy { display: none; }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-logo {
+    width: 28px;
+    height: 28px;
+    background: transparent;
+  }
+  .rf-crumb-outer[data-collapsed="true"] .rf-account-avatar { width: 28px; height: 28px; }
+  .rf-crumb-outer[data-collapsed="true"] .rf-account-name { display: none; }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account .rf-breadcrumb-glyph-mask,
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account .rf-breadcrumb-glyph-source { transform: none; }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > :is(a, button):hover,
+  .rf-crumb-outer[data-collapsed="true"] .rf-brand-link:hover { background: rgba(113,113,122,.10); }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > button:last-of-type:hover { background: rgba(225,29,72,.10); }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-shell:has(.rf-account-error) { width: 300px; }
+
   @media (prefers-reduced-motion: reduce) {
     .rf-crumb-shell,
     .rf-brand-link,
@@ -328,14 +382,14 @@ function BrandLogo({ src = BRAND.logoUrl, className = '' }) {
 
   return (
     <div
-      className={`rf-crumb-logo relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-black/5 dark:bg-white dark:ring-white/10 ${className}`}
+      className={`rf-crumb-logo relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ${className}`}
     >
       {showImage ? (
         <img
           src={src}
           alt={BRAND.name}
           onError={() => setImgFailed(true)}
-          className="h-full w-full scale-105 object-cover"
+          className="h-full w-full object-contain"
           draggable={false}
           decoding="async"
         />
@@ -346,57 +400,201 @@ function BrandLogo({ src = BRAND.logoUrl, className = '' }) {
   );
 }
 
-function SolidOverviewIcon({ size = 15, className = '' }) {
+const WORKSPACE_ICON_BASE = '/researchFlowIcons';
+
+function WorkspaceGlyph({ file, size = 20, className, children }) {
+  const [ready, setReady] = useState(false);
+  const src = `${WORKSPACE_ICON_BASE}/${file}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+    <span
+      aria-hidden="true"
+      data-ready={ready ? 'true' : 'false'}
+      data-icon={file}
+      className={`rf-breadcrumb-glyph inline-grid shrink-0 align-middle ${className || ''}`}
+      style={{ width: size, height: size, '--rf-breadcrumb-icon-url': `url("${src}")` }}
+    >
+      <img
+        alt="" src={src} width={size} height={size} decoding="async"
+        draggable={false} className="rf-breadcrumb-glyph-source"
+        onLoad={() => setReady(true)} onError={() => setReady(false)}
+      />
+      {ready ? (
+        <span className="rf-breadcrumb-glyph-mask" />
+      ) : (
+        <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor"
+          focusable="false" className="rf-breadcrumb-glyph-fallback">
+          {children}
+        </svg>
+      )}
+    </span>
+  );
+}
+
+function SolidOverviewIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-dashboard.png" size={size} className={className}>
       <path d="M4.5 3A2.5 2.5 0 0 0 2 5.5v4A2.5 2.5 0 0 0 4.5 12h5A2.5 2.5 0 0 0 12 9.5v-4A2.5 2.5 0 0 0 9.5 3h-5Zm10 0A2.5 2.5 0 0 0 12 5.5v1A2.5 2.5 0 0 0 14.5 9h5A2.5 2.5 0 0 0 22 6.5v-1A2.5 2.5 0 0 0 19.5 3h-5Zm0 8A2.5 2.5 0 0 0 12 13.5v5A2.5 2.5 0 0 0 14.5 21h5a2.5 2.5 0 0 0 2.5-2.5v-5a2.5 2.5 0 0 0-2.5-2.5h-5Zm-10 3A2.5 2.5 0 0 0 2 16.5v2A2.5 2.5 0 0 0 4.5 21h5a2.5 2.5 0 0 0 2.5-2.5v-2A2.5 2.5 0 0 0 9.5 14h-5Z" />
-    </svg>
+    </WorkspaceGlyph>
   );
 }
-
-function SolidProjectsIcon({ size = 15, className = '' }) {
+function SolidProjectsIcon({ size = 20, className }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z"
-      />
-    </svg>
+    <WorkspaceGlyph file="rf-projects.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" />
+    </WorkspaceGlyph>
   );
 }
-
-function SolidProjectNewIcon({ size = 15, className = '' }) {
+function SolidProjectNewIcon({ size = 20, className }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm7 6.25a1 1 0 0 1 1 1v1.75h1.75a1 1 0 1 1 0 2H13v1.75a1 1 0 1 1-2 0V14.5H9.25a1 1 0 1 1 0-2H11v-1.75a1 1 0 0 1 1-1Z"
-      />
-    </svg>
+    <WorkspaceGlyph file="rf-project-new.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm7 6.25a1 1 0 0 1 1 1v1.75h1.75a1 1 0 1 1 0 2H13v1.75a1 1 0 1 1-2 0V14.5H9.25a1 1 0 1 1 0-2H11v-1.75a1 1 0 0 1 1-1Z" />
+    </WorkspaceGlyph>
   );
 }
-
-function SolidGroupsIcon({ size = 15, className = '' }) {
+function SolidGroupsIcon({ size = 20, className }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+    <WorkspaceGlyph file="rf-users.png" size={size} className={className}>
       <path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidKeyIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-key.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M14.75 2.75a6.5 6.5 0 0 0-6.1 8.74l-5.54 5.54a1.3 1.3 0 0 0-.36.91V20c0 .72.58 1.3 1.3 1.3h2.45a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.2a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.16c.34 0 .67-.14.91-.38l.54-.54a6.5 6.5 0 1 0 1.84-12.63Zm1.65 4.4a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidIdeasIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-project-ideas.png" size={size} className={className}>
+      <path d="M12 2a7 7 0 0 0-4.38 12.46c.64.52 1.11 1.21 1.28 2.04h6.2c.17-.83.64-1.52 1.28-2.04A7 7 0 0 0 12 2ZM9 18h6a1.05 1.05 0 0 1 0 2.1H9A1.05 1.05 0 1 1 9 18Zm1.4 3.1h3.2a.8.8 0 0 1 0 1.6h-3.2a.8.8 0 0 1 0-1.6Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidTasksIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-tasks.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidVideoIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-video.png" size={size} className={className}>
+      <path d="M2.25 7.25A2.75 2.75 0 0 1 5 4.5h9a2.75 2.75 0 0 1 2.75 2.75v9.5A2.75 2.75 0 0 1 14 19.5H5a2.75 2.75 0 0 1-2.75-2.75v-9.5Zm15.75 2.2 2.75-1.83A1.3 1.3 0 0 1 22.75 8.7v6.6a1.3 1.3 0 0 1-2 1.08L18 14.55v-5.1Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidInvitationIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-invitation.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M4.5 4.5h15A2.5 2.5 0 0 1 22 7v2c-3.8 0-3.8 6 0 6v2A2.5 2.5 0 0 1 19.5 19.5h-15A2.5 2.5 0 0 1 2 17v-2c3.8 0 3.8-6 0-6V7a2.5 2.5 0 0 1 2.5-2.5Zm5 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Zm0 5.6c-2.1 0-3.8 1.35-3.8 3.05v.35h7.6v-.35c0-1.7-1.7-3.05-3.8-3.05ZM16.2 9.9a.75.75 0 0 0-.75.75v1.15H14.3a.75.75 0 0 0 0 1.5h1.15v1.15a.75.75 0 0 0 1.5 0V13.3h1.15a.75.75 0 0 0 0-1.5h-1.15v-1.15a.75.75 0 0 0-.75-.75Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidBellIcon({ size = 21, className }) {
+  return (
+    <WorkspaceGlyph file="rf-bell.png" size={size} className={className}>
+      <path d="M12 2a1.1 1.1 0 0 1 1.1 1.1v.58a6.85 6.85 0 0 1 5.75 6.75v3.52l1.34 2.02A1.35 1.35 0 0 1 19.06 18H4.94a1.35 1.35 0 0 1-1.13-2.03l1.34-2.02v-3.52a6.85 6.85 0 0 1 5.75-6.75V3.1A1.1 1.1 0 0 1 12 2ZM9.1 19.45a2.95 2.95 0 0 0 5.8 0H9.1Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidProfileIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-user.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 6.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Zm-5.4 10.6a7.72 7.72 0 0 0 10.8 0 6.2 6.2 0 0 0-10.8 0Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidSettingsIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-settings.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M10.25 2.4a1.85 1.85 0 0 1 3.5 0l.37 1.14c.28.1.55.21.81.34l1.08-.55a1.85 1.85 0 0 1 2.46.8l.88 1.52a1.85 1.85 0 0 1-.54 2.54l-.98.7c.03.29.05.59.05.89s-.02.6-.05.89l.98.7a1.85 1.85 0 0 1 .54 2.54l-.88 1.52a1.85 1.85 0 0 1-2.46.8l-1.08-.55c-.26.13-.53.24-.81.34l-.37 1.14a1.85 1.85 0 0 1-3.5 0l-.37-1.14a7.3 7.3 0 0 1-.81-.34l-1.08.55a1.85 1.85 0 0 1-2.46-.8l-.88-1.52a1.85 1.85 0 0 1 .54-2.54l.98-.7A7.2 7.2 0 0 1 6.12 12c0-.3.02-.6.05-.89l-.98-.7a1.85 1.85 0 0 1-.54-2.54l.88-1.52a1.85 1.85 0 0 1 2.46-.8l1.08.55c.26-.13.53-.24.81-.34l.37-1.14ZM12 8.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidCreditCardIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-credit-card.png" size={size} className={className}>
+      <path d="M2.25 6.75A2.75 2.75 0 0 1 5 4h14a2.75 2.75 0 0 1 2.75 2.75v10.5A2.75 2.75 0 0 1 19 20H5a2.75 2.75 0 0 1-2.75-2.75V6.75Zm2.5-.55a.55.55 0 0 0-.55.55V7.5h15.6v-.75a.55.55 0 0 0-.55-.55H4.75ZM4.2 9.7v1.55h15.6V9.7H4.2Zm2.3 4.05a1.1 1.1 0 0 0 0 2.2h4.5a1.1 1.1 0 1 0 0-2.2H6.5Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidSunIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-sun.png" size={size} className={className}>
+      <path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 1.75a1.1 1.1 0 0 1 1.1 1.1v1.55a1.1 1.1 0 1 1-2.2 0V2.85A1.1 1.1 0 0 1 12 1.75Zm0 16.7a1.1 1.1 0 0 1 1.1 1.1v1.55a1.1 1.1 0 1 1-2.2 0v-1.55a1.1 1.1 0 0 1 1.1-1.1ZM4.75 4.75a1.1 1.1 0 0 1 1.56 0l1.1 1.1a1.1 1.1 0 1 1-1.56 1.56l-1.1-1.1a1.1 1.1 0 0 1 0-1.56Zm11.84 11.84a1.1 1.1 0 0 1 1.56 0l1.1 1.1a1.1 1.1 0 1 1-1.56 1.56l-1.1-1.1a1.1 1.1 0 0 1 0-1.56ZM1.75 12a1.1 1.1 0 0 1 1.1-1.1H4.4a1.1 1.1 0 1 1 0 2.2H2.85A1.1 1.1 0 0 1 1.75 12Zm16.7 0a1.1 1.1 0 0 1 1.1-1.1h1.55a1.1 1.1 0 1 1 0 2.2h-1.55a1.1 1.1 0 0 1-1.1-1.1ZM4.75 19.25a1.1 1.1 0 0 1 0-1.56l1.1-1.1a1.1 1.1 0 1 1 1.56 1.56l-1.1 1.1a1.1 1.1 0 0 1-1.56 0ZM16.59 7.41a1.1 1.1 0 0 1 0-1.56l1.1-1.1a1.1 1.1 0 1 1 1.56 1.56l-1.1 1.1a1.1 1.1 0 0 1-1.56 0Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidMoonIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-moon.png" size={size} className={className}>
+      <path d="M11.63 2.55a.9.9 0 0 1 .98 1.02 7.45 7.45 0 0 0 8.82 8.82.9.9 0 0 1 1.02.98A9.75 9.75 0 1 1 11.63 2.55Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidLogoutIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-logout.png" size={size} className={className}>
+      <path d="M5.75 3.25A2.75 2.75 0 0 0 3 6v12a2.75 2.75 0 0 0 2.75 2.75h5.5a1.1 1.1 0 1 0 0-2.2h-5.5a.55.55 0 0 1-.55-.55V6c0-.3.25-.55.55-.55h5.5a1.1 1.1 0 1 0 0-2.2h-5.5Zm10.42 4.17a1.1 1.1 0 0 1 1.56 0l3.48 3.48a1.55 1.55 0 0 1 0 2.2l-3.48 3.48a1.1 1.1 0 1 1-1.56-1.56l1.6-1.6H10.5a1.1 1.1 0 1 1 0-2.2h7.27l-1.6-1.6a1.1 1.1 0 0 1 0-1.56Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidSpinnerIcon({ size = 18, className }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`animate-spin ${className || ''}`}>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3.2" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
     </svg>
+  );
+}
+function SolidMenuIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-menu.png" size={size} className={className}>
+      <rect x="3" y="4.75" width="18" height="2.6" rx="1.3" />
+      <rect x="3" y="10.7" width="14" height="2.6" rx="1.3" />
+      <rect x="3" y="16.65" width="18" height="2.6" rx="1.3" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidCloseIcon({ size = 19, className }) {
+  return (
+    <WorkspaceGlyph file="rf-close.png" size={size} className={className}>
+      <path d="M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidSidebarCollapseIcon({ size = 18, className }) {
+  return (
+    <WorkspaceGlyph file="rf-sidebar-collapse.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.5 2.5 0 0 0 2.5 6v12A2.5 2.5 0 0 0 5 20.5h14a2.5 2.5 0 0 0 2.5-2.5V6A2.5 2.5 0 0 0 19 3.5H5ZM9 6v12h10a.5.5 0 0 0 .5-.5v-11A.5.5 0 0 0 19 6H9Zm6.78 3.47a.85.85 0 0 1 0 1.2L14.45 12l1.33 1.33a.85.85 0 1 1-1.2 1.2l-1.93-1.93a.85.85 0 0 1 0-1.2l1.93-1.93a.85.85 0 0 1 1.2 0Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidSidebarExpandIcon({ size = 18, className }) {
+  return (
+    <WorkspaceGlyph file="rf-sidebar-expand.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.5 2.5 0 0 0 2.5 6v12A2.5 2.5 0 0 0 5 20.5h14a2.5 2.5 0 0 0 2.5-2.5V6A2.5 2.5 0 0 0 19 3.5H5ZM9 6v12h10a.5.5 0 0 0 .5-.5v-11A.5.5 0 0 0 19 6H9Zm3.47 3.47a.85.85 0 0 1 1.2 0l1.93 1.93a.85.85 0 0 1 0 1.2l-1.93 1.93a.85.85 0 1 1-1.2-1.2L13.8 12l-1.33-1.33a.85.85 0 0 1 0-1.2Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidSearchIcon({ size = 19, className }) {
+  return (
+    <WorkspaceGlyph file="rf-search.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidChevronRightIcon({ size = 15, className }) {
+  return (
+    <WorkspaceGlyph file="rf-chevron-right.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M9.47 6.22a.75.75 0 0 1 1.06 0l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06L14.19 12 9.47 7.28a.75.75 0 0 1 0-1.06Z" />
+    </WorkspaceGlyph>
   );
 }
 
-function SolidTasksIcon({ size = 15, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z"
-      />
-    </svg>
-  );
-}
 
 function SolidSubmissionIcon({ size = 15, className = '' }) {
   return (
@@ -405,74 +603,6 @@ function SolidSubmissionIcon({ size = 15, className = '' }) {
         fillRule="evenodd"
         clipRule="evenodd"
         d="M8.75 2.25A2 2 0 0 0 6.75 4.25v.5H5.75A2.75 2.75 0 0 0 3 7.5v11.75A2.75 2.75 0 0 0 5.75 22h12.5A2.75 2.75 0 0 0 21 19.25V7.5a2.75 2.75 0 0 0-2.75-2.75h-1v-.5a2 2 0 0 0-2-2h-6.5Zm7.03 8.53a1 1 0 0 0-1.42-1.4l-3.46 3.5-1.25-1.25a1 1 0 1 0-1.42 1.4l1.96 1.96a1 1 0 0 0 1.42 0l4.17-4.21Z"
-      />
-    </svg>
-  );
-}
-
-function SolidIdeasIcon({ size = 15, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M12 2a7 7 0 0 0-4.38 12.46c.64.52 1.11 1.21 1.28 2.04h6.2c.17-.83.64-1.52 1.28-2.04A7 7 0 0 0 12 2ZM9 18h6a1.05 1.05 0 0 1 0 2.1H9A1.05 1.05 0 1 1 9 18Zm1.4 3.1h3.2a.8.8 0 0 1 0 1.6h-3.2a.8.8 0 0 1 0-1.6Z" />
-    </svg>
-  );
-}
-
-function SolidVideoIcon({ size = 15, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M2.25 7.25A2.75 2.75 0 0 1 5 4.5h9a2.75 2.75 0 0 1 2.75 2.75v9.5A2.75 2.75 0 0 1 14 19.5H5a2.75 2.75 0 0 1-2.75-2.75v-9.5Zm15.75 2.2 2.75-1.83A1.3 1.3 0 0 1 22.75 8.7v6.6a1.3 1.3 0 0 1-2 1.08L18 14.55v-5.1Z" />
-    </svg>
-  );
-}
-
-function SolidMailIcon({ size = 15, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M2.25 6.75A2.75 2.75 0 0 1 5 4h14a2.75 2.75 0 0 1 2.75 2.75v.75l-9.03 5.27a1.45 1.45 0 0 1-1.44 0L2.25 7.5v-.75Zm0 2.73v7.77A2.75 2.75 0 0 0 5 20h14a2.75 2.75 0 0 0 2.75-2.75V9.48l-8.16 4.76a3.15 3.15 0 0 1-3.18 0L2.25 9.48Z" />
-    </svg>
-  );
-}
-
-function SolidBellIcon({ size = 15, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M12 2a1.1 1.1 0 0 1 1.1 1.1v.58a6.85 6.85 0 0 1 5.75 6.75v3.52l1.34 2.02A1.35 1.35 0 0 1 19.06 18H4.94a1.35 1.35 0 0 1-1.13-2.03l1.34-2.02v-3.52a6.85 6.85 0 0 1 5.75-6.75V3.1A1.1 1.1 0 0 1 12 2ZM9.1 19.45a2.95 2.95 0 0 0 5.8 0H9.1Z" />
-    </svg>
-  );
-}
-
-function SolidKeyIcon({ size = 15, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M14.75 2.75a6.5 6.5 0 0 0-6.1 8.74l-5.54 5.54a1.3 1.3 0 0 0-.36.91V20c0 .72.58 1.3 1.3 1.3h2.45a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.2a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.16c.34 0 .67-.14.91-.38l.54-.54a6.5 6.5 0 1 0 1.84-12.63Zm1.65 4.4a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3Z"
-      />
-    </svg>
-  );
-}
-
-function SolidProfileIcon({ size = 15, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 6.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Zm-5.4 10.6a7.72 7.72 0 0 0 10.8 0 6.2 6.2 0 0 0-10.8 0Z"
-      />
-    </svg>
-  );
-}
-
-function SolidSettingsIcon({ size = 15, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M10.25 2.4a1.85 1.85 0 0 1 3.5 0l.37 1.14c.28.1.55.21.81.34l1.08-.55a1.85 1.85 0 0 1 2.46.8l.88 1.52a1.85 1.85 0 0 1-.54 2.54l-.98.7c.03.29.05.59.05.89s-.02.6-.05.89l.98.7a1.85 1.85 0 0 1 .54 2.54l-.88 1.52a1.85 1.85 0 0 1-2.46.8l-1.08-.55c-.26.13-.53.24-.81.34l-.37 1.14a1.85 1.85 0 0 1-3.5 0l-.37-1.14a7.3 7.3 0 0 1-.81-.34l-1.08.55a1.85 1.85 0 0 1-2.46-.8l-.88-1.52a1.85 1.85 0 0 1 .54-2.54l.98-.7A7.2 7.2 0 0 1 6.12 12c0-.3.02-.6.05-.89l-.98-.7a1.85 1.85 0 0 1-.54-2.54l.88-1.52a1.85 1.85 0 0 1 2.46-.8l1.08.55c.26-.13.53-.24.81-.34l.37-1.14ZM12 8.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z"
       />
     </svg>
   );
@@ -490,44 +620,7 @@ function SolidDocumentIcon({ size = 15, className = '' }) {
   );
 }
 
-function SolidSunIcon({ size = 20, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 1.75a1.1 1.1 0 0 1 1.1 1.1v1.55a1.1 1.1 0 1 1-2.2 0V2.85A1.1 1.1 0 0 1 12 1.75Zm0 16.7a1.1 1.1 0 0 1 1.1 1.1v1.55a1.1 1.1 0 1 1-2.2 0v-1.55a1.1 1.1 0 0 1 1.1-1.1ZM4.75 4.75a1.1 1.1 0 0 1 1.56 0l1.1 1.1a1.1 1.1 0 1 1-1.56 1.56l-1.1-1.1a1.1 1.1 0 0 1 0-1.56Zm11.84 11.84a1.1 1.1 0 0 1 1.56 0l1.1 1.1a1.1 1.1 0 1 1-1.56 1.56l-1.1-1.1a1.1 1.1 0 0 1 0-1.56ZM1.75 12a1.1 1.1 0 0 1 1.1-1.1H4.4a1.1 1.1 0 1 1 0 2.2H2.85A1.1 1.1 0 0 1 1.75 12Zm16.7 0a1.1 1.1 0 0 1 1.1-1.1h1.55a1.1 1.1 0 1 1 0 2.2h-1.55a1.1 1.1 0 0 1-1.1-1.1ZM4.75 19.25a1.1 1.1 0 0 1 0-1.56l1.1-1.1a1.1 1.1 0 1 1 1.56 1.56l-1.1 1.1a1.1 1.1 0 0 1-1.56 0ZM16.59 7.41a1.1 1.1 0 0 1 0-1.56l1.1-1.1a1.1 1.1 0 1 1 1.56 1.56l-1.1 1.1a1.1 1.1 0 0 1-1.56 0Z" />
-    </svg>
-  );
-}
-function SolidMoonIcon({ size = 20, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M11.63 2.55a.9.9 0 0 1 .98 1.02 7.45 7.45 0 0 0 8.82 8.82.9.9 0 0 1 1.02.98A9.75 9.75 0 1 1 11.63 2.55Z" />
-    </svg>
-  );
-}
-function SolidLogoutIcon({ size = 20, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M5.75 3.25A2.75 2.75 0 0 0 3 6v12a2.75 2.75 0 0 0 2.75 2.75h5.5a1.1 1.1 0 1 0 0-2.2h-5.5a.55.55 0 0 1-.55-.55V6c0-.3.25-.55.55-.55h5.5a1.1 1.1 0 1 0 0-2.2h-5.5Zm10.42 4.17a1.1 1.1 0 0 1 1.56 0l3.48 3.48a1.55 1.55 0 0 1 0 2.2l-3.48 3.48a1.1 1.1 0 1 1-1.56-1.56l1.6-1.6H10.5a1.1 1.1 0 1 1 0-2.2h7.27l-1.6-1.6a1.1 1.1 0 0 1 0-1.56Z" />
-    </svg>
-  );
-}
-function SolidSpinnerIcon({ size = 18, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`animate-spin ${className || ''}`}>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3.2" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function SolidChevronRightIcon({ size = 14, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M9.22 6.22a1.1 1.1 0 0 1 1.56 0l5 5a1.1 1.1 0 0 1 0 1.56l-5 5a1.1 1.1 0 1 1-1.56-1.56L13.44 12 9.22 7.78a1.1 1.1 0 0 1 0-1.56Z" />
-    </svg>
-  );
-}
-
+const SolidMailIcon = SolidInvitationIcon;
 const ICON_NAME_MAP = {
   Home: SolidOverviewIcon,
   LayoutDashboard: SolidOverviewIcon,
@@ -554,14 +647,14 @@ const ICON_NAME_MAP = {
 };
 
 const ROUTE_LABEL_MAP = {
-  dashboard: 'Dashboard',
+  dashboard: 'Overview',
   groups: 'My Groups',
-  projects: 'Projects',
+  projects: 'My Projects',
   new: 'New Project',
-  join: 'Join',
-  tasks: 'Tasks',
-  ideas: 'Ideas',
-  meetings: 'Meetings',
+  join: 'Join by ID',
+  tasks: 'My Tasks',
+  ideas: 'Ideas Library',
+  meetings: 'Meeting Room',
   invitations: 'Invitations',
   notifications: 'Notifications',
   profile: 'Profile',
@@ -648,6 +741,8 @@ function resolveSymmetricIcon(item) {
     if (item.to === '/app/projects/new') return SolidProjectNewIcon;
     if (item.to === '/app/projects/join') return SolidKeyIcon;
     if (item.to.startsWith('/app/projects')) return SolidProjectsIcon;
+    if (/\/submissions?(?:\/|$)/.test(item.to)) return SolidSubmissionIcon;
+    if (item.to.startsWith('/app/billing')) return SolidCreditCardIcon;
     if (item.to.startsWith('/app/groups')) return SolidGroupsIcon;
     if (item.to.startsWith('/app/tasks')) return SolidTasksIcon;
     if (item.to.startsWith('/app/ideas')) return SolidIdeasIcon;
@@ -671,9 +766,9 @@ function resolveSymmetricIcon(item) {
 
 const crumb =
   'relative z-10 inline-flex h-9 shrink-0 touch-manipulation items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold leading-none transition-colors duration-200 sm:text-[13.5px]';
-const current = 'rf-crumb-active-enter cursor-default select-none bg-zinc-950 text-white dark:bg-white dark:text-zinc-950';
+const current = 'rf-crumb-active-enter cursor-default select-none bg-[#eef3ff] text-[#3159d4] dark:bg-[#202c45] dark:text-[#a5bfff]';
 const crumbLink =
-  'text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-400 dark:hover:text-white';
+  'text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-300 dark:hover:text-white';
 
 const EMPTY_BOX = { x: 0, y: 0, width: 0, height: 0, visible: false };
 
@@ -755,7 +850,7 @@ function BreadcrumbAccountActions() {
         aria-label={themeLabel}
         className={`${iconButton} border-zinc-200/90 bg-white text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white`}
       >
-        <ThemeIcon size={17} />
+        <ThemeIcon size={19} />
       </button>
 
       <button
@@ -765,9 +860,9 @@ function BreadcrumbAccountActions() {
         title={isSigningOut ? 'Logging out…' : 'Logout'}
         aria-label={isSigningOut ? 'Logging out' : 'Logout'}
         aria-busy={isSigningOut}
-        className={`${iconButton} border-rose-200/80 bg-rose-50 text-rose-600 hover:bg-rose-100 focus-visible:outline-rose-500 dark:border-rose-500/25 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-500/20`}
+        className={`${iconButton} border-rose-200/80 bg-rose-50 text-rose-600 hover:bg-rose-100 focus-visible:outline-rose-500 dark:border-rose-500/25 dark:bg-rose-950/40 dark:text-rose-400 dark:hover:bg-rose-500/20`}
       >
-        {isSigningOut ? <SolidSpinnerIcon size={16} /> : <SolidLogoutIcon size={17} />}
+        {isSigningOut ? <SolidSpinnerIcon size={16} /> : <SolidLogoutIcon size={19} />}
       </button>
       {signOutError && (
         <span role="alert" className="rf-account-error max-w-[8rem] text-xs font-medium leading-tight text-rose-600 dark:text-rose-300">{signOutError}</span>
@@ -886,11 +981,7 @@ export default function StudentGroupBreadcrumb({
       }));
     }
 
-    const baseList =
-      historyTrail.length > 1 &&
-      historyTrail[historyTrail.length - 1]?.to === hierarchyNodes[hierarchyNodes.length - 1]?.to
-        ? historyTrail
-        : hierarchyNodes;
+    const baseList = hierarchyNodes;
 
     return baseList.map((node, idx) => ({
       ...node,
@@ -959,7 +1050,7 @@ export default function StudentGroupBreadcrumb({
             <ol
               ref={trackRef}
               onMouseLeave={handleTrackLeave}
-              className="rf-crumb-track isolate flex w-fit max-w-full items-center gap-1.5 py-0.5 text-zinc-600 dark:text-zinc-400"
+              className="rf-crumb-track isolate flex w-max min-w-full items-center gap-1.5 py-0.5 text-zinc-600 dark:text-zinc-400"
             >
               <span
                 aria-hidden="true"
@@ -987,7 +1078,7 @@ export default function StudentGroupBreadcrumb({
                 >
                   <SolidOverviewIcon
                     size={15}
-                    className="shrink-0 text-zinc-500 transition-colors duration-200 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
+                    className="shrink-0 text-zinc-500 transition-colors duration-200 group-hover:text-zinc-950 dark:text-zinc-300 dark:group-hover:text-white"
                   />
                   <span>Workspace</span>
                 </Link>
@@ -1005,7 +1096,7 @@ export default function StudentGroupBreadcrumb({
                   >
                     <SolidChevronRightIcon
                       size={14}
-                      className="shrink-0 text-zinc-400 dark:text-zinc-600"
+                      className="shrink-0 text-zinc-400 dark:text-zinc-500"
                     />
                     {isLast || !item.to ? (
                       <span
@@ -1038,7 +1129,7 @@ export default function StudentGroupBreadcrumb({
                         {Icon && (
                           <Icon
                             size={15}
-                            className="shrink-0 text-zinc-500 transition-colors duration-200 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
+                            className="shrink-0 text-zinc-500 transition-colors duration-200 group-hover:text-zinc-950 dark:text-zinc-300 dark:group-hover:text-white"
                           />
                         )}
                         <span>{item.label}</span>

@@ -1,6 +1,7 @@
 import { Children, isValidElement, createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { createPortal } from 'react-dom';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 
 /*
  * ResearchFlow | Project Workspace Views
@@ -10,12 +11,13 @@ import { createPortal } from 'react-dom';
  */
 
 export function WorkspacePngIcon({ file, path, rule='evenodd', size=16, className='' }) {
-  const [loaded,setLoaded]=useState(false);
-  const [failed,setFailed]=useState(false);
   const url='/researchFlowIcons/'+file;
-  return <span aria-hidden="true" className={'rf-existing-icon shrink-0 '+(className||'')} style={{display:'inline-grid',width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',flexShrink:0}}>
-    {!failed&&<img src={url} alt="" width={size} height={size} draggable={false} onLoad={()=>setLoaded(true)} onError={()=>setFailed(true)} style={{gridArea:'1 / 1',opacity:0,width:'100%',height:'100%',pointerEvents:'none'}}/>}
-    {loaded&&!failed?<span style={{gridArea:'1 / 1',background:'currentColor',mask:'url("'+url+'") center / contain no-repeat',WebkitMask:'url("'+url+'") center / contain no-repeat',width:'100%',height:'100%'}}/>:<svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{gridArea:'1 / 1'}}><path d={path} fillRule={rule} clipRule={rule}/></svg>}
+  const [result,setResult]=useState(null);
+  const loaded=result?.url===url&&result.ok;
+  const failed=result?.url===url&&!result.ok;
+  return <span aria-hidden="true" className={'rf-existing-icon inline-grid shrink-0 '+(className||'')} style={{width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',flexShrink:0}}>
+    {!failed&&<img key={url} src={url} alt="" width={size} height={size} draggable={false} decoding="async" loading="lazy" onLoad={()=>setResult({url,ok:true})} onError={()=>setResult({url,ok:false})} style={{gridArea:'1 / 1',opacity:0,width:'100%',height:'100%',pointerEvents:'none'}}/>}
+    {loaded?<span style={{gridArea:'1 / 1',background:'currentColor',mask:'url("'+url+'") center / contain no-repeat',WebkitMask:'url("'+url+'") center / contain no-repeat',width:'100%',height:'100%'}}/>:<svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{gridArea:'1 / 1'}}><path d={path} fillRule={rule} clipRule={rule}/></svg>}
   </span>;
 }
 
@@ -24,49 +26,63 @@ const s = (path, file) => function SolidIcon({ size = 17, className = '' }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={'shrink-0 '+className}><path d={path} fillRule="evenodd" clipRule="evenodd" /></svg>;
 };
 const I = {
-  grid: s('M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z'),
+  grid: s('M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z', 'rf-view-grid.png'),
   layers: s('M12 2 2 7l10 5 10-5zM4 10l8 4 8-4 2 1-10 5-10-5zm0 4 8 4 8-4 2 1-10 5-10-5z', 'rf-layers.png'),
-  list: s('M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z'),
-  board: s('M3 4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4Zm7 0a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2V4Zm7 0a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V4Z'),
-  gantt: s('M2 4h2v16H2zm4 1h9v3H6zm4 6h11v3H10zm-4 6h7v3H6z'),
+  list: s('M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z', 'rf-view-list.png'),
+  board: s('M3 4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4Zm7 0a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2V4Zm7 0a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V4Z', 'rf-folder-kanban.png'),
+  gantt: s('M2 4h2v16H2zm4 1h9v3H6zm4 6h11v3H10zm-4 6h7v3H6z', 'rf-view-gantt.png'),
   calendar: s('M5 2h2v3h10V2h2v3h2v17H3V5h2zm0 8v10h14V10zm2 2h3v3H7zm5 0h4v3h-4z', 'rf-calendar.png'),
-  chart: s('M3 20h18v2H3zm2-8h4v6H5zm5-6h4v12h-4zm5-3h4v15h-4z'),
-  table: s('M3 3h18v18H3zm2 5h14V5H5zm0 2v4h6v-4zm8 0v4h6v-4zM5 16v3h6v-3zm8 0v3h6v-3z'),
-  timeline: s('M3 2h2v20H3zM7 3h12v5H7zm0 7h9v5H7zm0 7h14v5H7z'),
-  activity: s('M1 11h5l3-7 4.5 12 2.5-5H23v2.5h-5.5L13 22 8.8 10l-1.4 3.5H1z'),
+  chart: s('M3 20h18v2H3zm2-8h4v6H5zm5-6h4v12h-4zm5-3h4v15h-4z', 'rf-view-chart.png'),
+  table: s('M3 3h18v18H3zm2 5h14V5H5zm0 2v4h6v-4zm8 0v4h6v-4zM5 16v3h6v-3zm8 0v3h6v-3z', 'rf-view-table.png'),
+  timeline: s('M3 2h2v20H3zM7 3h12v5H7zm0 7h9v5H7zm0 7h14v5H7z', 'rf-view-timeline.png'),
+  activity: s('M1 11h5l3-7 4.5 12 2.5-5H23v2.5h-5.5L13 22 8.8 10l-1.4 3.5H1z', 'rf-activity.png'),
   users: s('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 3.29-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm15 0c0-2.06-1-3.4-2.36-4.55 3.3-.76 6.86 1.4 6.86 4.55v.25c0 .83-.67 1.5-1.5 1.5h-3z', 'rf-users.png'),
-  tree: s('M8 2h8v6H8zm3 7h2v3h7v4h2v6h-6v-6h2v-2H6v2h2v6H2v-6h2v-4h7z'),
-  pinMap: s('M12 2a7.5 7.5 0 0 0-7.5 7.5c0 5.5 7.5 12.5 7.5 12.5s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z'),
-  image: s('M3 3h18v18H3zm5 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM5 19h14l-5-7-4 5-2-2z'),
+  tree: s('M8 2h8v6H8zm3 7h2v3h7v4h2v6h-6v-6h2v-2H6v2h2v6H2v-6h2v-4h7z', 'rf-view-mindmap.png'),
+  pinMap: s('M12 2a7.5 7.5 0 0 0-7.5 7.5c0 5.5 7.5 12.5 7.5 12.5s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z', 'rf-view-map-pin.png'),
+  image: s('M3 3h18v18H3zm5 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM5 19h14l-5-7-4 5-2-2z', 'rf-image-icon.png'),
   doc: s('M5 2h9l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 2v4h4ZM6 11v2h10v-2Zm0 4v2h8v-2Z', 'rf-file.png'),
   pen: s('M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z', 'rf-edit.png'),
-  form: s('M9 2a2 2 0 0 0-2 2v1H5.5A2.5 2.5 0 0 0 3 7.5v12A2.5 2.5 0 0 0 5.5 22h13a2.5 2.5 0 0 0 2.5-2.5v-12A2.5 2.5 0 0 0 18.5 5H17V4a2 2 0 0 0-2-2H9Zm0 2h6v2H9V4Zm-1.5 7.25a.9.9 0 0 1 .9-.9h7.2a.9.9 0 1 1 0 1.8H8.4a.9.9 0 0 1-.9-.9Zm0 4a.9.9 0 0 1 .9-.9h5.2a.9.9 0 1 1 0 1.8H8.4a.9.9 0 0 1-.9-.9Z'),
+  form: s('M9 2a2 2 0 0 0-2 2v1H5.5A2.5 2.5 0 0 0 3 7.5v12A2.5 2.5 0 0 0 5.5 22h13a2.5 2.5 0 0 0 2.5-2.5v-12A2.5 2.5 0 0 0 18.5 5H17V4a2 2 0 0 0-2-2H9Zm0 2h6v2H9V4Zm-1.5 7.25a.9.9 0 0 1 .9-.9h7.2a.9.9 0 1 1 0 1.8H8.4a.9.9 0 0 1-.9-.9Zm0 4a.9.9 0 0 1 .9-.9h5.2a.9.9 0 1 1 0 1.8H8.4a.9.9 0 0 1-.9-.9Z', 'rf-clipboard-list.png'),
   code: s('M7.4 5 1 12l6.4 7 2-2L5 12l4.4-5zm9.2 0-2 2 4.4 5-4.4 5 2 2 6.4-7zM12 4h2.5L12 20H9.5z', 'rf-code.png'),
   folder: s('M2 5a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v12H2zM5 11h14v2H5z', 'rf-projects.png'),
-  blank: s('M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm1 3v12h14V6z'),
-  pie: s('M11 2v10h10A10 10 0 1 1 11 2zm2 0a10 10 0 0 1 9 8h-9z'),
+  blank: s('M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm1 3v12h14V6z', 'rf-file-text.png'),
+  pie: s('M11 2v10h10A10 10 0 1 1 11 2zm2 0a10 10 0 0 1 9 8h-9z', 'rf-view-pie.png'),
   target: s('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'rf-objective.png'),
-  brief: s('M9 2h6v4h5a2 2 0 0 1 2 2v12H2V8a2 2 0 0 1 2-2h5zm2 2v2h2V4zM4 11h16v3h-6v2h-4v-2H4z'),
+  brief: s('M9 2h6v4h5a2 2 0 0 1 2 2v12H2V8a2 2 0 0 1 2-2h5zm2 2v2h2V4zM4 11h16v3h-6v2h-4v-2H4z', 'rf-briefcase.png'),
   check: s('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 1 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0z', 'rf-check.png'),
-  message: s('M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5h12v2H6zm0 4h8v2H6z'),
+  message: s('M4 3h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5h12v2H6zm0 4h8v2H6z', 'rf-message-square.png'),
   hash: s('M8 3h3l-1 5h5l1-5h3l-1 5h4v3h-5l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4zm1 8-1 3h5l1-3z', 'rf-hash.png'),
-  spark: s('M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM20 2l1 2 2 1-2 1-1 2-1-2-2-1 2-1z'),
-  robot: s('M11 2h2v4h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6zM7 10v4h3v-4zm7 0v4h3v-4zM8 17v2h8v-2z'),
+  spark: s('M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM20 2l1 2 2 1-2 1-1 2-1-2-2-1 2-1z', 'rf-sparkles.png'),
+  robot: s('M11 2h2v4h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6zM7 10v4h3v-4zm7 0v4h3v-4zM8 17v2h8v-2z', 'rf-tech-ai.png'),
   video: s('M3 5h13v14H3zm14 5 5-4v12l-5-4z', 'rf-video.png'),
   plus: s('M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5z', 'rf-add.png'),
   x: s('M6 4 12 10 18 4l2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z', 'rf-close.png'),
   search: s('M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87 1.84-1.84-3.87-3.87A7.75 7.75 0 0 0 10.75 3zm0 2.6a5.15 5.15 0 1 1 0 10.3 5.15 5.15 0 0 1 0-10.3z', 'rf-search.png'),
-  pin: s('M8 2h8v3l-2 2v5l4 3v2h-5v5h-2v-5H6v-2l4-3V7L8 5z'),
+  pin: s('M8 2h8v3l-2 2v5l4 3v2h-5v5h-2v-5H6v-2l4-3V7L8 5z', 'rf-view-pin.png'),
   lock: s('M12 2a5 5 0 0 1 5 5v3h3v12H4V10h3V7a5 5 0 0 1 5-5zm-3 8h6V7a3 3 0 1 0-6 0zm3 3a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7z', 'rf-lock.png'),
-  dots: s('M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'),
-  arrow: s('M6 4h4v6h11v4H10v6h-4l-5-8z'),
-  right: s('M18 4h-4v6H3v4h11v6h4l5-8z'),
-  upload: s('M12 2l6 6-2 2-2.5-2.5V16h-3V7.5L8 10 6 8zM2 15h3v4h14v-4h3v7H2z'),
-  download: s('M10.5 2h3v9l2.5-2.5 2 2-6 6-6-6 2-2 2.5 2.5zM2 15h3v4h14v-4h3v7H2z'),
-  settings: s('M10 2h4l1 3 3-1 3 3-1 3 3 1v3l-3 1 1 3-3 3-3-1-1 3h-4l-1-3-3 1-3-3 1-3-3-1v-3l3-1-1-3 3-3 3 1zm2 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'),
+  dots: s('M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', 'rf-view-more.png'),
+  arrow: s('M6 4h4v6h11v4H10v6h-4l-5-8z', 'rf-arrow-left.png'),
+  right: s('M18 4h-4v6H3v4h11v6h4l5-8z', 'rf-arrow-right.png'),
+  upload: s('M12 2l6 6-2 2-2.5-2.5V16h-3V7.5L8 10 6 8zM2 15h3v4h14v-4h3v7H2z', 'rf-upload.png'),
+  download: s('M10.5 2h3v9l2.5-2.5 2 2-6 6-6-6 2-2 2.5 2.5zM2 15h3v4h14v-4h3v7H2z', 'rf-download.png'),
+  settings: s('M10 2h4l1 3 3-1 3 3-1 3 3 1v3l-3 1 1 3-3 3-3-1-1 3h-4l-1-3-3 1-3-3 1-3-3-1v-3l3-1-1-3 3-3 3 1zm2 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'rf-settings.png'),
   trash: s('M9 2h6l1 2h5v2H3V4h5zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zm4 2v8h2v-8zm4 0v8h2v-8z', 'rf-trash.png'),
   link: s('M8.5 6h3v2.5h-3a3.5 3.5 0 0 0 0 7h3V18h-3a6 6 0 0 1 0-12zm7 0a6 6 0 0 1 0 12h-3v-2.5h3a3.5 3.5 0 0 0 0-7h-3V6zM7 11h10v2H7z', 'rf-link.png'),
   info: s('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 9h2v7h-2zm1-6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z', 'rf-info.png'),
+  clock: s('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 4h2v5l4 3-1.2 1.6L11 12z', 'rf-clock.png'),
+  deadline: s('M4 2h2v20H4zm3 1h13l-3 5 3 5H7z', 'rf-deadline.png'),
+  user: s('M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM3 22v-3a9 9 0 0 1 18 0v3z', 'rf-user.png'),
+  priority: s('M4 3h2v18H4zm3 0h13l-3 5 3 5H7z', 'rf-priority.png'),
+  filter: s('M3 5h18v2H3zm4 6h10v2H7zm4 6h2v2h-2z', 'rf-sliders.png'),
+  chevron: s('M5 8l7 7 7-7 2 2-9 9-9-9z', 'rf-chevron-down.png'),
+  reset: s('M5 5V2L1 7l4 5V8a7 7 0 1 1 2 9l-2 2A10 10 0 1 0 5 5z', 'rf-reset.png'),
+  save: s('M3 2h15l4 4v16H2V2zm3 2v6h12V4zm1 10v6h10v-6z', 'rf-save.png'),
+  copy: s('M7 2h15v16h-3V5H7zm-5 5h15v15H2z', 'rf-copy.png'),
+  eye: s('M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12zm11-4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'rf-eye.png'),
+  leader: s('M2 5l5 4 5-6 5 6 5-4-3 13H5zm3 15h14v2H5z', 'rf-team-leader.png'),
+  registration: s('M3 3h18v18H3zm4 4v4h4V7zm6 0v2h5V7zm0 4v2h5v-2zM6 16v2h12v-2z', 'rf-graduation-cap.png'),
+  checkCircle: s('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 14-4-4 1.5-1.5 2.5 2.5 6-6 1.5 1.5z', 'rf-check-circle.png'),
+  task: s('M4 3h16v18H4zm3 6 3 3 6-6 1 1-7 7-4-4z', 'rf-tasks.png'),
 };
 
 // Original ResearchFlow WorkspaceExtensions visual tokens. Keep the existing nav silhouette.
@@ -725,6 +741,117 @@ const css = `
   .rfwv .wv-picker .wv-picker-tools{padding-block:3px;}
 }
 @container rfwv (max-width:420px){.rfwv .wv-card{border-radius:24px;}.rfwv .wv-field,.rfwv .wv-textarea,.rfwv .wv-search input{font-size:16px;}}
+
+/* ResearchFlow compact view system — matches the project workspace pills and surfaces. */
+:where(.rf-existing-icon){display:inline-grid;}
+.rfwv{--wv-radius:24px;--wv-panel:#fafafa;--wv-active:#edf2f6;--wv-hover:#f4f4f5;}
+.dark .rfwv,.rfwv.rfwv-dark{--wv-panel:#222225;--wv-active:#303b47;--wv-hover:#2b2b2e;}
+.rf-view-active{background:#3d5875!important;color:#fff!important;}
+.rf-view-active .rf-view-tab,.rf-view-active [data-rf-tab-menu],.rf-view-active .rf-existing-icon{color:#fff!important;}
+.dark .rf-view-active{background:#4b6582!important;}
+.rf-view-active .rf-wv-tab-label{color:#fff;}
+.rf-wv-nav-scroll{min-width:0;flex:1 1 auto;}
+.rf-wv-nav-controls{flex:0 0 auto;}
+.rfwv .wv-content-enter{padding:clamp(12px,2vw,20px);}
+.rfwv .wv-header{align-items:center;gap:10px;padding-bottom:14px;margin-bottom:15px;border-bottom:1px solid var(--wv-line);}
+.rfwv .wv-header .wv-heading{align-items:center;}
+.rfwv .wv-heading>div{min-width:0;}
+.rfwv .wv-heading h2{font-size:clamp(18px,2vw,21px);line-height:1.3;}
+.rfwv .wv-scope{flex:none;font-weight:600;color:var(--wv-muted);}
+.rfwv .wv-card,.rfwv .wv-analysis-panel{border-radius:var(--wv-radius);box-shadow:0 1px 2px rgb(24 24 27 / .025);}
+.rfwv .wv-analysis-panel{padding:14px;}
+.rfwv .wv-stack{gap:12px;}
+.rfwv .wv-row{border-radius:20px;gap:10px;padding:11px 12px;}
+.rfwv .wv-row-main{flex:1 1 105px;}
+.rfwv .wv-row-main h3,.rfwv .wv-text-button{font-size:14px;line-height:1.45;}
+.rfwv .wv-row:hover,.rfwv .wv-gallery-card:hover{border-color:color-mix(in srgb,var(--wv-accent) 28%,var(--wv-line));}
+.rfwv .wv-btn{min-height:42px;font-size:13px;padding:9px 15px;gap:7px;}
+.rfwv .wv-icon-button{width:38px;height:38px;border:1px solid var(--wv-line);background:var(--wv-bg);}
+.rfwv .wv-chip{white-space:nowrap;font-size:11px;min-height:25px;padding:5px 9px;}
+.rfwv .wv-toolbar{display:flex;align-items:center;gap:8px;padding:7px;border:1px solid var(--wv-line);border-radius:999px;background:var(--wv-bg);min-width:0;}
+.rfwv .wv-toolbar .wv-search{flex:1 1 0;min-width:0;border-color:transparent;}
+.rfwv .wv-toolbar>.wv-chip{margin-right:5px;}
+.rfwv .wv-toolbar>.wv-btn{flex:0 0 auto;white-space:nowrap;}
+.rfwv .wv-filter-active{background:var(--wv-active);border-color:var(--wv-accent);}
+.rfwv .wv-filter-panel{padding:12px;border:1px solid var(--wv-line);border-radius:22px;background:var(--wv-bg);animation:wv-enter .16s ease;}
+.rfwv .wv-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.rfwv .wv-filter-grid label{min-width:0;}
+.rfwv .wv-filter-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;}
+.rfwv .wv-result-heading{padding:2px 3px;margin:0;}
+.rfwv .wv-result-heading h3{font-size:15px;}
+.rfwv .wv-count{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:var(--wv-active);color:var(--wv-ink);font-size:11px;font-weight:700;flex:none;font-variant-numeric:tabular-nums;}
+.rfwv .wv-up{transform:rotate(180deg);}
+.rfwv .wv-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;}
+.rfwv .wv-status{border:0;background:var(--wv-panel);color:var(--wv-muted);}
+.rfwv .wv-status[data-status=completed]{color:#087f5b;background:#e8f8f0;}
+.rfwv .wv-status[data-status=in_progress]{color:#1769ad;background:#eff6ff;}
+.rfwv .wv-status[data-status=blocked]{color:#be3653;background:#fff0f2;}
+.dark .rfwv .wv-status[data-status=completed],.rfwv.rfwv-dark .wv-status[data-status=completed]{color:#7edcb0;background:#153b2d;}
+.dark .rfwv .wv-status[data-status=in_progress],.rfwv.rfwv-dark .wv-status[data-status=in_progress]{color:#a0ccff;background:#20344c;}
+.dark .rfwv .wv-status[data-status=blocked],.rfwv.rfwv-dark .wv-status[data-status=blocked]{color:#fda4af;background:#442531;}
+.rfwv .wv-task-meta{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:4px;font-size:12px;line-height:1.4;color:var(--wv-muted);}
+.rfwv :is(.wv-task-meta>span,.wv-inline-meta,.wv-priority,.wv-leader){display:inline-flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere;}
+.rfwv .wv-priority{text-transform:capitalize;color:var(--wv-muted);font-size:12px;}
+.rfwv .wv-priority[data-priority=urgent],.rfwv .wv-overdue{color:var(--wv-danger)!important;}
+.rfwv .wv-priority[data-priority=high],.rfwv .wv-leader{color:#b47816;}
+.dark .rfwv :is(.wv-priority[data-priority=high],.wv-leader),.rfwv.rfwv-dark :is(.wv-priority[data-priority=high],.wv-leader){color:#fbbf24;}
+.rfwv .wv-priority[data-priority=medium]{color:#3975c9;}
+.dark .rfwv .wv-priority[data-priority=medium],.rfwv.rfwv-dark .wv-priority[data-priority=medium]{color:#93c5fd;}
+.rfwv .wv-table-shell{border:1px solid var(--wv-line);border-radius:22px;}
+.rfwv .wv-table-title{display:flex;align-items:center;gap:9px;min-width:0;}
+.rfwv .wv-table-title .wv-text-button{min-width:0;flex:1;}
+.rfwv .wv-responsive-table{min-width:650px;}
+.rfwv .wv-responsive-table th{font-size:12px;font-weight:650;}
+.rfwv .wv-responsive-table td{padding:12px 10px;}
+.rfwv .wv-responsive-table tbody tr:hover{background:var(--wv-hover);}
+.rfwv .wv-pagination,.rfwv .wv-more-rows{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:5px 0;}
+.rfwv .wv-more-rows{justify-content:center;}
+.rfwv .wv-board-scroll{display:flex;gap:10px;align-items:stretch;padding:1px 1px 8px;scroll-snap-type:x proximity;}
+.rfwv .wv-board-col{min-width:245px;flex:1 0 245px;border-radius:22px;padding:10px;scroll-snap-align:start;}
+.rfwv .wv-board-heading{display:flex;align-items:center;gap:8px;padding:5px 3px 8px;}
+.rfwv .wv-board-heading h3{flex:1;}
+.rfwv .wv-task-card{border-radius:18px;padding:12px;margin-top:7px;display:grid;gap:8px;}
+.rfwv .wv-task-card .wv-task-meta{flex-direction:column;align-items:flex-start;gap:6px;margin:0;}
+.rfwv .wv-task-card .rf-workspace-select-trigger{min-height:38px;font-size:12px;}
+.rfwv .wv-board-more{margin-top:9px;width:100%;}
+.rfwv .wv-board-empty{padding:18px 10px;border:1px dashed var(--wv-line);border-radius:14px;font-size:12px;text-align:center;color:var(--wv-muted);}
+.rfwv .wv-stat{display:flex;align-items:center;gap:10px;padding:13px;background:var(--wv-bg);border-radius:22px;}
+.rfwv .wv-stat strong{font-size:23px;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums;}
+.rfwv .wv-stat .wv-row-main{flex:1;}
+.rfwv .wv-progress-value{font-size:26px;font-weight:700;color:var(--wv-good);font-variant-numeric:tabular-nums;}
+.rfwv .wv-completion-panel .wv-bar{height:11px;margin-top:12px;}
+.rfwv .wv-panel-title{margin-bottom:14px;}
+.rfwv .wv-detail-list{display:grid;margin-top:10px;}
+.rfwv .wv-detail-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--wv-line);font-size:12px;}
+.rfwv .wv-detail-row>span{display:flex;align-items:center;gap:7px;color:var(--wv-muted);min-width:0;}
+.rfwv .wv-detail-row strong{max-width:58%;text-align:right;overflow-wrap:anywhere;font-weight:650;}
+.rfwv .wv-member-card .wv-heading{flex:initial;align-items:center;}
+.rfwv .wv-team-photo{width:40px;height:40px;}
+.rfwv .wv-gallery-card{display:grid;gap:12px;align-content:start;}
+.rfwv .wv-gallery-card .wv-heading{align-items:center;min-height:48px;}
+.rfwv .wv-gallery-card h3{overflow-wrap:anywhere;}
+.rfwv .wv-gallery-open{width:100%;}
+.rfwv .wv-timeline{display:grid;gap:10px;}
+.rfwv .wv-timeline[style*="border-left"]>div{position:relative;}
+.rfwv .wv-timeline[style*="border-left"]>div:before{content:"";position:absolute;left:-17px;top:6px;width:8px;height:8px;background:var(--wv-accent);border-radius:50%;box-shadow:0 0 0 3px var(--wv-bg);}
+.rfwv .wv-activity-row{align-items:flex-start;}
+.rfwv .wv-activity-row .wv-inline-meta{margin-top:5px;}
+.rfwv .wv-empty{padding:25px 14px;border:1px dashed var(--wv-line);background:var(--wv-panel);border-radius:22px;}
+.rfwv .wv-empty-icon{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 10px;background:var(--wv-bg);border:1px solid var(--wv-line);border-radius:50%;color:var(--wv-muted);}
+.rfwv .wv-empty-icon svg,.rfwv .wv-empty-icon .rf-existing-icon{margin:0!important;}
+.rfwv .wv-view-loading{display:flex;align-items:center;justify-content:center;gap:10px;min-height:90px;color:var(--wv-muted);font-size:13px;}
+.rfwv .wv-label{font-size:12px;}
+.rfwv .wv-picker-item{border-radius:999px;min-height:44px;padding:6px 9px;}
+.rfwv .wv-picker-item[aria-pressed=true]{background:var(--wv-active);font-weight:700;color:var(--wv-ink);}
+.rfwv .wv-added{display:inline-flex;align-items:center;gap:3px;color:var(--wv-good);font-size:10px;}
+.rfwv .wv-picker-selected-mark{transform:rotate(-90deg);}
+.rfwv .wv-day{border-radius:13px;}
+.dark .rfwv .wv-day[data-today=true]>strong,.rfwv.rfwv-dark .wv-day[data-today=true]>strong{color:#18181b!important;}
+.rfwv .wv-cal-event{border-radius:7px;}
+@container rfwv (min-width:750px){.rfwv .wv-filter-grid{grid-template-columns:repeat(4,minmax(0,1fr));}.rfwv .wv-analysis-panel{padding:17px;}}
+@container rfwv (max-width:600px){.rfwv .wv-responsive-table{min-width:0;display:block;}.rfwv .wv-responsive-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}.rfwv .wv-responsive-table tbody{display:grid;gap:9px;}.rfwv .wv-responsive-table tr{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--wv-line);border-radius:20px;padding:6px 10px;}.rfwv .wv-responsive-table td{display:grid;gap:3px;padding:8px 6px;border:0;min-width:0;overflow-wrap:anywhere;}.rfwv .wv-responsive-table td:before{content:attr(data-label);font-size:10px;color:var(--wv-muted);}.rfwv .wv-responsive-table td:first-child{grid-column:1/-1;border-bottom:1px solid var(--wv-line);}.rfwv .wv-responsive-table td:first-child:before{display:none;}.rfwv .wv-responsive-table .wv-chip{justify-self:start;}.rfwv .wv-table-shell{border:0;}.rfwv .wv-board-col{min-width:226px;flex-basis:226px;}.rfwv .wv-board-scroll{scroll-snap-type:x mandatory;}}
+@container rfwv (max-width:420px){.rfwv .wv-content-enter{padding:12px;}.rfwv .wv-header .wv-heading{flex-basis:100%;}.rfwv .wv-header{padding-bottom:10px;margin-bottom:12px;}.rfwv .wv-scope{margin-left:0;}.rfwv .wv-toolbar{padding:5px;gap:5px;}.rfwv .wv-toolbar>.wv-btn{font-size:11px;padding:8px 10px;gap:5px;}.rfwv .wv-toolbar>.wv-chip{font-size:10px;padding:4px 6px;margin-right:0;}.rfwv .wv-toolbar .wv-search{padding:0 9px;gap:5px;}.rfwv .wv-toolbar .wv-search input{font-size:16px;}.rfwv .wv-stat{padding:10px;gap:7px;}.rfwv .wv-stat strong{font-size:20px;}.rfwv .wv-stat .wv-muted{font-size:11px;}.rfwv .wv-task-row{flex-wrap:wrap;}.rfwv .wv-task-row .wv-row-main{flex-basis:60%;}.rfwv .wv-task-row .wv-status{margin-left:42px;}.rfwv .wv-detail-row{gap:6px;font-size:11px;}.rfwv .wv-filter-panel{padding:10px;}}
+@media(prefers-reduced-motion:reduce){.rfwv .wv-filter-panel{animation:none;}}
 `;
 
 function Glyph({icon:Icon,tone='slate',small=false}){
@@ -737,7 +864,7 @@ function IconBtn({icon:Icon,label,...props}){
   return <button data-square-btn type="button" className="wv-icon-button" aria-label={label} title={label} {...props}><Icon size={16}/></button>;
 }
 function Empty({title,description,icon:Icon=I.folder}){
-  return <div className="wv-empty"><Icon size={25}/><h3>{title}</h3>{description&&<p className="wv-muted">{description}</p>}</div>;
+  return <div className="wv-empty"><span className="wv-empty-icon"><Icon size={25}/></span><h3>{title}</h3>{description&&<p className="wv-muted">{description}</p>}</div>;
 }
 function ViewPreview({item}){
   const type=item.renderer||({noticeboard:'channel',archived:'table',attachments:'collection',backlog:'table',releases:'timeline','legacy-docs':'document','legacy-reports':'report','legacy-timeline':'timeline','legacy-forms':'form',task:'form'}[item.key])||'table';
@@ -764,13 +891,14 @@ function ViewPreview({item}){
   else if(type==='embed'||type==='clip')visual=<div className="wv-mini wv-mini-browser"><div/><div>{type==='clip'?<I.video size={32}/>:<I.code size={32}/>}</div></div>;
   else if(type==='prompt')visual=<div className="wv-mini wv-mini-split"><span style={{color:'var(--preview-accent)'}}><item.icon size={39}/></span><div className="wv-mini-lines">{lines(5)}</div></div>;
   else visual=<div className="wv-mini wv-mini-lines" style={{padding:13}}>{lines(6)}</div>;
-  return <div className="wv-preview" style={{'--preview-accent':colors[item.tone]||colors.slate}}><div className="wv-preview-head"><Glyph icon={item.icon} tone={item.tone} small/><span className="wv-preview-pill">Layout preview</span></div><div aria-hidden="true">{visual}</div></div>;
+  return <div className="wv-preview" style={{'--preview-accent':colors[item.tone]||colors.slate}}><div className="wv-preview-head"><Glyph icon={item.icon} tone={item.tone} small/><span className="wv-preview-pill">Preview</span></div><div aria-hidden="true">{visual}</div></div>;
 }
 function Notice({children}){return <div className="wv-note"><I.info size={15}/><span>{children}</span></div>;}
 function Search({value,onChange,placeholder='Search…'}){
   return <div className="wv-search"><I.search size={16}/><input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)}/>{value&&<IconBtn icon={I.x} label="Clear search" onClick={()=>onChange('')}/>}</div>;
 }
 function Spinner(){return <span className="wv-spinner" aria-hidden="true"/>;}
+function ViewLoading({children}){return <div className="wv-view-loading" role="status"><RunningRabbit size={30}/><span>{children}</span></div>;}
 function CloseButton({onClick,disabled}){return <button data-square-btn type="button" className="wv-close" aria-label="Close" disabled={disabled} onClick={onClick}><I.x size={14}/></button>;}
 function useNativeSurface(ref){
   useLayoutEffect(()=>{
@@ -977,7 +1105,7 @@ export default function ProjectWorkspaceView({
   const model=getNavModel(store,personal);
   const active=selected?CATALOG.get(selected):null;
   const visible=model.visible.length?model.visible:model.all.filter(t=>t.id==='overview');
-  const canModify=row=>Boolean(row&&(localId(row.id)||isLeader||(store.userId&&row.created_by===store.userId)));
+  const canModify=row=>Boolean(row&&(localId(row.id)||(canCreateShared&&(isLeader||(store.userId&&row.created_by===store.userId)))));
   const report=e=>toast.error(e?.message||'Could not save workspace change');
   const updatePersonal=fn=>{try{personal.update(fn);return true;}catch(e){report(e);return false;}};
   const run=async (fn,operation='saving')=>{
@@ -1022,6 +1150,7 @@ export default function ProjectWorkspaceView({
   const create=async(item,title,isPrivate,isPinned)=>{
     if(!item||item.action)throw Error('Choose a view.');
     const label=trim(title)||item.label;
+    if(!isPrivate&&(!canCreateShared||store.isLoading||store.isError))throw Error('Shared views are unavailable.');
     let row;
     if(item.legacy){
       if(isPrivate)throw Error('Existing modules use shared project data; add a shared shortcut instead.');
@@ -1172,26 +1301,26 @@ export default function ProjectWorkspaceView({
             onDragEnd={()=>{setDrag(null);setOver(null);}}
             onDragOver={e=>{if(drag&&isLeader){e.preventDefault();setOver(t.id);const el=scrollRef.current;if(el){const r=el.getBoundingClientRect();if(e.clientX<r.left+36)el.scrollLeft-=14;else if(e.clientX>r.right-36)el.scrollLeft+=14;}}}}
             onDrop={e=>{e.preventDefault();if(drag&&isLeader){const from=visible.findIndex(v=>v.id===drag);move(drag,index-from,true);}setDrag(null);setOver(null);}}
-            className={'group flex shrink-0 items-center rounded-full transition-all duration-200 '+(tab===t.id?'bg-[#DADBDD] dark:bg-[#505359] ':'')+(drag===t.id?'scale-95 opacity-50 ':'')+(over===t.id&&drag!==t.id?'ring-2 ring-sky-400 ':'')}>
+            className={'group flex shrink-0 items-center rounded-full transition-all duration-200 '+(tab===t.id?'rf-view-active ':'')+(drag===t.id?'scale-95 opacity-50 ':'')+(over===t.id&&drag!==t.id?'ring-2 ring-sky-400 ':'')}>
             <div className="relative ml-2 hidden h-7 w-7 shrink-0 place-items-center sm:grid">
               <Icon size={15} className={canShowOptions?'group-hover:opacity-0 group-focus-within:opacity-0':''}/>
               {canShowOptions&&<button type="button" data-rf-tab-menu aria-label={'Options for '+t.title}
                 className="absolute inset-0 grid place-items-center rounded-full text-zinc-500 opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setDialog(null);setMenu(menu?.id===t.id?null:{id:t.id,left:Math.max(8,Math.min(window.innerWidth-205,r.left)),top:Math.max(8,Math.min(r.bottom+6,window.innerHeight-312))});}}>•••</button>}
+                onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setDialog(null);setMenu(menu?.id===t.id?null:{id:t.id,left:Math.max(8,Math.min(window.innerWidth-205,r.left)),top:Math.max(8,Math.min(r.bottom+6,window.innerHeight-312))});}}><I.dots size={15}/></button>}
             </div>
             <button type="button" onClick={()=>selectTab(t.id)} aria-label={t.title} title={t.title} aria-current={tab===t.id?'page':undefined}
-              className="inline-flex h-11 w-11 shrink-0 justify-center items-center whitespace-nowrap rounded-full p-0 sm:h-10 sm:w-auto sm:min-w-0 sm:pl-1 sm:pr-3 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
-              <Icon size={19} className="sm:hidden"/><span className="hidden sm:inline rf-wv-tab-label">{t.title}</span>
-              {personal.pinned.includes(t.id)&&<I.pin size={11} className="ml-1 hidden sm:inline text-zinc-500"/>}
+              className="rf-view-tab inline-flex h-11 shrink-0 justify-center items-center gap-1.5 whitespace-nowrap rounded-full px-3 sm:h-10 sm:min-w-0 sm:pl-1 sm:pr-3 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+              <span className="sm:hidden"><Icon size={17}/></span><span className="rf-wv-tab-label">{t.title}</span>
+              {personal.pinned.includes(t.id)&&<span className="ml-1 hidden sm:inline text-zinc-500"><I.pin size={11}/></span>}
             </button>
             {canShowOptions&&tab===t.id&&<button type="button" data-rf-tab-menu aria-label={'Options for '+t.title} className="grid h-11 w-8 shrink-0 place-items-center text-zinc-500 sm:hidden" disabled={busy} onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setMenu({id:t.id,left:Math.max(8,Math.min(window.innerWidth-214,r.left)),top:Math.max(8,Math.min(r.bottom+6,window.innerHeight-312))});}}><I.dots size={14}/></button>}
           </div>;
         })}
       </nav>
     </div><div className="rf-wv-nav-controls">
-        {isLeader&&<button type="button" aria-label="Appearance" title="Appearance" className={originalAction+' shrink-0 !h-11 !w-11 !p-0 sm:!w-auto sm:!px-4'} disabled={store.isError||store.isLoading} onClick={()=>{setMenu(null);setDialog('appearance');}}><I.grid size={17}/><span className="hidden sm:inline">Appearance</span></button>}
+        {isLeader&&<button type="button" aria-label="Appearance" title="Appearance" className={originalAction+' shrink-0 !h-11 !w-11 !p-0 sm:!w-auto sm:!px-4'} disabled={store.isError||store.isLoading} onClick={()=>{setMenu(null);setDialog('appearance');}}><I.settings size={17}/><span className="hidden sm:inline">Appearance</span></button>}
         <button ref={plusRef} type="button" data-rf-view-picker aria-label="Add view to navigation" aria-expanded={dialog==='catalog'} title="Add view to navigation"
-          className={originalAction+' shrink-0 !h-11 !w-11 !p-0'} disabled={busy} onClick={()=>openCatalog()}><I.plus size={16}/></button>
+          className={originalAction+' shrink-0 !h-11 !w-11 !p-0'} disabled={busy} onClick={()=>openCatalog()}><I.plus size={17}/></button>
       </div></div>
 
     {menu&&typeof document!=='undefined'&&createPortal((()=>{
@@ -1237,9 +1366,9 @@ export default function ProjectWorkspaceView({
               {items.map(item=>{
                 const added=matching(item),selectedItem=selected===item.key;
                 return <button data-square-btn key={item.key} type="button" aria-pressed={selectedItem} disabled={busy} onClick={()=>choose(item)} className="wv-picker-item">
-                  <span className={'grid h-7 w-7 shrink-0 place-items-center rounded-lg '+(originalIconTones[item.tone]||originalIconTones.slate)}><item.icon size={15}/></span>
+                  <span className={'grid h-8 w-8 shrink-0 place-items-center rounded-full '+(originalIconTones[item.tone]||originalIconTones.slate)}><item.icon size={15}/></span>
                   <span className="wv-picker-item-name">{item.label}</span>
-                  {added&&!model.hidden.has(added.id)&&<span className="wv-added">Added</span>}
+                  {added&&!model.hidden.has(added.id)&&<span className="wv-added"><I.check size={12}/> Added</span>}{selectedItem&&<I.chevron size={12} className="wv-picker-selected-mark"/>}
                 </button>;
               })}
             </section>;
@@ -1275,7 +1404,7 @@ export default function ProjectWorkspaceView({
               </div>}
             </div>
             <div className="wv-picker-footer" aria-live="polite" aria-atomic="true">
-              <Btn disabled={busy||closing} onClick={()=>setDialog(null)}>Close</Btn>
+              <Btn disabled={busy||closing} onClick={()=>setDialog(null)}><I.x size={14}/>Close</Btn>
               {(added||removing)&&<Btn className="wv-danger" disabled={busy||visible.length<=1} onClick={()=>removeTab(existing.id,{shared:isLeader&&!localId(existing.row?.id),keepPicker:true})}>{pending==='removing'?<><Spinner/>Removing…</>:'Remove'}</Btn>}
               {existing?<Btn primary disabled={busy||!canRestore} onClick={()=>openExisting(active)}>{pending==='opening'?<><Spinner/>Opening…</>:added?'Open':'Add view'}</Btn>:<Btn primary disabled={!trim(name)||busy||unavailable||(privateView&&!!active.legacy)} onClick={addSelected}>{pending==='adding'?<><Spinner/>Adding…</>:'Add view'}</Btn>}
             </div>
@@ -1283,7 +1412,7 @@ export default function ProjectWorkspaceView({
         })()}
       </div>
     </PickerSurface>}
-    {store.isError&&<p role="alert" className="mt-2 flex items-center gap-2 rounded-full bg-rose-50 px-4 py-2 text-xs text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"><I.info size={14}/>Workspace extensions unavailable. Run workspace_upgrade.sql, then refresh.<button type="button" disabled={store.isFetching} onClick={()=>store.refetch()} className="ml-auto font-semibold underline">{store.isFetching?'Retrying…':'Retry'}</button></p>}
+    {store.isError&&<p role="alert" className="mt-2 flex items-center gap-2 rounded-full bg-rose-50 px-4 py-2 text-xs text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"><I.info size={14}/>Workspace views are currently unavailable. Refresh or try again.<button type="button" disabled={store.isFetching} onClick={()=>store.refetch()} className="ml-auto font-semibold underline">{store.isFetching?'Retrying…':'Retry'}</button></p>}
 
     {dialog==='manage'&&<Modal title="Customize workspace tabs" closing={closing} busy={busy} icon={I.settings} onClose={()=>setDialog(null)} narrow>
       <Notice>Pin, rename, hide and order tabs for this account on this browser. Shared views are not deleted by hiding them.</Notice>
@@ -1326,7 +1455,7 @@ export default function ProjectWorkspaceView({
 ------------------------------------------------------- */
 const STATUSES = [
   ['todo','To do','#94a3b8'],['in_progress','In progress','#3975c9'],
-  ['blocked','Blocked','#d47b2b'],['completed','Completed','#26966d'],
+  ['blocked','Blocked','#d24f66'],['completed','Completed','#26966d'],
 ];
 const LABELS=Object.fromEntries(STATUSES.map(([key,label])=>[key,label]));
 const STATUS_COLORS=Object.fromEntries(STATUSES.map(([key,_,color])=>[key,color]));
@@ -1345,9 +1474,16 @@ const memberId=t=>t?.assignee?.id??t?.assigned_to??null;
 const nameOf=(members,id)=>members.find(m=>String(m.student_id)===String(id))?.student?.full_name||'Member';
 const assigneeName=(task,members)=>task.assignee?.full_name||(memberId(task)?nameOf(members,memberId(task)):'Unassigned');
 const taskMatches=(task,q,members)=>[task.title,task.description,task.priority,statusName(task.status),assigneeName(task,members)].filter(Boolean).join(' ').toLowerCase().includes(q.toLowerCase().trim());
-function Status({value}){return <span className="wv-chip"><span style={{display:'inline-block',width:7,height:7,borderRadius:'50%',background:STATUS_COLORS[value]||'#94a3b8'}}/>{statusName(value)}</span>;}
-function TaskTitle({task,onOpen}){return <button type="button" className="wv-text-button" onClick={()=>onOpen(task.id)}>{task.title||'Untitled task'}</button>;}
-function TaskRow({task,members,onOpen}){return <div className="wv-row"><Glyph icon={I.check} tone={task.status==='completed'?'green':'blue'} small/><div className="wv-row-main"><TaskTitle task={task} onOpen={onOpen}/><p className="wv-muted">{assigneeName(task,members)} · {displayDay(task.due_date)}</p></div><Status value={task.status}/></div>;}
+function Status({value}){return <span className="wv-chip wv-status" data-status={value||'other'}><span className="wv-status-dot" style={{background:STATUS_COLORS[value]||'#94a3b8'}}/>{statusName(value)}</span>;}
+function TaskTitle({task,onOpen}){return <button type="button" className="wv-text-button" onClick={()=>onOpen?.(task.id)}>{task.title||'Untitled task'}</button>;}
+function isOverdue(task){return task.status!=='completed'&&Boolean(dayKey(task.due_date))&&dayKey(task.due_date)<todayKey();}
+function Priority({value}){return <span className="wv-priority" data-priority={value||'none'}><I.priority size={13}/>{value||'Not set'}</span>;}
+function TaskMeta({task,members}){return <div className="wv-task-meta"><span><I.user size={13}/>{assigneeName(task,members)}</span><span className={isOverdue(task)?'wv-overdue':''}><I.calendar size={13}/>{displayDay(task.due_date)}</span><Priority value={task.priority}/></div>;}
+function TaskRow({task,members,onOpen}){return <div className="wv-row wv-task-row"><Glyph icon={task.status==='completed'?I.checkCircle:I.task} tone={task.status==='completed'?'green':task.status==='blocked'?'red':'blue'} small/><div className="wv-row-main"><TaskTitle task={task} onOpen={onOpen}/><TaskMeta task={task} members={members}/></div><Status value={task.status}/></div>;}
+function ViewMetric({icon,tone,label,value}){return <div className="wv-stat"><Glyph icon={icon} tone={tone} small/><div className="wv-row-main"><p className="wv-muted">{label}</p><strong>{value}</strong></div></div>;}
+function useVisibleRows(rows,initial=8){const [limit,setLimit]=useState(initial);return {items:rows.slice(0,limit),remaining:Math.max(0,rows.length-limit),showMore:()=>setLimit(n=>n+initial),showLess:()=>setLimit(initial),expanded:limit>initial};}
+function MoreRows({remaining,expanded,showMore,showLess}){return (remaining>0||expanded)&&<div className="wv-more-rows">{remaining>0&&<Btn onClick={showMore}>See more <span className="wv-count">{remaining}</span><I.chevron size={13}/></Btn>}{expanded&&<Btn onClick={showLess}>Show less <I.chevron size={13} className="wv-up"/></Btn>}</div>;}
+function TaskRows({tasks,members,onOpen,initial=8}){const shown=useVisibleRows(tasks,initial);return <><div className="wv-list">{shown.items.map(task=><TaskRow key={task.id} task={task} members={members} onOpen={onOpen}/>)}</div><MoreRows {...shown}/></>;}
 export function WorkspaceSelect({ id: controlId, value, onChange, children, disabled, label, className = '', style, 'aria-label': ariaLabel, 'aria-required': required, 'aria-invalid': invalid, 'aria-describedby': describedBy }) {
   const options = Children.toArray(children).filter((option) => isValidElement(option) && option.type === 'option').map((option) => ({
     value: String(option.props.value ?? ''),
@@ -1523,32 +1659,37 @@ export function WorkspaceSelect({ id: controlId, value, onChange, children, disa
 
 
 function TaskCollection({tasks,members,onOpen,table=true}){
-  const [query,setQuery]=useState('');
-  const [status,setStatus]=useState('all');
-  const [assignee,setAssignee]=useState('all');
-  const [priority,setPriority]=useState('all');
-  const [sort,setSort]=useState('due');
+  const [query,setQuery]=useState(''),[status,setStatus]=useState('all'),[assignee,setAssignee]=useState('all'),[priority,setPriority]=useState('all'),[sort,setSort]=useState('due'),[filtersOpen,setFiltersOpen]=useState(false),[page,setPage]=useState(1);
+  const priorities=['urgent','high','medium','low'];
   const shown=useMemo(()=>{
     const rows=tasks.filter(t=>taskMatches(t,query,members)&&(status==='all'||t.status===status)&&(priority==='all'||t.priority===priority)&&(assignee==='all'||(assignee==='none'?!memberId(t):String(memberId(t))===assignee)));
-    return rows.sort((a,b)=>sort==='name'?String(a.title).localeCompare(String(b.title)):sort==='priority'?['urgent','high','medium','low'].indexOf(a.priority)-['urgent','high','medium','low'].indexOf(b.priority):(dayNum(a.due_date)??Infinity)-(dayNum(b.due_date)??Infinity));
+    const rank=v=>priorities.includes(v)?priorities.indexOf(v):priorities.length;
+    return rows.sort((a,b)=>sort==='name'?String(a.title||'').localeCompare(String(b.title||'')):sort==='priority'?rank(a.priority)-rank(b.priority):(dayNum(a.due_date)??Number.MAX_SAFE_INTEGER)-(dayNum(b.due_date)??Number.MAX_SAFE_INTEGER));
   },[tasks,members,query,status,priority,assignee,sort]);
+  const filterCount=Number(status!=='all')+Number(assignee!=='all')+Number(priority!=='all')+Number(sort!=='due');
+  const size=12,pages=Math.max(1,Math.ceil(shown.length/size)),current=Math.min(page,pages),visible=shown.slice((current-1)*size,current*size);
+  const change=setter=>value=>{setter(value);setPage(1);};
+  const reset=()=>{setStatus('all');setAssignee('all');setPriority('all');setSort('due');setQuery('');setPage(1);};
   return <div className="wv-stack">
-    <div className="wv-actions"><Search value={query} onChange={setQuery} placeholder="Search project tasks…"/><WorkspaceSelect aria-label="Task status" className="wv-field" style={{width:'auto',flex:'1 1 109px'}} value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{STATUSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</WorkspaceSelect><WorkspaceSelect aria-label="Assignee" className="wv-field" style={{width:'auto',flex:'1 1 115px'}} value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="all">All assignees</option><option value="none">Unassigned</option>{members.map(m=><option key={m.student_id} value={m.student_id}>{m.student?.full_name||'Member'}</option>)}</WorkspaceSelect></div>
-    <div className="wv-actions"><WorkspaceSelect aria-label="Priority" className="wv-field" style={{width:'auto'}} value={priority} onChange={e=>setPriority(e.target.value)}><option value="all">All priorities</option>{['low','medium','high','urgent'].map(p=><option key={p} value={p}>{p}</option>)}</WorkspaceSelect><WorkspaceSelect aria-label="Sort tasks" className="wv-field" style={{width:'auto'}} value={sort} onChange={e=>setSort(e.target.value)}><option value="due">Due date</option><option value="name">Name</option><option value="priority">Priority</option></WorkspaceSelect><span className="wv-muted">{shown.length} of {tasks.length} tasks</span></div>
-    {!shown.length?<Empty title="No matching tasks" description="Create tasks or change the filters." icon={I.list}/>:table?<div className="wv-scroll" style={{border:'1px solid var(--wv-line)',borderRadius:15}}><table className="wv-table"><thead><tr><th>Task</th><th>Status</th><th>Assignee</th><th>Priority</th><th>Due date</th></tr></thead><tbody>{shown.map(t=><tr key={t.id}><td style={{minWidth:180}}><TaskTitle task={t} onOpen={onOpen}/></td><td><Status value={t.status}/></td><td>{assigneeName(t,members)}</td><td style={{textTransform:'capitalize'}}>{t.priority||'—'}</td><td style={{whiteSpace:'nowrap'}}>{displayDay(t.due_date)}</td></tr>)}</tbody></table></div>:shown.map(t=><TaskRow key={t.id} task={t} members={members} onOpen={onOpen}/>)}
+    <div className="wv-toolbar"><Search value={query} onChange={change(setQuery)} placeholder="Search project tasks…"/><Btn aria-expanded={filtersOpen} className={filtersOpen?'wv-filter-active':''} onClick={()=>setFiltersOpen(v=>!v)}><I.filter size={16}/>Filter {filterCount>0&&<span className="wv-count">{filterCount}</span>}<I.chevron size={13} className={filtersOpen?'wv-up':''}/></Btn></div>
+    {filtersOpen&&<div className="wv-filter-panel"><div className="wv-filter-grid"><label><span className="wv-label">Status</span><WorkspaceSelect aria-label="Task status" value={status} onChange={e=>change(setStatus)(e.target.value)}><option value="all">All statuses</option>{STATUSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Assignee</span><WorkspaceSelect aria-label="Assignee" value={assignee} onChange={e=>change(setAssignee)(e.target.value)}><option value="all">All assignees</option><option value="none">Unassigned</option>{members.map(m=><option key={m.student_id} value={m.student_id}>{m.student?.full_name||m.full_name||'Member'}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Priority</span><WorkspaceSelect aria-label="Priority" value={priority} onChange={e=>change(setPriority)(e.target.value)}><option value="all">All priorities</option>{['low','medium','high','urgent'].map(p=><option key={p} value={p}>{p[0].toUpperCase()+p.slice(1)}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Sort by</span><WorkspaceSelect aria-label="Sort tasks" value={sort} onChange={e=>change(setSort)(e.target.value)}><option value="due">Due date</option><option value="name">Name</option><option value="priority">Priority</option></WorkspaceSelect></label></div><div className="wv-filter-footer"><Btn onClick={reset}><I.reset size={14}/>Reset</Btn><Btn primary onClick={()=>setFiltersOpen(false)}>Done</Btn></div></div>}
+    <div className="wv-section-title wv-result-heading"><h3>Project tasks</h3><span className="wv-chip"><I.task size={13}/>{shown.length} of {tasks.length}</span></div>
+    {!shown.length?<Empty title="No matching tasks" description={tasks.length?'Change your search or filters.':'Create tasks in the project workspace.'} icon={I.task}/>:table?<div className="wv-scroll wv-table-shell"><table className="wv-table wv-responsive-table"><thead><tr><th>Task</th><th>Status</th><th>Assignee</th><th>Priority</th><th>Due date</th></tr></thead><tbody>{visible.map(t=><tr key={t.id}><td data-label="Task"><div className="wv-table-title"><Glyph icon={I.task} tone={t.status==='completed'?'green':'slate'} small/><TaskTitle task={t} onOpen={onOpen}/></div></td><td data-label="Status"><Status value={t.status}/></td><td data-label="Assignee"><span className="wv-inline-meta"><I.user size={14}/>{assigneeName(t,members)}</span></td><td data-label="Priority"><Priority value={t.priority}/></td><td data-label="Due date"><span className={'wv-inline-meta '+(isOverdue(t)?'wv-overdue':'')}><I.calendar size={14}/>{displayDay(t.due_date)}</span></td></tr>)}</tbody></table></div>:<div className="wv-list">{visible.map(t=><TaskRow key={t.id} task={t} members={members} onOpen={onOpen}/>)}</div>}
+    {pages>1&&<div className="wv-pagination"><span className="wv-muted">{(current-1)*size+1}–{Math.min(current*size,shown.length)} of {shown.length}</span><div className="wv-actions"><IconBtn icon={I.arrow} label="Previous page" disabled={current===1} onClick={()=>setPage(current-1)}/><span className="wv-small">{current} / {pages}</span><IconBtn icon={I.right} label="Next page" disabled={current===pages} onClick={()=>setPage(current+1)}/></div></div>}
   </div>;
 }
 function Board({tasks,members,onOpen,onMove,canMove}){
-  const [query,setQuery]=useState('');
-  const [moving,setMoving]=useState(null);
+  const [query,setQuery]=useState(''),[moving,setMoving]=useState(null),[limits,setLimits]=useState({});
+  const busyRef=useRef(false);
   const filtered=tasks.filter(t=>taskMatches(t,query,members));
+  const stages=[...STATUSES];if(filtered.some(t=>!LABELS[t.status]))stages.push(['other','Other','#64748b']);
   const move=async(task,status)=>{
-    if(!canMove(task)||moving||status===task.status)return;
-    setMoving(task.id);
+    if(!canMove(task)||busyRef.current||status===task.status)return;
+    busyRef.current=true;setMoving(task.id);
     try{await onMove(task,status);}catch(e){/* Existing mutation shows its own error. */}
-    finally{setMoving(null);}
+    finally{busyRef.current=false;setMoving(null);}
   };
-  return <div className="wv-stack"><Search value={query} onChange={setQuery} placeholder="Search board…"/><div className="wv-scroll" style={{display:'flex',gap:10,alignItems:'stretch',paddingBottom:5}}>{STATUSES.map(([key,label,color])=>{const items=filtered.filter(t=>t.status===key);return <section className="wv-board-col" key={key}><div style={{display:'flex',alignItems:'center',gap:6}}><span style={{width:9,height:9,borderRadius:50,background:color}}/><h3 style={{flex:1}}>{label}</h3><span className="wv-chip">{items.length}</span></div>{items.map(t=><article className="wv-task-card" key={t.id}><TaskTitle task={t} onOpen={onOpen}/><p className="wv-muted" style={{margin:'5px 0'}}>{assigneeName(t,members)} · {displayDay(t.due_date)}</p>{canMove(t)&&<WorkspaceSelect aria-label={'Move '+t.title} value={t.status} disabled={moving===t.id} className="wv-field" onChange={e=>move(t,e.target.value)}>{STATUSES.map(([status,label])=><option key={status} value={status}>{label}</option>)}</WorkspaceSelect>}</article>)}{!items.length&&<p className="wv-muted" style={{padding:'15px 0'}}>No tasks</p>}</section>;})}</div></div>;
+  return <div className="wv-stack"><div className="wv-toolbar"><Search value={query} onChange={v=>{setQuery(v);setLimits({});}} placeholder="Search board…"/><span className="wv-chip"><I.task size={14}/>{filtered.length} tasks</span></div><div className="wv-scroll wv-board-scroll" role="region" aria-label="Task board" tabIndex={0}>{stages.map(([key,label,color])=>{const items=filtered.filter(t=>key==='other'?!LABELS[t.status]:t.status===key);const limit=limits[key]||6;return <section className="wv-board-col" key={key}><div className="wv-board-heading"><span className="wv-status-dot" style={{background:color}}/><h3>{label}</h3><span className="wv-count">{items.length}</span></div>{items.slice(0,limit).map(t=><article className="wv-task-card" key={t.id}><div className="wv-table-title"><Glyph icon={I.task} tone={t.status==='completed'?'green':'slate'} small/><TaskTitle task={t} onOpen={onOpen}/></div><TaskMeta task={t} members={members}/>{canMove(t)&&<WorkspaceSelect aria-label={'Move '+t.title} value={t.status} disabled={moving!==null} onChange={e=>move(t,e.target.value)}>{!LABELS[t.status]&&<option value={t.status||''}>Other</option>}{STATUSES.map(([status,label])=><option key={status} value={status}>{label}</option>)}</WorkspaceSelect>}</article>)}{items.length>limit&&<Btn className="wv-board-more" onClick={()=>setLimits(v=>({...v,[key]:limit+6}))}>See more ({items.length-limit})</Btn>}{!items.length&&<p className="wv-board-empty">No tasks</p>}</section>;})}</div></div>;
 }
 function CalendarView({tasks,members,onOpen}){
   const [month,setMonth]=useState(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);});
@@ -1563,7 +1704,7 @@ function CalendarView({tasks,members,onOpen}){
   return <div className="wv-stack">
     <div className="wv-actions" style={{justifyContent:'space-between'}}><h3>{month.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h3><div className="wv-actions"><Btn onClick={()=>change(-1)} aria-label="Previous month"><I.arrow size={14}/></Btn><Btn onClick={()=>{const d=new Date();setMonth(new Date(d.getFullYear(),d.getMonth(),1));setSelected(todayKey());}}>Today</Btn><Btn onClick={()=>change(1)} aria-label="Next month"><I.right size={14}/></Btn></div></div>
     <div className="wv-cal">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=><span className="wv-small" key={d} style={{textAlign:'center',padding:4}}>{d}</span>)}{Array.from({length:42},(_,i)=>shiftDay(start,i)).map(day=>{const items=byDay.get(day)||[];return <button data-square-btn type="button" className="wv-day" key={day} aria-label={displayDay(day)+', '+items.length+' deadlines'} aria-pressed={selected===day} data-today={day===todayKey()} style={{opacity:day.startsWith(monthKey)?1:.5}} onClick={()=>setSelected(day)}><strong style={{color:day===todayKey()?'#3975c9':undefined}}>{Number(day.slice(-2))}</strong><span className="wv-cal-dots" style={{gap:3,flexWrap:'wrap'}}>{items.slice(0,3).map(t=><span key={t.id} style={{width:6,height:6,borderRadius:'50%',background:STATUS_COLORS[t.status]||'#94a3b8'}}/>)}</span>{items.slice(0,2).map(t=><span key={t.id} className="wv-cal-event" style={{'--event-color':STATUS_COLORS[t.status]||'#94a3b8'}} title={t.title}>{t.title}</span>)}{items.length>2&&<span className="wv-small">+{items.length-2} more</span>}</button>;})}</div>
-    <div className="wv-card" style={{borderRadius:24,padding:12}}><div className="wv-section-title"><h3>{displayDay(selected)}</h3><span className="wv-small">{due.length} deadlines</span></div>{due.length?<div className="wv-list">{due.map(t=><TaskRow key={t.id} task={t} members={members} onOpen={onOpen}/>)}</div>:<p className="wv-muted">No tasks due on this date.</p>}</div>
+    <div className="wv-card" style={{borderRadius:24,padding:12}}><div className="wv-section-title"><h3>{displayDay(selected)}</h3><span className="wv-small">{due.length} deadlines</span></div>{due.length?<TaskRows key={selected} tasks={due} members={members} onOpen={onOpen} initial={6}/>:<p className="wv-muted">No tasks due on this date.</p>}</div>
   </div>;
 }
 const keyFromNum=n=>new Date(n*86400000).toISOString().slice(0,10);
@@ -1657,15 +1798,18 @@ function Gantt({tasks,members,onOpen,store,project,onNavigate,canEditTask=()=>fa
 }
 function Timeline({tasks,members,onOpen,store}){
   const dated=tasks.filter(t=>dayKey(t.due_date)||dayKey(t.start_date)).sort((a,b)=>String(a.due_date||a.start_date).localeCompare(String(b.due_date||b.start_date)));
-  const milestones=store.items.filter(r=>r.kind==='timeline'&&dayKey(r.due_date)).map(r=>({...r,isMilestone:true}));
+  const milestones=array(store?.items).filter(r=>r.kind==='timeline'&&dayKey(r.due_date)).map(r=>({...r,isMilestone:true}));
   const rows=[...dated,...milestones].sort((a,b)=>String(a.due_date||a.start_date).localeCompare(String(b.due_date||b.start_date)));
-  return rows.length?<div className="wv-stack" style={{borderLeft:'2px solid var(--wv-line)',paddingLeft:12}}>{rows.map(t=><div key={(t.isMilestone?'milestone-':'task-')+t.id}><p className="wv-muted" style={{marginBottom:4}}>{displayDay(t.due_date||t.start_date)}</p>{t.isMilestone?<div className="wv-row"><Glyph icon={I.timeline} tone="purple" small/><div className="wv-row-main"><h3>{t.title}</h3><p className="wv-muted">{t.body||'Project milestone'}</p></div></div>:<TaskRow task={t} members={members} onOpen={onOpen}/>}</div>)}</div>:<Empty title="No scheduled work" description="Set task due dates or create milestones in the existing Timeline." icon={I.timeline}/>;
+  const shown=useVisibleRows(rows,8);
+  return rows.length?<div className="wv-stack"><div className="wv-timeline" style={{borderLeft:'2px solid var(--wv-line)',paddingLeft:12}}>{shown.items.map(t=><div key={(t.isMilestone?'milestone-':'task-')+t.id}><p className="wv-muted" style={{marginBottom:4}}>{displayDay(t.due_date||t.start_date)}</p>{t.isMilestone?<div className="wv-row"><Glyph icon={I.timeline} tone="purple" small/><div className="wv-row-main"><h3>{t.title}</h3><p className="wv-muted">{t.body||'Project milestone'}</p></div></div>:<TaskRow task={t} members={members} onOpen={onOpen}/>}</div>)}</div><MoreRows {...shown}/></div>:<Empty title="No scheduled work" description="Set task due dates or create milestones in the existing Timeline." icon={I.timeline}/>;
 }
 function Dashboard({tasks,members,project}){
-  const total=tasks.length,done=tasks.filter(t=>t.status==='completed').length,open=total-done;
-  const overdue=tasks.filter(t=>t.status!=='completed'&&dayKey(t.due_date)&&dayKey(t.due_date)<todayKey()).length;
+  const total=tasks.length,done=tasks.filter(t=>t.status==='completed').length,open=total-done,overdue=tasks.filter(isOverdue).length;
   const pct=total?Math.round(done/total*100):0;
-  return <div className="wv-stack"><div className="wv-metrics">{[['Tasks',total],['Open',open],['Completed',done],['Overdue',overdue]].map(([label,value])=><div key={label} className="wv-stat"><span className="wv-muted">{label}</span><strong>{value}</strong></div>)}</div><div className="wv-card" style={{borderRadius:24,background:'var(--wv-panel)'}}><div className="wv-section-title"><h3>Task completion</h3><strong>{pct}%</strong></div><div className="wv-bar"><div className="wv-bar-fill" style={{width:pct+'%',background:'#26966d'}}/></div><p className="wv-muted" style={{marginTop:7}}>{done} of {total} tasks completed</p></div><div className="wv-grid-two"><div className="wv-card" style={{borderRadius:24}}><h3>Work by status</h3><div className="wv-stack" style={{marginTop:13}}>{STATUSES.map(([id,label,color])=>{const count=tasks.filter(t=>t.status===id).length;return <div key={id}><div className="wv-section-title" style={{marginBottom:5}}><span className="wv-muted">{label}</span><strong>{count}</strong></div><div className="wv-bar"><div className="wv-bar-fill" style={{background:color,width:(total?count/total*100:0)+'%'}}/></div></div>;})}</div></div><div className="wv-card" style={{borderRadius:24}}><h3>Project information</h3><div className="wv-stack" style={{marginTop:10}}><div><p className="wv-muted">Project</p><strong>{project?.title||'Project'}</strong></div><div><p className="wv-muted">Team members</p><strong>{members.length}</strong></div><div><p className="wv-muted">Target date</p><strong>{displayDay(project?.target_end_date||project?.end_date)}</strong></div><div><p className="wv-muted">Unassigned tasks</p><strong>{tasks.filter(t=>!memberId(t)).length}</strong></div></div></div></div></div>;
+  const statuses=[...STATUSES];if(tasks.some(t=>!LABELS[t.status]))statuses.push(['other','Other','#64748b']);
+  return <div className="wv-stack"><div className="wv-metrics">{[[I.task,'blue','Tasks',total],[I.clock,'amber','Open',open],[I.checkCircle,'green','Completed',done],[I.deadline,'red','Overdue',overdue]].map(([icon,tone,label,value])=><ViewMetric key={label} icon={icon} tone={tone} label={label} value={value}/>)}</div>
+    <div className="wv-analysis-panel wv-completion-panel"><div className="wv-section-title"><div className="wv-heading"><Glyph icon={I.target} tone="green"/><div><h3>Task completion</h3><p className="wv-muted">{done} of {total} tasks completed</p></div></div><strong className="wv-progress-value">{pct}%</strong></div><div className="wv-bar" role="progressbar" aria-label="Task completion" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="wv-bar-fill" style={{width:pct+'%',background:'#26966d'}}/></div></div>
+    <div className="wv-grid-two"><div className="wv-analysis-panel"><div className="wv-heading wv-panel-title"><Glyph icon={I.chart} tone="blue" small/><h3>Work by status</h3></div><div className="wv-stack">{statuses.map(([id,label,color])=>{const count=tasks.filter(t=>id==='other'?!LABELS[t.status]:t.status===id).length;return <div key={id}><div className="wv-section-title" style={{marginBottom:5}}><span className="wv-inline-meta"><span className="wv-status-dot" style={{background:color}}/>{label}</span><strong>{count}</strong></div><div className="wv-bar"><div className="wv-bar-fill" style={{background:color,width:(total?count/total*100:0)+'%'}}/></div></div>;})}</div></div><div className="wv-analysis-panel"><div className="wv-heading wv-panel-title"><Glyph icon={I.folder} tone="slate" small/><h3>Project information</h3></div><div className="wv-detail-list">{[[I.doc,'Project',project?.title||'Project'],[I.users,'Team members',members.length],[I.calendar,'Target date',displayDay(project?.target_end_date||project?.end_date)],[I.user,'Unassigned tasks',tasks.filter(t=>!memberId(t)).length]].map(([Icon,label,value])=><div key={label} className="wv-detail-row"><span><Icon size={16}/>{label}</span><strong>{value}</strong></div>)}</div></div></div></div>;
 }
 function Planner({tasks,members,onOpen}){
   const [q,setQ]=useState(''),[filter,setFilter]=useState('all');
@@ -1679,13 +1823,13 @@ function Planner({tasks,members,onOpen}){
     ['No deadline',matching.filter(t=>!dayKey(t.due_date))],
     ['Earlier completed',matching.filter(t=>t.status==='completed'&&dayKey(t.due_date)&&dayKey(t.due_date)<today)],
   ];
-  return <div className="wv-stack"><div className="wv-actions"><Search value={q} onChange={setQ} placeholder="Find planned work…"/><WorkspaceSelect className="wv-field" style={{width:'auto'}} value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Planner status"><option value="all">All statuses</option>{STATUSES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</WorkspaceSelect></div><div className="wv-analysis-grid">{buckets.map(([label,items])=><section key={label} className="wv-analysis-panel"><div className="wv-section-title"><h3 style={{color:label==='Overdue'?'var(--wv-danger)':undefined}}>{label}</h3><span className="wv-chip">{items.length}</span></div><div className="wv-list">{items.length?items.slice().sort((a,b)=>String(a.due_date||'').localeCompare(String(b.due_date||''))).map(task=><TaskRow key={task.id} task={task} members={members} onOpen={onOpen}/>):<p className="wv-muted" style={{padding:'9px 0'}}>No tasks</p>}</div></section>)}</div></div>;
+  return <div className="wv-stack"><div className="wv-actions"><Search value={q} onChange={setQ} placeholder="Find planned work…"/><WorkspaceSelect className="wv-field" style={{width:'auto'}} value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Planner status"><option value="all">All statuses</option>{STATUSES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</WorkspaceSelect></div><div className="wv-analysis-grid">{buckets.map(([label,items])=><section key={label} className="wv-analysis-panel"><div className="wv-section-title"><h3 style={{color:label==='Overdue'?'var(--wv-danger)':undefined}}>{label}</h3><span className="wv-chip">{items.length}</span></div><div className="wv-list">{items.length?<TaskRows key={q+filter+label} tasks={items.slice().sort((a,b)=>String(a.due_date||'').localeCompare(String(b.due_date||'')))} members={members} onOpen={onOpen} initial={4}/>:<p className="wv-muted" style={{padding:'9px 0'}}>No tasks</p>}</div></section>)}</div></div>;
 }
 function Tracker({tasks,members,onOpen}){
   const [query,setQuery]=useState(''),[filter,setFilter]=useState('all');
   const done=tasks.filter(t=>t.status==='completed').length,percentage=tasks.length?Math.round(done/tasks.length*100):0;
   const visible=tasks.filter(t=>taskMatches(t,query,members)&&(filter==='all'||(filter==='open'?t.status!=='completed':filter==='overdue'?t.status!=='completed'&&dayKey(t.due_date)&&dayKey(t.due_date)<todayKey():t.status==='completed')));
-  return <div className="wv-stack"><div className="wv-analysis-panel"><div className="wv-section-title"><h3>Project completion</h3><strong>{percentage}%</strong></div><div className="wv-bar"><div className="wv-bar-fill" style={{width:percentage+'%',background:'#26966d'}}/></div><p className="wv-muted" style={{marginTop:6}}>{done} of {tasks.length} tasks completed</p></div><div className="wv-actions"><Search value={query} onChange={setQuery}/>{[['all','All'],['open','Open'],['overdue','Overdue'],['completed','Completed']].map(([k,label])=><button data-square-btn type="button" key={k} className="wv-chip" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>{visible.length?<div className="wv-list">{visible.map(task=><TaskRow key={task.id} task={task} members={members} onOpen={onOpen}/>)}</div>:<Empty title="No matching tasks" icon={I.target}/>}</div>;
+  return <div className="wv-stack"><div className="wv-analysis-panel"><div className="wv-section-title"><h3>Project completion</h3><strong>{percentage}%</strong></div><div className="wv-bar"><div className="wv-bar-fill" style={{width:percentage+'%',background:'#26966d'}}/></div><p className="wv-muted" style={{marginTop:6}}>{done} of {tasks.length} tasks completed</p></div><div className="wv-actions"><Search value={query} onChange={setQuery}/>{[['all','All'],['open','Open'],['overdue','Overdue'],['completed','Completed']].map(([k,label])=><button data-square-btn type="button" key={k} className="wv-chip" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>{visible.length?<TaskRows key={query+filter} tasks={visible} members={members} onOpen={onOpen}/>:<Empty title="No matching tasks" icon={I.target}/>}</div>;
 }
 function ChartView({tasks}){
   const [dimension,setDimension]=useState('status');
@@ -1704,14 +1848,19 @@ function ReportView({tasks,members,project}){
   return <div className="wv-stack"><div className="wv-actions" style={{justifyContent:'space-between'}}><div><h3>{project?.title||'Project'} · Progress report</h3><p className="wv-muted">As of {displayDay(todayKey())}</p></div><Btn onClick={exportReport}><I.download size={14}/>Export CSV</Btn></div><ChartView tasks={tasks}/><div className="wv-analysis-panel"><h3 style={{marginBottom:12}}>Team delivery summary</h3><div className="wv-scroll"><table className="wv-table"><thead><tr>{['Member','Tasks','Completed','Open','Overdue','Completion'].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>{grouped.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.total}</td><td>{r.done}</td><td>{r.total-r.done}</td><td>{r.overdue}</td><td>{r.total?Math.round(r.done/r.total*100):0}%</td></tr>)}</tbody></table></div></div></div>;
 }
 function TeamAvatar({name,photo}){
-  // Use initials rather than eagerly fetching member images.
-  return <span className="wv-team-photo" aria-hidden="true">{String(name||'Member').trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join('')}</span>;
+  const [failed,setFailed]=useState('');
+  return <span className="wv-team-photo" aria-hidden="true">{photo&&failed!==photo?<img src={photo} alt="" loading="lazy" decoding="async" onError={()=>setFailed(photo)}/>:String(name||'Member').trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join('')}</span>;
 }
 function TeamView({tasks,members,workload=false,directory=false,onNavigate}){
   const [q,setQ]=useState('');
-  const rows=[...members.map(m=>({id:m.student_id,name:m.student?.full_name||'Member',role:m.team_role,items:tasks.filter(t=>String(memberId(t))===String(m.student_id))})),...(workload?[{id:'none',name:'Unassigned',role:'',items:tasks.filter(t=>!memberId(t))}]:[])].filter(r=>(r.name+' '+r.role).toLowerCase().includes(q.toLowerCase().trim()));
-  const max=Math.max(1,...rows.map(r=>r.items.length));
-  return <div className="wv-stack"><div className="wv-actions"><Search value={q} onChange={setQ} placeholder={workload?'Find member workload…':'Search team members…'}/><Btn onClick={()=>onNavigate?.('team')}>Open team workspace</Btn></div>{workload&&<div className="wv-gantt-legend">{STATUSES.map(([k,label,color])=><span key={k}><i style={{width:9,height:9,borderRadius:3,background:color}}/>{label}</span>)}</div>}{!rows.length?<Empty title="No matching team members" icon={I.users}/>:<div className={workload?'wv-stack':'wv-analysis-grid'}>{rows.map(r=>{const done=r.items.filter(t=>t.status==='completed').length;return <article className="wv-analysis-panel" key={r.id}><div className="wv-heading" style={{flex:'none'}}><TeamAvatar name={r.name}/><div className="wv-row-main"><h3>{r.name}</h3><p className="wv-muted" style={{textTransform:'capitalize'}}>{r.role||'Task allocation'}</p></div>{!directory&&<strong>{r.items.length}</strong>}</div>{workload?<><div className="wv-workload-meter" style={{marginTop:13}}>{STATUSES.map(([k,l,color])=><i key={k} title={l+': '+r.items.filter(t=>t.status===k).length} style={{background:color,width:r.items.filter(t=>t.status===k).length/max*100+'%'}}/>)}</div><p className="wv-muted" style={{marginTop:7}}>{done} completed · {r.items.length-done} open</p></>:!directory?<><div className="wv-bar" style={{marginTop:13}}><div className="wv-bar-fill" style={{width:(r.items.length?done/r.items.length*100:0)+'%',background:'#26966d'}}/></div><p className="wv-muted" style={{marginTop:7}}>{done} of {r.items.length} complete</p></>:<p className="wv-muted" style={{marginTop:10}}>{r.items.length} assigned tasks</p>}</article>;})}</div>}</div>;
+  const rows=[...members.map(m=>({id:m.student_id,name:m.student?.full_name||m.full_name||'Member',role:m.team_role,photo:m.student?.avatar_url||m.avatar_url||m.student?.profile_picture||m.student?.profile_image||m.profile_picture||'',registration:m.student?.registration_number||m.registration_number,roll:m.student?.roll_number||m.roll_number,items:tasks.filter(t=>String(memberId(t))===String(m.student_id))})),...(workload?[{id:'none',name:'Unassigned',role:'',items:tasks.filter(t=>!memberId(t))}]:[])].filter(r=>[r.name,r.role,r.registration,r.roll].filter(Boolean).join(' ').toLowerCase().includes(q.toLowerCase().trim()));
+  const max=Math.max(1,...rows.map(r=>r.items.length)),shown=useVisibleRows(rows,8);
+  return <div className="wv-stack"><div className="wv-toolbar"><Search value={q} onChange={v=>{setQ(v);shown.showLess();}} placeholder={workload?'Find member workload…':'Search team members…'}/><Btn onClick={()=>onNavigate?.('team')}><I.users size={15}/>Open team</Btn></div>
+    <div className="wv-section-title wv-result-heading"><h3>{workload?'Task allocation':'Team members'}</h3><span className="wv-chip"><I.users size={13}/>{rows.length}</span></div>
+    {workload&&<div className="wv-gantt-legend">{STATUSES.map(([k,label,color])=><span key={k}><i className="wv-status-dot" style={{background:color}}/>{label}</span>)}</div>}
+    {!rows.length?<Empty title="No matching team members" icon={I.users}/>:<div className={workload?'wv-stack':'wv-analysis-grid'}>{shown.items.map(r=>{const done=r.items.filter(t=>t.status==='completed').length;return <article className="wv-analysis-panel wv-member-card" key={r.id}><div className="wv-heading"><TeamAvatar name={r.name} photo={r.photo}/><div className="wv-row-main"><h3>{r.name}</h3><p className="wv-muted" style={{textTransform:'capitalize'}}>{r.role==='leader'?<span className="wv-leader"><I.leader size={13}/> Team leader</span>:r.role||'Task allocation'}</p></div><span className="wv-chip"><I.task size={13}/>{r.items.length}</span></div>
+      {!workload&&(r.registration||r.roll)&&<div className="wv-detail-list">{r.registration&&<div className="wv-detail-row"><span><I.registration size={15}/>Registration</span><strong>{r.registration}</strong></div>}{r.roll&&<div className="wv-detail-row"><span><I.hash size={15}/>Roll number</span><strong>{r.roll}</strong></div>}</div>}
+      {workload?<><div className="wv-workload-meter" style={{marginTop:12}}>{STATUSES.map(([k,l,color])=><i key={k} title={l+': '+r.items.filter(t=>t.status===k).length} style={{background:color,width:r.items.filter(t=>t.status===k).length/max*100+'%'}}/>)}</div><p className="wv-muted" style={{marginTop:7}}>{done} completed · {r.items.length-done} open</p></>:!directory?<><div className="wv-bar" style={{marginTop:12}}><div className="wv-bar-fill" style={{width:(r.items.length?done/r.items.length*100:0)+'%',background:'#26966d'}}/></div><p className="wv-muted" style={{marginTop:7}}>{done} of {r.items.length} complete</p></>:null}</article>;})}</div>}<MoreRows {...shown}/></div>;
 }
 function MindMap({tasks,project,onOpen}){
   const [expanded,setExpanded]=useState([...STATUSES.map(([key])=>key),'other']);
@@ -1722,15 +1871,18 @@ function MindMap({tasks,project,onOpen}){
 }
 function ActivityView({activity,activityReady,activityFailed}){
   const [query,setQuery]=useState('');
-  const rows=activity.filter(r=>[r.actor?.full_name,r.action,r.metadata?.title].filter(Boolean).join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
-  return <div className="wv-stack"><Search value={query} onChange={setQuery} placeholder="Search project activity…"/>{activityFailed?<Notice>Activity could not be loaded. Refresh the workspace.</Notice>:!activityReady?<p className="wv-muted">Loading activity…</p>:!rows.length?<Empty title="No matching activity" icon={I.activity}/>:rows.map(r=><div className="wv-row" key={r.id}><Glyph icon={I.activity} tone="blue" small/><div className="wv-row-main"><h3>{r.actor?.full_name||'Project member'}</h3><p className="wv-muted">{String(r.action||'Update').replace(/[._]/g,' ')} {r.metadata?.title? '· '+r.metadata.title:''}</p></div><span className="wv-small">{displayDay(r.created_at)}</span></div>)}</div>;
+  const rows=activity.filter(r=>[r.actor?.full_name,r.action,r.metadata?.title].filter(Boolean).join(' ').toLowerCase().includes(query.toLowerCase().trim())).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  const shown=useVisibleRows(rows,10);
+  const formatTime=v=>{const d=new Date(v);return v&&!Number.isNaN(d.getTime())?d.toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'Unknown time';};
+  return <div className="wv-stack"><div className="wv-toolbar"><Search value={query} onChange={v=>{setQuery(v);shown.showLess();}} placeholder="Search project activity…"/><span className="wv-chip"><I.activity size={14}/>{rows.length} updates</span></div>{activityFailed?<Notice>Activity could not be loaded. Refresh the workspace.</Notice>:!activityReady?<ViewLoading>Loading activity…</ViewLoading>:!rows.length?<Empty title="No matching activity" icon={I.activity}/>:<div className="wv-timeline">{shown.items.map(r=><div className="wv-row wv-activity-row" key={r.id}><Glyph icon={I.activity} tone="blue" small/><div className="wv-row-main"><h3>{r.actor?.full_name||'Project member'}</h3><p className="wv-muted">{String(r.action||'Update').replace(/[._]/g,' ')}{r.metadata?.title?' · '+r.metadata.title:''}</p><span className="wv-inline-meta wv-small"><I.clock size={13}/>{formatTime(r.created_at)}</span></div></div>)}</div>}{activityReady&&!activityFailed&&<MoreRows {...shown}/>}</div>;
 }
 function Gallery({files,filesReady,filesFailed,onDownload,onNavigate,downloadingIds=[]}){
   const [query,setQuery]=useState('');
-  const shown=files.filter(f=>String(f.original_name||'').toLowerCase().includes(query.toLowerCase()));
-  return <div className="wv-stack"><div className="wv-actions"><Search value={query} onChange={setQuery} placeholder="Search uploaded files…"/><Btn onClick={()=>onNavigate('files')}><I.upload size={15}/>Open project files</Btn></div>
-    {filesFailed?<Notice>Files could not be loaded. Refresh this workspace.</Notice>:!filesReady?<p role="status" className="wv-muted" style={{display:'flex',alignItems:'center',gap:8}}><Spinner/>Loading project files…</p>:!shown.length?<Empty title="No matching files" description="Upload project files from the Files section." icon={I.image}/>:<div className="wv-grid-three">{shown.map(f=><article className="wv-card" style={{borderRadius:24,padding:12}} key={f.id}><div style={{display:'grid',placeItems:'center',height:80,borderRadius:13,background:'var(--wv-panel)',marginBottom:10}}><Glyph icon={String(f.mime_type||'').startsWith('image/')?I.image:String(f.mime_type||'').startsWith('video/')?I.video:I.doc} tone="blue"/></div><h3 style={{overflowWrap:'anywhere'}}>{f.original_name||'File'}</h3><p className="wv-muted">{f.mime_type||'File'} · {Math.round((Number(f.size_bytes)||0)/1024)} KB</p><Btn style={{marginTop:9}} disabled={downloadingIds.includes(f.id)} aria-busy={downloadingIds.includes(f.id)} onClick={()=>onDownload(f.id)}>{downloadingIds.includes(f.id)?<><Spinner/>Opening…</>:<><I.download size={14}/>Open / download</>}</Btn></article>)}</div>}
-  </div>;
+  const rows=files.filter(f=>String(f.original_name||'').toLowerCase().includes(query.toLowerCase().trim()));
+  const shown=useVisibleRows(rows,9);
+  return <div className="wv-stack"><div className="wv-toolbar"><Search value={query} onChange={v=>{setQuery(v);shown.showLess();}} placeholder="Search uploaded files…"/><Btn onClick={()=>onNavigate?.('files')}><I.folder size={15}/>Project files</Btn></div><div className="wv-section-title wv-result-heading"><h3>Files</h3><span className="wv-chip">{rows.length}</span></div>
+    {filesFailed?<Notice>Files could not be loaded. Refresh this workspace.</Notice>:!filesReady?<ViewLoading>Loading project files…</ViewLoading>:!rows.length?<Empty title="No matching files" description="Upload project files from the Files section." icon={I.image}/>:<div className="wv-grid-three">{shown.items.map(f=><article className="wv-analysis-panel wv-gallery-card" key={f.id}><div className="wv-heading"><Glyph icon={String(f.mime_type||'').startsWith('image/')?I.image:String(f.mime_type||'').startsWith('video/')?I.video:I.doc} tone="blue"/><div className="wv-row-main"><h3>{f.original_name||'File'}</h3><p className="wv-muted">{Math.max(0,Math.round((Number(f.size_bytes)||0)/1024))} KB · {f.mime_type?.split('/')[1]?.toUpperCase()||'File'}</p></div></div><Btn className="wv-gallery-open" disabled={downloadingIds.includes(f.id)} aria-busy={downloadingIds.includes(f.id)} onClick={()=>onDownload?.(f.id)}>{downloadingIds.includes(f.id)?<><Spinner/>Opening…</>:<><I.download size={15}/>Open / download</>}</Btn></article>)}</div>}
+    {filesReady&&!filesFailed&&<MoreRows {...shown}/>}</div>;
 }
 
 /* -------------------------------------------------------
@@ -1782,7 +1934,7 @@ function useViewEditor(row,save){
 }
 function SaveStrip({editor,canEdit}){
   if(!canEdit)return <Notice>Read-only: the view creator or project leader can edit shared content.</Notice>;
-  return <div className="wv-actions" style={{justifyContent:'space-between',paddingTop:10,borderTop:'1px solid var(--wv-line)'}}><span className="wv-muted">{editor.saving?'Saving…':editor.dirty?'Unsaved changes — save before switching tabs':'All changes saved'}</span><div className="wv-actions"><Btn disabled={!editor.dirty||editor.saving} onClick={editor.reset}>Discard changes</Btn><Btn primary disabled={!editor.dirty||editor.saving} onClick={editor.persist}><I.check size={15}/>{editor.saving?'Saving…':'Save changes'}</Btn></div></div>;
+  return <div className="wv-actions" style={{justifyContent:'space-between',paddingTop:10,borderTop:'1px solid var(--wv-line)'}}><span className="wv-muted">{editor.saving?'Saving…':editor.dirty?'Unsaved changes — save before switching tabs':'All changes saved'}</span><div className="wv-actions"><Btn disabled={!editor.dirty||editor.saving} onClick={editor.reset}><I.reset size={14}/>Discard changes</Btn><Btn primary disabled={!editor.dirty||editor.saving} onClick={editor.persist}><I.save size={15}/>{editor.saving?'Saving…':'Save changes'}</Btn></div></div>;
 }
 function DocumentEditor({row,save,canEdit,prompt=false,meta}){
   const editor=useViewEditor(row,save);
@@ -1791,7 +1943,7 @@ function DocumentEditor({row,save,canEdit,prompt=false,meta}){
   return <div className="wv-stack">
     {prompt&&<Notice>This editor prepares instructions for ResearchFlow AI or an external assistant. It does not run a model, agent, or background task.</Notice>}
     {meta?.key==='app'&&<Notice>Draft app requirements here. This view is a specification editor, not an executable app builder.</Notice>}
-    <div className="wv-actions"><button type="button" className="wv-chip" aria-pressed={!preview} onClick={()=>setPreview(false)} disabled={!canEdit}>Edit</button><button type="button" className="wv-chip" aria-pressed={preview} onClick={()=>setPreview(true)}>Preview</button><Btn onClick={copy}><I.doc size={14}/>Copy {prompt?'prompt':'text'}</Btn><Btn onClick={()=>downloadFile((row.title||'document').replace(/[^a-zA-Z0-9_-]/g,'-')+'.txt',editor.draft.body,'text/plain')}><I.download size={14}/>Export text</Btn><span className="wv-muted">{editor.draft.body.length.toLocaleString()} characters</span></div>
+    <div className="wv-actions"><button type="button" className="wv-chip" aria-pressed={!preview} onClick={()=>setPreview(false)} disabled={!canEdit}><I.pen size={14}/>Edit</button><button type="button" className="wv-chip" aria-pressed={preview} onClick={()=>setPreview(true)}><I.eye size={14}/>Preview</button><Btn onClick={copy}><I.copy size={14}/>Copy {prompt?'prompt':'text'}</Btn><Btn onClick={()=>downloadFile((row.title||'document').replace(/[^a-zA-Z0-9_-]/g,'-')+'.txt',editor.draft.body,'text/plain')}><I.download size={14}/>Export text</Btn><span className="wv-muted">{editor.draft.body.length.toLocaleString()} characters</span></div>
     {preview?<div className="wv-card" style={{minHeight:220,whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontSize:14,lineHeight:1.7}}>{editor.draft.body||'No content yet.'}</div>:<textarea className="wv-textarea" aria-label="Document content" value={editor.draft.body} maxLength={30000} disabled={!canEdit||editor.saving} style={{minHeight:260}} placeholder="Write research notes, project requirements or instructions…" onChange={e=>editor.updateBody(e.target.value)}/>}
     <SaveStrip editor={editor} canEdit={canEdit}/>
   </div>;
@@ -1932,7 +2084,7 @@ export function ProjectWorkspaceViewContent({
   const item=getWorkspaceCatalogEntry(row);
   if(!item)return null;
   const local=localId(row.id);
-  const canEdit=local||isLeader||Boolean(store.userId&&String(store.userId)===String(row.created_by));
+  const canEdit=local||(canCreateShared&&(isLeader||Boolean(store.userId&&String(store.userId)===String(row.created_by))));
   const save=async(payload,id)=>{
     validateViewPayload(payload);
     return local?personal.save(payload,id):store.save(payload,id);
@@ -1944,7 +2096,7 @@ export function ProjectWorkspaceViewContent({
   const isTaskView=['table','board','calendar','gantt','timeline','dashboard','team','workload','mindmap'].includes(item.renderer);
   let content;
   if(isTaskView&&tasksFailed)content=<Notice>Project tasks could not be loaded. Use Refresh and try again.</Notice>;
-  else if(isTaskView&&!tasksReady)content=<p role="status" className="wv-muted" style={{display:'flex',alignItems:'center',gap:8}}><Spinner/>Loading project tasks…</p>;
+  else if(isTaskView&&!tasksReady)content=<ViewLoading>Loading project tasks…</ViewLoading>;
   else switch(item.renderer){
     case 'table':content=item.key==='tracker'?<Tracker {...taskProps}/>:<TaskCollection {...taskProps} table={item.key!=='list'}/>;break;
     case 'board':content=<Board {...taskProps} onMove={onMoveTask} canMove={canMoveTask}/>;break;
@@ -1968,7 +2120,7 @@ export function ProjectWorkspaceViewContent({
   }
   return <section className="rfwv" aria-label={row.title}>
     <style>{css}</style><div className={originalSurface+" wv-card wv-content-enter"}>
-      <div className="wv-header"><div className="wv-heading"><Glyph icon={item.icon} tone={item.tone}/><div style={{minWidth:0}}><h2 style={{overflowWrap:'anywhere'}}>{row.title}</h2><p className="wv-muted">{item.description}</p></div></div><span className="wv-chip">{local?<><I.lock size={12}/>Private browser tab</>:<><I.users size={13}/>Shared workspace</>}</span></div>
+      <div className="wv-header"><div className="wv-heading"><Glyph icon={item.icon} tone={item.tone}/><div style={{minWidth:0}}><h2 style={{overflowWrap:'anywhere'}}>{row.title}</h2><p className="wv-muted">{item.description}</p></div></div><span className="wv-chip wv-scope">{local?<><I.lock size={13}/>Private view</>:<><I.users size={14}/>Shared view</>}</span></div>
       <DirtyContext.Provider value={onDirtyChange}>{content}</DirtyContext.Provider>
     </div>
   </section>;

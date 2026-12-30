@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Children, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
-import { applyStudent, lookupStudent, typedValue } from '../../lib/studentLookup';
 import { cn, formatDate } from '../../lib/utils';
 
 /* -------------------------------------------------------
@@ -12,9 +13,32 @@ import { cn, formatDate } from '../../lib/utils';
 ------------------------------------------------------- */
 
 const layoutStyles = `
-  html {
-    scroll-behavior: smooth;
+  .rf-mobile-fold-toggle,.rf-mobile-fold-summary,.rf-mobile-fold-tools,.rf-member-fold-summary {display:none;}
+  @media(max-width:767px){
+    .rf-mobile-fold-toggle {display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;border:1px solid #e4e4e7;background:#fafafa;color:#52525b;border-radius:999px;}
+    .dark .rf-mobile-fold-toggle {background:#27272a;border-color:#3f3f46;color:#e4e4e7;}
+    .rf-mobile-fold-toggle[aria-expanded="true"] .rf-fold-chevron {transform:rotate(180deg);}
+    .rf-fold-chevron {transition:transform .18s ease;}
+    .rf-mobile-fold-summary,.rf-member-fold-summary {display:block;overflow-wrap:anywhere;white-space:normal;}
+    .rf-mobile-fold-tools {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+    [data-mobile-collapsed="true"] > .rf-mobile-section-body {display:none;}
+    [data-mobile-collapsed="true"] > .rf-section-heading {margin-bottom:0;padding-bottom:0;border-bottom:0;}
+    [data-mobile-collapsed="true"] > .rf-section-heading .rf-fold-description {display:none;}
+    [data-mobile-collapsed="true"] > .rf-section-heading .rf-fold-action:not(.rf-fold-action-persistent) {display:none;}
+    [data-member-collapsed="true"] > .rf-member-body {display:none;}
+    [data-member-collapsed="true"] > .rf-member-header {margin-bottom:0;}
+    .rf-mobile-section-body,.rf-member-body {min-width:0;}
+    .rf-member-header {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;}
+    .rf-member-remove {grid-column:3;justify-self:end;}
+    [data-member-collapsed="true"] .rf-member-remove {display:none;}
+    .rf-member-header h3 {overflow-wrap:anywhere;}
+    .rf-member-header .inline-flex {max-width:100%;overflow-wrap:anywhere;}
+
+    .rf-section-heading .rf-fold-action > button {width:100%;min-height:44px;}
+    .rf-section-heading .rf-fold-action-persistent {width:auto;}
   }
+  @media(prefers-reduced-motion:reduce){.rf-fold-chevron {transition:none;}}
+
 
   :where(main, [role="main"]):has(.group-submission),
   :where(main, [role="main"]) :where(div, section, article):has(.group-submission),
@@ -98,96 +122,204 @@ const layoutStyles = `
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
+  .group-submission .rf-refresh { --rf-rabbit-eye:#3d5875; min-width:176px; min-height:48px; white-space:nowrap; overflow-wrap:normal; word-break:normal; gap:9px; padding-inline:14px; }
+  .group-submission .rf-refresh > span:last-child { white-space:nowrap; flex-shrink:0; overflow-wrap:normal; word-break:normal; }
+  .group-submission .rf-refresh[aria-busy="true"] { opacity:1; cursor:progress; }
+  .group-submission .rf-refresh-glyph { width:28px; height:26px; flex:0 0 28px; display:grid; place-items:center; color:#09956c; }
+  .dark .group-submission .rf-refresh { --rf-rabbit-eye:#252526; }
+  .dark .group-submission .rf-refresh-glyph { color:#42c8a0; }
+  .rf-submission-popup { position:fixed; z-index:1100; box-sizing:border-box; margin:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; box-shadow:0 12px 38px #00000020; border-radius:20px; scrollbar-width:thin; }
+  .rf-submission-popup li { border-radius:15px; }
+  .rf-submission-popup :focus-visible { outline:2px solid #89acc8; outline-offset:-2px; }
+  .rf-submission-popup-host { display:contents; }
+  /* Native dialog is portaled to document.body, outside workspace containers. */
+  dialog.rf-submission-dialog {
+    position:fixed!important; inset:auto!important; top:50%!important; left:50%!important;
+    transform:translate(-50%,-50%)!important; margin:0!important;
+    width:min(28rem,calc(100vw - 24px))!important;
+    max-width:calc(100vw - 24px)!important; max-height:calc(100dvh - 24px)!important;
+    min-width:0!important; min-height:0!important; padding:0!important; border:0!important;
+    border-radius:28px; box-sizing:border-box; background:transparent!important; color:inherit;
+    overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+    box-shadow:0 18px 60px rgb(0 0 0 / .22);
+  }
+  dialog.rf-submission-dialog[data-wide="true"] {width:min(56rem,calc(100vw - 24px))!important;}
+  dialog.rf-submission-dialog::backdrop {background:rgb(9 9 11 / .50);backdrop-filter:blur(2px);}
+  .rf-submission-dialog .submission-card {border-radius:28px;box-shadow:none;}
+  .rf-submission-dialog .rf-dialog-title {overflow-wrap:anywhere;}
+  .rf-submission-dialog .rf-dialog-footer {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+  .rf-submission-dialog .rf-dialog-footer button {min-height:44px;}
+  .rf-submission-dialog .rf-dialog-close {width:40px;height:40px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;border:1px solid #e4e4e7;background:#fafafa;color:#52525b;}
+  .dark .rf-submission-dialog .rf-dialog-close {border-color:#3f3f46;background:#27272a;color:#e4e4e7;}
+  @media(max-width:639px){
+    dialog.rf-submission-dialog {border-radius:24px;}
+    .rf-submission-dialog .submission-card {border-radius:24px;}
+    .rf-submission-dialog .rf-dialog-footer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+    .rf-submission-dialog .rf-dialog-footer button {width:100%;padding-inline:8px;}
+    .rf-submission-dialog .rf-preview-header {flex-wrap:wrap;gap:10px;}
+    .rf-submission-dialog .rf-preview-header > :first-child {flex:1 1 100%;}
+    .rf-submission-dialog .rf-preview-header > :last-child {width:100%;justify-content:flex-end;}
+  }
+  .rf-png-icon {display:inline-block;vertical-align:middle;flex-shrink:0;line-height:0;}
+  .rf-field-icon {transition:color .16s ease;}
+  .rf-field-icon[data-icon-state="empty"] {color:#92929e;}
+  .dark .rf-field-icon[data-icon-state="empty"] {color:#a1a1aa;}
+  @media(prefers-reduced-motion:reduce){.rf-field-icon {transition:none;}}
+  .group-submission .rf-skeleton-line { background:#e5e7eb; border-radius:999px; }
+  .dark .group-submission .rf-skeleton-line { background:#3f3f46; }
+  .group-submission .rf-stat-skeleton { border:1px solid #e4e4e7; border-radius:28px; background:white; }
+  .dark .group-submission .rf-stat-skeleton { background:#18181b; border-color:#3f3f46; }
+  .group-submission .rf-progress-track { height:5px; background:#e4e4e7; overflow:hidden; border-radius:999px; }
+  .dark .group-submission .rf-progress-track { background:#3f3f46; }
+  .group-submission .rf-progress-track > span { display:block; height:100%; background:#3D5875; border-radius:999px; }
+  .dark .group-submission .rf-progress-track > span { background:#89acc8; }
+  @media(max-width:767px){
+    .group-submission .submission-header-actions {display:grid; grid-template-columns:minmax(0,1fr);gap:9px;width:100%;}
+    .group-submission .rf-refresh { min-width:0; width:100%; }
+    .group-submission .submission-header-actions > button {min-height:48px;font-size:14px;}
+    .group-submission .rf-mobile-head-title {font-size:18px;line-height:1.35;}
+    .group-submission :is(input,textarea) {font-size:16px;}
+  }
+
 `;
 
 /* -------------------------------------------------------
-   Solid-Filled Geometric Icons
+   Solid PNG Icons
 ------------------------------------------------------- */
 
-function solidIcon(path, rule = 'evenodd') {
-  return function SolidIcon({ size = 16, className, ...props }) {
+// Resolve the user's actual PNG assets at Vite build time. No speculative 404 requests.
+// Both shared-folder spellings and prior ResearchFlow header/footer directories are supported.
+const GROUP_ICON_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/researchFlowIcons`;
+// Exact filenames verified against the supplied ResearchFlow PNG archive.
+function pngIcon(name) {
+  const file = 'rf-' + name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase() + '.png';
+  return solidIcon(file, 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm-1.3 5h2.6v7h-2.6Z');
+}
+
+function solidIcon(file, path, rule = 'evenodd', accent = '') {
+  return function SolidIcon({size = 16, className, style, ...props}) {
+    const [status, setStatus] = useState('loading');
+    const url = GROUP_ICON_BASE + '/' + file;
+    const filled = /rf-icon-filled/.test(className || '');
+    const empty = !filled && /rf-icon-empty|text-zinc-400|text-zinc-500/.test(className || '');
+    // Preserve character artwork; tint monochrome PNGs with the semantic state color.
+    const preserve = /^rf-(faculty|student)\.png$/.test(file) && !/text-white/.test(className || '');
     return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-        className={cn('shrink-0', className)}
-        {...props}
-      >
-        <path fillRule={rule} clipRule={rule} d={path} />
-      </svg>
+      <span {...props} aria-hidden="true" className={cn('rf-group-glyph shrink-0',className)} data-icon-state={className?.includes('rf-icon-empty') ? 'empty' : className?.includes('rf-icon-filled') ? 'filled' : undefined}
+        style={{display:'inline-grid',width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',...style}}>
+        {status !== 'error' && <img src={url} alt="" draggable={false} width={size} height={size}
+          onLoad={() => setStatus('loaded')} onError={() => setStatus('error')}
+          style={{gridArea:'1 / 1',width:'100%',height:'100%',opacity:0,pointerEvents:'none'}} />}
+        {status === 'loaded' && preserve ? <img src={url} alt="" draggable={false} style={{gridArea:'1 / 1',width:'100%',height:'100%',objectFit:'contain',filter:empty?'grayscale(1) opacity(.65)':'none'}}/> : status === 'loaded' ? <span style={{gridArea:'1 / 1',width:'100%',height:'100%',backgroundColor:'currentColor',
+          mask: 'url("' + url + '") center / contain no-repeat', WebkitMask: 'url("' + url + '") center / contain no-repeat',transform:'scale(1.10)'}}/>
+          : <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{gridArea:'1 / 1'}}><path d={path} fillRule={rule} clipRule={rule}/>{accent && <path d={accent} fillRule="evenodd" clipRule="evenodd" opacity=".48"/>}</svg>}
+      </span>
     );
   };
 }
 
-const AlertCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 7.2a1.1 1.1 0 0 1 1.1 1.1v4.4a1.1 1.1 0 1 1-2.2 0V8.3A1.1 1.1 0 0 1 12 7.2Zm0 9.65a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
-const AlertTriangle = solidIcon('M10.27 3.75a2 2 0 0 1 3.46 0l8 14a2 2 0 0 1-1.73 3H4a2 2 0 0 1-1.73-3l8-14ZM12 8.25a1.1 1.1 0 0 0-1.1 1.1v3.9a1.1 1.1 0 0 0 2.2 0v-3.9a1.1 1.1 0 0 0-1.1-1.1Zm0 7.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z');
-const Archive = solidIcon('M3.5 3.75h17A1.25 1.25 0 0 1 21.75 5v2.5a1.25 1.25 0 0 1-1.25 1.25h-17A1.25 1.25 0 0 1 2.25 7.5V5A1.25 1.25 0 0 1 3.5 3.75ZM3.75 10h16.5v8a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-8Zm6 2.25a1 1 0 0 0 0 2h4.5a1 1 0 0 0 0-2h-4.5Z');
-const ArrowLeft = solidIcon('M11.7 4.8a1.3 1.3 0 0 1 0 1.84L7.64 10.7h11.86a1.3 1.3 0 0 1 0 2.6H7.64l4.06 4.06a1.3 1.3 0 1 1-1.84 1.84l-6.28-6.28a1.3 1.3 0 0 1 0-1.84L9.86 4.8a1.3 1.3 0 0 1 1.84 0Z');
-const ArrowDownCircle = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm1.1 5.5a1.1 1.1 0 1 0-2.2 0v5.75l-1.9-1.9a1.1 1.1 0 1 0-1.56 1.56l3.78 3.78a1.1 1.1 0 0 0 1.56 0l3.78-3.78a1.1 1.1 0 1 0-1.56-1.56l-1.9 1.9V7.75Z');
-const Award = solidIcon('M12 2.25a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0 4.25a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 0 1 0-5.5ZM7.25 15.9a8.4 8.4 0 0 0 3.6 1.45l-1.9 4.15-1.55-1.9-2.45.2 2.3-3.9Zm9.5 0 2.3 3.9-2.45-.2-1.55 1.9-1.9-4.15a8.4 8.4 0 0 0 3.6-1.45Z', 'nonzero');
-const BadgeCheck = solidIcon('M12 1.9l2.45 1.8 3.03-.02.93 2.89 2.46 1.78L19.92 11.25l.95 2.9-2.46 1.78-.93 2.89-3.03-.02L12 20.6l-2.45-1.8-3.03.02-.93-2.89-2.46-1.78.95-2.9-.95-2.9 2.46-1.78.93-2.89 3.03.02L12 1.9Zm4.03 7.38a1 1 0 0 0-1.42-1.4l-3.86 3.9-1.46-1.46a1 1 0 0 0-1.42 1.42l2.17 2.17a1 1 0 0 0 1.42 0l4.57-4.63Z');
-const BookOpen = solidIcon('M3.75 4.25A1.75 1.75 0 0 0 2 6v11.5c0 .97.78 1.75 1.75 1.75h5.72c.77 0 1.5.31 2.03.86V6.45A3.95 3.95 0 0 0 8.5 5.1H3.75v-.85Zm16.5 0v.85H15.5c-1.15 0-2.23.49-3 1.35v13.66c.53-.55 1.26-.86 2.03-.86h5.72c.97 0 1.75-.78 1.75-1.75V6c0-.97-.78-1.75-1.75-1.75Z', 'nonzero');
-const Briefcase = solidIcon('M9.5 3h5A2.25 2.25 0 0 1 16.75 5.25V6.5H19a2.75 2.75 0 0 1 2.75 2.75v2.5c-3 1.4-6.25 2.1-9.75 2.1s-6.75-.7-9.75-2.1v-2.5A2.75 2.75 0 0 1 5 6.5h2.25V5.25A2.25 2.25 0 0 1 9.5 3Zm-.25 3.5h5.5V5.25A.25.25 0 0 0 14.5 5h-5a.25.25 0 0 0-.25.25V6.5ZM2.25 13.9c3.02 1.3 6.27 1.95 9.75 1.95s6.73-.65 9.75-1.95v4.85a2.75 2.75 0 0 1-2.75 2.75H5a2.75 2.75 0 0 1-2.75-2.75V13.9Z');
-const Building2 = solidIcon('M6 2.5h8A2 2 0 0 1 16 4.5V9h2.5a2 2 0 0 1 2 2v9.25a1.25 1.25 0 0 1-1.25 1.25H4.75A.75.75 0 0 1 4 20.75V4.5a2 2 0 0 1 2-2ZM7 6v2h2V6H7Zm4 0v2h2V6h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm5-2v2h2v-2h-2Zm0 4v2h2v-2h-2Z');
-const CalendarDays = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
-const Check = solidIcon('M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
-const CheckCircle2 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
-const CheckSquare = solidIcon('M5.5 2.75h13a2.75 2.75 0 0 1 2.75 2.75v13a2.75 2.75 0 0 1-2.75 2.75h-13a2.75 2.75 0 0 1-2.75-2.75v-13A2.75 2.75 0 0 1 5.5 2.75Zm11.03 7.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
-const ChevronDown = solidIcon('M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
-const CircleDot = solidIcon('M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 5.75a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z');
-const ClipboardList = solidIcon('M9.25 2.25h5.5a1.5 1.5 0 0 1 1.5 1.5h1.25a2.5 2.5 0 0 1 2.5 2.5v13a2.5 2.5 0 0 1-2.5 2.5h-11a2.5 2.5 0 0 1-2.5-2.5v-13a2.5 2.5 0 0 1 2.5-2.5h1.25a1.5 1.5 0 0 1 1.5-1.5ZM9.5 4.25v1.5h5v-1.5h-5ZM8.25 10a.95.95 0 0 0 0 1.9h7.5a.95.95 0 0 0 0-1.9h-7.5Zm0 4.5a.95.95 0 0 0 0 1.9h4.5a.95.95 0 0 0 0-1.9h-4.5Z');
-const Clock3 = solidIcon('M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
-const Code2 = solidIcon('M5 3.5h14a2.75 2.75 0 0 1 2.75 2.75v11.5A2.75 2.75 0 0 1 19 20.5H5a2.75 2.75 0 0 1-2.75-2.75V6.25A2.75 2.75 0 0 1 5 3.5Zm4.7 5.3a1 1 0 0 0-1.4 0l-2.5 2.5a1 1 0 0 0 0 1.4l2.5 2.5a1 1 0 0 0 1.4-1.4L7.9 12l1.8-1.8a1 1 0 0 0 0-1.4Zm4.6 0a1 1 0 0 0 0 1.4l1.8 1.8-1.8 1.8a1 1 0 0 0 1.4 1.4l2.5-2.5a1 1 0 0 0 0-1.4l-2.5-2.5a1 1 0 0 0-1.4 0Z');
-const Compass = solidIcon('M12 2.25a9.75 9.75 0 1 0 0 19.5 9.75 9.75 0 0 0 0-19.5Zm4.3 5.45-2.4 5.4a1 1 0 0 1-.5.5l-5.4 2.4 2.4-5.4a1 1 0 0 1 .5-.5l5.4-2.4ZM12 10.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z');
-const Copy = solidIcon('M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
-const Crown = solidIcon('M3.2 6.6a1.1 1.1 0 0 1 1.54-.23l3.64 2.73L11.1 4.1a1.1 1.1 0 0 1 1.9 0l2.72 5 3.64-2.73a1.1 1.1 0 0 1 1.72 1.1l-1.9 9.5a1.5 1.5 0 0 1-1.47 1.2H6.3a1.5 1.5 0 0 1-1.47-1.2l-1.9-9.5a1.1 1.1 0 0 1 .27-.87ZM6 19.75a1 1 0 1 0 0 2h12a1 1 0 1 0 0-2H6Z', 'nonzero');
-const Download = solidIcon('M12 2.75a1.3 1.3 0 0 1 1.3 1.3v8.06l2.58-2.58a1.3 1.3 0 0 1 1.84 1.84l-4.8 4.8a1.3 1.3 0 0 1-1.84 0l-4.8-4.8a1.3 1.3 0 0 1 1.84-1.84l2.58 2.58V4.05A1.3 1.3 0 0 1 12 2.75ZM4.5 17.25a1.3 1.3 0 0 1 1.3 1.3v.15h12.4v-.15a1.3 1.3 0 0 1 2.6 0v.75a2 2 0 0 1-2 2H5.2a2 2 0 0 1-2-2v-.75a1.3 1.3 0 0 1 1.3-1.3Z');
-const ExternalLink = solidIcon('M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
-const Eye = solidIcon('M12 4.75c4.9 0 8.7 3.05 10.4 6.55a1.6 1.6 0 0 1 0 1.4c-1.7 3.5-5.5 6.55-10.4 6.55S3.3 16.2 1.6 12.7a1.6 1.6 0 0 1 0-1.4C3.3 7.8 7.1 4.75 12 4.75Zm0 3.5a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z');
-const FileArchive = solidIcon('M6.5 2.5h6.75V7A2.25 2.25 0 0 0 15.5 9.25H20v10a2.25 2.25 0 0 1-2.25 2.25H6.5a2.25 2.25 0 0 1-2.25-2.25V4.75A2.25 2.25 0 0 1 6.5 2.5ZM9 4.5v1.75h1.75V4.5H9Zm1.75 1.75V8h1.75V6.25h-1.75ZM9 8v1.75h1.75V8H9Zm.25 3.5a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-3ZM15 2.9 19.6 7.5h-4.1a.5.5 0 0 1-.5-.5V2.9Z');
-const FileCheck2 = solidIcon('M6.5 2.5h6.75V7A2.25 2.25 0 0 0 15.5 9.25H20v10a2.25 2.25 0 0 1-2.25 2.25H6.5a2.25 2.25 0 0 1-2.25-2.25V4.75A2.25 2.25 0 0 1 6.5 2.5ZM15.8 12.3a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 0 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03ZM15 2.9 19.6 7.5h-4.1a.5.5 0 0 1-.5-.5V2.9Z');
-const FileCode2 = solidIcon('M6.5 2.5h6.75V7A2.25 2.25 0 0 0 15.5 9.25H20v10a2.25 2.25 0 0 1-2.25 2.25H6.5a2.25 2.25 0 0 1-2.25-2.25V4.75A2.25 2.25 0 0 1 6.5 2.5ZM10.2 11.3a.9.9 0 0 0-1.27 0l-2.1 2.1a.9.9 0 0 0 0 1.27l2.1 2.1a.9.9 0 0 0 1.27-1.27l-1.46-1.46 1.46-1.47a.9.9 0 0 0 0-1.27Zm3.6 0a.9.9 0 0 0 0 1.27l1.46 1.47-1.46 1.46a.9.9 0 0 0 1.27 1.27l2.1-2.1a.9.9 0 0 0 0-1.27l-2.1-2.1a.9.9 0 0 0-1.27 0ZM15 2.9 19.6 7.5h-4.1a.5.5 0 0 1-.5-.5V2.9Z');
-const FileSpreadsheet = solidIcon('M6.5 2.5h6.75V7A2.25 2.25 0 0 0 15.5 9.25H20v10a2.25 2.25 0 0 1-2.25 2.25H6.5a2.25 2.25 0 0 1-2.25-2.25V4.75A2.25 2.25 0 0 1 6.5 2.5ZM7.5 11.5v2.25H11V11.5H7.5Zm5.5 0v2.25h3.5V11.5H13Zm-5.5 4.25V18H11v-2.25H7.5Zm5.5 0V18h3.5v-2.25H13ZM15 2.9 19.6 7.5h-4.1a.5.5 0 0 1-.5-.5V2.9Z');
-const FileText = solidIcon('M6.5 2.5h6.75V7A2.25 2.25 0 0 0 15.5 9.25H20v10a2.25 2.25 0 0 1-2.25 2.25H6.5a2.25 2.25 0 0 1-2.25-2.25V4.75A2.25 2.25 0 0 1 6.5 2.5ZM8.25 12a.9.9 0 0 0 0 1.8h7.5a.9.9 0 0 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 0 0 0-1.8h-4.5ZM15 2.9 19.6 7.5h-4.1a.5.5 0 0 1-.5-.5V2.9Z');
-const FolderKanban = solidIcon('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
-const CodeRepoIcon = solidIcon('M7 2.75a3 3 0 0 1 1.2 5.75v1.25c0 .7.55 1.25 1.25 1.25h5.1c.7 0 1.25-.55 1.25-1.25V8.5a3 3 0 1 1 2.4 0v1.25a3.65 3.65 0 0 1-3.65 3.65H13.2v2.1a3 3 0 1 1-2.4 0v-2.1H9.45A3.65 3.65 0 0 1 5.8 9.75V8.5A3 3 0 0 1 7 2.75Z');
-const Globe = solidIcon('M12 2.25a9.75 9.75 0 1 0 0 19.5 9.75 9.75 0 0 0 0-19.5ZM4.7 11h3.05c.1-1.9.5-3.6 1.15-4.9A7.55 7.55 0 0 0 4.7 11Zm0 2a7.55 7.55 0 0 0 4.2 4.9c-.65-1.3-1.05-3-1.15-4.9H4.7Zm5.05-2h4.5c-.15-2.9-1.25-5.7-2.25-6.4-1 .7-2.1 3.5-2.25 6.4Zm0 2c.15 2.9 1.25 5.7 2.25 6.4 1-.7 2.1-3.5 2.25-6.4h-4.5Zm6.5 0c-.1 1.9-.5 3.6-1.15 4.9A7.55 7.55 0 0 0 19.3 13h-3.05Zm3.05-2a7.55 7.55 0 0 0-4.2-4.9c.65 1.3 1.05 3 1.15 4.9h3.05Z');
-const GraduationCap = solidIcon('M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z', 'nonzero');
-const Hash = solidIcon('M10.3 3.3a1.2 1.2 0 0 1 .9 1.45L10.65 7h3.9l.7-2.8a1.2 1.2 0 1 1 2.33.58L17.03 7H19a1.2 1.2 0 0 1 0 2.4h-2.57l-1.3 5.2H18a1.2 1.2 0 0 1 0 2.4h-3.47l-.7 2.8a1.2 1.2 0 1 1-2.33-.58L12.05 17h-3.9l-.7 2.8a1.2 1.2 0 1 1-2.33-.58L5.67 17H4a1.2 1.2 0 0 1 0-2.4h2.27l1.3-5.2H5a1.2 1.2 0 0 1 0-2.4h3.17l.7-2.8a1.2 1.2 0 0 1 1.43-.9Zm-.25 6.1-1.3 5.2h3.9l1.3-5.2h-3.9Z');
-const Hourglass = solidIcon('M6 2.5h12a1.1 1.1 0 0 1 0 2.2h-.5v1.55a4 4 0 0 1-1.6 3.2L12.9 12l3 2.55a4 4 0 0 1 1.6 3.2v1.55h.5a1.1 1.1 0 0 1 0 2.2H6a1.1 1.1 0 0 1 0-2.2h.5v-1.55a4 4 0 0 1 1.6-3.2l3-2.55-3-2.55a4 4 0 0 1-1.6-3.2V4.7H6a1.1 1.1 0 0 1 0-2.2Z');
-const ImageIcon = solidIcon('M5.25 3.5h13.5A2.75 2.75 0 0 1 21.5 6.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 17.75V6.25A2.75 2.75 0 0 1 5.25 3.5ZM8.5 7.25a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM4.8 18.2h13.9l-4.35-6.1-3.6 4.45-2.15-2.3-3.8 3.95Z');
-const ProfileIcon = solidIcon('M5 3.5h14a2.75 2.75 0 0 1 2.75 2.75v11.5A2.75 2.75 0 0 1 19 20.5H5a2.75 2.75 0 0 1-2.75-2.75V6.25A2.75 2.75 0 0 1 5 3.5Zm3.75 4a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5ZM5 16.75h7.5c0-2-1.7-3.4-3.75-3.4S5 14.75 5 16.75ZM14.5 9a.9.9 0 0 0 0 1.8h3.75a.9.9 0 0 0 0-1.8H14.5Zm0 3.75a.9.9 0 0 0 0 1.8h3.75a.9.9 0 0 0 0-1.8H14.5Z');
-const Loader2 = solidIcon('M12 2.5a1.3 1.3 0 0 1 0 2.6 6.9 6.9 0 1 0 6.9 6.9 1.3 1.3 0 0 1 2.6 0A9.5 9.5 0 1 1 12 2.5Z');
-const Mail = solidIcon('M4.5 4.5h15a2.25 2.25 0 0 1 2.1 1.45L12 12.3 2.4 5.95A2.25 2.25 0 0 1 4.5 4.5ZM2.25 8.4l9.13 6.05a1.1 1.1 0 0 0 1.24 0l9.13-6.05v8.85a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V8.4Z');
-const MessageSquare = solidIcon('M5 3.5h14a2.75 2.75 0 0 1 2.75 2.75v8.5A2.75 2.75 0 0 1 19 17.5h-7.2l-4.75 3.6a.8.8 0 0 1-1.3-.63V17.5H5a2.75 2.75 0 0 1-2.75-2.75v-8.5A2.75 2.75 0 0 1 5 3.5Zm2.75 4.75a.95.95 0 0 0 0 1.9h8.5a.95.95 0 0 0 0-1.9h-8.5Zm0 3.75a.95.95 0 0 0 0 1.9h5a.95.95 0 0 0 0-1.9h-5Z');
-const Music = solidIcon('M19.25 2.6a1 1 0 0 1 1.25.97V16a3.25 3.25 0 1 1-2.2-3.08V7.3L10 9.4v9.1a3.25 3.25 0 1 1-2.2-3.08V6.6a1.1 1.1 0 0 1 .83-1.07l10.62-2.93Z');
-const Phone = solidIcon('M5.3 2.75h2.45c.6 0 1.12.42 1.23 1.01l.83 4.1a1.25 1.25 0 0 1-.55 1.3L7.5 10.4a13.5 13.5 0 0 0 6.1 6.1l1.24-1.76a1.25 1.25 0 0 1 1.3-.55l4.1.83c.59.11 1.01.63 1.01 1.23v2.45a2.55 2.55 0 0 1-2.75 2.55C9.8 20.6 3.4 14.2 2.75 5.5A2.55 2.55 0 0 1 5.3 2.75Z');
-const Plus = solidIcon('M12 3.75a1.35 1.35 0 0 1 1.35 1.35v5.55h5.55a1.35 1.35 0 0 1 0 2.7h-5.55v5.55a1.35 1.35 0 0 1-2.7 0v-5.55H5.1a1.35 1.35 0 0 1 0-2.7h5.55V5.1A1.35 1.35 0 0 1 12 3.75Z');
-const RefreshCw = solidIcon('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
-const RotateCcw = solidIcon('M12 3.25a8.75 8.75 0 1 1-8.55 10.61 1.1 1.1 0 1 1 2.15-.46A6.55 6.55 0 1 0 6.89 8.05h1.94a1.1 1.1 0 1 1 0 2.2H4.18a1.1 1.1 0 0 1-1.1-1.1V4.5a1.1 1.1 0 1 1 2.2 0v1.9A8.75 8.75 0 0 1 12 3.25Z');
-const Save = solidIcon('M5.25 3h11.1c.6 0 1.17.24 1.59.66l2.4 2.4c.42.42.66.99.66 1.59v11.1A2.25 2.25 0 0 1 18.75 21H5.25A2.25 2.25 0 0 1 3 18.75V5.25A2.25 2.25 0 0 1 5.25 3ZM7 5v3.5h8V5H7Zm5 7.25a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z');
-const SendHorizonal = solidIcon('M3.3 3.6a1 1 0 0 1 1.09-.12l16.5 7.6a1 1 0 0 1 0 1.82l-16.5 7.6a1 1 0 0 1-1.37-1.22L5.2 13l8.3-1-8.3-1L3.02 4.72a1 1 0 0 1 .28-1.12Z');
-const ShieldCheck = solidIcon('M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z');
-const Sparkles = solidIcon('M10 3.5c.9 4.6 2.4 6.1 7 7-4.6.9-6.1 2.4-7 7-.9-4.6-2.4-6.1-7-7 4.6-.9 6.1-2.4 7-7Zm7.75 10c.45 2.3 1.2 3.05 3.5 3.5-2.3.45-3.05 1.2-3.5 3.5-.45-2.3-1.2-3.05-3.5-3.5 2.3-.45 3.05-1.2 3.5-3.5Z', 'nonzero');
-const Tag = solidIcon('M4.5 2.75h6.6c.6 0 1.17.24 1.59.66l8 8a2.25 2.25 0 0 1 0 3.18l-6.1 6.1a2.25 2.25 0 0 1-3.18 0l-8-8a2.25 2.25 0 0 1-.66-1.59V4.5A1.75 1.75 0 0 1 4.5 2.75Zm3 3a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5Z');
-const Target = solidIcon('M12 2.25a9.75 9.75 0 1 0 0 19.5 9.75 9.75 0 0 0 0-19.5ZM12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm0 3.25a3.25 3.25 0 1 1 0 6.5 3.25 3.25 0 0 1 0-6.5Z');
-const Trash2 = solidIcon('M9.5 2.5h5A1.75 1.75 0 0 1 16.25 4.25v.5h3.25a1.1 1.1 0 0 1 0 2.2h-15a1.1 1.1 0 0 1 0-2.2h3.25v-.5A1.75 1.75 0 0 1 9.5 2.5ZM5.75 8.5h12.5l-.78 11.02a2.15 2.15 0 0 1-2.15 1.98H8.68a2.15 2.15 0 0 1-2.15-1.98L5.75 8.5Zm4.25 2.75a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Zm4 0a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Z');
-const TrendingUp = solidIcon('M5 3.5h14a2.75 2.75 0 0 1 2.75 2.75v11.5A2.75 2.75 0 0 1 19 20.5H5a2.75 2.75 0 0 1-2.75-2.75V6.25A2.75 2.75 0 0 1 5 3.5Zm8.5 4.25a.95.95 0 0 0 0 1.9h1.2l-3.2 3.2-1.83-1.83a.95.95 0 0 0-1.34 0l-2.5 2.5a.95.95 0 0 0 1.34 1.34L9 13.03l1.83 1.83a.95.95 0 0 0 1.34 0l3.88-3.87v1.21a.95.95 0 0 0 1.9 0v-3.5a.95.95 0 0 0-.95-.95h-3.5Z');
-const UnlockKeyhole = solidIcon('M12 2.25a5 5 0 0 1 4.9 4 1.1 1.1 0 0 1-2.16.43A2.8 2.8 0 0 0 9.2 7.25V9.5h8.05a2.25 2.25 0 0 1 2.25 2.25v7.5a2.25 2.25 0 0 1-2.25 2.25H6.75a2.25 2.25 0 0 1-2.25-2.25v-7.5A2.25 2.25 0 0 1 6.75 9.5H7V7.25a5 5 0 0 1 5-5Zm0 10.75a1.75 1.75 0 0 0-.9 3.25v1.35a.9.9 0 0 0 1.8 0v-1.35a1.75 1.75 0 0 0-.9-3.25Z');
-const Upload = solidIcon('M12 2.75c.35 0 .68.14.92.38l4.8 4.8a1.3 1.3 0 0 1-1.84 1.84L13.3 7.19v8.06a1.3 1.3 0 0 1-2.6 0V7.19L8.12 9.77a1.3 1.3 0 0 1-1.84-1.84l4.8-4.8c.24-.24.57-.38.92-.38ZM4.5 15.75a1.3 1.3 0 0 1 1.3 1.3v1.65h12.4v-1.65a1.3 1.3 0 0 1 2.6 0v2.25a2 2 0 0 1-2 2H5.2a2 2 0 0 1-2-2v-2.25a1.3 1.3 0 0 1 1.3-1.3Z');
-const UploadCloud = solidIcon('M12.25 4a6.25 6.25 0 0 1 6.1 4.85A5.1 5.1 0 0 1 17.5 19H7a5.5 5.5 0 0 1-1.05-10.9A6.75 6.75 0 0 1 12.25 4Zm0 6-.7.3-3 3a1 1 0 0 0 1.42 1.42l1.28-1.28V16.5a1 1 0 0 0 2 0v-3.06l1.28 1.28a1 1 0 0 0 1.42-1.42l-3-3-.7-.3Z');
-const UserCheck = solidIcon('M10 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM2.5 19.25c0-3.35 3.22-6 7.5-6 1.45 0 2.8.3 3.95.85l-1.2 1.2a2.3 2.3 0 0 0 0 3.25l2.45 2.45c-.25.15-.55.25-.85.25H4.1c-.9 0-1.6-.7-1.6-1.65v-.35Zm19.45-5.95a1.1 1.1 0 0 1 0 1.55l-4.7 4.7a1.1 1.1 0 0 1-1.55 0l-2.2-2.2a1.1 1.1 0 0 1 1.55-1.55l1.43 1.42 3.92-3.92a1.1 1.1 0 0 1 1.55 0Z');
-const UserRound = solidIcon('M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z', 'nonzero');
-const Users = solidIcon('M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z', 'nonzero');
-const Video = solidIcon('M4.5 5.5h9a2.25 2.25 0 0 1 2.25 2.25v8.5a2.25 2.25 0 0 1-2.25 2.25h-9a2.25 2.25 0 0 1-2.25-2.25v-8.5A2.25 2.25 0 0 1 4.5 5.5Zm12.75 4.3 3.1-2.2a.9.9 0 0 1 1.4.75v7.3a.9.9 0 0 1-1.4.75l-3.1-2.2V9.8Z');
-const Workflow = solidIcon('M4.5 3h5A1.5 1.5 0 0 1 11 4.5v5A1.5 1.5 0 0 1 9.5 11H8.1v3.5c0 .77.63 1.4 1.4 1.4H13v-1.4A1.5 1.5 0 0 1 14.5 13h5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5v-1.4H9.5a3.6 3.6 0 0 1-3.6-3.6V11H4.5A1.5 1.5 0 0 1 3 9.5v-5A1.5 1.5 0 0 1 4.5 3Z');
-const X = solidIcon('M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
-const SessionCalendar = solidIcon('M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm2.5 3.75a.95.95 0 0 1 .95-.95h7.6a.95.95 0 1 1 0 1.9H8.2a.95.95 0 0 1-.95-.95Z');
-const AcademicYearLayers = solidIcon('M12 2.5 2.5 7l9.5 4.5L21.5 7 12 2.5Zm-8.5 7.4L12 14l8.5-4.1 1 2L12 16.5 2.5 11.9l1-2Zm0 4.5L12 18.5l8.5-4.1 1 2L12 21 2.5 16.4l1-2Z', 'nonzero');
-const LockClosed = solidIcon('M12 2.25a4.75 4.75 0 0 1 4.75 4.75v2.5h.5A2.25 2.25 0 0 1 19.5 11.75v7.5a2.25 2.25 0 0 1-2.25 2.25H6.75a2.25 2.25 0 0 1-2.25-2.25v-7.5A2.25 2.25 0 0 1 6.75 9.5h.5V7A4.75 4.75 0 0 1 12 2.25Zm-2.55 7.25h5.1V7a2.55 2.55 0 1 0-5.1 0v2.5ZM12 13a1.75 1.75 0 0 0-.9 3.25v1.35a.9.9 0 0 0 1.8 0v-1.35A1.75 1.75 0 0 0 12 13Z');
+const SolidGroupsIcon = solidIcon('rf-users.png', 'M12 2.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5.5 19a6.5 6.5 0 0 1 13 0v1.4a1.35 1.35 0 0 1-1.35 1.35H6.85A1.35 1.35 0 0 1 5.5 20.4Z', 'evenodd', 'M4.45 5.5a3.05 3.05 0 1 0 .01 6.1 3.05 3.05 0 0 0-.01-6.1ZM19.55 5.5a3.05 3.05 0 1 0 .01 6.1 3.05 3.05 0 0 0-.01-6.1ZM4.4 13a4.7 4.7 0 0 0-4.2 4.7v1.2c0 .72.58 1.3 1.3 1.3h2.3V19a8.2 8.2 0 0 1 1.9-5.25ZM19.6 13a4.7 4.7 0 0 1 4.2 4.7v1.2c0 .72-.58 1.3-1.3 1.3h-2.3V19a8.2 8.2 0 0 0-1.9-5.25Z');
+const SolidCheckCircleIcon = solidIcon('rf-check-circle.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm5.26 7.62-6.1 6.35a1.24 1.24 0 0 1-1.76.02l-2.9-2.9a1.25 1.25 0 0 1 1.77-1.77l1.98 1.99 5.2-5.42a1.25 1.25 0 1 1 1.81 1.73Z', 'evenodd', '');
+const SolidAlertCircleIcon = solidIcon('rf-alert.png', 'M12 2.1a9.9 9.9 0 1 0 0 19.8 9.9 9.9 0 0 0 0-19.8Zm-1.4 5.8a1.4 1.4 0 1 1 2.8 0v4.7a1.4 1.4 0 0 1-2.8 0Zm1.4 7.1a1.45 1.45 0 1 1 0 2.9 1.45 1.45 0 0 1 0-2.9Z', 'evenodd', '');
+const SolidClockIcon = solidIcon('rf-clock.png', 'M12 3.2a8.8 8.8 0 1 0 8.8 8.8A8.81 8.81 0 0 0 12 3.2Zm0 2.6a6.2 6.2 0 1 1 0 12.4 6.2 6.2 0 0 1 0-12.4Zm-1.3 1.1a1.3 1.3 0 0 1 2.6 0v4.45l3.15 2a1.3 1.3 0 0 1-1.39 2.2L11.3 13.2a1.3 1.3 0 0 1-.6-1.1Z', 'evenodd', 'M12 1a11 11 0 0 1 11 11h-2.1A8.9 8.9 0 0 0 12 3.1Z');
+const SolidShieldCheckIcon = solidIcon('rf-shield-check.png', 'M12 2.3 20.5 6v5.3c0 5-3.2 9-8.5 11-5.3-2-8.5-6-8.5-11V6Zm4.65 7.4a1.2 1.2 0 0 0-1.7.05l-4.05 4.18-1.89-1.9a1.2 1.2 0 1 0-1.7 1.7l2.76 2.76a1.2 1.2 0 0 0 1.72-.02l4.91-5.08a1.2 1.2 0 0 0-.05-1.69Z', 'evenodd', '');
+const SolidSupervisorIcon = solidIcon('rf-faculty.png', 'M7.1 7.4c0-3.15 2-5.3 4.9-5.3 3.2 0 4.9 2.3 4.9 5.1v1.1H15v-1l-1.9-1.5-4.2 1.6v.9H7.1Zm1.25 1.8h2.9v1.7h1.5V9.2h2.9v2.1c0 2.17-1.6 3.7-3.65 3.7s-3.65-1.53-3.65-3.7ZM4.2 21.7v-2a5.6 5.6 0 0 1 4.5-5.5l2.1 2.2L9.7 20l2.3 1.7H4.2Zm15.6 0H12l2.3-1.7-1.1-3.6 2.1-2.2a5.6 5.6 0 0 1 4.5 5.5Z', 'evenodd', 'M11.2 16.9h1.6l.8 2.8-1.6 1.4-1.6-1.4ZM6.4 8.2h4.3v1.1h2.6V8.2h4.3v2.3h-4.3V10h-2.6v.5H6.4Z');
+const SolidGraduationIcon = solidIcon('rf-graduation-cap.png', 'M12 2.8 23 7.9 12 13 2.9 8.8v5.8a1.05 1.05 0 0 1-2.1 0V8.2L0 7.9ZM6 12.3l6 2.8 6-2.8v4.1c0 2.15-2.7 4.15-6 4.15s-6-2-6-4.15Z', 'evenodd', 'M12 13l6-2.8v2.1l-6 2.8-6-2.8v-2.1Z');
+const SolidBookIcon = solidIcon('rf-book-open.png', 'M2.3 4.3c3.7-1.2 6.6-.4 8.65 1.35v14.1C8.5 18.1 5.7 17.8 2.3 18.8Zm19.4 0c-3.7-1.2-6.6-.4-8.65 1.35v14.1c2.45-1.65 5.25-1.95 8.65-.95ZM4.5 7.75v1.4c1.65-.23 3.12.01 4.25.65V8.3c-1.35-.6-2.77-.77-4.25-.55Zm10.75.55v1.5c1.13-.64 2.6-.88 4.25-.65v-1.4c-1.48-.22-2.9-.05-4.25.55Z', 'evenodd', 'M2.3 20.3c3.4-1.05 6.2-.7 9.7 1.4 3.5-2.1 6.3-2.45 9.7-1.4V22c-3.5-1-6.3-.7-9.7 1.1C8.6 21.3 5.8 21 2.3 22Z');
+const SolidCalendarIcon = solidIcon('rf-deadline.png', 'M4.3 2h2.4v20H4.3Zm3.8 2.3c2.5-1.4 4.7-.3 6.5.2 1.6.45 3.2.4 5.1-.65v10.4c-1.9 1-3.7 1.2-5.6.65-1.8-.5-4.1-1.55-6-.15Z', 'evenodd', 'M8.1 14.75c1.9-1.4 4.2-.35 6 .15 1.9.55 3.7.35 5.6-.65v2.1c-1.9 1-3.7 1.2-5.6.65-1.8-.5-4.1-1.55-6-.15Z');
+const SolidSessionIcon = solidIcon('rf-calendar.png', 'M7 2a1.25 1.25 0 0 1 1.25 1.25v1.5h7.5v-1.5a1.25 1.25 0 1 1 2.5 0v1.5h1.5A2.25 2.25 0 0 1 22 7v2.3H2V7a2.25 2.25 0 0 1 2.25-2.25h1.5v-1.5A1.25 1.25 0 0 1 7 2ZM2 11h20v8.6a2.4 2.4 0 0 1-2.4 2.4H4.4A2.4 2.4 0 0 1 2 19.6Zm4 2.5v2.7h2.7v-2.7Zm4.65 0v2.7h2.7v-2.7Zm4.65 0v2.7H18v-2.7ZM6 18v2h2.7v-2Zm4.65 0v2h2.7v-2Z', 'evenodd', '');
+const SolidAcademicYearIcon = solidIcon('rf-layers.png', 'M12 2.3 22 7.1 12 12 2 7.1ZM2 15.1l10 5 10-5v2.6l-10 5-10-5Z', 'evenodd', 'M2 9.8l10 5 10-5v2.6l-10 5-10-5Z');
+const SolidSearchIcon = solidIcon('rf-search.png', 'M10.3 2.2a8.1 8.1 0 1 0 4.9 14.56l4.7 4.7a1.4 1.4 0 0 0 1.98-1.98l-4.7-4.7A8.1 8.1 0 0 0 10.3 2.2Zm0 3a5.1 5.1 0 1 1 0 10.2 5.1 5.1 0 0 1 0-10.2Z', 'evenodd', '');
+const SolidSlidersIcon = solidIcon('rf-sliders.png', 'M3 5.6h4.8v2.2H3a1.1 1.1 0 0 1 0-2.2Zm10.4 0H21a1.1 1.1 0 0 1 0 2.2h-7.6ZM3 11h10.8v2.2H3A1.1 1.1 0 0 1 3 11Zm16.4 0H21a1.1 1.1 0 0 1 0 2.2h-1.6ZM3 16.4h3.3v2.2H3a1.1 1.1 0 0 1 0-2.2Zm8.9 0H21a1.1 1.1 0 0 1 0 2.2h-9.1Z', 'evenodd', 'M10.6 3.7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm6 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7.5 5.4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z');
+const SolidRefreshIcon = solidIcon('rf-refresh.png', 'M12 2.8a9.2 9.2 0 0 1 7.1 3.3V3.8h2.7v7h-7V8.1h2.8A6.5 6.5 0 0 0 5.6 10.5H2.85A9.2 9.2 0 0 1 12 2.8ZM21.15 13.5A9.2 9.2 0 0 1 4.9 17.9v2.3H2.2v-7h7v2.7H6.4a6.5 6.5 0 0 0 12-2.4Z', 'evenodd', '');
+const SolidResetIcon = solidIcon('rf-reset.png', 'M12 3a9 9 0 1 1-8.8 10.9h2.8a6.2 6.2 0 1 0 .8-5.4h3v2.7H2.8v-7h2.7v2.1A9 9 0 0 1 12 3Zm-1.2 4.7h2.4v4l2.6 1.8-1.4 2-3.6-2.5Z', 'evenodd', '');
+const SolidCloseIcon = solidIcon('rf-close.png', 'M5.2 3.5 12 10.3l6.8-6.8 1.7 1.7L13.7 12l6.8 6.8-1.7 1.7-6.8-6.8-6.8 6.8-1.7-1.7 6.8-6.8-6.8-6.8Z', 'evenodd', '');
+const SolidArrowUpRightIcon = solidIcon('rf-arrow-up-right.png', 'M6 3h13a2 2 0 0 1 2 2v13a1.5 1.5 0 1 1-3 0V8.12L5.6 20.5 3.5 18.4 15.88 6H6a1.5 1.5 0 0 1 0-3Z', 'evenodd', '');
+const SolidActiveIcon = solidIcon('rf-status-active.png', 'M12 2.3a9.7 9.7 0 1 0 0 19.4 9.7 9.7 0 0 0 0-19.4Zm0 3a6.7 6.7 0 1 1 0 13.4 6.7 6.7 0 0 1 0-13.4Z', 'evenodd', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z');
+const SolidInactiveIcon = solidIcon('rf-status-inactive.png', 'M12 2.3a9.7 9.7 0 1 0 0 19.4 9.7 9.7 0 0 0 0-19.4Zm0 3a6.7 6.7 0 1 1 0 13.4 6.7 6.7 0 0 1 0-13.4Z', 'evenodd', 'M8 10.7h8a1.3 1.3 0 1 1 0 2.6H8a1.3 1.3 0 0 1 0-2.6Z');
+const SolidPendingIcon = solidIcon('rf-status-pending.png', 'M5 2.3h14a1.35 1.35 0 1 1 0 2.7h-.5v2a6.4 6.4 0 0 1-3.2 5.7 6.4 6.4 0 0 1 3.2 5.7v.6h.5a1.35 1.35 0 1 1 0 2.7H5a1.35 1.35 0 1 1 0-2.7h.5v-.6a6.4 6.4 0 0 1 3.2-5.7A6.4 6.4 0 0 1 5.5 7V5H5a1.35 1.35 0 1 1 0-2.7Zm3.2 2.7v2c0 2.1 1.4 3.2 3.8 4.7 2.4-1.5 3.8-2.6 3.8-4.7V5Zm3.8 9c-2.4 1.5-3.8 2.7-3.8 4.4v.6h7.6v-.6c0-1.7-1.4-2.9-3.8-4.4Z', 'evenodd', 'M9.2 7h5.6c-.25 1.3-1.2 2.15-2.8 3.15C10.4 9.15 9.45 8.3 9.2 7Z');
+const SolidDeclinedIcon = solidIcon('rf-status-declined.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2ZM8.65 6.9 12 10.25l3.35-3.35 1.75 1.75L13.75 12l3.35 3.35-1.75 1.75L12 13.75 8.65 17.1 6.9 15.35 10.25 12 6.9 8.65Z', 'evenodd', '');
+const SolidSubmittedIcon = solidIcon('rf-status-submitted.png', 'M21.7 2.4 2.1 10.5c-1.2.48-1.1 1.8.2 2.05l6.6 1.45 9-7.7-6.7 9.5 1.6 5.3c.32 1.05 1.55 1.1 2 .08l8-17.3c.47-1.08-.14-1.93-1.1-1.48Z', 'evenodd', 'M9 14.5 8.7 20l3.1-3.5Z');
+const SolidWarningIcon = solidIcon('rf-warning.png', 'M10.2 3.45a2.08 2.08 0 0 1 3.6 0l9.05 15.7A1.95 1.95 0 0 1 21.16 22H2.84a1.95 1.95 0 0 1-1.69-2.85Zm.45 5.9v4.4a1.35 1.35 0 1 0 2.7 0v-4.4a1.35 1.35 0 1 0-2.7 0Zm1.35 6.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z', 'evenodd', '');
+const SolidEditIcon = solidIcon('rf-edit.png', 'M14.8 4.25 19.75 9.2 8.1 20.85 2.45 21.55l.7-5.65ZM17 2.05a1.6 1.6 0 0 1 2.25 0l2.7 2.7a1.6 1.6 0 0 1 0 2.25l-1 1-5-5Z', 'evenodd', 'M4.6 16.2 13.9 6.9l1.2 1.2-9.3 9.3Z');
+const SolidChevronDownIcon = solidIcon('rf-chevron-down.png', 'M4.1 7.3a1.5 1.5 0 0 1 2.12 0L12 13.08l5.78-5.78a1.5 1.5 0 1 1 2.12 2.12l-6.84 6.84a1.5 1.5 0 0 1-2.12 0L4.1 9.42a1.5 1.5 0 0 1 0-2.12Z', 'evenodd', '');
+const SolidCheckIcon = solidIcon('rf-check.png', 'M20.6 5.5a1.55 1.55 0 0 1 .1 2.2L10.3 19a1.55 1.55 0 0 1-2.25.05L3.3 14.3a1.55 1.55 0 1 1 2.2-2.2l3.6 3.6 9.3-10.1a1.55 1.55 0 0 1 2.2-.1Z', 'evenodd', '');
+const SolidArchiveIcon = solidIcon('rf-archive.png', 'M3.4 9.6h17.2v10a2.2 2.2 0 0 1-2.2 2.2H5.6a2.2 2.2 0 0 1-2.2-2.2Zm5.1 3.2a1.25 1.25 0 1 0 0 2.5h7a1.25 1.25 0 1 0 0-2.5Z', 'evenodd', 'M3.2 2.8h17.6A2.2 2.2 0 0 1 23 5v2.8H1V5a2.2 2.2 0 0 1 2.2-2.2Z');
+const SolidReviewIcon = solidIcon('rf-review.png', 'M5.05 4H8v3h8V4h2.95A2.05 2.05 0 0 1 21 6.05v13.9A2.05 2.05 0 0 1 18.95 22H5.05A2.05 2.05 0 0 1 3 19.95V6.05A2.05 2.05 0 0 1 5.05 4Zm2.25 8.3v2h2v-2Zm4.1 0v2h5.3v-2Zm-4.1 4.2v2h2v-2Zm4.1 0v2h5.3v-2Z', 'evenodd', 'M9 2h6a1.3 1.3 0 0 1 1.3 1.3V6H7.7V3.3A1.3 1.3 0 0 1 9 2Z');
+
+
+const AlertCircle = SolidAlertCircleIcon;
+const AlertTriangle = SolidWarningIcon;
+const Archive = SolidArchiveIcon;
+const ArrowLeft = pngIcon('ArrowLeft');
+const ArrowDownCircle = pngIcon('ArrowDownCircle');
+const Award = pngIcon('Award');
+const BadgeCheck = pngIcon('BadgeCheck');
+const BookOpen = SolidBookIcon;
+const Briefcase = pngIcon('Briefcase');
+const Building2 = pngIcon('Building2');
+const CalendarDays = SolidSessionIcon;
+const Check = SolidCheckIcon;
+const CheckCircle2 = SolidCheckCircleIcon;
+const CheckSquare = pngIcon('CheckSquare');
+const ChevronDown = SolidChevronDownIcon;
+const CircleDot = SolidActiveIcon;
+const ClipboardList = SolidReviewIcon;
+const Clock3 = SolidClockIcon;
+const Code2 = pngIcon('Code2');
+const Compass = pngIcon('Compass');
+const Copy = pngIcon('Copy');
+const Crown = pngIcon('Crown');
+const Download = pngIcon('Download');
+const ExternalLink = SolidArrowUpRightIcon;
+const Eye = pngIcon('Eye');
+const FileArchive = pngIcon('FileArchive');
+const FileCheck2 = pngIcon('FileCheck2');
+const FileCode2 = pngIcon('FileCode2');
+const FileSpreadsheet = pngIcon('FileSpreadsheet');
+const FileText = pngIcon('FileText');
+const FolderKanban = solidIcon('rf-projects.png', 'M2 5h8l2 2h10v14H2Z');
+const SubmissionProject = solidIcon('rf-projects.png', 'M2 5h8l2 2h10v14H2Z');
+const SubmissionApproval = solidIcon('rf-shield-check.png', 'M12 2 21 6v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z');
+const SubmissionDraft = solidIcon('rf-project-draft.png', 'M5 2h9l5 5v15H5Z');
+const SubmissionGroup = SolidGroupsIcon;
+const CodeRepoIcon = pngIcon('CodeRepoIcon');
+const Globe = pngIcon('Globe');
+const GraduationCap = SolidGraduationIcon;
+const Hash = pngIcon('Hash');
+const RegistrationIcon = solidIcon('rf-register.png', 'M3 3h18v18H3Zm4 4v2h10V7Zm0 5v2h10v-2Zm0 5v2h6v-2Z');
+const RollNumberIcon = solidIcon('rf-badge-check.png', 'M3 4h18v16H3Zm3 3v5h5V7Zm7 1v2h5V8Zm0 4v2h5v-2ZM6 15v2h12v-2Z');
+const Hourglass = SolidPendingIcon;
+const ImageIcon = pngIcon('ImageIcon');
+const ProfileIcon = pngIcon('Student');
+const Loader2 = pngIcon('Loader2');
+const Mail = pngIcon('Mail');
+const MessageSquare = pngIcon('MessageSquare');
+const Music = pngIcon('Music');
+const Phone = pngIcon('Phone');
+const Plus = pngIcon('Plus');
+const RefreshCw = SolidRefreshIcon;
+const RotateCcw = SolidResetIcon;
+const Save = pngIcon('Save');
+const SendHorizonal = SolidSubmittedIcon;
+const ShieldCheck = SolidShieldCheckIcon;
+const Sparkles = pngIcon('Sparkles');
+const Tag = pngIcon('Tag');
+const Target = pngIcon('Target');
+const Trash2 = pngIcon('Trash2');
+const TrendingUp = pngIcon('TrendingUp');
+const UnlockKeyhole = pngIcon('UnlockKeyhole');
+const Upload = pngIcon('Upload');
+const UploadCloud = pngIcon('UploadCloud');
+const UserCheck = SolidSupervisorIcon;
+const UserRound = pngIcon('Student');
+const Users = SolidGroupsIcon;
+const Video = pngIcon('Video');
+const Workflow = pngIcon('Workflow');
+const X = SolidCloseIcon;
+const SessionCalendar = SolidSessionIcon;
+const AcademicYearLayers = SolidAcademicYearIcon;
+const LockClosed = pngIcon('LockClosed');
 
 /* -------------------------------------------------------
    Matte-gray neutral tokens (matching GroupSubmissionDetailPage)
@@ -224,6 +356,8 @@ const secondaryButton = cn(
   'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/80 sm:px-4',
 );
 
+const confirmDangerButton = cn(buttonBase,'border border-rose-700 bg-rose-700 text-white hover:bg-rose-800 dark:border-rose-600 dark:bg-rose-700 dark:hover:bg-rose-600');
+
 const dangerButton = cn(
   buttonBase,
   'border border-zinc-200 bg-white text-rose-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-rose-300 sm:px-4',
@@ -241,13 +375,15 @@ const ICON_TONE = {
 };
 
 /* Adaptive icons: filled -> colored icon only, empty -> muted gray icon */
-const EMPTY_ICON = 'text-zinc-400 dark:text-zinc-500';
+const EMPTY_ICON = 'text-zinc-400 dark:text-zinc-400';
 
 const ICON_AUTO_TONE = new Map([
   [Users, 'sky'],
   [Phone, 'emerald'],
   [UserRound, 'violet'],
   [Hash, 'violet'],
+  [RegistrationIcon, 'violet'],
+  [RollNumberIcon, 'sky'],
   [BadgeCheck, 'emerald'],
   [Mail, 'orange'],
   [BookOpen, 'orange'],
@@ -266,12 +402,17 @@ const ICON_AUTO_TONE = new Map([
 ]);
 
 function isFilled(value) {
-  if (value === null || value === undefined) return false;
+  if (value == null) return false;
+  if (Array.isArray(value)) return value.some(isFilled);
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (typeof value === 'boolean') return true;
+  if (value instanceof Date) return Number.isFinite(value.getTime());
+  if (typeof value === 'object') return false;
   return String(value).trim() !== '';
 }
 
 function adaptiveIconClass(filled, tone) {
-  return filled ? ICON_TONE[tone] || ICON_TONE.slate : EMPTY_ICON;
+  return filled ? cn('rf-icon-filled', ICON_TONE[tone === 'slate' ? 'sky' : tone] || ICON_TONE.sky) : cn('rf-icon-empty',EMPTY_ICON);
 }
 
 const REJECTION_DISPLAY_DURATION = 30 * 60 * 1000;
@@ -322,13 +463,54 @@ const initialForm = () => ({
    Data & Status Helpers
 ------------------------------------------------------- */
 
-function errorMessage(error, fallback) {
-  return (
-    error?.response?.data?.message ||
-    error?.response?.data?.error ||
-    error?.message ||
-    fallback
-  );
+function errorMessage(error,fallback){
+  const message=error?.response?.data?.error?.message||error?.response?.data?.message||error?.response?.error?.message||error?.message;
+  return typeof message==='string'&&message.trim()?message:fallback;
+}
+
+function apiStatus(err) {
+  return Number(err?.status ?? err?.statusCode ?? err?.response?.status ?? 0);
+}
+function missingRoute(err) {
+  return apiStatus(err)===404 && (err?.code==='ROUTE_NOT_FOUND'||/route|cannot\s+(get|post|delete)|not implemented/i.test(String(err?.message || '')));
+}
+function groupFilesIssue(err) {
+  const status=apiStatus(err);
+  const code=String(err?.code||err?.response?.data?.error?.code||err?.response?.error?.code||'');
+  if(missingRoute(err)||code==='ROUTE_NOT_FOUND')return {title:'Supporting files unavailable (404)',detail:'The running backend has no supporting-files route. Check the route mount and restart the API server.'};
+  if(status===503||code==='FILES_NOT_CONFIGURED')return {title:'Supporting files storage is not configured',detail:'Apply the supporting-files SQL migration to the connected Supabase project, then retry.'};
+  if(status===401)return {title:'Session expired (401)',detail:'Sign in again, then retry.'};
+  if(status===403)return {title:'File access denied (403)',detail:'Check group membership and submission access.'};
+  if(status===404)return {title:'Submission files not found (404)',detail:'Refresh the submission and verify the group and submission IDs.'};
+  return {title:status?'Could not load supporting files ('+status+')':'Could not connect to supporting files',detail:status>=500?'The API returned a server error. Check the backend logs and retry.':status?'Refresh the submission and retry.':'Check the API server connection and retry.'};
+}
+function identifiers(member) {
+  const p=member?.profile || member?.student || member || {};
+  return {registrationNumber:String(p.registration_no ?? p.registration_number ?? p.reg_no ?? member?.registration_number ?? member?.registration_no ?? '').trim(),rollNumber:String(p.roll_no ?? p.roll_number ?? member?.roll_number ?? member?.roll_no ?? '').trim()};
+}
+function studentMatches(student,registrationNumber,rollNumber) {
+  const current=identifiers(student);
+  return (!registrationNumber||current.registrationNumber.toLowerCase()===registrationNumber.toLowerCase()) &&
+    (!rollNumber||current.rollNumber.toLowerCase()===rollNumber.toLowerCase());
+}
+function uniqueRosterMatch(roster, registration, roll) {
+  if (!registration && !roll) return null;
+  const matches = roster.filter(student => studentMatches(student, registration, roll));
+  return matches.length === 1 ? matches[0] : null;
+}
+function mergeStudent(member, student) {
+  if(!student)return member;
+  const p=student.profile||student.student||student;
+  const ids=identifiers(student);
+  const next={...member};
+  const fields={name:p.full_name||p.name,registration_no:ids.registrationNumber,roll_no:ids.rollNumber,email:p.email,phone:p.phone||p.phone_number,branch:p.branch||p.department?.name,semester:p.semester,avatar_url:extractAvatarUrl(student)};
+  for(const [key,value] of Object.entries(fields))if(value!=null&&typeof value!=='object'&&String(value).trim()&&!String(next[key]||'').trim())next[key]=String(value);
+  return Object.keys(next).some(key=>next[key]!==member[key])?next:member;
+}
+function filesFromResponse(response) {
+  const data=response?.data??response;
+  const files=Array.isArray(data)?data:data?.files??data?.items;
+  return Array.isArray(files)?files:null;
 }
 
 function normalizeStatus(value) {
@@ -515,6 +697,11 @@ function extractAvatarUrl(obj) {
     obj.user?.profile_image ||
     obj.user?.photo_url ||
     obj.profile?.avatar_url ||
+    obj.profile?.avatarUrl ||
+    obj.profile?.photo_url ||
+    obj.profile?.profile_image ||
+    obj.student?.photo_url ||
+    obj.student?.avatarUrl ||
     obj.profile?.profile_picture ||
     obj.student?.avatar_url ||
     obj.student?.profile_picture ||
@@ -642,16 +829,8 @@ function normalizeSubmission(submission, groupMembers = []) {
   const normalizedMembers = Array.from({ length: count }, (_, index) => {
     const stored = storedMembers[index] || {};
     const resolvedName = stored.name || names[index] || '';
-    const matchedRoster = groupMembers.find((gm) => {
-      const reg = String(gm.registration_no || gm.registration_number || gm.reg_no || '').trim().toLowerCase();
-      const roll = String(gm.roll_no || gm.roll_number || '').trim().toLowerCase();
-      const nm = String(gm.full_name || gm.name || '').trim().toLowerCase();
-      return (
-        (stored.registration_no && reg === stored.registration_no.trim().toLowerCase()) ||
-        (stored.roll_no && roll === stored.roll_no.trim().toLowerCase()) ||
-        (resolvedName && nm === resolvedName.trim().toLowerCase())
-      );
-    });
+    const ids = identifiers(stored);
+    const matchedRoster = uniqueRosterMatch(groupMembers, ids.registrationNumber, ids.rollNumber);
 
     return {
       ...(form.members[index] || emptyMember('Member')),
@@ -999,12 +1178,12 @@ const deadlineToneText = {
    UI Building Blocks
 ------------------------------------------------------- */
 
-function SectionHeading({ icon: Icon, title, description, number, action, tone = 'slate' }) {
+function SectionHeading({ icon: Icon, title, description, number, action, tone = 'slate', fold, filled = true }) {
   return (
-    <div className="mb-4 flex min-w-0 flex-col gap-3 border-b border-zinc-100 pb-3.5 dark:border-zinc-700/60 sm:mb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:pb-4">
+    <div className="rf-section-heading mb-4 flex min-w-0 flex-col gap-3 border-b border-zinc-100 pb-3.5 dark:border-zinc-700/60 sm:mb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:pb-4">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
-          <Icon aria-hidden="true" size={18} className={ICON_TONE[tone]} />
+          <Icon aria-hidden="true" size={18} className={adaptiveIconClass(filled, tone)} />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -1020,14 +1199,18 @@ function SectionHeading({ icon: Icon, title, description, number, action, tone =
           </div>
 
           {description && (
-            <p className={cn('mt-0.5 text-xs leading-5 sm:text-sm', muted)}>
+            <p className={cn('rf-fold-description mt-0.5 text-xs leading-5 sm:text-sm', muted)}>
               {description}
             </p>
           )}
+          {fold?.collapsed && <p className={cn('rf-mobile-fold-summary mt-1 text-xs leading-5',muted)}>{fold.summary}</p>}
         </div>
+        {fold&&<button type="button" className="rf-mobile-fold-toggle" aria-expanded={!fold.collapsed} aria-controls={fold.id+'-body'} aria-label={(fold.collapsed?'Expand ':'Collapse ')+title} onClick={fold.toggle}>
+          <ChevronDown size={18} className="rf-fold-chevron"/>
+        </button>}
       </div>
 
-      {action ? <div className="flex max-w-full flex-wrap items-center gap-2 sm:shrink-0">{action}</div> : null}
+      {action ? <div className={cn("rf-fold-action flex max-w-full flex-wrap items-center gap-2 sm:shrink-0",fold?.persistentAction&&'rf-fold-action-persistent')}>{action}</div> : null}
     </div>
   );
 }
@@ -1096,65 +1279,231 @@ function Field({ label: fieldLabel, icon: LabelIcon, required, children, hint, m
 }
 
 /* IconInput: ONLY the icon changes color when filled; input box stays matte gray */
-function IconInput({ icon: Icon, className, endAdornment, inputRef, tone, ...props }) {
-  const filled = isFilled(props.value);
-  const resolvedTone = tone || ICON_AUTO_TONE.get(Icon) || 'slate';
-  return (
-    <div className="relative flex items-center">
-      <span
-        className={cn(
-          'pointer-events-none absolute inset-y-0 left-4 flex items-center transition-colors',
-          adaptiveIconClass(filled, resolvedTone),
-        )}
-      >
-        <Icon aria-hidden="true" size={16} />
-      </span>
-      <input
-        ref={inputRef}
-        className={cn(
-          inputWithIcon,
-          endAdornment && 'pr-20',
-          className,
-        )}
-        {...props}
-      />
-      {endAdornment ? (
-        <div className="absolute inset-y-0 right-2 flex items-center gap-1">
-          {endAdornment}
-        </div>
-      ) : null}
-    </div>
-  );
+function submissionDateLabel(key) { const d = rfReadDate(key); return d ? d.toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'}) : 'Select date'; }
+function rfDateKey(d) {
+    return String(d.getFullYear()).padStart(4,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function rfReadDate(value) {
+    const key=String(value||'').slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return null;
+    const [year,month,day]=key.split('-').map(Number);
+    const d=new Date(0);d.setHours(12,0,0,0);d.setFullYear(year,month-1,day);
+    return year>=1&&rfDateKey(d)===key?d:null;
+}
+function rfMonthStart(d,offset=0) {
+    const next=new Date(d);next.setDate(1);next.setMonth(next.getMonth()+offset);return next;
+}
+function rfCalendarDays(month) {
+    const first=rfMonthStart(month);
+    const last=rfMonthStart(first,1);last.setDate(0);const total=last.getDate();
+    return Array.from({length:Math.ceil((first.getDay()+total)/7)*7},(_,i)=>{
+        const d=new Date(first);d.setDate(i-first.getDay()+1);return d;
+    });
+}
+function rfDateAllowed(key,min,max) {
+    return Boolean(rfReadDate(key))&&(!min||key>=min)&&(!max||key<=max);
 }
 
-function IconSelect({ icon: Icon, className, children, tone, ...props }) {
+// Fixed, anchored overlay: never participates in the form grid.
+function FloatingSubmissionPopup({anchorRef,menuRef,as:Tag='ul',widthLimit=Infinity,heightLimit=300,className='',children,...props}) {
+  const anchor=anchorRef.current;
+  const dialog=anchor?.closest('dialog[open]');
+  const host=dialog||document.body;
+  useLayoutEffect(()=>{
+    const el=menuRef.current, trigger=anchorRef.current;
+    if(!el||!trigger)return;
+    let frame=0;
+    const update=()=>{
+      const r=trigger.getBoundingClientRect(), vv=window.visualViewport;
+      const bounds=dialog?.getBoundingClientRect();
+      const left=Math.max(vv?.offsetLeft||0,bounds?.left??0)+8;
+      const top=Math.max(vv?.offsetTop||0,bounds?.top??0)+8;
+      const right=Math.min((vv?.offsetLeft||0)+(vv?.width||document.documentElement.clientWidth),bounds?.right??Infinity)-8;
+      const bottom=Math.min((vv?.offsetTop||0)+(vv?.height||window.innerHeight),bounds?.bottom??Infinity)-8;
+      const width=Math.max(0,Math.min(r.width,widthLimit,right-left));
+      el.style.width=width+'px';
+      el.style.left=Math.max(left,Math.min(r.left,right-width))+'px';
+      const desired=Math.min(heightLimit,el.scrollHeight+2);
+      const below=Math.max(0,bottom-r.bottom-7),above=Math.max(0,r.top-top-7);
+      const opensAbove=below<desired&&above>below;
+      const available=opensAbove?above:below;
+      const maxHeight=Math.min(heightLimit,available);
+      el.style.maxHeight=maxHeight+'px';
+      const height=Math.min(el.scrollHeight+2,maxHeight);
+      el.style.top=(opensAbove?Math.max(top,r.top-height-7):r.bottom+7)+'px';
+      el.style.visibility=r.bottom<=top||r.top>=bottom||width<=0||maxHeight<36?'hidden':'visible';
+      el.dataset.placement=opensAbove?'above':'below';
+    };
+    const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};
+    update();
+    window.addEventListener('scroll',schedule,true);
+    window.addEventListener('resize',schedule);
+    window.visualViewport?.addEventListener('resize',schedule);
+    window.visualViewport?.addEventListener('scroll',schedule);
+    const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(schedule):null;
+    observer?.observe(trigger);
+    observer?.observe(el);
+    return()=>{cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('scroll',schedule,true);window.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('scroll',schedule);};
+  },[anchorRef,menuRef,dialog,widthLimit,heightLimit,children]);
+  return createPortal(<div className={cn('rf-submission-popup-host',anchor?.closest('.dark')&&'dark')}><Tag {...props} ref={menuRef} className={cn('rf-submission-popup',className)} style={{visibility:'hidden'}}>{children}</Tag></div>,host);
+}
+
+function WorkspaceDateField({value,onChange,min,max,required=false,disabled=false,className='',label='Date'}) {
+    const id=useId(),root=useRef(null),panel=useRef(null),trigger=useRef(null);
+    const selected=rfReadDate(value), selectedKey=selected?rfDateKey(selected):'';
+    const minKey=rfReadDate(min)?rfDateKey(rfReadDate(min)):'';
+    const maxKey=rfReadDate(max)?rfDateKey(rfReadDate(max)):'';
+    const today=rfDateKey(new Date());
+    const initial=()=>{
+        const key=selectedKey||today;
+        return rfReadDate(minKey&&key<minKey?minKey:maxKey&&key>maxKey?maxKey:key)||new Date();
+    };
+    const [open,setOpen]=useState(false);
+    const [month,setMonth]=useState(()=>rfMonthStart(initial()));
+    const [focused,setFocused]=useState(()=>rfDateKey(initial()));
+    const allowed=key=>rfDateAllowed(key,minKey,maxKey);
+    const close=(restore=false)=>{setOpen(false);if(restore)trigger.current?.focus({preventScroll:true});};
+    function openPicker(){
+        if(disabled)return;
+        if(open){close(true);return;}
+        const d=initial();setMonth(rfMonthStart(d));setFocused(rfDateKey(d));setOpen(true);
+    }
+    useLayoutEffect(()=>{
+        if(!open||disabled)return;
+        const frame=requestAnimationFrame(()=>panel.current?.querySelector('[data-date-focus="true"]')?.focus({preventScroll:true}));
+        return()=>cancelAnimationFrame(frame);
+    },[open,disabled]);
+    useEffect(()=>{
+        if(!open)return;
+        const outside=e=>{if(root.current&&!root.current.contains(e.target)&&!panel.current?.contains(e.target))setOpen(false);};
+        document.addEventListener('click',outside);
+        return()=>document.removeEventListener('click',outside);
+    },[open]);
+    useEffect(()=>{if(disabled)setOpen(false);},[disabled]);
+    const choose=key=>{
+        if(disabled||(!key&&required)||(key&&!allowed(key)))return;
+        onChange?.({target:{value:key},currentTarget:{value:key}});
+        close(true);
+    };
+    const monthAllowed=d=>{
+        const start=rfMonthStart(d),end=rfMonthStart(d,1);end.setDate(0);
+        return start.getFullYear()>=1&&start.getFullYear()<=9999&&(!minKey||rfDateKey(end)>=minKey)&&(!maxKey||rfDateKey(start)<=maxKey);
+    };
+    const shift=amount=>{
+        const next=rfMonthStart(month,amount);
+        if(!monthAllowed(next))return;
+        setMonth(next);
+        const first=rfDateKey(next);
+        setFocused(minKey&&first<minKey?minKey:first);
+    };
+    function dayKeydown(e,key){
+        const d=rfReadDate(key);if(!d)return;
+        const shifts={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-d.getDay(),End:6-d.getDay()};
+        if(!(e.key in shifts)&&!['PageUp','PageDown'].includes(e.key))return;
+        e.preventDefault();
+        if(e.key in shifts)d.setDate(d.getDate()+shifts[e.key]);
+        else {
+            const day=d.getDate(),m=rfMonthStart(d,(e.key==='PageUp'?-1:1)*(e.shiftKey?12:1));
+            const last=rfMonthStart(m,1);last.setDate(0);m.setDate(Math.min(day,last.getDate()));d.setTime(m.getTime());
+        }
+        const next=rfDateKey(d);if(!allowed(next))return;
+        setFocused(next);setMonth(rfMonthStart(d));
+        requestAnimationFrame(()=>panel.current?.querySelector('[data-date-focus="true"]')?.focus({preventScroll:true}));
+    }
+    const heading=month.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    const nav='grid h-8 w-8 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 disabled:opacity-35 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
+    const footerButton='min-w-0 rounded-full border border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800';
+    return <div ref={root} className="w-full min-w-0" onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);}}}>
+        <button ref={trigger} data-square-btn type="button" disabled={disabled} aria-label={label+(required?' (required)':'')+': '+(selectedKey?submissionDateLabel(selectedKey):'Select date')} aria-expanded={open} aria-controls={open?id:undefined}
+            className={className+' flex min-w-0 items-center justify-between gap-2 text-left'} onClick={openPicker}>
+            <span className={'min-w-0 flex-1 truncate '+(!selectedKey?'text-zinc-500 dark:text-zinc-400':'')}>{selectedKey?submissionDateLabel(selectedKey):'Select date'}</span>
+            <CalendarDays size={17} className={adaptiveIconClass(Boolean(selectedKey),'orange')}/>
+        </button>
+        {open&&!disabled&&<FloatingSubmissionPopup as="section" anchorRef={trigger} menuRef={panel} widthLimit={360} heightLimit={400} id={id} aria-label={label+' calendar'} className="border border-zinc-200 bg-white p-2.5 dark:border-zinc-700 dark:bg-zinc-900 sm:p-3">
+            <div className="flex min-w-0 items-center justify-between gap-1">
+                <button data-square-btn type="button" className={nav} aria-label="Previous month" onClick={()=>shift(-1)} disabled={!monthAllowed(rfMonthStart(month,-1))}><ChevronDown size={14} className="rotate-90"/></button>
+                <span aria-live="polite" className="min-w-0 flex-1 text-center text-sm font-semibold leading-tight text-zinc-900 dark:text-zinc-100">{heading}</span>
+                <button data-square-btn type="button" className={nav} aria-label="Next month" onClick={()=>shift(1)} disabled={!monthAllowed(rfMonthStart(month,1))}><ChevronDown size={14} className="-rotate-90"/></button>
+            </div>
+            <div className="mt-2 grid grid-cols-7 gap-0.5 text-center" role="group" aria-label={heading}>
+                {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=><span key={day} className="py-1 text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">{day}</span>)}
+                {rfCalendarDays(month).map(d=>{
+                    const key=rfDateKey(d),inMonth=d.getMonth()===month.getMonth(),active=key===selectedKey,isToday=key===today;
+                    const enabled=inMonth&&allowed(key);
+                    return <button data-square-btn key={key} type="button" disabled={!enabled} tabIndex={enabled&&key===focused?0:-1} data-date-focus={enabled&&key===focused?'true':undefined}
+                        aria-label={submissionDateLabel(key)} aria-pressed={active} aria-current={isToday?'date':undefined}
+                        onClick={()=>choose(key)} onKeyDown={e=>dayKeydown(e,key)}
+                        className={'grid min-h-[30px] min-w-0 place-items-center rounded-full px-0 py-1 text-xs tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-[#3D5875] sm:min-h-[34px] '+(active?'bg-[#3D5875] font-bold text-white':isToday&&enabled?'border border-sky-300 font-semibold text-sky-700 dark:border-sky-700 dark:text-sky-300':enabled?'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800':'text-zinc-300 dark:text-zinc-600')}>
+                        {d.getDate()}
+                    </button>;
+                })}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+                {!required&&<button data-square-btn type="button" className={footerButton} disabled={!selectedKey} onClick={()=>choose('')}>Clear</button>}
+                <button data-square-btn type="button" className={footerButton} disabled={!allowed(today)} onClick={()=>choose(today)}>Today</button>
+                <button data-square-btn type="button" className={footerButton+' ml-auto'} onClick={()=>close(true)}>Close</button>
+            </div>
+        </FloatingSubmissionPopup>}
+    </div>;
+}
+
+
+function IconInput({ icon: Icon, className, endAdornment, inputRef, tone, ...props }) {
+  if (props.type === "date") return <WorkspaceDateField {...props} className={cn(input, className)} label="Project start date" />;
   const filled = isFilled(props.value);
   const resolvedTone = tone || ICON_AUTO_TONE.get(Icon) || 'slate';
-  return (
+  return <div className="min-w-0">
     <div className="relative flex items-center">
-      <span
-        className={cn(
-          'pointer-events-none absolute inset-y-0 left-4 flex items-center transition-colors',
-          adaptiveIconClass(filled, resolvedTone),
-        )}
-      >
-        <Icon aria-hidden="true" size={16} />
+      <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center">
+        <Icon aria-hidden="true" size={16} className={adaptiveIconClass(filled,resolvedTone)}/>
       </span>
-      <select
-        className={cn(
-          inputWithIcon,
-          'appearance-none pr-10',
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </select>
-      <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-zinc-400 dark:text-zinc-500">
-        <ChevronDown aria-hidden="true" size={16} />
-      </span>
+      <input ref={inputRef} className={cn(inputWithIcon,className)} {...props}/>
     </div>
-  );
+    {endAdornment&&<div className="mt-2 grid grid-cols-2 gap-2">{endAdornment}</div>}
+  </div>;
+}
+
+function safeExternalUrl(value) {
+  try {const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url.href:undefined;} catch {return undefined;}
+}
+
+function LinkActions({value,copied,onCopy}) {
+  const href=safeExternalUrl(value);
+  return <>
+    <button type="button" onClick={onCopy} className={cn(secondaryButton,'min-h-10 px-2 text-xs',copied&&'!text-emerald-700 dark:!text-emerald-300')} aria-live="polite">
+      {copied?<Check size={15}/>:<Copy size={15} className={ICON_TONE.sky}/>}
+      {copied?'Copied':'Copy link'}
+    </button>
+    {href?<a href={href} target="_blank" rel="noopener noreferrer" className={cn(secondaryButton,'min-h-10 px-2 text-xs')}><ExternalLink size={15} className={ICON_TONE.slate}/>Open link</a>:<button type="button" disabled className={cn(secondaryButton,'min-h-10 px-2 text-xs')}><ExternalLink size={15}/>Open link</button>}
+  </>;
+}
+
+function IconSelect({ icon: Icon, className, children, tone, value, onChange, disabled, ...props }) {
+  const id = useId(), root = useRef(null), trigger = useRef(null), menu = useRef(null);
+  const [open,setOpen] = useState(false);
+  const options = Children.toArray(children).filter(x=>x?.type==='option').map(x=>({value:String(x.props.value ?? x.props.children), label:x.props.children, disabled:x.props.disabled}));
+  const selected = options.find(x=>x.value===String(value ?? ''));
+  const [active,setActive] = useState(0);
+  const close = () => {setOpen(false);trigger.current?.focus({preventScroll:true});};
+  useEffect(()=>{if(!open)return; const outside=e=>{if(!root.current?.contains(e.target)&&!menu.current?.contains(e.target))setOpen(false);};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[open]);
+  useEffect(()=>{if(disabled)setOpen(false);},[disabled]);
+  useEffect(()=>{if(!open)return;const list=menu.current,item=list?.querySelector('[data-active="true"]');if(!list||!item)return;const a=item.getBoundingClientRect(),b=list.getBoundingClientRect();if(a.top<b.top)list.scrollTop-=b.top-a.top;else if(a.bottom>b.bottom)list.scrollTop+=a.bottom-b.bottom;},[open,active]);
+  const choose = opt => {if(!opt||opt.disabled)return;onChange?.({target:{value:opt.value},currentTarget:{value:opt.value}});close();};
+  const handleKey=e=>{
+    if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();close();}
+    else if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();if(!open){setOpen(true);setActive(Math.max(0,options.indexOf(selected)));}else setActive(i=>Math.max(0,Math.min(options.length-1,i+(e.key==='ArrowDown'?1:-1))));}
+    else if(open&&['Enter',' '].includes(e.key)){e.preventDefault();choose(options[active]);}
+    else if(open&&e.key==='Tab')setOpen(false);
+  };
+  return <div ref={root} className="min-w-0" onKeyDown={handleKey}>
+    <button ref={trigger} id={id} type="button" disabled={disabled} role="combobox" aria-label={props['aria-label']||'Select option'} aria-expanded={open} aria-controls={open?id+'-options':undefined} aria-activedescendant={open?id+'-'+active:undefined} onClick={()=>{setActive(Math.max(0,options.indexOf(selected)));setOpen(v=>!v);}} className={cn(input,'flex items-center gap-3 text-left',className)}>
+      <Icon size={16} className={adaptiveIconClass(Boolean(selected)&&isFilled(value),tone||ICON_AUTO_TONE.get(Icon)||'slate')} />
+      <span className="min-w-0 flex-1 break-words">{selected?.label||'Select option'}</span><ChevronDown size={16} className={cn('text-zinc-500 transition-transform',open&&'rotate-180')}/>
+    </button>
+    {open&&!disabled&&<FloatingSubmissionPopup anchorRef={trigger} menuRef={menu} id={id+'-options'} role="listbox" className="border border-zinc-200 bg-white p-1.5 dark:border-zinc-700 dark:bg-zinc-800">
+      {options.map((opt,i)=><li id={id+'-'+i} key={opt.value} role="option" aria-selected={selected===opt} aria-disabled={!!opt.disabled} data-active={i===active} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(opt)} onMouseEnter={()=>setActive(i)} className={cn('flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm',selected===opt?'bg-slate-100 font-semibold text-[#3D5875] dark:bg-zinc-700 dark:text-white':i===active?'bg-zinc-50 dark:bg-zinc-700/60':'',opt.disabled&&'opacity-40')}>{opt.label}{selected===opt&&<Check size={16}/>}</li>)}
+    </FloatingSubmissionPopup>}
+  </div>;
 }
 
 /* Custom Dropdown for Team Leader (matches Full Name input size/shape; keeps member's project role intact) */
@@ -1162,13 +1511,14 @@ function TeamLeaderSelect({ members, selectedLeader, onSelect, disabled }) {
   const id = useId();
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
+  const menuRef = useRef(null);
   const [open, setOpen] = useState(false);
   const expanded = open && !disabled;
 
   useEffect(() => {
     if (!expanded) return;
     function closeOutside(event) {
-      if (!rootRef.current?.contains(event.target)) setOpen(false);
+      if (!rootRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) setOpen(false);
     }
     document.addEventListener('pointerdown', closeOutside);
     return () => document.removeEventListener('pointerdown', closeOutside);
@@ -1178,7 +1528,7 @@ function TeamLeaderSelect({ members, selectedLeader, onSelect, disabled }) {
     if (disabled) setOpen(false);
   }, [disabled]);
 
-  const filled = Boolean(selectedLeader);
+  const filled = isFilled(selectedLeader?.name);
 
   return (
     <div ref={rootRef} className="relative min-w-0">
@@ -1189,10 +1539,9 @@ function TeamLeaderSelect({ members, selectedLeader, onSelect, disabled }) {
         <span
           className={cn(
             'pointer-events-none absolute inset-y-0 left-4 z-10 flex items-center transition-colors',
-            adaptiveIconClass(filled, 'amber'),
           )}
         >
-          <Crown aria-hidden="true" size={16} />
+          <Crown aria-hidden="true" size={16} className={adaptiveIconClass(filled,'amber')} />
         </span>
         <button
           ref={triggerRef}
@@ -1236,9 +1585,10 @@ function TeamLeaderSelect({ members, selectedLeader, onSelect, disabled }) {
       </div>
 
       {expanded && (
-        <ul
+        <FloatingSubmissionPopup
+          anchorRef={triggerRef} menuRef={menuRef}
           role="listbox"
-          className="absolute z-40 mt-2 max-h-64 w-full overflow-y-auto overscroll-contain rounded-3xl border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-800"
+          className="border border-zinc-200 bg-white p-1.5 dark:border-zinc-700 dark:bg-zinc-800"
         >
           {members.length === 0 ? (
             <li className={cn('px-3.5 py-2.5 text-xs', muted)}>
@@ -1252,11 +1602,10 @@ function TeamLeaderSelect({ members, selectedLeader, onSelect, disabled }) {
                   key={member.id}
                   role="option"
                   aria-selected={isSelected}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
+                  onClick={() => {
                     onSelect(member);
                     setOpen(false);
-                    triggerRef.current?.focus();
+                    triggerRef.current?.focus({preventScroll:true});
                   }}
                   className={cn(
                     'flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 py-2 text-sm text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700/70',
@@ -1276,7 +1625,7 @@ function TeamLeaderSelect({ members, selectedLeader, onSelect, disabled }) {
               );
             })
           )}
-        </ul>
+        </FloatingSubmissionPopup>
       )}
     </div>
   );
@@ -1304,7 +1653,6 @@ function MemberRoleSelect({ value, onChange, disabled, memberNumber }) {
   const menuRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [placement, setPlacement] = useState({ above: false, height: 272 });
   const expanded = open && !disabled;
   const selectedIndex = memberRoleOptions.findIndex((role) => role.value === (value || ''));
 
@@ -1312,7 +1660,7 @@ function MemberRoleSelect({ value, onChange, disabled, memberNumber }) {
     if (!expanded) return;
 
     function closeOutside(event) {
-      if (!rootRef.current?.contains(event.target)) setOpen(false);
+      if (!rootRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) setOpen(false);
     }
 
     document.addEventListener('pointerdown', closeOutside);
@@ -1337,14 +1685,6 @@ function MemberRoleSelect({ value, onChange, disabled, memberNumber }) {
   }, [activeIndex, expanded]);
 
   function openMenu(fallbackIndex = 0) {
-    const rect = triggerRef.current.getBoundingClientRect();
-    const below = window.innerHeight - rect.bottom - 16;
-    const above = rootRef.current.getBoundingClientRect().top - 16;
-    const opensAbove = below < 272 && above > below;
-    setPlacement({
-      above: opensAbove,
-      height: Math.max(72, Math.min(272, opensAbove ? above : below)),
-    });
     setActiveIndex(selectedIndex < 0 ? fallbackIndex : selectedIndex);
     setOpen(true);
   }
@@ -1352,7 +1692,7 @@ function MemberRoleSelect({ value, onChange, disabled, memberNumber }) {
   function selectRole(index) {
     onChange(memberRoleOptions[index].value);
     setOpen(false);
-    triggerRef.current?.focus();
+    triggerRef.current?.focus({preventScroll:true});
   }
 
   function handleKeyDown(event) {
@@ -1406,13 +1746,12 @@ function MemberRoleSelect({ value, onChange, disabled, memberNumber }) {
         <span
           className={cn(
             'pointer-events-none absolute inset-y-0 left-4 z-10 flex items-center transition-colors',
-            adaptiveIconClass(filled, value === 'Team Leader' ? 'amber' : 'violet'),
           )}
         >
           {value === 'Team Leader' ? (
-            <Crown aria-hidden="true" size={16} />
+            <Crown aria-hidden="true" size={16} className={adaptiveIconClass(filled,'amber')} />
           ) : (
-            <Briefcase aria-hidden="true" size={16} />
+            <Briefcase aria-hidden="true" size={16} className={adaptiveIconClass(filled,'violet')} />
           )}
         </span>
         <button
@@ -1448,16 +1787,12 @@ function MemberRoleSelect({ value, onChange, disabled, memberNumber }) {
       </div>
 
       {expanded && (
-        <ul
-          ref={menuRef}
+        <FloatingSubmissionPopup
+          anchorRef={triggerRef} menuRef={menuRef}
           id={`${id}-options`}
           role="listbox"
           aria-labelledby={`${id}-label`}
-          style={{ maxHeight: placement.height }}
-          className={cn(
-            'absolute z-40 w-full overflow-y-auto overscroll-contain rounded-3xl border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-800',
-            placement.above ? 'bottom-full mb-2' : 'top-full mt-2',
-          )}
+          className="border border-zinc-200 bg-white p-1.5 dark:border-zinc-700 dark:bg-zinc-800"
         >
           {memberRoleOptions.map((role, index) => (
             <li
@@ -1465,8 +1800,7 @@ function MemberRoleSelect({ value, onChange, disabled, memberNumber }) {
               id={`${id}-option-${index}`}
               role="option"
               aria-selected={index === selectedIndex}
-              onPointerDown={(event) => {
-                event.preventDefault();
+              onClick={() => {
                 selectRole(index);
               }}
               onMouseMove={() => setActiveIndex(index)}
@@ -1487,7 +1821,7 @@ function MemberRoleSelect({ value, onChange, disabled, memberNumber }) {
               )}
             </li>
           ))}
-        </ul>
+        </FloatingSubmissionPopup>
       )}
     </div>
   );
@@ -1601,16 +1935,42 @@ function InfoRow({ icon: Icon, label: rowLabel, children, filled = false, tone =
   );
 }
 
-function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral', children, footer }) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+function SubmissionDialog({children,onClose,labelledBy,label='Dialog',wide=false}) {
+  const ref=useRef(null),originRef=useRef(null),hostRef=useRef(null);
+  useLayoutEffect(()=>{
+    const node=ref.current;
+    if(!node)return;
+    const previous=document.activeElement;
+    const syncTheme=()=>hostRef.current?.classList.toggle('dark',Boolean(originRef.current?.closest('.dark')));
+    syncTheme();
+    const themeObserver=new MutationObserver(syncTheme);
+    for(let parent=originRef.current?.parentElement;parent;parent=parent.parentElement){
+      themeObserver.observe(parent,{attributes:true,attributeFilter:['class']});
+    }
+    if(!node.open)node.showModal();
+    return()=>{
+      themeObserver.disconnect();
+      if(node.open)node.close();
+      if(previous instanceof HTMLElement&&previous.isConnected)previous.focus({preventScroll:true});
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  },[]);
+  const backdropDown=useRef(false);
+  return <>
+    <span ref={originRef} hidden aria-hidden="true"/>
+    {createPortal(<div ref={hostRef} className="rf-submission-dialog-host">
+      <dialog ref={ref} aria-labelledby={labelledBy} aria-label={labelledBy?undefined:label}
+        className="rf-submission-dialog" data-wide={wide?'true':'false'}
+        onCancel={e=>{e.preventDefault();onClose?.();}}
+        onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();backdropDown.current=e.target===e.currentTarget&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);}}
+        onClick={e=>{if(backdropDown.current&&e.target===e.currentTarget)onClose?.();backdropDown.current=false;}}>
+        {children}
+      </dialog>
+    </div>,document.body)}
+  </>;
+}
 
+function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral', children, footer }) {
+  const titleId = useId();
   if (!open) return null;
 
   const iconTone = {
@@ -1621,20 +1981,11 @@ function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral'
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
-      <button
-        type="button"
-        onClick={onClose}
-        data-dialog-backdrop
-        className="absolute inset-0 cursor-default bg-zinc-950/60 backdrop-blur-[2px] transition-opacity"
-        aria-label="Close dialog"
-      />
+    <SubmissionDialog onClose={onClose} labelledBy={titleId}>
       <div
-        role="dialog"
-        aria-modal="true"
         className={cn(
           card,
-          'relative mx-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto p-4 shadow-2xl sm:p-6',
+          'relative w-full min-w-0 p-5 sm:p-6',
         )}
       >
         <div className="flex items-start gap-3">
@@ -1644,7 +1995,7 @@ function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral'
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <h3 className="text-base font-bold text-zinc-950 dark:text-white">{title}</h3>
+            <h3 id={titleId} className="rf-dialog-title text-base font-bold text-zinc-950 dark:text-white">{title}</h3>
             {description && (
               <p className={cn('mt-1 text-sm leading-6', muted)}>{description}</p>
             )}
@@ -1652,27 +2003,29 @@ function Modal({ open, onClose, title, description, icon: Icon, tone = 'neutral'
           <button
             type="button"
             onClick={onClose}
-            className="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors dark:text-zinc-400"
+            className="rf-dialog-close transition-colors"
             aria-label="Close"
           >
             <X size={18} />
           </button>
         </div>
 
-        {children && <div className="mt-4">{children}</div>}
+        {children && <div className="mt-4 break-words text-sm leading-6 text-zinc-700 dark:text-zinc-300">{children}</div>}
 
-        {footer && <div className="mt-5 flex flex-wrap justify-end gap-2 sm:mt-6">{footer}</div>}
+        {footer && <div className="rf-dialog-footer mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-700/60 sm:mt-6">{footer}</div>}
       </div>
-    </div>
+    </SubmissionDialog>
   );
 }
+
+const failedMemberAvatars = new Map();
 
 function MemberAvatar({ member, index, loading }) {
   const [imgError, setImgError] = useState(false);
   const avatarUrl = member?.avatar_url;
 
   useEffect(() => {
-    setImgError(false);
+    setImgError(Boolean(avatarUrl && (failedMemberAvatars.get(avatarUrl) || 0) > Date.now()));
   }, [avatarUrl]);
 
   const initials = useMemo(() => {
@@ -1699,8 +2052,13 @@ function MemberAvatar({ member, index, loading }) {
       ) : avatarUrl && !imgError ? (
         <img
           src={avatarUrl}
+          loading="lazy" decoding="async"
           alt={member?.name || `Member ${index + 1}`}
-          onError={() => setImgError(true)}
+          onError={() => {
+            if (failedMemberAvatars.size >= 256) failedMemberAvatars.clear();
+            failedMemberAvatars.set(avatarUrl, Date.now() + 5 * 60_000);
+            setImgError(true);
+          }}
           className="h-full w-full object-cover"
         />
       ) : initials ? (
@@ -1715,28 +2073,22 @@ function MemberAvatar({ member, index, loading }) {
 }
 
 function LoadingState({ pageRef }) {
-  return (
-    <div
-      ref={pageRef}
-      className="group-submission w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8"
-      aria-busy="true"
-      aria-label="Loading submission"
-    >
-      <style>{layoutStyles}</style>
-      <div className="hidden lg:contents">
-        <StudentGroupBreadcrumb submission />
+  return <div ref={pageRef} className="group-submission w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8" aria-busy="true" aria-label="Loading submission">
+    <style>{layoutStyles}</style>
+    <div className="hidden lg:contents"><StudentGroupBreadcrumb submission/></div>
+    <div className={cn(card,'p-4 sm:p-6')}>
+      <div className="flex items-center gap-3">
+        <span className="rf-skeleton-line h-12 w-12 shrink-0 animate-pulse"/>
+        <div className="min-w-0 flex-1 space-y-2 animate-pulse"><div className="rf-skeleton-line h-3 w-24"/><div className="rf-skeleton-line h-5 w-3/4 max-w-md"/><div className="rf-skeleton-line h-3 w-36"/></div>
+        <span className="hidden sm:block rf-skeleton-line h-11 w-40 animate-pulse"/>
       </div>
-      <div className={cn(card, 'h-24 animate-pulse bg-zinc-100 dark:bg-zinc-800 sm:h-28')} />
-      <div className="submission-stats">
-        {[1, 2, 3, 4].map((item) => (
-          <div key={item} className={cn(card, 'h-24 animate-pulse bg-zinc-100 dark:bg-zinc-800 sm:h-28')} />
-        ))}
-      </div>
-      {[1, 2, 3].map((item) => (
-        <div key={item} className={cn(card, 'h-56 animate-pulse bg-zinc-100 dark:bg-zinc-800 sm:h-64')} />
-      ))}
     </div>
-  );
+    <div className="submission-stats">
+      {[1,2,3,4].map(i=><article key={i} className="rf-stat-skeleton p-4 sm:p-5"><div className="flex items-center justify-between gap-3 animate-pulse"><div className="space-y-3 flex-1"><div className="rf-skeleton-line w-24 max-w-full h-3"/><div className="rf-skeleton-line w-12 h-6"/></div><span className="rf-skeleton-line h-10 w-10 shrink-0"/></div></article>)}
+    </div>
+    {[1,2,3].map(i=><div key={i} className={cn(card,'p-4 sm:p-6')}><div className="flex items-center gap-3 animate-pulse"><span className="rf-skeleton-line h-10 w-10 shrink-0"/><div className="flex-1 space-y-2"><div className="rf-skeleton-line h-4 w-40 max-w-full"/><div className="rf-skeleton-line h-3 w-3/4"/></div></div><div className="mt-4 grid gap-3 sm:grid-cols-2 animate-pulse"><div className="rf-skeleton-line h-11"/><div className="rf-skeleton-line h-11"/></div></div>)}
+    <p className="sr-only" role="status">Loading project information</p>
+  </div>;
 }
 
 /* -------------------------------------------------------
@@ -1770,7 +2122,7 @@ function ApprovalPills({ accepted, rejected, submitted, draft, resub }) {
       ) : submitted ? (
         <Pill tone="sky" icon={CheckCircle2}>Submitted</Pill>
       ) : (
-        <Pill tone="gray" icon={Clock3}>{draft ? 'Draft' : 'Not Submitted'}</Pill>
+        <Pill tone="gray" icon={draft ? SubmissionDraft : Clock3}>{draft ? 'Draft' : 'Not Submitted'}</Pill>
       )}
       {!accepted && resub === 'pending' && (
         <Pill tone="amber" icon={Hourglass}>Resubmit Approval Pending<span className="hidden sm:inline"> · Waiting for faculty</span></Pill>
@@ -1787,6 +2139,17 @@ function ApprovalPills({ accepted, rejected, submitted, draft, resub }) {
 
 const APPROVAL_ENABLED = false;
 
+function AcceptedValue({label,value,icon:Icon,tone='sky',long=false}) {
+  const filled=isFilled(value);
+  return <div className={cn('min-w-0',long?'rounded-[26px] border border-zinc-200/90 bg-zinc-50/70 px-5 py-4 dark:border-zinc-700/60 dark:bg-zinc-800/40':'flex flex-col gap-1 border-b border-zinc-100 py-3 dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between sm:gap-4')}>
+    <div className={cn('flex shrink-0 items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400',long&&'mb-3 uppercase tracking-wide')}><Icon size={16} className={adaptiveIconClass(filled,tone)}/>{label}</div>
+    <p className={cn('min-w-0 whitespace-pre-wrap break-words text-sm leading-6 [overflow-wrap:anywhere]',!long&&'sm:text-right',filled?'font-medium text-zinc-900 dark:text-zinc-100':'italic text-zinc-400 dark:text-zinc-500')}>{filled?String(value):'Not provided'}</p>
+  </div>;
+}
+function AcceptedSection({id,title,icon:Icon,tone,children,fold}) {
+  return <section id={id} data-mobile-collapsed={!!fold?.collapsed} className={cn(card,'scroll-mt-20 rounded-[28px] p-4 sm:rounded-[34px] sm:p-6')}><SectionHeading title={title} icon={Icon} tone={tone} fold={fold} description="Accepted submission details"/><div id={id+'-body'} className="rf-mobile-section-body">{children}</div></section>;
+}
+
 export default function GroupSubmitPage() {
   const pageRef = useRef(null);
   const { groupId } = useParams();
@@ -1794,6 +2157,14 @@ export default function GroupSubmitPage() {
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState(initialForm);
+  const [mobileCollapsed,setMobileCollapsed]=useState({'section-overview':true,'section-faculty':true,'section-links':true,'section-ppt':true,'section-files':true,'section-review':false});
+  const [memberExpanded,setMemberExpanded]=useState({});
+  const setAllSections=collapsed=>{setMobileCollapsed(Object.fromEntries(['section-team','section-overview','section-faculty','section-links','section-ppt','section-files','section-review'].map(id=>[id,collapsed])));setMemberExpanded(Object.fromEntries(form.members.map((member,index)=>[member.id||String(index),!collapsed])));};
+  const openSection=id=>setMobileCollapsed(previous=>previous[id]?{...previous,[id]:false}:previous);
+  const foldFor=(id,summary,persistentAction=false)=>({id,summary,persistentAction,collapsed:!!mobileCollapsed[id],toggle:()=>setMobileCollapsed(previous=>({...previous,[id]:!previous[id]}))});
+
+  const [manualRefreshing,setManualRefreshing]=useState(false);
+  const refreshPending=useRef(false);
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMode, setSaveMode] = useState(null);
@@ -1801,8 +2172,14 @@ export default function GroupSubmitPage() {
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [projectFiles, setProjectFiles] = useState([]);
+  const [filesStatus,setFilesStatus]=useState("idle");
+  const [filesError,setFilesError]=useState(null);
+  const filesRequest=useRef(null);
+  const currentFileScopeRef=useRef("");
   const [previewFile, setPreviewFile] = useState(null);
+  const [previewLoadingId,setPreviewLoadingId]=useState(null);
   const [deletingFileId, setDeletingFileId] = useState(null);
+  const [fileToDelete, setFileToDelete] = useState(null);
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [joining, setJoining] = useState(false);
   const [requestingResubmission, setRequestingResubmission] = useState(false);
@@ -1815,6 +2192,8 @@ export default function GroupSubmitPage() {
   const [pptDragging, setPptDragging] = useState(false);
   const [filesDragging, setFilesDragging] = useState(false);
   const [copiedLinkKey, setCopiedLinkKey] = useState('');
+  const copiedTimer = useRef(null);
+  useEffect(()=>()=>clearTimeout(copiedTimer.current),[]);
 
   const [showDeletePpt, setShowDeletePpt] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
@@ -1822,12 +2201,13 @@ export default function GroupSubmitPage() {
 
   const dirtyRef = useRef(false);
   const lookupCacheRef = useRef(new Map());
+  const editedIdentifiers=useRef(new Set());
+  const [lookupUnavailable,setLookupUnavailable]=useState(false);
   const [memberNotFound, setMemberNotFound] = useState({});
 
   const {
     data,
     isLoading,
-    isFetching,
     isError,
     error,
     refetch,
@@ -1841,8 +2221,11 @@ export default function GroupSubmitPage() {
       return response;
     },
     enabled: Boolean(groupId),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
     refetchOnMount: true,
+    refetchOnReconnect: false,
+    retry: false,
     refetchOnWindowFocus: false,
     refetchInterval: false,
   });
@@ -1863,7 +2246,7 @@ export default function GroupSubmitPage() {
       responseData?.students,
       group?.students,
     ];
-    return lists.find((arr) => Array.isArray(arr)) || [];
+    return lists.find((arr) => Array.isArray(arr) && arr.length) || [];
   }, [responseData, group]);
 
   const submission =
@@ -1941,10 +2324,11 @@ export default function GroupSubmitPage() {
     if (
       isLoading ||
       isError ||
-      !['#section-team', '#section-overview', '#section-ppt', '#section-review'].includes(hash)
+      !['#section-team','#section-overview','#section-faculty','#section-links','#section-ppt','#section-files','#section-review'].includes(hash)
     ) {
       return undefined;
     }
+    openSection(hash.slice(1));
     const frame = requestAnimationFrame(() => {
       const target = document.getElementById(hash.slice(1));
       if (!target) return;
@@ -2002,6 +2386,7 @@ export default function GroupSubmitPage() {
   const pptUploadedAt = getPptUploadedAt(submission);
   const pptExt = getFileExtension(pptName);
   const submissionId = getSubmissionId(submission);
+  currentFileScopeRef.current=groupId+"|"+(submissionId||"");
 
   const progress = useMemo(() => {
     const readiness = getFormProgress(form, submission);
@@ -2025,94 +2410,130 @@ export default function GroupSubmitPage() {
     setForm(normalizeSubmission(submission, groupRoster));
     setIsDirty(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [submissionKey, groupRoster.length]);
+  }, [submissionKey, groupRoster]);
 
-  /* Registration no. / roll no. से student की profile और photo fetch करना */
-  const memberLookupSignature = useMemo(
-    () =>
-      form.members
-        .map((m) => `${m.id}:${m.registration_no.trim()}|${m.roll_no.trim()}|${m.avatar_url ? 1 : 0}`)
-        .join('||'),
-    [form.members],
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const timers = form.members.map((member) => {
-      const key = member.id;
-      const registrationNumber = typedValue(member, 'registration_no');
-      const rollNumber = typedValue(member, 'roll_no');
-      const values = [registrationNumber, rollNumber].filter(Boolean);
-      const query = `${registrationNumber}|${rollNumber}`.toLowerCase();
-
-      return setTimeout(async () => {
-        let student = null;
-        const searchable = values.length > 0 && values.every((value) => value.length >= 3);
-
-        if (searchable) {
-          if (lookupCacheRef.current.has(query)) {
-            student = lookupCacheRef.current.get(query);
-          } else {
-            setMemberLookupLoading((prev) => ({ ...prev, [key]: true }));
-            try {
-              student = await lookupStudent({ registrationNumber, rollNumber });
-              lookupCacheRef.current.set(query, student);
-            } catch (err) {
-              console.error('Student lookup failed:', err);
-              return;
-            } finally {
-              setMemberLookupLoading((prev) => ({ ...prev, [key]: false }));
-            }
+  // Match members against loaded roster first, then the authenticated /students/search API.
+  // Keep the submitted snapshot unchanged when locked. Debounce and deduplicate requests.
+  const memberLookupSignature = useMemo(()=>form.members.map(m=>[m.id,m.registration_no,m.roll_no].join('|')).join('||'),[form.members]);
+  useEffect(()=>{
+    if(!joined||isLocked)return;
+    let cancelled=false;
+    const timers=form.members.map(member=>{
+      const key=member.id;
+      const {registrationNumber,rollNumber}=identifiers(member);
+      if(!registrationNumber&&!rollNumber)return null;
+      if([registrationNumber,rollNumber].filter(Boolean).some(v=>v.length<3))return null;
+      const query=[registrationNumber,rollNumber].join('|').toLowerCase();
+      const rosterMatch=uniqueRosterMatch(groupRoster,registrationNumber,rollNumber);
+      // Saved complete entries need no further egress unless the user changes an identifier.
+      if(!rosterMatch && member.name?.trim() && member.registration_no?.trim() && member.roll_no?.trim() && !editedIdentifiers.current.has(key) && !lookupCacheRef.current.has(query))return null;
+      return setTimeout(async()=>{
+        let student=rosterMatch, unavailable=false;
+        if(!student){
+          if(lookupCacheRef.current.has(query))student=lookupCacheRef.current.get(query);
+          else if(queryClient.getQueryData(['rf-student-search-unavailable']) || (queryClient.getQueryData(['rf-student-search-failed',groupId,query]) || 0) > Date.now())unavailable=true;
+          else {
+            if(!cancelled)setMemberLookupLoading(prev=>({...prev,[key]:true}));
+            try{
+              const result=await queryClient.fetchQuery({queryKey:['rf-student-search',query],staleTime:5*60*1000,retry:false,queryFn:async()=>{
+                if(typeof api.getStudentByIdentifiers==='function')return api.getStudentByIdentifiers(registrationNumber,rollNumber);
+                if(typeof api.searchStudents==='function')return api.searchStudents(registrationNumber||rollNumber);
+                return {unavailable:true};
+              }});
+              if(result?.unavailable){unavailable=true;queryClient.setQueryData(['rf-student-search-unavailable'],true);}
+              else {
+                const payload=result?.data??result;
+                const candidates=Array.isArray(payload)?payload:payload?.students??payload?.items??(payload?.student?[payload.student]:payload?.profile||payload?.registration_no||payload?.registration_number?[payload]:[]);
+                student=Array.isArray(candidates)?candidates.find(candidate=>studentMatches(candidate,registrationNumber,rollNumber))||null:null;
+                lookupCacheRef.current.set(query,student);
+              }
+            }catch(err){
+              unavailable=true;
+              queryClient.setQueryData(['rf-student-search-failed',groupId,query],Date.now()+5*60_000);
+              if(missingRoute(err))queryClient.setQueryData(['rf-student-search-unavailable'],true);
+            }finally{if(!cancelled)setMemberLookupLoading(prev=>({...prev,[key]:false}));}
           }
         }
-
-        if (cancelled) return;
-        setMemberNotFound((prev) => ({ ...prev, [key]: searchable && !student }));
-
-        setForm((prev) => {
-          let changed = false;
-          const members = prev.members.map((m) => {
-            if (m.id !== key) return m;
-            let next = m;
-            if (!isLocked) {
-              next = applyStudent(m, student);
-            } else if (!m.avatar_url && student?.avatar_url) {
-              next = { ...m, avatar_url: student.avatar_url };
-            }
-            if (next !== m) changed = true;
+        if(cancelled)return;
+        setMemberLookupLoading(prev=>prev[key]?{...prev,[key]:false}:prev);
+        if(unavailable){setLookupUnavailable(true);return;}
+        setMemberNotFound(prev=>({...prev,[key]:!student}));
+        if(!student)return;
+        setForm(prev=>{
+          let changed=false;
+          const members=prev.members.map(m=>{
+            const ids=identifiers(m);
+            if(m.id!==key||ids.registrationNumber!==registrationNumber||ids.rollNumber!==rollNumber)return m;
+            const next=mergeStudent(m,student);
+            if(next!==m)changed=true;
             return next;
           });
-          return changed ? { ...prev, members } : prev;
+          return changed?{...prev,members}:prev;
         });
-      }, 600);
+      },600);
     });
+    return()=>{cancelled=true;timers.forEach(timer=>{if(timer!==null)clearTimeout(timer);});};
+  },[groupId,joined,isLocked,memberLookupSignature,groupRoster,queryClient]);
 
-    return () => {
-      cancelled = true;
-      timers.forEach(clearTimeout);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [memberLookupSignature, isLocked]);
+  // Cache successful lists and route failures per submission; no polling.
+  useEffect(()=>{
+    setMemberLookupLoading({});
+    const cached=queryClient.getQueryData(['rf-group-files',groupId,submissionId]);
+    const unavailable=queryClient.getQueryData(['rf-group-files-unavailable',groupId,submissionId]);
+    setProjectFiles(Array.isArray(cached)?cached:[]);
+    setFilesStatus(unavailable&&Date.now()-unavailable<60_000?'unavailable':Array.isArray(cached)?'ready':'idle');
+    setFilesError(unavailable&&Date.now()-unavailable<60_000?groupFilesIssue({status:404,message:'Route not found'}):null);
+  },[groupId,submissionId,queryClient]);
 
-  useEffect(() => {
-    let active = true;
-    const loadProjectFiles = async () => {
-      if (!groupId || typeof api.listGroupFiles !== 'function') return;
-      try {
-        const response = await api.listGroupFiles(groupId);
-        const payload = response?.data ?? response;
-        const files = Array.isArray(payload) ? payload : (payload?.files ?? payload?.items ?? []);
-        if (active) setProjectFiles(Array.isArray(files) ? files : []);
-      } catch (err) {
-        console.error('Unable to load group project files:', err);
-      }
-    };
+  useEffect(()=>{
+    if(!groupId||!joined||!submissionId)return;
+    const embedded=filesFromResponse({files:responseData?.files??responseData?.project_files??submission?.files});
+    if(!embedded||Array.isArray(queryClient.getQueryData(['rf-group-files',groupId,submissionId])))return;
+    setProjectFiles(embedded);
+    queryClient.setQueryData(['rf-group-files',groupId,submissionId],embedded);
+    if(!queryClient.getQueryData(['rf-group-files-unavailable',groupId,submissionId]))setFilesStatus('ready');
+  },[groupId,joined,responseData,submission,submissionId,queryClient]);
+
+  useEffect(()=>{
+    if(!groupId||!joined||!submissionId)return;
+    const lastFailure=queryClient.getQueryData(['rf-group-files-unavailable',groupId,submissionId]);
+    if(lastFailure&&Date.now()-lastFailure<60_000)return;
+    if(Array.isArray(queryClient.getQueryData(['rf-group-files',groupId,submissionId])))return;
     loadProjectFiles();
-    return () => {
-      active = false;
-    };
-  }, [groupId, submissionKey]);
+    // Query cache + in-flight ref deduplicate StrictMode and navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[groupId,joined,submissionId,queryClient]);
+
+  async function loadProjectFiles({force=false}={}) {
+    if(!groupId||!joined||!submissionId)return;
+    const scopeKey=groupId+"|"+submissionId;
+    if(filesRequest.current===scopeKey)return;
+    const failureKey=['rf-group-files-unavailable',groupId,submissionId];
+    const lastFailure=queryClient.getQueryData(failureKey);
+    if(typeof api.listGroupFiles!=='function'){setFilesError({title:'File API client is missing',detail:'Update client/src/lib/api.js with listGroupFiles and the other supporting-file methods.'});setFilesStatus('unavailable');return;}
+    if(!force&&lastFailure&&Date.now()-lastFailure<60_000){setFilesError(groupFilesIssue({status:404,message:'Route not found'}));setFilesStatus('unavailable');return;}
+    const target=groupId;
+    const targetSubmission=submissionId;
+    if(force)queryClient.removeQueries({queryKey:failureKey,exact:true});
+    filesRequest.current=scopeKey;setFilesError(null);setFilesStatus('loading');
+    try{
+      const files=await queryClient.fetchQuery({
+        queryKey:['rf-group-files',target,targetSubmission],staleTime:force?0:60_000,retry:false,
+        queryFn:async()=>{const response=await api.listGroupFiles(target);const rows=filesFromResponse(response);if(!rows)throw new Error('Unexpected file-list response');return rows;}
+      });
+      queryClient.removeQueries({queryKey:failureKey,exact:true});
+      if(currentFileScopeRef.current===scopeKey){setProjectFiles(files);setFilesError(null);setFilesStatus('ready');}
+    }catch(err){
+      if(currentFileScopeRef.current===scopeKey)setFilesError(groupFilesIssue(err));
+      if(missingRoute(err)){
+        queryClient.setQueryData(failureKey,Date.now());
+        if(currentFileScopeRef.current===scopeKey)setFilesStatus('unavailable');
+      }else if(currentFileScopeRef.current===scopeKey){
+        setFilesStatus('error');
+        toast.error(errorMessage(err,'Unable to load supporting files'));
+      }
+    }finally{if(filesRequest.current===scopeKey)filesRequest.current=null;}
+  }
 
   useEffect(() => {
     if (!submission || getStatusInfo(submission).key !== 'rejected') return undefined;
@@ -2146,6 +2567,7 @@ export default function GroupSubmitPage() {
   };
 
   const updateMember = (index, key, value) => {
+    if(key==='registration_no'||key==='roll_no'){const id=form.members[index]?.id;if(id)editedIdentifiers.current.add(id);}
     markDirty();
     setForm((previous) => {
       const updatedMembers = previous.members.map((member, memberIndex) => {
@@ -2179,9 +2601,12 @@ export default function GroupSubmitPage() {
 
   const addMember = () => {
     markDirty();
+    const newMember=emptyMember('Member');
+    openSection('section-team');
+    setMemberExpanded(previous=>({...previous,[newMember.id]:true}));
     setForm((previous) => ({
       ...previous,
-      members: [emptyMember('Member'), ...previous.members],
+      members: [newMember, ...previous.members],
     }));
     setFocusMemberIndex(0);
   };
@@ -2205,34 +2630,32 @@ export default function GroupSubmitPage() {
     const trimmed = String(urlValue || '').trim();
     if (!trimmed) return;
     try {
-      await navigator.clipboard.writeText(trimmed);
+      if(navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(trimmed);
+      } else {
+        const input=document.createElement('textarea');
+        input.value=trimmed; input.style.position='fixed'; input.style.opacity='0';
+        document.body.appendChild(input); input.select();
+        try {if(!document.execCommand('copy'))throw new Error('Clipboard unavailable');} finally {input.remove();}
+      }
       setCopiedLinkKey(key);
-      toast.success('Link copied to clipboard');
-      setTimeout(() => setCopiedLinkKey(''), 1800);
+      toast.success('Copied');
+      clearTimeout(copiedTimer.current);
+      copiedTimer.current=setTimeout(() => setCopiedLinkKey(''), 1800);
     } catch {
       toast.error('Unable to copy link');
     }
   };
 
   const scrollToSection = (sectionId) => {
-    const el = document.getElementById(sectionId);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (sectionId === 'section-team') {
-      requestAnimationFrame(() => {
-        const firstInput = el.querySelector('input:not([disabled])');
-        firstInput?.focus({ preventScroll: true });
-      });
-    }
+    openSection(sectionId);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      document.getElementById(sectionId)?.scrollIntoView({behavior:'smooth',block:'start'});
+    }));
   };
 
   const scrollToBottomReview = () => {
-    const reviewEl = document.getElementById('section-review');
-    if (reviewEl) {
-      reviewEl.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    } else {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
-    }
+    scrollToSection('section-review');
   };
 
   const techTags = useMemo(
@@ -2250,25 +2673,28 @@ export default function GroupSubmitPage() {
     updateField('technologies', next);
   };
 
-  const invalidateAll = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['group', groupId] }),
-      queryClient.invalidateQueries({ queryKey: ['faculty-group'] }),
-      queryClient.invalidateQueries({ queryKey: ['student-groups'] }),
-      queryClient.invalidateQueries({ queryKey: ['my-groups'] }),
-      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-    ]);
+  const invalidateAll = () => Promise.all([
+    queryClient.invalidateQueries({queryKey:['faculty-group'],refetchType:'none'}),
+    queryClient.invalidateQueries({queryKey:['student-groups'],refetchType:'none'}),
+    queryClient.invalidateQueries({queryKey:['my-groups'],refetchType:'none'}),
+    queryClient.invalidateQueries({queryKey:['notifications'],refetchType:'none'}),
+  ]);
 
-  const refreshGroup = async (showToast = false) => {
-    try {
-      await invalidateAll();
-      const result = await refetch();
-      if (showToast) toast.success('Latest submission status loaded');
+  const refreshGroup = async (showToast=false) => {
+    if(refreshPending.current)return;
+    refreshPending.current=true;
+    if(showToast)setManualRefreshing(true);
+    try{
+      const result=await refetch({cancelRefetch:false});
+      if(result?.isError)throw result.error||new Error('Unable to refresh submission status');
+      if(!showToast)await invalidateAll();
+      if(showToast){
+        if(joined&&submissionId)await loadProjectFiles({force:true});
+        toast.success('Submission refreshed');
+      }
       return result;
-    } catch (err) {
-      if (showToast) toast.error(errorMessage(err, 'Unable to refresh submission status'));
-      return null;
-    }
+    }catch(err){if(showToast)toast.error(errorMessage(err,'Unable to refresh submission status'));return null;}
+    finally{refreshPending.current=false;if(showToast)setManualRefreshing(false);}
   };
 
   const join = async () => {
@@ -2308,7 +2734,7 @@ export default function GroupSubmitPage() {
   };
 
   const getSubmissionIssue = (submit) => {
-    if (isLoading || isError) return { message: 'Wait for the group form to load.' };
+    if (!group || (isLoading && !data)) return { message: 'Wait for the group form to load.' };
     if (isExpired) return { message: 'Deadline has passed. Submissions are closed for this group.' };
     if (!joined) return { message: 'Please join the group before submitting your project.' };
     if (isLocked) return { message: 'Your submission is locked. Request faculty approval first.' };
@@ -2746,6 +3172,7 @@ export default function GroupSubmitPage() {
 
   const uploadProjectFilesList = async (files) => {
     if (!files.length) return;
+    if(filesStatus!=='ready'){toast.error('Supporting files are not available yet.');return;}
     if (isExpired) {
       toast.error('Deadline has passed. Uploads are closed.');
       return;
@@ -2783,7 +3210,7 @@ export default function GroupSubmitPage() {
         const response = await api.listGroupFiles(groupId);
         const payload = response?.data ?? response;
         const listed = Array.isArray(payload) ? payload : (payload?.files ?? payload?.items ?? []);
-        setProjectFiles(Array.isArray(listed) ? listed : []);
+        if(Array.isArray(listed)){setProjectFiles(listed);queryClient.setQueryData(['rf-group-files',groupId,submissionId],listed);}
       }
       await refreshGroup();
     } catch (err) {
@@ -2808,7 +3235,24 @@ export default function GroupSubmitPage() {
     file?.download_url || file?.downloadUrl || file?.url || file?.public_url || file?.signed_url || file?.signedUrl || '';
   const isPreviewableFile = (file) => {
     const ext = getFileExtension(getProjectFileName(file));
-    return ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'txt', 'md', 'json', 'html'].includes(ext);
+    return ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext) && (!file?.mime_type || file.mime_type !== 'application/octet-stream');
+  };
+
+  const previewProjectFile=async(file)=>{
+    if(previewLoadingId)return;
+    const id=getProjectFileId(file);
+    setPreviewLoadingId(id);
+    try{
+      if(typeof api.getGroupFileUrl!=='function')throw new Error('File preview API is unavailable');
+      const scope=currentFileScopeRef.current;
+      const result=await api.getGroupFileUrl(groupId,id);
+      if(currentFileScopeRef.current!==scope)return;
+      const payload=result?.data??result;
+      const url=payload?.preview_url||payload?.previewUrl;
+      if(!url)throw new Error('Preview unavailable for this file. Use Download instead.');
+      setPreviewFile({...file,url,download_url:null,downloadUrl:null,signed_url:null,signedUrl:null});
+    }catch(err){toast.error(errorMessage(err,'Unable to open file preview'));}
+    finally{setPreviewLoadingId(null);}
   };
 
   const downloadProjectFile = async (file) => {
@@ -2834,7 +3278,7 @@ export default function GroupSubmitPage() {
   };
 
   const deleteProjectFile = async (file) => {
-    if (isLocked) return;
+    if (isLocked || deletingFileId !== null) return;
     if (typeof api.deleteGroupFile !== 'function') {
       toast.error('Group file delete API is missing. Add deleteGroupFile to lib/api.js and the matching backend route.');
       return;
@@ -2844,7 +3288,9 @@ export default function GroupSubmitPage() {
     try {
       await api.deleteGroupFile(groupId, id);
       setProjectFiles((current) => current.filter((item) => getProjectFileId(item) !== id));
+      queryClient.setQueryData(['rf-group-files',groupId,submissionId],current=>Array.isArray(current)?current.filter(item=>getProjectFileId(item)!==id):[]);
       if (previewFile && getProjectFileId(previewFile) === id) setPreviewFile(null);
+      setFileToDelete(null);
       toast.success('Project file deleted.');
     } catch (err) {
       toast.error(errorMessage(err, 'Unable to delete project file.'));
@@ -2865,6 +3311,10 @@ export default function GroupSubmitPage() {
       const payload = response?.data ?? response;
       const blob = payload instanceof Blob ? payload : payload?.blob;
       const url = payload?.url || payload?.download_url || payload?.downloadUrl;
+      if (payload?.success === true && !blob && !url) {
+        toast.success('ZIP downloaded');
+        return;
+      }
       if (blob instanceof Blob) {
         const objectUrl = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
@@ -2900,13 +3350,14 @@ export default function GroupSubmitPage() {
       return;
     }
 
-    setShowDeletePpt(false);
+    if (deleting) return;
     setDeleting(true);
     try {
       if (typeof api.deleteGroupPpt !== 'function') {
         throw new Error('deleteGroupPpt is missing from your API module');
       }
       await api.deleteGroupPpt(groupId, submissionId);
+      setShowDeletePpt(false);
       toast.success('Presentation deleted');
       await refreshGroup();
     } catch (err) {
@@ -2932,6 +3383,7 @@ export default function GroupSubmitPage() {
         number: '01',
         label: 'Team',
         icon: Users,
+        filled: Boolean(form.team_name.trim() || form.members.some(m => m.name.trim()) || (group && (group.title || group.name || group.group_name))),
         done: Boolean(form.team_name.trim() && form.members.some((m) => m.name.trim())),
       },
       {
@@ -2939,13 +3391,15 @@ export default function GroupSubmitPage() {
         number: '02',
         label: 'Overview',
         icon: FolderKanban,
+        filled: [form.project_title, form.project_summary, form.project_domain, form.problem_statement, form.objectives, form.methodology, form.expected_outcome, form.technologies].some(isFilled),
         done: Boolean(form.project_title.trim() && form.project_summary.trim()),
       },
       {
         id: 'section-faculty',
         number: '03',
         label: 'Faculty',
-        icon: GraduationCap,
+        icon: SolidSupervisorIcon,
+        filled: Boolean(form.faculty_name.trim() || form.department.trim() || (group && getSupervisor(group) !== 'Not assigned')),
         done: Boolean(form.faculty_name.trim() && form.department.trim()),
       },
       {
@@ -2977,7 +3431,7 @@ export default function GroupSubmitPage() {
         done: isAccepted || isSubmitted,
       },
     ],
-    [form, pptName, projectFiles.length, isAccepted, isSubmitted],
+    [form, group, pptName, projectFiles.length, isAccepted, isSubmitted],
   );
 
   const submitChecklist = useMemo(
@@ -2996,9 +3450,9 @@ export default function GroupSubmitPage() {
     [form, submission, resolvedLeaderName],
   );
 
-  if (isLoading) return <LoadingState pageRef={pageRef} />;
+  if (isLoading && !group) return <LoadingState pageRef={pageRef} />;
 
-  if (isError) {
+  if (isError && !group) {
     return (
       <div ref={pageRef} className="group-submission w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
         <style>{layoutStyles}</style>
@@ -3015,9 +3469,9 @@ export default function GroupSubmitPage() {
           <p className={cn('mt-2 break-words text-sm leading-6', muted)}>
             {errorMessage(error, 'An error occurred while loading this group.')}
           </p>
-          <button type="button" onClick={() => refreshGroup(true)} className={cn(primaryButton, 'mt-5')}>
-            <RefreshCw size={16} />
-            Try again
+          <button type="button" onClick={() => refreshGroup(true)} disabled={manualRefreshing} aria-busy={manualRefreshing} className={cn(primaryButton, 'rf-refresh mt-5')}>
+            {manualRefreshing?<RunningRabbit size={28} eyeColor="var(--rf-rabbit-eye)"/>:<RefreshCw size={16}/>}
+            {manualRefreshing?'Refreshing…':'Try again'}
           </button>
         </div>
       </div>
@@ -3052,6 +3506,7 @@ export default function GroupSubmitPage() {
 
   const groupName = group.title || group.name || group.group_name || 'Project Group';
   const filledMembers = form.members.filter((m) => m.name.trim()).length;
+  const displayedMemberCount = isLocked ? form.members.filter(m=>m.name?.trim()||m.registration_no?.trim()||m.roll_no?.trim()).length : form.members.length;
   const namedMembers = form.members.filter((m) => m.name.trim());
 
   const listedSupervisor = getSupervisor(group);
@@ -3109,37 +3564,39 @@ export default function GroupSubmitPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
             <span className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14')}>
-              <FolderKanban size={22} className={ICON_TONE.violet} />
+              <SubmissionProject size={26} className={ICON_TONE.violet} />
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={cn('text-xs font-semibold', muted)}>{groupName}</span>
                 <ApprovalPills {...approval} />
               </div>
-              <h1 className="mt-1 break-words text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
+              <h1 className="rf-mobile-head-title mt-1 break-words text-lg font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
                 {form.project_title.trim() || groupName}
               </h1>
               {resolvedLeaderName && (
-                <p className={cn('mt-1 hidden text-sm sm:block', muted)}>Team leader: {resolvedLeaderName}</p>
+                <p className={cn('mt-1 text-sm', muted)}>Team leader: {resolvedLeaderName}</p>
               )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 lg:flex lg:shrink-0">
+          <div className="submission-header-actions grid grid-cols-2 gap-2.5 lg:flex lg:shrink-0">
             <button
               type="button"
               onClick={() => refreshGroup(true)}
-              disabled={isFetching}
-              className={cn(buttonBase, 'w-full lg:w-[136px] border border-zinc-300 bg-white text-zinc-800 shadow-sm hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700')}
+              disabled={manualRefreshing}
+              aria-busy={manualRefreshing}
+              aria-label={manualRefreshing?"Refreshing submission":"Refresh submission"}
+              className={cn(buttonBase, 'rf-refresh w-full lg:w-[180px] border border-zinc-200 bg-zinc-50 text-[#3D5875] hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700')}
             >
-              <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
-              <span>{isFetching ? 'Refreshing' : 'Refresh'}</span>
+              <span className="rf-refresh-glyph">{manualRefreshing?<RunningRabbit size={28} eyeColor="var(--rf-rabbit-eye)"/>:<RefreshCw size={17}/>}</span>
+              <span aria-live="polite">{manualRefreshing ? 'Refreshing…' : 'Refresh'}</span>
             </button>
             <button
               type="button"
               onClick={scrollToBottomReview}
               disabled={!joined}
-              className={cn(buttonBase, 'w-full lg:w-[136px] border border-indigo-600 bg-indigo-600 text-white shadow-sm hover:bg-indigo-700')}
+              className={cn(primaryButton, 'w-full lg:w-[136px]')}
             >
               <ArrowDownCircle size={15} />
               <span>{isSubmitted ? 'Submitted' : 'Review'}</span>
@@ -3148,6 +3605,7 @@ export default function GroupSubmitPage() {
         </div>
       </section>
 
+      {isError&&group&&<div role="status" className={cn(card,'flex items-center gap-3 px-4 py-3 text-sm')}><AlertCircle size={18} className={ICON_TONE.amber}/><span className="min-w-0 flex-1">Could not refresh. Showing the last loaded submission.</span><button type="button" disabled={manualRefreshing} className={cn(secondaryButton,'shrink-0')} onClick={()=>refreshGroup(true)}>Retry</button></div>}
       {/* Deadline Passed Banner Card */}
       {isExpired && (
         <section
@@ -3208,7 +3666,7 @@ export default function GroupSubmitPage() {
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 flex-1 items-start gap-3">
-              <span className={cn(iconBox, 'hidden h-11 w-11 sm:inline-flex')}>
+              <span className={cn(iconBox, 'h-11 w-11 inline-flex')}>
                 {isAccepted ? (
                   <BadgeCheck size={20} className={ICON_TONE.emerald} />
                 ) : isRejected ? (
@@ -3218,7 +3676,7 @@ export default function GroupSubmitPage() {
                 ) : isResubmissionApproved ? (
                   <UnlockKeyhole size={20} className={ICON_TONE.emerald} />
                 ) : (
-                  <ShieldCheck size={20} className={approvalRequested ? ICON_TONE.amber : ICON_TONE.slate} />
+                  <SubmissionApproval size={23} className={approvalRequested ? ICON_TONE.amber : ICON_TONE.slate} />
                 )}
               </span>
               <div className="min-w-0 flex-1">
@@ -3394,7 +3852,7 @@ export default function GroupSubmitPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-3.5">
             <div className={cn(iconBox, 'h-11 w-11')}>
-              <FolderKanban size={19} className={ICON_TONE.sky} />
+              <SubmissionGroup size={23} className={ICON_TONE.sky} />
             </div>
 
             <div className="min-w-0 flex-1">
@@ -3451,21 +3909,21 @@ export default function GroupSubmitPage() {
 
         <div className="mt-4 grid border-t border-zinc-100 pt-1 dark:border-zinc-700/60 lg:grid-cols-2 lg:gap-x-10">
           <div className="divide-y divide-zinc-100 dark:divide-zinc-700/60">
-            <InfoRow icon={UserRound} label="Supervisor" filled={supervisor !== 'Not assigned'} tone="violet">
+            <InfoRow icon={SolidSupervisorIcon} label="Supervisor" filled={isFilled(supervisor) && supervisor !== 'Not assigned'} tone="emerald">
               {supervisor}
             </InfoRow>
-            <InfoRow icon={GraduationCap} label="Branch" filled={Boolean(getBranch(group))} tone="emerald">
+            <InfoRow icon={GraduationCap} label="Branch" filled={isFilled(getBranch(group))} tone="emerald">
               {getBranch(group) || 'Not specified'}
             </InfoRow>
-            <InfoRow icon={BookOpen} label="Semester" filled={Boolean(semester)} tone="orange">
+            <InfoRow icon={BookOpen} label="Semester" filled={isFilled(semester)} tone="orange">
               {semester ? `Semester ${semester}` : 'Not specified'}
             </InfoRow>
-            <InfoRow icon={SessionCalendar} label="Session" filled={Boolean(session)} tone="sky">
+            <InfoRow icon={SessionCalendar} label="Session" filled={isFilled(session)} tone="sky">
               {session || 'Not specified'}
             </InfoRow>
           </div>
-          <div className="divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 lg:border-t-0">
-            <InfoRow icon={AcademicYearLayers} label="Academic Year" filled={Boolean(academicYear)} tone="violet">
+          <div className="divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60 lg:border-t-0">
+            <InfoRow icon={AcademicYearLayers} label="Academic Year" filled={isFilled(academicYear)} tone="violet">
               {academicYear || 'Not specified'}
             </InfoRow>
             <InfoRow
@@ -3491,13 +3949,23 @@ export default function GroupSubmitPage() {
             <InfoRow icon={SendHorizonal} label="Submitted on" filled={Boolean(submission?.submitted_at)} tone="sky">
               {submission?.submitted_at ? formatDate(submission.submitted_at) : 'Not submitted'}
             </InfoRow>
-            <InfoRow icon={Clock3} label="Last updated" filled={Boolean(updatedAt)} tone="sky">
+            <InfoRow icon={Clock3} label="Last updated" filled={isFilled(updatedAt)} tone="sky">
               {updatedAt ? formatDate(updatedAt) : 'Not available'}
             </InfoRow>
           </div>
         </div>
       </section>
 
+      {joined&&<div className="sm:hidden">
+        <div className={cn(card,'p-4')}>
+          <div className="flex items-center gap-3">
+            <span className={cn(iconBox,'h-10 w-10')}><TrendingUp size={18} className={ICON_TONE.violet}/></span>
+            <div className="min-w-0 flex-1"><div className="text-sm font-semibold">Submission progress</div><p className={cn('mt-0.5 text-xs',muted)}>{progress.done} of {progress.total} requirements ready</p></div>
+            <span className="text-xl font-bold tabular-nums">{progress.percent}%</span>
+          </div>
+          <div className="rf-progress-track mt-3" role="progressbar" aria-label="Submission progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}><span style={{width:Math.max(0,Math.min(100,progress.percent))+'%'}}/></div>
+        </div>
+      </div>}
       {/* Responsive Stats Grid — Neutral Matte-Gray Cards */}
       {joined && (
         <section className="submission-stats" aria-label="Submission statistics">
@@ -3515,7 +3983,7 @@ export default function GroupSubmitPage() {
           />
           <StatCard
             label="Team members"
-            value={`${filledMembers}/${form.members.length}`}
+            value={isLocked?String(displayedMemberCount):`${filledMembers}/${displayedMemberCount}`}
             description="Filled in"
             icon={Users}
             tone="sky"
@@ -3548,6 +4016,13 @@ export default function GroupSubmitPage() {
         </section>
       )}
 
+      {joined&&<div className="rf-mobile-fold-tools px-1">
+        <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Submission sections</span>
+        <div className="flex gap-2">
+          <button type="button" className={cn(secondaryButton,'min-h-10 px-3 text-xs')} onClick={()=>setAllSections(false)}><ChevronDown size={14}/>Expand all</button>
+          <button type="button" className={cn(secondaryButton,'min-h-10 px-3 text-xs')} onClick={()=>setAllSections(true)}><ChevronDown size={14} className="rotate-180"/>Collapse all</button>
+        </div>
+      </div>}
       {/* Sticky Section Navigator */}
       {joined && (
         <nav
@@ -3567,7 +4042,7 @@ export default function GroupSubmitPage() {
                   <NavIcon
                     aria-hidden="true"
                     size={14}
-                    className={cn('shrink-0', nav.done ? ICON_TONE.emerald : EMPTY_ICON)}
+                    className={cn('shrink-0', adaptiveIconClass(nav.filled ?? nav.done, ({'section-team':'sky','section-overview':'violet','section-faculty':'emerald','section-links':'orange','section-ppt':'sky','section-files':'violet','section-review':'emerald'})[nav.id]))}
                   />
                   <span className="hidden tabular-nums opacity-60 sm:inline">{nav.number}</span>
                   <span>{nav.label}</span>
@@ -3613,11 +4088,68 @@ export default function GroupSubmitPage() {
         </section>
       ) : (
         <>
+          {isAccepted ? <>
+            <AcceptedSection fold={foldFor("section-team","Accepted details")} id="section-team" title="Team information" icon={Users} tone="sky">
+              <div className="grid gap-x-8 sm:grid-cols-2">
+                <AcceptedValue label="Team name" value={form.team_name} icon={Users} tone="sky" />
+                <AcceptedValue label="Team leader" value={resolvedLeaderName || form.team_leader} icon={Crown} tone="amber" />
+                <AcceptedValue label="Primary contact" value={form.phone} icon={Phone} tone="emerald" />
+              </div>
+              <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Team members</h3>
+                <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{namedMembers.length} {namedMembers.length === 1 ? 'member' : 'members'}</span>
+              </div>
+              <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {namedMembers.map((member,index)=>{
+                  const ids=identifiers(member);
+                  const roster = uniqueRosterMatch(groupRoster, ids.registrationNumber, ids.rollNumber);
+                  const profile = roster?.profile || roster?.student || roster || {};
+                  const displayMember = {...member, avatar_url: extractAvatarUrl(roster) || extractAvatarUrl(member)};
+                  const leader = resolvedLeader?.id === member.id || (!resolvedLeader?.id && resolvedLeaderName && resolvedLeaderName.toLowerCase() === member.name?.trim().toLowerCase());
+                  const semesterRaw = member.semester || profile.semester;
+                  const semester = isFilled(semesterRaw) ? (/^semester\b/i.test(String(semesterRaw).trim()) ? String(semesterRaw) : `Semester ${semesterRaw}`) : '';
+                  const academicRows = [['Registration no.',ids.registrationNumber,Hash,'violet'],['Roll no.',ids.rollNumber,BadgeCheck,'emerald'],['Branch',member.branch || profile.branch,GraduationCap,'emerald'],['Semester',semester,BookOpen,'orange'],['Session',member.session || profile.session_year || profile.session || getSession(group),SessionCalendar,'sky'],['Academic year',member.academic_year || profile.academic_year || getAcademicYear(group),AcademicYearLayers,'violet']];
+                  const contactRows = [['Email',member.email || profile.email,Mail,'orange'],['Phone',member.phone || profile.phone,Phone,'emerald'],['Project role',member.role,Briefcase,'violet']];
+                  const joinedAt = roster?.joined_at || roster?.accepted_at;
+                  const renderRows = rows => <dl className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-700/50">{rows.map(([label,value,Icon,tone])=>{const filled=isFilled(value) && !/^(not provided|not set|not available|—|-)$/i.test(String(value).trim());return <div key={label} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-center gap-3 py-3"><dt className="flex min-w-0 items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400"><Icon size={16} className={adaptiveIconClass(filled,tone)}/><span>{label}</span></dt><dd className={cn('min-w-0 text-right text-sm leading-5 [overflow-wrap:anywhere]',filled?'font-semibold text-zinc-900 dark:text-zinc-100':'italic text-zinc-400 dark:text-zinc-500')}>{filled?String(value):'Not provided'}</dd></div>;})}</dl>;
+                  return <article key={member.id || index} className="min-w-0 self-start rounded-[30px] border border-zinc-200/90 bg-white p-4 dark:border-zinc-700/60 dark:bg-zinc-900 sm:p-6">
+                    <div className="flex min-w-0 items-center gap-4 border-b border-zinc-100 pb-5 dark:border-zinc-700/60">
+                      <div className="shrink-0 [&>div]:!h-16 [&>div]:!w-16"><MemberAvatar member={displayMember} index={index}/></div>
+                      <div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Team member</p><h3 className="mt-1 text-lg font-bold text-zinc-950 [overflow-wrap:anywhere] dark:text-white">{member.name}</h3><div className="mt-2 flex flex-wrap items-center gap-2"><span className={cn('inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold',leader?'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300':'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200')}>{leader?<Crown size={14}/>:<UserRound size={14}/>} {leader?'Leader':member.role || 'Member'}</span>{roster && <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300">Profile matched</span>}</div></div>
+                    </div>
+                    {[["Academic details",GraduationCap,academicRows,true],["Contact & role",Mail,contactRows,false]].map(([title,Icon,rows,initialOpen])=><details key={title} open={memberExpanded[(member.id || String(index))+title] ?? (initialOpen && typeof window !== "undefined" && window.innerWidth >= 768)} onToggle={event=>{const open=event.currentTarget.open;const key=(member.id || String(index))+title;setMemberExpanded(prev=>prev[key]===open?prev:{...prev,[key]:open});}} className="group mt-4"><summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-2 text-sm font-semibold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 [&::-webkit-details-marker]:hidden"><Icon size={17} className={adaptiveIconClass(rows.some(row=>isFilled(row[1])),'sky')}/><span className="flex-1">{title}</span><ChevronDown size={16} className="transition-transform group-open:rotate-180 motion-reduce:transition-none"/></summary>{renderRows(rows)}</details>)}
+                    {joinedAt && Number.isFinite(new Date(joinedAt).getTime()) && <div className="mt-5 flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm dark:border-zinc-700 dark:bg-zinc-800"><SessionCalendar size={16} className={adaptiveIconClass(true,'sky')}/><span>{leader?'Leader':'Member'} since <strong>{new Date(joinedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</strong></span></div>}
+                  </article>;
+                })}
+                {!namedMembers.length && <p className={muted}>No member details recorded.</p>}
+              </div>
+            </AcceptedSection>
+            <AcceptedSection fold={foldFor("section-overview","Accepted details")} id="section-overview" title="Project overview" icon={FolderKanban} tone="violet">
+              <h3 className="mb-4 text-xl font-bold tracking-tight">{form.project_title || groupName}</h3>
+              <div className="grid gap-x-8 sm:grid-cols-2">
+                <AcceptedValue label="Domain" value={form.project_domain} icon={Compass} tone="sky"/>
+                <AcceptedValue label="Project type" value={form.project_type} icon={Tag} tone="violet"/>
+                <AcceptedValue label="Start date" value={form.start_date ? submissionDateLabel(form.start_date) : ''} icon={CalendarDays} tone="orange"/>
+              </div>
+              <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-700"><AcceptedValue label="Technology stack" value={form.technologies} icon={Code2} tone="emerald"/>{techTags.length>0 && <div className="mt-2 flex flex-wrap gap-2">{techTags.map(tag=><span key={tag} className="rounded-full border border-zinc-200 px-3 py-1 text-xs font-medium dark:border-zinc-700">{tag}</span>)}</div>}</div>
+              <div className="mt-5 grid gap-3">
+                {[["Project summary",form.project_summary,FileText,"sky"],["Problem statement",form.problem_statement,Target,"orange"],["Objectives",form.objectives,CheckSquare,"emerald"],["Methodology",form.methodology,Workflow,"violet"],["Expected outcome",form.expected_outcome,Award,"amber"]].map(([label,value,icon,tone],i)=><AcceptedValue key={label} long {...{label,value,icon,tone}}/>)}
+              </div>
+            </AcceptedSection>
+            <AcceptedSection fold={foldFor("section-faculty","Accepted details")} id="section-faculty" title="Faculty and department" icon={SolidSupervisorIcon} tone="emerald">
+              <div className="grid gap-4 sm:grid-cols-2"><AcceptedValue label="Faculty supervisor" value={supervisor === 'Not assigned' ? '' : supervisor} icon={SolidSupervisorIcon} tone="emerald"/><AcceptedValue label="Department" value={form.department} icon={Building2} tone="violet"/></div>
+            </AcceptedSection>
+            <AcceptedSection fold={foldFor("section-links","Accepted details")} id="section-links" title="Project links" icon={Globe} tone="orange">
+              <div className="grid gap-4">{[["GitHub repository",form.github_url,CodeRepoIcon],["Live demo",form.demo_url,Globe],["LinkedIn profile",form.linkedin_url,ProfileIcon]].map(([label,value,Icon])=><div key={label}><AcceptedValue label={label} value={value} icon={Icon} tone="sky"/>{safeExternalUrl(value) && <a href={safeExternalUrl(value)} target="_blank" rel="noopener noreferrer" className={cn(secondaryButton,'mt-2')}><ExternalLink size={14}/>Open link</a>}</div>)}</div>
+            </AcceptedSection>
+          </> : <>
           {/* 01: Team Information — With Big Team Leader Input on the Right */}
-          <section id="section-team" className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
+          <section id="section-team" data-mobile-collapsed={!!mobileCollapsed['section-team']} className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
             <SectionHeading
+              fold={foldFor('section-team',[(form.team_name||'Team name not set'),filledMembers+' member'+(filledMembers===1?'':'s'),resolvedLeaderName?'Leader: '+resolvedLeaderName:''].filter(Boolean).join(' · '))} 
               icon={Users}
               title="Team information"
+              filled={sectionNavItems.some(nav => nav.id === 'section-team' && (nav.filled ?? nav.done))}
               description="Enter your team name and add your team member details below."
               number="01"
               tone="sky"
@@ -3626,12 +4158,13 @@ export default function GroupSubmitPage() {
                   <button type="button" onClick={addMember} className={cn(secondaryButton, 'shrink-0')}>
                     <Plus size={16} />
                     <span>
-                      Add<span className="hidden sm:inline"> member</span>
+                      Add member
                     </span>
                   </button>
                 ) : null
               }
             />
+            <div id="section-team-body" className="rf-mobile-section-body">
 
             <div className="grid gap-4 md:grid-cols-2 md:gap-5">
               <Field label="Team name" required>
@@ -3676,24 +4209,28 @@ export default function GroupSubmitPage() {
                 Team members
               </h3>
               <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                {filledMembers}/{form.members.length}
+                {isLocked?displayedMemberCount:`${filledMembers}/${displayedMemberCount}`}
               </span>
             </div>
 
             <div className="mt-3.5 space-y-3.5 sm:mt-4 sm:space-y-4">
               {form.members.map((member, index) => {
+                if(isLocked&&!member.name?.trim()&&!member.registration_no?.trim()&&!member.roll_no?.trim())return null;
                 const memberKey = member.id || String(index);
                 const memberReady = Boolean(
                   member.name.trim() && member.registration_no.trim() && member.roll_no.trim(),
                 );
                 const isLeader = resolvedLeader?.id === member.id;
+                const expanded=memberExpanded[memberKey]??(index===0&&!isLocked);
+                const memberBodyId='rf-member-body-'+index;
 
                 return (
                   <div
                     key={memberKey}
+                    data-member-collapsed={!expanded}
                     className="submission-panel border border-zinc-200/90 bg-zinc-50/70 p-4 transition-colors dark:border-zinc-700/60 dark:bg-zinc-800/40 sm:p-5"
                   >
-                    <div className="mb-3.5 flex items-center gap-3 sm:mb-4">
+                    <div className="rf-member-header mb-3.5 flex items-center gap-2 sm:mb-4 sm:gap-3">
                       <MemberAvatar
                         member={member}
                         index={index}
@@ -3733,12 +4270,16 @@ export default function GroupSubmitPage() {
                             </span>
                           )}
                         </div>
+                        {!expanded&&<p className={cn('rf-member-fold-summary mt-1 text-xs leading-5',muted)}>{[member.registration_no,member.roll_no,member.branch,member.semester?'Sem '+member.semester:''].filter(Boolean).join(' · ')||'Details not entered'}</p>}
                       </div>
+                      <button type="button" className="rf-mobile-fold-toggle" aria-expanded={expanded} aria-controls={memberBodyId} aria-label={(expanded?'Collapse':'Expand')+' member '+(index+1)} onClick={()=>setMemberExpanded(previous=>({...previous,[memberKey]:!expanded}))}>
+                        <ChevronDown size={16} className="rf-fold-chevron"/>
+                      </button>
                       {!isLocked && form.members.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeMember(index)}
-                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-rose-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
+                          className="rf-member-remove inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-rose-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
                           title="Remove member"
                           aria-label={`Remove member ${index + 1}`}
                         >
@@ -3747,6 +4288,8 @@ export default function GroupSubmitPage() {
                       )}
                     </div>
 
+                    <div id={memberBodyId} className="rf-member-body">
+                    {!isLocked && lookupUnavailable&&<p role="status" className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">Profile lookup is temporarily unavailable. You can enter details manually.</p>}
                     {!isLocked && memberNotFound[memberKey] && (
                       <p role="status" className="mb-3 text-xs font-medium text-amber-700 dark:text-amber-300">
                         No student profile found for this registration / roll number. You can fill the details manually.
@@ -3842,21 +4385,27 @@ export default function GroupSubmitPage() {
                         memberNumber={index + 1}
                       />
                     </div>
+                    </div>
                   </div>
                 );
               })}
             </div>
+          
+            </div>
           </section>
 
           {/* 02: Project Overview */}
-          <section id="section-overview" className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
+          <section id="section-overview" data-mobile-collapsed={!!mobileCollapsed['section-overview']} className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
             <SectionHeading
+              fold={foldFor('section-overview',[form.project_title||'No project title',form.project_type||''].filter(Boolean).join(' · '))} 
               icon={FolderKanban}
               title="Project overview"
+              filled={sectionNavItems.some(nav => nav.id === 'section-overview' && (nav.filled ?? nav.done))}
               description="Describe the problem, objectives and technical approach."
               number="02"
               tone="violet"
             />
+            <div id="section-overview-body" className="rf-mobile-section-body">
 
             <div className="space-y-4 sm:space-y-5">
               <Field label="Project title" required meta={`${form.project_title.length}/200`}>
@@ -4025,17 +4574,22 @@ export default function GroupSubmitPage() {
                 </Field>
               </div>
             </div>
+          
+            </div>
           </section>
 
           {/* 03: Faculty and Department */}
-          <section id="section-faculty" className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
+          <section id="section-faculty" data-mobile-collapsed={!!mobileCollapsed['section-faculty']} className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
             <SectionHeading
-              icon={GraduationCap}
+              fold={foldFor('section-faculty',[form.faculty_name,form.department].filter(Boolean).join(' · ')||'Supervisor not added')} 
+              icon={SolidSupervisorIcon}
               title="Faculty and department"
+              filled={sectionNavItems.some(nav => nav.id === 'section-faculty' && (nav.filled ?? nav.done))}
               description="Add your academic department and project supervisor."
               number="03"
               tone="emerald"
             />
+            <div id="section-faculty-body" className="rf-mobile-section-body">
 
             <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
               <Field label="Faculty supervisor">
@@ -4058,17 +4612,22 @@ export default function GroupSubmitPage() {
                 />
               </Field>
             </div>
+          
+            </div>
           </section>
 
           {/* 04: Project Links */}
-          <section id="section-links" className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
+          <section id="section-links" data-mobile-collapsed={!!mobileCollapsed['section-links']} className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
             <SectionHeading
+              fold={foldFor('section-links',[form.github_url,form.demo_url,form.linkedin_url].filter(v=>v?.trim()).length+' links added')} 
               icon={Globe}
               title="Project links"
+              filled={sectionNavItems.some(nav => nav.id === 'section-links' && (nav.filled ?? nav.done))}
               description="Provide links to your source code, live demo and professional profile."
               number="04"
               tone="orange"
             />
+            <div id="section-links-body" className="rf-mobile-section-body">
 
             <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
               <Field label="GitHub repository">
@@ -4079,33 +4638,7 @@ export default function GroupSubmitPage() {
                   onChange={(event) => updateField('github_url', event.target.value)}
                   placeholder="https://github.com/username/project"
                   disabled={saving || isLocked}
-                  endAdornment={
-                    form.github_url.trim() ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => copyLinkToClipboard('github', form.github_url)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors dark:text-zinc-400"
-                          title="Copy GitHub URL"
-                        >
-                          {copiedLinkKey === 'github' ? (
-                            <Check size={15} className="text-emerald-600 dark:text-emerald-400" />
-                          ) : (
-                            <Copy size={15} />
-                          )}
-                        </button>
-                        <a
-                          href={form.github_url.trim()}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors dark:text-zinc-400"
-                          title="Open GitHub link"
-                        >
-                          <ExternalLink size={15} />
-                        </a>
-                      </>
-                    ) : null
-                  }
+                  endAdornment={form.github_url.trim()?<LinkActions value={form.github_url.trim()} copied={copiedLinkKey==='github'} onCopy={()=>copyLinkToClipboard('github',form.github_url)}/>:null}
                 />
               </Field>
 
@@ -4117,33 +4650,7 @@ export default function GroupSubmitPage() {
                   onChange={(event) => updateField('demo_url', event.target.value)}
                   placeholder="https://your-project.com"
                   disabled={saving || isLocked}
-                  endAdornment={
-                    form.demo_url.trim() ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => copyLinkToClipboard('demo', form.demo_url)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors dark:text-zinc-400"
-                          title="Copy Demo URL"
-                        >
-                          {copiedLinkKey === 'demo' ? (
-                            <Check size={15} className="text-emerald-600 dark:text-emerald-400" />
-                          ) : (
-                            <Copy size={15} />
-                          )}
-                        </button>
-                        <a
-                          href={form.demo_url.trim()}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors dark:text-zinc-400"
-                          title="Open Live Demo"
-                        >
-                          <ExternalLink size={15} />
-                        </a>
-                      </>
-                    ) : null
-                  }
+                  endAdornment={form.demo_url.trim()?<LinkActions value={form.demo_url.trim()} copied={copiedLinkKey==='demo'} onCopy={()=>copyLinkToClipboard('demo',form.demo_url)}/>:null}
                 />
               </Field>
 
@@ -4155,47 +4662,28 @@ export default function GroupSubmitPage() {
                   onChange={(event) => updateField('linkedin_url', event.target.value)}
                   placeholder="https://linkedin.com/in/username"
                   disabled={saving || isLocked}
-                  endAdornment={
-                    form.linkedin_url.trim() ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => copyLinkToClipboard('linkedin', form.linkedin_url)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors dark:text-zinc-400"
-                          title="Copy LinkedIn URL"
-                        >
-                          {copiedLinkKey === 'linkedin' ? (
-                            <Check size={15} className="text-emerald-600 dark:text-emerald-400" />
-                          ) : (
-                            <Copy size={15} />
-                          )}
-                        </button>
-                        <a
-                          href={form.linkedin_url.trim()}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors dark:text-zinc-400"
-                          title="Open LinkedIn profile"
-                        >
-                          <ExternalLink size={15} />
-                        </a>
-                      </>
-                    ) : null
-                  }
+                  endAdornment={form.linkedin_url.trim()?<LinkActions value={form.linkedin_url.trim()} copied={copiedLinkKey==='linkedin'} onCopy={()=>copyLinkToClipboard('linkedin',form.linkedin_url)}/>:null}
                 />
               </Field>
             </div>
+          
+            </div>
           </section>
 
+          </>}
+
           {/* 05: Project Presentation */}
-          <section id="section-ppt" className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
+          <section id="section-ppt" data-mobile-collapsed={!!mobileCollapsed['section-ppt']} className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
             <SectionHeading
+              fold={foldFor('section-ppt',pptName||'No presentation uploaded')} 
               icon={Upload}
               title="Project presentation"
+              filled={sectionNavItems.some(nav => nav.id === 'section-ppt' && (nav.filled ?? nav.done))}
               description="Upload or drag & drop the presentation faculty will use to review your project."
               number="05"
               tone="amber"
             />
+            <div id="section-ppt-body" className="rf-mobile-section-body">
 
             <div
               onDragOver={(e) => {
@@ -4323,18 +4811,22 @@ export default function GroupSubmitPage() {
                 </div>
               </div>
             </div>
+          
+            </div>
           </section>
 
           {/* 06: Supporting Project Files */}
-          <section id="section-files" className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
+          <section id="section-files" data-mobile-collapsed={!!mobileCollapsed['section-files']} className={cn(card, 'scroll-mt-16 p-4 sm:scroll-mt-20 sm:p-6')}>
             <SectionHeading
+              fold={foldFor('section-files',filesStatus==='ready'?projectFiles.length+' supporting files':filesStatus==='loading'?'Loading files…':filesError?.title||(!submissionId?'Save draft to upload files':'Files not loaded'))} 
               icon={FileCode2}
               title="Project files & resources"
+              filled={sectionNavItems.some(nav => nav.id === 'section-files' && (nav.filled ?? nav.done))}
               description="Upload supporting documents, source code, screenshots, videos, and other project files."
               number="06"
               tone="violet"
               action={
-                projectFiles.length > 0 ? (
+                filesStatus==='ready' && projectFiles.length > 0 ? (
                   <button
                     type="button"
                     onClick={downloadAllProjectFiles}
@@ -4351,8 +4843,26 @@ export default function GroupSubmitPage() {
                 ) : null
               }
             />
+            <div id="section-files-body" className="rf-mobile-section-body">
 
-            <div
+            {filesStatus!=='ready'&&<div className="submission-panel border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/50 sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3.5">
+                  <span className={cn(iconBox,'h-11 w-11')}>
+                    {filesStatus==='loading'?<RunningRabbit size={26} className="text-emerald-600 dark:text-emerald-400"/>:<FileText size={19} className={filesStatus==='unavailable'?ICON_TONE.amber:ICON_TONE.sky}/>}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-zinc-950 dark:text-white">{!submissionId?'Save your draft first':filesStatus==='loading'?'Loading project files':filesError?.title||'Project files & resources'}</p>
+                    <p className={cn('mt-1 text-xs leading-5 sm:text-sm',muted)}>{!submissionId?'Save your project details to enable supporting file uploads.':filesStatus==='loading'?'Fetching your saved documents…':filesError?.detail||'Manage the supporting documents for this submission.'}</p>
+                  </div>
+                </div>
+                {submissionId&&<button type="button" className={cn(secondaryButton,'w-full shrink-0 sm:w-auto')} disabled={filesStatus==='loading'} aria-busy={filesStatus==='loading'} onClick={()=>loadProjectFiles({force:true})}>
+                  {filesStatus==='loading'?<RunningRabbit size={26}/>:<RefreshCw size={16} className={ICON_TONE.emerald}/>}
+                  {filesStatus==='loading'?'Loading…':filesStatus==='idle'?'Load files':'Retry'}
+                </button>}
+              </div>
+            </div>}
+            {filesStatus==='ready'&&<div
               onDragOver={(e) => {
                 if (isLocked || uploading || saving) return;
                 e.preventDefault();
@@ -4412,7 +4922,7 @@ export default function GroupSubmitPage() {
                   </label>
                 )}
               </div>
-            </div>
+            </div>}
 
             {projectFiles.length > 0 ? (
               <div className="mt-4 space-y-2.5">
@@ -4453,10 +4963,11 @@ export default function GroupSubmitPage() {
                         {isPreviewableFile(file) && (
                           <button
                             type="button"
-                            onClick={() => setPreviewFile(file)}
+                            onClick={() => previewProjectFile(file)}
+                            disabled={previewLoadingId!==null}
                             className={cn(secondaryButton, 'min-h-9 flex-1 px-3.5 text-xs sm:flex-initial')}
                           >
-                            <Eye size={14} /> Preview
+                            {previewLoadingId===fileId?<Loader2 size={14} className="animate-spin"/>:<Eye size={14}/>} {previewLoadingId===fileId?"Opening…":"Preview"}
                           </button>
                         )}
                         <button
@@ -4466,11 +4977,11 @@ export default function GroupSubmitPage() {
                         >
                           <Download size={14} /> Download
                         </button>
-                        {!isLocked && (
+                        {!isLocked && filesStatus==='ready' && (
                           <button
                             type="button"
-                            onClick={() => deleteProjectFile(file)}
-                            disabled={deletingFileId === fileId || uploading}
+                            onClick={() => setFileToDelete(file)}
+                            disabled={deletingFileId !== null || uploading}
                             className={cn(dangerButton, 'min-h-9 flex-1 px-3.5 text-xs sm:flex-initial')}
                           >
                             {deletingFileId === fileId ? (
@@ -4478,7 +4989,7 @@ export default function GroupSubmitPage() {
                             ) : (
                               <Trash2 size={14} />
                             )}
-                            Delete
+                            {deletingFileId === fileId ? "Deleting..." : "Delete"}
                           </button>
                         )}
                       </div>
@@ -4486,10 +4997,10 @@ export default function GroupSubmitPage() {
                   );
                 })}
               </div>
-            ) : (
+            ) : filesStatus==='ready' ? (
               <div
                 className={cn(
-                  'mt-4 hidden rounded-[30px] border border-dashed border-zinc-200 px-5 py-9 text-center text-sm dark:border-zinc-700/60 sm:block',
+                  'mt-4 rounded-[30px] border border-dashed border-zinc-200 px-5 py-9 text-center text-sm dark:border-zinc-700/60',
                   muted,
                 )}
               >
@@ -4498,7 +5009,9 @@ export default function GroupSubmitPage() {
                 </div>
                 No additional project files uploaded yet.
               </div>
-            )}
+            ) : null}
+          
+            </div>
           </section>
 
           {/* Reset Form Section */}
@@ -4535,17 +5048,20 @@ export default function GroupSubmitPage() {
             id="section-review"
             className={cn(card, 'scroll-mt-16 overflow-visible sm:scroll-mt-20')}
           >
-            <div className="p-4 sm:p-6">
+            <div className="p-4 sm:p-6" data-mobile-collapsed={!!mobileCollapsed['section-review']}>
               <SectionHeading
+                fold={foldFor('section-review',submitChecklist.filter(item=>item.done).length+'/'+submitChecklist.length+' checks complete',true)}
                 icon={ShieldCheck}
-                title="Review and submit"
-                description="Check your project information before sending it to faculty."
+                title={isAccepted ? "Faculty approval" : "Review and submit"}
+              filled={sectionNavItems.some(nav => nav.id === 'section-review' && (nav.filled ?? nav.done))}
+                description={isAccepted ? "Final approval record." : "Check your project information before sending it to faculty."}
                 number="07"
                 tone="emerald"
                 action={
                   <StatusBadge status={headerStatusBadge} />
                 }
               />
+              <div id="section-review-body" className="rf-mobile-section-body">
 
               {!isAccepted && !isLocked && (
                 <div className="mb-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -4598,6 +5114,7 @@ export default function GroupSubmitPage() {
                             : 'Save a draft anytime to keep your progress saved without submitting to faculty.'}
                 </p>
               </div>
+              </div>
             </div>
 
             <div
@@ -4646,37 +5163,7 @@ export default function GroupSubmitPage() {
                   </button>
 
                   <div className="relative w-full sm:w-auto">
-                    {showSubmitConfirm && (
-                      <div
-                        role="alertdialog"
-                        aria-label="Confirm submission"
-                        className="absolute bottom-full right-0 z-30 mb-3 w-full min-w-[260px] rounded-3xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 sm:w-80"
-                      >
-                        <p className="text-sm font-bold text-zinc-950 dark:text-white">
-                          {canResubmit ? 'Resubmit to faculty?' : 'Submit to faculty?'}
-                        </p>
-                        <p className={cn('mt-1 text-xs leading-5', muted)}>
-                          Do you want to submit this project now?
-                        </p>
-                        <div className="mt-3 flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setShowSubmitConfirm(false)}
-                            className={cn(secondaryButton, 'min-h-9 flex-1 px-3 text-xs')}
-                          >
-                            No, cancel
-                          </button>
-                          <button
-                            type="button"
-                            onClick={confirmSubmit}
-                            className={cn(primaryButton, 'min-h-9 flex-1 px-3 text-xs')}
-                          >
-                            Yes, submit
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
+                    <Modal open={showSubmitConfirm} onClose={()=>setShowSubmitConfirm(false)} title={canResubmit?'Resubmit to faculty?':'Submit to faculty?'} description="Do you want to submit this project now?" icon={SendHorizonal} footer={<><button type="button" onClick={()=>setShowSubmitConfirm(false)} className={secondaryButton}>Cancel</button><button type="button" onClick={confirmSubmit} className={primaryButton}>Yes, submit</button></>}/>
                     <button
                       type="button"
                       onClick={openSubmitConfirm}
@@ -4728,22 +5215,24 @@ export default function GroupSubmitPage() {
         </>
       )}
 
+      <Modal open={Boolean(fileToDelete)} onClose={()=>deletingFileId===null&&setFileToDelete(null)} title="Delete this file?" description={fileToDelete?getProjectFileName(fileToDelete):undefined} icon={Trash2} tone="danger" footer={<><button type="button" disabled={deletingFileId!==null} className={secondaryButton} onClick={()=>setFileToDelete(null)}>Cancel</button><button type="button" className={confirmDangerButton} disabled={deletingFileId!==null} onClick={()=>fileToDelete&&deleteProjectFile(fileToDelete)}>{deletingFileId!==null?<Loader2 size={16} className="animate-spin"/>:<Trash2 size={16}/>} {deletingFileId!==null?'Deleting...':'Delete file'}</button></>}>This permanently removes the file from the project.</Modal>
+
       {/* Delete Presentation Confirmation Modal */}
       <Modal
         open={showDeletePpt}
-        onClose={() => setShowDeletePpt(false)}
+        onClose={() => !deleting && setShowDeletePpt(false)}
         icon={Trash2}
         tone="danger"
         title="Delete presentation?"
         description={`"${pptName}" will be permanently removed from this submission. You can upload another file anytime before submitting.`}
         footer={
           <>
-            <button type="button" onClick={() => setShowDeletePpt(false)} className={secondaryButton}>
+            <button type="button" disabled={deleting} onClick={() => setShowDeletePpt(false)} className={secondaryButton}>
               Cancel
             </button>
-            <button type="button" onClick={deletePpt} className={dangerButton}>
-              <Trash2 size={16} />
-              Delete file
+            <button type="button" onClick={deletePpt} disabled={deleting} className={confirmDangerButton}>
+              {deleting ? <Loader2 size={16} className="animate-spin"/> : <Trash2 size={16}/>}
+              {deleting ? "Deleting..." : "Delete file"}
             </button>
           </>
         }
@@ -4762,7 +5251,7 @@ export default function GroupSubmitPage() {
             <button type="button" onClick={() => setShowResetConfirm(false)} className={secondaryButton}>
               Keep editing
             </button>
-            <button type="button" onClick={resetForm} className={dangerButton}>
+            <button type="button" onClick={resetForm} className={confirmDangerButton}>
               <RotateCcw size={16} />
               Reset form
             </button>
@@ -4772,20 +5261,11 @@ export default function GroupSubmitPage() {
 
       {/* Supporting File Preview Modal */}
       {previewFile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
-          <button
-            type="button"
-            data-dialog-backdrop
-            onClick={() => setPreviewFile(null)}
-            className="absolute inset-0 cursor-default bg-zinc-950/70 backdrop-blur-[2px]"
-            aria-label="Close file preview"
-          />
+        <SubmissionDialog wide label="Supporting file preview" onClose={()=>setPreviewFile(null)}>
           <div
-            role="dialog"
-            aria-modal="true"
-            className={cn(card, 'relative mx-auto flex h-[min(86vh,760px)] w-full max-w-4xl flex-col overflow-hidden p-3 shadow-2xl sm:p-5')}
+            className={cn(card, 'relative flex h-[min(86dvh,760px)] w-full flex-col overflow-hidden p-3 shadow-2xl sm:p-5')}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-zinc-200 pb-3 dark:border-zinc-700/60">
+            <div className="rf-preview-header flex items-center justify-between gap-3 border-b border-zinc-200 pb-3 dark:border-zinc-700/60">
               <div className="min-w-0">
                 <h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white sm:text-base">
                   {getProjectFileName(previewFile)}
@@ -4834,7 +5314,7 @@ export default function GroupSubmitPage() {
               )}
             </div>
           </div>
-        </div>
+        </SubmissionDialog>
       )}
     </div>
   );

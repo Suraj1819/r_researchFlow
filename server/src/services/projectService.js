@@ -2,6 +2,93 @@ import { randomUUID } from 'node:crypto';
 import { supabaseAdmin } from '../config/supabase.js';
 import { AppError } from '../middleware/errorHandler.js';
 
+// Reuse notification types recognized by NotificationsPage. Recipient IDs come
+// only from persisted project membership and validated faculty assignments.
+const REVIEWABLE_STATUSES = new Set(['submitted', 'under_review', 'changes_requested', 'approved', 'rejected']);
+const DRAFT_STATUSES = new Set(['draft', 'awaiting_members']);
+const PROJECT_FIELD_LABELS = {
+  title: 'title', short_description: 'description', problem_statement: 'problem statement',
+  objectives: 'objectives', project_type: 'project type', ownership_mode: 'ownership',
+  category_id: 'category', stage: 'stage', duration_min_months: 'minimum duration',
+  duration_max_months: 'maximum duration', start_date: 'start date',
+  target_end_date: 'deadline', visibility: 'visibility',
+};
+const PROJECT_NOTIFICATION_FIELDS = [
+  'id', 'created_by', 'status', 'assigned_faculty_ids',
+  ...Object.keys(PROJECT_FIELD_LABELS),
+].join(', ');
+const uniqueIds = ids => [...new Set(ids.filter(Boolean))];
+const activeMemberIds = members => (members || [])
+  .filter(member => member.membership_status === 'active').map(member => member.student_id);
+const canNotifyProjectTeam = project => project.visibility !== 'private' && !DRAFT_STATUSES.has(project.status);
+const assignedReviewerIds = project => project.visibility === 'faculty' && REVIEWABLE_STATUSES.has(project.status)
+  && Array.isArray(project.assigned_faculty_ids) ? project.assigned_faculty_ids : [];
+const comparableProjectValue = value => JSON.stringify(value ?? null, (key, item) =>
+  item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(k => [k, item[k]]))
+    : item
+);
+const changedProjectFields = (before, after) => Object.keys(PROJECT_FIELD_LABELS)
+  .filter(field => comparableProjectValue(before[field]) !== comparableProjectValue(after[field]));
+
+async function insertProjectNotifications(rows) {
+  // Notifications are best-effort: never report a committed project write as
+  // failed because an optional notification insert failed.
+  for (let offset = 0; offset < rows.length; offset += 200) {
+    try {
+      const { error } = await supabaseAdmin.from('notifications').insert(rows.slice(offset, offset + 200));
+      if (error) throw error;
+    } catch (error) {
+      console.warn('[project notifications]', error?.code || error?.message);
+    }
+  }
+}
+
+async function projectTeamIds(projectId) {
+  const { data, error } = await supabaseAdmin.from('project_members')
+    .select('student_id').eq('project_id', projectId).eq('membership_status', 'active');
+  if (error) throw error;
+  return (data || []).map(member => member.student_id);
+}
+
+function projectNotice(project, actorId, recipientIds, event, title, message, extra = {}, type = 'project_update', deleted = false) {
+  return uniqueIds(recipientIds).filter(id => id !== actorId).map(recipient_id => ({
+    recipient_id, type, title, message,
+    ...(deleted ? {} : { project_id: project.id }),
+    metadata: { event, project_id: project.id, actor_id: actorId, ...extra },
+  }));
+}
+
+async function notifyProjectTeam(project, actorId, event, title, message, extra = {}, reviewerIds = []) {
+  if (!canNotifyProjectTeam(project)) return;
+  try {
+    const ids = await projectTeamIds(project.id);
+    await insertProjectNotifications(projectNotice(project, actorId, [...ids, ...reviewerIds], event, title, message, extra));
+  } catch (error) {
+    console.warn('[project notification recipients]', error?.code || error?.message);
+  }
+}
+
+async function notifyProjectChanges(before, after, actorId) {
+  const fields = changedProjectFields(before, after);
+  // Draft autosave must not spam students. Private projects never broadcast.
+  if (!fields.length || !canNotifyProjectTeam(before) || !canNotifyProjectTeam(after)) return;
+  const deadlineChanged = fields.includes('target_end_date');
+  const details = { changed_fields: fields };
+  let message = after.title + ' — Updated: ' + fields.map(field => PROJECT_FIELD_LABELS[field]).join(', ');
+  if (deadlineChanged) {
+    details.previous_deadline = before.target_end_date ?? null;
+    details.deadline = after.target_end_date ?? null;
+    message += '. Previous deadline: ' + (before.target_end_date || 'Not set') + ' → New deadline: ' + (after.target_end_date || 'Not set');
+  }
+  // Only previously assigned reviewers who still have access. Never trust new
+  // assignment IDs carried in a general project-details update.
+  const currentReviewers = new Set(assignedReviewerIds(after));
+  const reviewers = assignedReviewerIds(before).filter(id => currentReviewers.has(id));
+  await notifyProjectTeam(after, actorId, deadlineChanged ? 'project_deadline_updated' : 'project_updated',
+    deadlineChanged ? 'Project deadline updated' : 'Project details updated', message, details, reviewers);
+}
+
 export async function projectFacultyOptions(userId, term = '') {
   if (term && term.length < 2) throw AppError(400, 'VALIDATION_ERROR', 'Enter at least two characters');
   const { data, error } = await supabaseAdmin.rpc('rf_project_faculty_options', { p_student: userId, p_term: term });
@@ -243,7 +330,7 @@ export async function updateProject(projectId, userId, payload) {
     .maybeSingle();
   if (!membership) throw AppError(403, 'FORBIDDEN', 'Not a project member');
 
-  const { data: project } = await supabaseAdmin.from('projects').select('id, status, visibility, created_by').eq('id', projectId).single();
+  const { data: project } = await supabaseAdmin.from('projects').select(PROJECT_NOTIFICATION_FIELDS).eq('id', projectId).single();
   if (!project) throw AppError(404, 'NOT_FOUND', 'Project not found');
   if (project.created_by !== userId &&
       (project.visibility === 'private' || payload.visibility === 'private')) {
@@ -272,6 +359,7 @@ export async function updateProject(projectId, userId, payload) {
     .select()
     .single();
   if (upErr) throw AppError(500, 'UPDATE_FAILED', 'Failed to update project');
+  await notifyProjectChanges(project, updated, userId);
   return updated;
 }
 
@@ -305,6 +393,7 @@ export async function finalizeProject(projectId, userId) {
 
   if (updateError) throw AppError(500, 'FINALIZE_FAILED', 'Could not save the finalized project');
   if (!finalized) throw AppError(409, 'CONFLICT', 'The project changed. Refresh and try again.');
+  await notifyProjectTeam(finalized, userId, 'project_finalized', 'Project finalized', finalized.title + ' is now finalized.');
   return finalized;
 }
 
@@ -413,97 +502,75 @@ export async function saveRoster(projectId, userId, members) {
   const {data:result,error:resultError} = await supabaseAdmin.from('project_roster').select('*')
     .eq('project_id',projectId).eq('is_leader',false).order('sort_order');
   if (resultError) throw AppError(500,'QUERY_FAILED','Could not reload team roster');
+  const rosterSignature = list => comparableProjectValue(list.map(row => ({
+    id: row.id, full_name: row.full_name, registration_number: row.registration_number,
+    roll_number: row.roll_number, department: row.department, semester: row.semester,
+    academic_year: row.academic_year, responsibility: row.responsibility,
+    linked_student_id: row.linked_student_id, sort_order: row.sort_order,
+  })).sort((a, b) => String(a.id).localeCompare(String(b.id))));
+  if (rosterSignature(previous) !== rosterSignature(result || [])) {
+    try {
+      const { data: project, error } = await supabaseAdmin.from('projects')
+        .select('id,title,visibility,status,assigned_faculty_ids').eq('id', projectId).maybeSingle();
+      if (error) throw error;
+      if (project) await notifyProjectTeam(project, userId, 'project_roster_updated',
+        'Team roster updated', project.title + ' — Team roster details changed.', {}, assignedReviewerIds(project));
+    } catch (error) {
+      console.warn('[project roster notification]', error?.code || error?.message);
+    }
+  }
   return result || [];
 }
 
+// SQL owns the entire request/decision transaction, including notifications.
+// No direct membership write is exposed through Join by Project ID.
+const JOIN_REQUEST_ERRORS = {
+  RF_STUDENT_REQUIRED: [403, 'FORBIDDEN', 'Only active students can manage join requests.'],
+  RF_PROJECT_NOT_FOUND: [404, 'NOT_FOUND', 'No project found with that Project ID.'],
+  RF_PROJECT_NOT_JOINABLE: [409, 'PROJECT_LOCKED', 'This project is private, not a finalized team project, or locked.'],
+  RF_INVITATION_EXISTS: [409, 'INVITATION_EXISTS', 'A pending direct invitation already exists. Please use that invitation.'],
+  RF_TEAM_FULL: [409, 'TEAM_FULL', 'The team limit is 5, including reserved pending invitations.'],
+  RF_REQUEST_NOT_FOUND: [404, 'NOT_FOUND', 'Join request not found.'],
+  RF_INVALID_DECISION: [400, 'INVALID_DECISION', 'Choose approve or reject.'],
+  RF_REQUEST_DECIDED: [409, 'REQUEST_DECIDED', 'This request has already been decided. Refresh the list.'],
+  RF_STUDENT_INACTIVE: [409, 'STUDENT_INACTIVE', 'The requester is no longer an active student.'],
+  RF_OWNER_REQUIRED: [403, 'FORBIDDEN', 'Only an authorized team member can manage join requests.'],
+  RF_JOIN_DECISION_FORBIDDEN: [403, 'JOIN_DECISION_FORBIDDEN', 'Your permission to approve or reject join requests is disabled, or the project is locked.'],
+  RF_JOIN_REQUESTS_LOCKED: [409, 'JOIN_REQUESTS_LOCKED', 'Join requests are locked by the team leader.'],
+  RF_ALREADY_MEMBER: [409, 'ALREADY_MEMBER', 'This student is already a member through an invitation. Approve to reconcile the request.'],
+};
+async function joinRequestRpc(name, args) {
+  const { data, error } = await supabaseAdmin.rpc(name, args);
+  if (error) {
+    const mapped = JOIN_REQUEST_ERRORS[error.message];
+    if (mapped) throw AppError(...mapped);
+    if (['40001','40P01','23505'].includes(error.code)) throw AppError(409, 'CONFLICT', 'The project changed concurrently. Refresh and try again.');
+    console.error('[join request RPC]', name, error.code, error.message);
+    throw AppError(500, 'JOIN_REQUEST_FAILED', 'Unable to process the join request. Please try again.');
+  }
+  if (!data || typeof data !== 'object') throw AppError(500, 'JOIN_REQUEST_FAILED', 'Unexpected join request response.');
+  return data;
+}
+export async function requestJoinByProjectCode(userId, projectCode) {
+  const code = String(projectCode || '').trim().toUpperCase();
+  if (!code || code.length > 80) throw AppError(400, 'VALIDATION_ERROR', 'Enter a valid Project ID.');
+  return joinRequestRpc('rf_create_project_join_request', { p_actor_id:userId, p_project_code:code });
+}
+// Compatibility: any old callers of this service also use approval, never auto-join.
 export async function joinByProjectCode(userId, projectCode) {
-  const code = (projectCode || '').trim().toUpperCase();
-  if (!code) throw AppError(400, 'VALIDATION_ERROR', 'Project ID is required');
+  return requestJoinByProjectCode(userId, projectCode);
+}
+export async function listProjectJoinRequests(userId) {
+  return joinRequestRpc('rf_list_project_join_requests', { p_actor_id:userId });
+}
+export async function deleteProjectJoinRequests(userId, direction, requestId = null) {
+  if (!['received','sent'].includes(direction)) throw AppError(400,'VALIDATION_ERROR','Invalid request direction.');
+  return joinRequestRpc('rf_delete_project_join_requests', {p_actor_id:userId,p_direction:direction,p_request_id:requestId});
+}
 
-  const { data: project, error: lookupError } = await supabaseAdmin
-    .from('projects')
-    .select('id, project_code, title, ownership_mode, status, visibility, created_by')
-    .eq('project_code', code)
-    .maybeSingle();
-  if (lookupError) throw AppError(500, 'QUERY_FAILED', 'Could not look up project');
-  if (!project) throw AppError(404, 'NOT_FOUND', 'No project found with that Project ID');
-  if (project.created_by === userId) return { project, already_member: true };
-  const { data: joiningProfile, error: joiningError } = await supabaseAdmin.from('profiles').select('role').eq('id', userId).maybeSingle();
-  if (joiningError || joiningProfile?.role !== 'student') throw AppError(403, 'FORBIDDEN', 'Only students can join a project team');
-  if (project.visibility === 'private' || project.ownership_mode === 'solo') {
-    throw AppError(404, 'NOT_FOUND', 'No project found with that Project ID');
-  }
-
-
-  const { data: existing } = await supabaseAdmin
-    .from('project_members')
-    .select('id, membership_status')
-    .eq('project_id', project.id)
-    .eq('student_id', userId)
-    .maybeSingle();
-  if (existing?.membership_status === 'active') return { project, already_member: true };
-  if (project.status === 'personal' && project.visibility !== 'team' && !(await canJoinFinalizedTeamProject(project.id, userId))) {
-    throw AppError(404, 'NOT_FOUND', 'No project found with that Project ID');
-  }
-
-
-  const { count } = await supabaseAdmin
-    .from('project_members')
-    .select('id', { count: 'exact', head: true })
-    .eq('project_id', project.id)
-    .eq('membership_status', 'active');
-  if ((count || 0) >= 5) throw AppError(400, 'TEAM_FULL', 'This project already has 5 members');
-
-  const { data: profile } = await supabaseAdmin
-    .from('profiles')
-    .select('id, full_name, registration_number')
-    .eq('id', userId)
-    .single();
-
-  let rosterMatch = null;
-  if (profile?.registration_number) {
-    const { data } = await supabaseAdmin
-      .from('project_roster')
-      .select('id')
-      .eq('project_id', project.id)
-      .eq('registration_number', profile.registration_number)
-      .is('linked_student_id', null)
-      .maybeSingle();
-    rosterMatch = data;
-  }
-
-  if (existing) {
-    await supabaseAdmin.from('project_members').update({
-      membership_status: 'active',
-      accepted_at: new Date().toISOString(),
-      removed_at: null,
-    }).eq('id', existing.id);
-  } else {
-    const { error } = await supabaseAdmin.from('project_members').insert({
-      project_id: project.id,
-      student_id: userId,
-      team_role: 'member',
-      membership_status: 'active',
-      accepted_at: new Date().toISOString(),
-    });
-    if (error) throw AppError(500, 'JOIN_FAILED', 'Failed to join project');
-  }
-
-  if (rosterMatch) {
-    await supabaseAdmin.from('project_roster').update({ linked_student_id: userId }).eq('id', rosterMatch.id);
-  }
-
-  const { error: _notifErr } = await supabaseAdmin.from('notifications').insert({
-    recipient_id: project.created_by,
-    type: 'member_joined',
-    title: 'Team member joined',
-    message: `${profile?.full_name || 'A student'} joined your project via Project ID`,
-    project_id: project.id,
-  });
-if (typeof _notifErr !== 'undefined' && _notifErr) console.warn('[notifications]', _notifErr.message);
-if (typeof _auditErr !== 'undefined' && _auditErr) console.warn('[audit]', _auditErr.message);
-
-  return { project, already_member: false };
+export async function decideProjectJoinRequest(userId, requestId, decision) {
+  if (!['approve','reject'].includes(decision)) throw AppError(400,'INVALID_DECISION','Choose approve or reject.');
+  return joinRequestRpc('rf_decide_project_join_request', {p_actor_id:userId,p_request_id:requestId,p_decision:decision});
 }
 
 export async function kickMember(projectId, leaderId, studentId) {
@@ -527,23 +594,29 @@ export async function kickMember(projectId, leaderId, studentId) {
   if (!target) throw AppError(404, 'NOT_FOUND', 'Member not found');
   if (target.team_role === 'leader') throw AppError(400, 'INVALID', 'Cannot remove the leader');
 
-  await supabaseAdmin.from('project_members').update({
+  const { data: removed, error: removeError } = await supabaseAdmin.from('project_members').update({
     membership_status: 'removed',
     removed_at: new Date().toISOString(),
-  }).eq('id', target.id);
+  }).eq('id', target.id).eq('membership_status', 'active').select('id').maybeSingle();
+  if (removeError) throw AppError(500, 'REMOVE_FAILED', 'Failed to remove member');
+  if (!removed) throw AppError(409, 'CONFLICT', 'Membership changed. Refresh and try again.');
 
   await supabaseAdmin.from('project_roster').update({ linked_student_id: null })
     .eq('project_id', projectId).eq('linked_student_id', studentId);
 
-  const { error: _notifErr } = await supabaseAdmin.from('notifications').insert({
-    recipient_id: studentId,
-    type: 'member_removed',
-    title: 'Removed from project',
-    message: 'You were removed from a project by the team leader',
-    project_id: projectId,
-  });
-if (typeof _notifErr !== 'undefined' && _notifErr) console.warn('[notifications]', _notifErr.message);
-if (typeof _auditErr !== 'undefined' && _auditErr) console.warn('[audit]', _auditErr.message);
+  // Removed students receive only the existing generic removal notification.
+  await insertProjectNotifications(projectNotice({ id: projectId }, leaderId, [studentId],
+    'member_removed', 'Removed from project', 'You were removed from a project by the team leader.', {}, 'member_removed'));
+  try {
+    const { data: project, error } = await supabaseAdmin.from('projects')
+      .select('id,title,status,visibility,assigned_faculty_ids').eq('id', projectId).maybeSingle();
+    if (error) throw error;
+    if (project) await notifyProjectTeam(project, leaderId, 'project_team_updated',
+      'Project team updated', project.title + ' — A team member was removed.',
+      {}, assignedReviewerIds(project).filter(id => id !== studentId));
+  } catch (error) {
+    console.warn('[project removal recipients]', error?.code || error?.message);
+  }
 
   return { success: true };
 }
@@ -628,8 +701,21 @@ export async function submitProject(projectId, userId, facultyIds = []) {
     entity_id: projectId,
     metadata: { previous_status: project.status },
   });
-if (typeof _notifErr !== 'undefined' && _notifErr) console.warn('[notifications]', _notifErr.message);
-if (typeof _auditErr !== 'undefined' && _auditErr) console.warn('[audit]', _auditErr.message);
+  if (_auditErr) console.warn('[audit]', _auditErr.message);
+
+  const resubmitted = project.status === 'changes_requested';
+  const event = resubmitted ? 'project_resubmitted' : 'project_submitted';
+  const title = resubmitted ? 'Project resubmitted' : 'Project submitted';
+  const facultyRecipients = uniqueIds(assigned);
+  const reviewerSet = new Set(facultyRecipients);
+  const studentRecipients = activeMemberIds(project.members).filter(id => !reviewerSet.has(id));
+  const details = { previous_status: project.status, status: submitted.status };
+  await insertProjectNotifications([
+    ...projectNotice(submitted, userId, facultyRecipients, event, title,
+      submitted.title + ' is ready for faculty review.', details, 'project'),
+    ...projectNotice(submitted, userId, studentRecipients, event, title,
+      submitted.title + ' has been submitted for faculty review.', details),
+  ]);
 
   return submitted;
 }
@@ -776,7 +862,7 @@ export async function deleteProject(projectId, userId) {
   // 1. Check whether the project exists and belongs to this user.
   const { data: project, error: projectError } = await supabaseAdmin
     .from('projects')
-    .select('id, created_by, status')
+    .select('id, created_by, status, title, visibility, assigned_faculty_ids')
     .eq('id', projectId)
     .maybeSingle();
 
@@ -791,6 +877,16 @@ export async function deleteProject(projectId, userId) {
 
   if (project.created_by !== userId) {
     throw AppError(403, 'FORBIDDEN', 'Only the project creator can delete this project');
+  }
+
+  // Capture only authorized recipients before cascading project memberships.
+  let deletionRecipients = [];
+  if (canNotifyProjectTeam(project)) {
+    try {
+      deletionRecipients = [...await projectTeamIds(project.id), ...assignedReviewerIds(project)];
+    } catch (error) {
+      console.warn('[project delete recipients]', error?.code || error?.message);
+    }
   }
 
   // 2. Delete the project.
@@ -821,6 +917,10 @@ export async function deleteProject(projectId, userId) {
   if (!deletedProject) {
     throw AppError(409, 'DELETE_FAILED', 'Project was not deleted');
   }
+
+  await insertProjectNotifications(projectNotice(project, userId, deletionRecipients,
+    'project_deleted', 'Project removed', project.title + ' was removed by the project creator.',
+    { deleted: true }, 'project_update', true));
 
   return { success: true };
 }
@@ -910,7 +1010,7 @@ export async function lookupProjectByCode(projectCode, userId) {
     });
 
   if (project.created_by !== userId) {
-    if (project.visibility === 'private' || project.ownership_mode === 'solo') return null;
+    if (project.visibility === 'private' || project.ownership_mode === 'solo' || DRAFT_STATUSES.has(project.status)) return null;
     const isMember = activeMembers.some((member) => member.student_id === userId);
     if (project.status === 'personal' && project.visibility !== 'team' && !isMember &&
         !(await canJoinFinalizedTeamProject(project.id, userId))) return null;
@@ -921,9 +1021,25 @@ export async function lookupProjectByCode(projectCode, userId) {
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 
   const alreadyMember = project.created_by === userId || activeMembers.some(m => m.student_id === userId);
+  const {data: joinSettings,error: joinSettingsError} = await supabaseAdmin.from('rf_project_settings').select('join_requests_enabled').eq('project_id',project.id).maybeSingle();
+  if (joinSettingsError) throw AppError(500,'QUERY_FAILED','Unable to verify join request settings.');
+  const joinRequestsAllowed = joinSettings?.join_requests_enabled !== false && project.ownership_mode === 'team' && ['team','faculty'].includes(project.visibility)
+    && ['personal','changes_requested','approved'].includes(project.status)
+    && (project.status !== 'personal' || project.visibility === 'team')
+    && (project.status !== 'approved' || project.visibility === 'faculty');
+  let joinRequest = null;
+  if (!alreadyMember) {
+    const {data,error} = await supabaseAdmin.from('rf_project_join_requests')
+      .select('id,status,created_at,responded_at').eq('project_id',project.id).eq('requester_id',userId).maybeSingle();
+    if (error) throw AppError(500,'QUERY_FAILED','Unable to check your join request.');
+    joinRequest = data;
+  }
   return {
     ...project,
-    already_member: project.created_by === userId || activeMembers.some(m => m.student_id === userId),
+    already_member: alreadyMember,
+    join_requests_allowed: joinRequestsAllowed,
+    join_request_status: joinRequest?.status === 'approved' && !alreadyMember ? null : joinRequest?.status || null,
+    join_request: joinRequest?.status === 'approved' && !alreadyMember ? null : joinRequest,
     members: activeMembers.map(({ student, ...member }) => ({ ...member, student: student ? (alreadyMember ? student : { id: student.id, full_name: student.full_name, avatar_url: student.avatar_url }) : null })),
     roster: project.created_by === userId || activeMembers.some(m => m.student_id === userId) ? roster : [],
     team_size: activeMembers.length,

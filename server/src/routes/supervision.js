@@ -151,6 +151,151 @@ async function getMeetingParticipants(meetingIds) {
   return participants;
 }
 
+// Notification records reuse the existing type and metadata.meeting_id contract.
+// No profile/avatar fetch: only registered participants of this meeting.
+async function meetingNotificationRecipients(meetingId) {
+  const rows = [];
+  let cursor;
+  do {
+    let query = supabaseAdmin.from('supervision_meeting_participants')
+      .select('id,student_id,response').eq('meeting_id', meetingId)
+      .order('id').limit(500);
+    if (cursor) query = query.gt('id', cursor);
+    const { data, error } = await query;
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < 500) break;
+    cursor = data.at(-1).id;
+  } while (cursor);
+  return rows.filter(row => row.student_id && row.response !== 'declined');
+}
+
+const meetingSchedule = meeting => ({
+  meeting_date: meeting.meeting_date ?? null,
+  start_time: meeting.start_time ?? null,
+  end_time: meeting.end_time ?? null,
+});
+const scheduleText = meeting => {
+  const { meeting_date, start_time, end_time } = meetingSchedule(meeting);
+  const clock = value => String(value ?? '').slice(0, 5);
+  return [meeting_date, [clock(start_time), clock(end_time)].filter(Boolean).join(' – ')].filter(Boolean).join(' • ');
+};
+const meetingActor = profile => profile?.full_name?.trim() || 'Faculty';
+const comparable = value => JSON.stringify(value ?? null, (key, item) =>
+  item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(k => [k, item[k]]))
+    : item
+);
+
+async function insertMeetingNotifications(rows) {
+  let warning = false;
+  // One write per batch; no per-student requests and no returning rows.
+  for (let offset = 0; offset < rows.length; offset += 500) {
+    try {
+      const { error } = await supabaseAdmin.from('notifications')
+        .insert(rows.slice(offset, offset + 500));
+      if (error) throw error;
+    } catch (error) {
+      warning = true;
+      console.error('[supervision:notification]', error?.code || error?.message);
+    }
+  }
+  return warning;
+}
+
+function meetingNotificationRow(recipient_id, meeting, profile, event, title, detail, extra = {}) {
+  return {
+    recipient_id,
+    type: 'supervision_meeting',
+    title,
+    message: [meetingActor(profile) + ': ' + meeting.title, detail].filter(Boolean).join(' — '),
+    metadata: {
+      meeting_id: meeting.id,
+      event,
+      actor_id: profile?.id ?? null,
+      ...meetingSchedule(meeting),
+      ...extra,
+    },
+  };
+}
+
+async function notifyMeetingInvites(meeting, profile, ids) {
+  return insertMeetingNotifications([...new Set(ids)].filter(Boolean).map(id =>
+    meetingNotificationRow(id, meeting, profile, 'invited', 'Supervision meeting invitation', scheduleText(meeting))
+  ));
+}
+
+async function notifyMeetingChange(before, after, profile, invitedIds = [], recipients = null, deleted = false) {
+  const changed = fields => fields.some(field => comparable(before[field]) !== comparable(after[field]));
+  const scheduleChanged = changed(['meeting_date', 'start_time', 'end_time']);
+  const statusChanged = changed(['status']);
+  const publicLabels = [
+    ...(scheduleChanged ? ['schedule'] : []),
+    ...(changed(['title']) ? ['title'] : []),
+    ...(changed(['meeting_mode']) ? ['meeting mode'] : []),
+    ...(statusChanged ? ['status'] : []),
+    ...(changed([...supervisionTeamFields, ...manualTeamFields]) ? ['supervision team'] : []),
+  ];
+  // Pending invitations cannot access agenda, meeting link, venue or roster.
+  const privateLabels = [
+    ...(changed(['agenda']) ? ['agenda'] : []),
+    ...(changed(['meeting_link', 'location']) ? ['joining details'] : []),
+    ...(changed(['manual_participants']) || invitedIds.length ? ['participants'] : []),
+  ];
+  if (!deleted && !publicLabels.length && !privateLabels.length) return false;
+
+  try {
+    const participants = recipients ?? await meetingNotificationRecipients(after.id);
+    const newInvitees = new Set(invitedIds);
+    const seen = new Set();
+    const rows = [];
+    for (const participant of participants) {
+      const id = participant.student_id;
+      if (!id || newInvitees.has(id) || seen.has(id) || participant.response === 'declined') continue;
+      seen.add(id);
+      const labels = [...publicLabels, ...(participant.response === 'accepted' ? privateLabels : [])];
+      if (!deleted && !labels.length) continue;
+
+      let event = 'updated';
+      let title = 'Supervision meeting updated';
+      let detail = 'Updated: ' + labels.join(', ');
+      const extra = { changed_fields: labels };
+      if (deleted) {
+        event = 'deleted';
+        title = 'Supervision meeting removed';
+        detail = 'This meeting is no longer available.';
+        extra.deleted = true;
+      } else if (statusChanged && after.status === 'cancelled') {
+        event = 'cancelled';
+        title = 'Supervision meeting cancelled';
+        detail = 'This meeting has been cancelled.';
+      } else if (statusChanged && after.status === 'completed') {
+        event = 'completed';
+        title = 'Supervision meeting completed';
+        detail = 'This meeting has been marked completed.';
+      } else if (scheduleChanged) {
+        event = 'rescheduled';
+        title = 'Supervision meeting rescheduled';
+        detail = 'Previous: ' + scheduleText(before) + ' → New: ' + scheduleText(after);
+        extra.previous_schedule = meetingSchedule(before);
+      } else if (statusChanged && after.status === 'scheduled') {
+        event = 'scheduled';
+        title = 'Supervision meeting scheduled';
+        detail = scheduleText(after);
+      }
+      if (scheduleChanged && event !== 'rescheduled') {
+        extra.previous_schedule = meetingSchedule(before);
+        detail += ' Previous: ' + scheduleText(before) + ' → New: ' + scheduleText(after);
+      }
+      rows.push(meetingNotificationRow(id, after, profile, event, title, detail, extra));
+    }
+    return await insertMeetingNotifications(rows);
+  } catch (error) {
+    console.error('[supervision:notification recipients]', error?.code || error?.message);
+    return true;
+  }
+}
+
 async function getStudentProfile(studentId) {
   if (!isValidId(studentId)) return null;
 
@@ -635,22 +780,7 @@ router.post(
       }
     }
 
-    let notification_warning = false;
-    if (uniqueStudentIds.length) {
-      const { error: notificationError } = await supabaseAdmin.from('notifications').insert(
-        uniqueStudentIds.map((recipient_id) => ({
-          recipient_id,
-          type: 'supervision_meeting',
-          title: 'Supervision meeting invitation',
-          message: meeting.title,
-          metadata: { meeting_id: meeting.id },
-        })),
-      );
-      if (notificationError) {
-        notification_warning = true;
-        console.error('[supervision:invite]', notificationError);
-      }
-    }
+    const notification_warning = await notifyMeetingInvites(meeting, req.profile, uniqueStudentIds);
 
     return res.status(201).json({ meeting, notification_warning });
   }),
@@ -807,15 +937,10 @@ router.patch(
     if (!manual) return fail(res, 400, 'Manual participants require unique registration numbers, name and branch (maximum 100).', 'INVALID_MANUAL_PARTICIPANTS');
     if (hasManual) updates.manual_participants = manual;
 
-    // Explicit removals only; accepted responses are protected at write time.
-    const removals = body.remove_student_ids ?? [];
-    if (!Array.isArray(removals) || removals.some(id => !isValidId(id))) return fail(res, 400, 'Invalid removal student IDs.');
-    const removeIds = [...new Set(removals)];
-    const removeSet = new Set(removeIds);
-    if (removeIds.length && meeting.status !== 'scheduled') return fail(res, 409, 'Only scheduled meetings can have invitations removed.');
+    // Editing adds registered invitees and never deletes existing responses.
     const requested = body.student_ids ?? [];
     if (!Array.isArray(requested) || requested.some(id => !isValidId(id))) return fail(res, 400, 'Invalid student IDs.');
-    const ids = [...new Set(requested)].filter(id => !removeSet.has(id));
+    const ids = [...new Set(requested)];
     const newCandidates = ids.length ? await getStudentProfiles(ids, {activeOnly:true}) : [];
     if (newCandidates.length !== ids.length) return fail(res, 400, 'One or more selected student accounts are invalid.');
     if ((hasManual || ids.length) && manual.length) {
@@ -882,33 +1007,24 @@ router.patch(
 
     if (error) throw error;
     let notification_warning = false;
-    const removed_student_ids = [];
-    for (let offset = 0; offset < removeIds.length; offset += 100) {
-      const { data: removed, error: removeError } = await supabaseAdmin
-        .from('supervision_meeting_participants')
-        .delete()
-        .eq('meeting_id', meeting.id)
-        .in('student_id', removeIds.slice(offset, offset + 100))
-        .or('response.is.null,response.in.(pending,declined)')
-        .select('student_id');
-      if (removeError) throw removeError;
-      removed_student_ids.push(...(removed ?? []).map(row => row.student_id));
-    }
+    let insertedIds = [];
     if (ids.length) {
       // Ignore existing invitations atomically, so their response/source remains intact.
       const {data: inserted, error: inviteError} = await supabaseAdmin
         .from('supervision_meeting_participants')
         .upsert(ids.map(student_id => ({meeting_id:meeting.id,student_id,join_source:'invited'})), {onConflict:'meeting_id,student_id',ignoreDuplicates:true})
         .select('student_id');
-      if (inviteError) throw inviteError;
-      if (inserted?.length) {
-        const {error: notificationError} = await supabaseAdmin.from('notifications').insert(inserted.map(({student_id})=>({
-          recipient_id:student_id,type:'supervision_meeting',title:'Supervision meeting invitation',message:data.title,metadata:{meeting_id:meeting.id}
-        })));
-        if (notificationError) {notification_warning = true; console.error('[supervision:invite]',notificationError);}
+      if (inviteError) {
+        // Meeting details were already saved. Do not lose its update notification.
+        await notifyMeetingChange(meeting, data, req.profile);
+        throw inviteError;
       }
+      insertedIds = (inserted ?? []).map(row => row.student_id);
     }
-    return res.json({ meeting: data, notification_warning, removed_student_ids });
+    const inviteWarning = await notifyMeetingInvites(data, req.profile, insertedIds);
+    const updateWarning = await notifyMeetingChange(meeting, data, req.profile, insertedIds);
+    notification_warning = inviteWarning || updateWarning;
+    return res.json({ meeting: data, notification_warning });
   }),
 );
 
@@ -947,15 +1063,29 @@ router.delete(
         return fail(res, 409, 'This meeting has linked supervision notes. Cancel it to keep those notes.', 'MEETING_HAS_NOTES');
       }
 
-      const { error } = await supabaseAdmin
+      // Capture recipients before cascade deletion; notify only after a successful delete.
+      let recipients = [];
+      let recipientWarning = false;
+      try {
+        recipients = await meetingNotificationRecipients(meeting.id);
+      } catch (error) {
+        recipientWarning = true;
+        console.error('[supervision:delete recipients]', error?.code || error?.message);
+      }
+      const { data: deletedMeeting, error } = await supabaseAdmin
         .from('supervision_meetings')
         .delete()
-        .eq('id', meeting.id);
+        .eq('id', meeting.id)
+        .select('id')
+        .maybeSingle();
 
       if (error) throw error;
-      return res.json({ deleted: true });
+      if (!deletedMeeting) return res.json({ deleted: true, notification_warning: recipientWarning });
+      const warning = await notifyMeetingChange(meeting, meeting, req.profile, [], recipients, true);
+      return res.json({ deleted: true, notification_warning: recipientWarning || warning });
     }
 
+    if (meeting.status === 'cancelled') return res.json({ meeting, notification_warning: false });
     const { data, error } = await supabaseAdmin
       .from('supervision_meetings')
       .update({
@@ -963,11 +1093,14 @@ router.delete(
         updated_at: new Date().toISOString(),
       })
       .eq('id', meeting.id)
+      .neq('status', 'cancelled')
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
-    return res.json({ meeting: data });
+    if (!data) return res.json({ meeting: await getMeeting(meeting.id), notification_warning: false });
+    const notification_warning = await notifyMeetingChange(meeting, data, req.profile);
+    return res.json({ meeting: data, notification_warning });
   }),
 );
 

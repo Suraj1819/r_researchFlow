@@ -2,10 +2,41 @@
 import { supabaseAdmin } from '../config/supabase.js';
 import { AppError } from '../middleware/errorHandler.js';
 
+// Reuse existing notification types for compatibility with the current inbox.
+async function notifyWorkspaceChange(projectId, actorId, event, item, changes = {}, assigned = false) {
+  try {
+    const { data: members, error } = await supabaseAdmin.from('project_members')
+      .select('student_id').eq('project_id', projectId).eq('membership_status', 'active');
+    if (error) throw error;
+    const recipients = [...new Set((members || []).map(m => m.student_id))].filter(id => id && id !== actorId);
+    if (!recipients.length) return;
+    const { data: actor } = await supabaseAdmin.from('profiles').select('full_name').eq('id', actorId).maybeSingle();
+    const name = actor?.full_name || 'A project member';
+    const label = event.replaceAll('_', ' ');
+    const dates = changes.due_date || changes.planned_date;
+    const dateText = dates ? ` — deadline: ${dates.from || 'Not set'} → ${dates.to || 'Not set'}` : '';
+    const rows = recipients.map(id => ({
+      recipient_id: id, project_id: projectId,
+      type: assigned && item.assigned_to === id ? 'task_assigned' : 'task_created',
+      title: assigned && item.assigned_to === id ? 'Task assigned to you' : label.charAt(0).toUpperCase() + label.slice(1),
+      message: `${name}: ${item.title || 'Project item'}${dateText}`,
+      metadata: { event, actor_id: actorId, actor_name: name, item_id: item.id,
+        ...(event.startsWith('task_') ? { task_id: item.id, assigned_to: item.assigned_to } : {}), changes }
+    }));
+    const result = await supabaseAdmin.from('notifications').insert(rows);
+    if (result.error) throw result.error;
+  } catch (error) { console.warn('[workspace notification]', error.message); }
+}
+
+function workspaceChanges(before, after, fields) {
+  return Object.fromEntries(fields.filter(key => JSON.stringify(before[key] ?? null) !== JSON.stringify(after[key] ?? null))
+    .map(key => [key, { from: before[key] ?? null, to: after[key] ?? null }]));
+}
+
 async function assertProjectMember(
   projectId,
   userId,
-  { leaderOnly = false, allowFaculty = false } = {},
+  { leaderOnly = false, allowFaculty = false, permission = null } = {},
 ) {
   const { data: project, error: projectError } = await supabaseAdmin
     .from('projects')
@@ -37,6 +68,11 @@ async function assertProjectMember(
       throw AppError(403, 'FORBIDDEN', 'Only the project leader can perform this action');
     }
 
+    if (permission && membership.team_role !== 'leader') {
+      const {data: settings,error: settingsError}=await supabaseAdmin.from('rf_project_settings').select('read_only,member_permissions').eq('project_id',projectId).maybeSingle();
+      if(settingsError) throw AppError(500,'QUERY_FAILED','Unable to verify permissions');
+      if(settings?.read_only || settings?.member_permissions?.[userId]?.[permission]===false) throw AppError(403,'FORBIDDEN','This action is restricted by the project leader');
+    }
     return membership;
   }
 
@@ -115,11 +151,15 @@ export async function createModule(projectId, userId, payload) {
     title: data.title,
   });
 
+  await notifyWorkspaceChange(projectId, userId, 'module_created', data);
   return data;
 }
 
 export async function updateModule(projectId, moduleId, userId, payload) {
   await assertProjectMember(projectId, userId, { leaderOnly: true });
+  const { data: before, error: lookupError } = await supabaseAdmin.from('project_modules').select('title,description,responsible_member_id,start_date,due_date,status,expected_deliverables').eq('id', moduleId).eq('project_id', projectId).maybeSingle();
+  if (lookupError) throw AppError(500, 'QUERY_FAILED', 'Failed to load item');
+  if (!before) throw AppError(404, 'NOT_FOUND', 'Item not found');
 
   const { data, error } = await supabaseAdmin
     .from('project_modules')
@@ -136,6 +176,8 @@ export async function updateModule(projectId, moduleId, userId, payload) {
     throw AppError(500, 'UPDATE_FAILED', 'Failed to update module');
   }
 
+  const changes = workspaceChanges(before, data, ['title', 'description', 'responsible_member_id', 'start_date', 'due_date', 'status', 'expected_deliverables']);
+  if (Object.keys(changes).length) await notifyWorkspaceChange(projectId, userId, 'module_updated', data, changes);
   return data;
 }
 
@@ -162,7 +204,7 @@ export async function listTasks(projectId, userId) {
 }
 
 export async function createTask(projectId, userId, payload) {
-  const membership = await assertProjectMember(projectId, userId);
+  const membership = await assertProjectMember(projectId, userId, { permission: 'tasks' });
 
   if (payload.assigned_to) {
     const { data: assigneeMember, error: assigneeError } = await supabaseAdmin
@@ -230,11 +272,20 @@ export async function createTask(projectId, userId, payload) {
   if (membersError) {
     console.warn('[createTask:members]', membersError.message);
   } else {
-    const rows = [
-      ...new Set((members || []).map((member) => member.student_id)),
-    ]
-      .filter((recipientId) => recipientId && recipientId !== userId)
-      .map((recipientId) => ({
+    const recipients = [...new Set((members || []).map(member => member.student_id))]
+      .filter(recipientId => recipientId && recipientId !== userId);
+    // One lookup for the entire batch, only if somebody will receive a notice.
+    let actorName = null;
+    if (recipients.length) {
+      try {
+        const { data: actor, error: actorError } = await supabaseAdmin.from('profiles')
+          .select('full_name').eq('id', userId).maybeSingle();
+        if (!actorError) actorName = actor?.full_name || null;
+      } catch (err) {
+        console.warn('[createTask:actor]', err.message);
+      }
+    }
+    const rows = recipients.map((recipientId) => ({
         recipient_id: recipientId,
         type: data.assigned_to === recipientId ? 'task_assigned' : 'task_created',
         title:
@@ -247,6 +298,9 @@ export async function createTask(projectId, userId, payload) {
             : `New task added: ${data.title}`,
         project_id: projectId,
         metadata: {
+          event: 'task_created',
+          actor_id: userId,
+          actor_name: actorName,
           task_id: data.id,
           assigned_to: data.assigned_to,
         },
@@ -267,7 +321,7 @@ export async function createTask(projectId, userId, payload) {
 }
 
 export async function updateTask(projectId, taskId, userId, payload) {
-  const membership = await assertProjectMember(projectId, userId);
+  const membership = await assertProjectMember(projectId, userId, { permission: 'tasks' });
 
   const { data: existing, error: existingError } = await supabaseAdmin
     .from('tasks')
@@ -292,6 +346,9 @@ export async function updateTask(projectId, taskId, userId, payload) {
     throw AppError(403, 'FORBIDDEN', 'You can only update tasks assigned to you');
   }
 
+  if (membership.team_role !== 'leader' && Object.prototype.hasOwnProperty.call(payload, 'assigned_to') && payload.assigned_to !== existing.assigned_to) {
+    throw AppError(403, 'FORBIDDEN', 'Only the leader can reassign tasks');
+  }
   if (payload.assigned_to) {
     const { data: assignee, error: assigneeError } = await supabaseAdmin
       .from('project_members')
@@ -337,6 +394,11 @@ export async function updateTask(projectId, taskId, userId, payload) {
     });
   }
 
+  const changes = workspaceChanges(existing, data, ['title','description','assigned_to','priority','status','due_date','module_id','estimated_effort']);
+  if (Object.keys(changes).length) {
+    const event = changes.due_date ? 'task_deadline_updated' : changes.status ? 'task_status_updated' : 'task_updated';
+    await notifyWorkspaceChange(projectId, userId, event, data, changes, Boolean(changes.assigned_to));
+  }
   return data;
 }
 
@@ -383,11 +445,15 @@ export async function createMilestone(projectId, userId, payload) {
     title: data.title,
   });
 
+  await notifyWorkspaceChange(projectId, userId, 'milestone_created', data);
   return data;
 }
 
 export async function updateMilestone(projectId, milestoneId, userId, payload) {
   await assertProjectMember(projectId, userId, { leaderOnly: true });
+  const { data: before, error: lookupError } = await supabaseAdmin.from('milestones').select('title,description,planned_date,status,completed_at').eq('id', milestoneId).eq('project_id', projectId).maybeSingle();
+  if (lookupError) throw AppError(500, 'QUERY_FAILED', 'Failed to load item');
+  if (!before) throw AppError(404, 'NOT_FOUND', 'Item not found');
 
   const updates = {
     ...payload,
@@ -410,6 +476,8 @@ export async function updateMilestone(projectId, milestoneId, userId, payload) {
     throw AppError(500, 'UPDATE_FAILED', 'Failed to update milestone');
   }
 
+  const changes = workspaceChanges(before, data, ['title', 'description', 'planned_date', 'status', 'completed_at']);
+  if (Object.keys(changes).length) await notifyWorkspaceChange(projectId, userId, 'milestone_updated', data, changes);
   return data;
 }
 
@@ -544,7 +612,7 @@ export async function getUploadUrl(
   userId,
   { filename, mime_type, size_bytes, file_kind },
 ) {
-  await assertProjectMember(projectId, userId);
+  await assertProjectMember(projectId, userId, { permission: 'upload' });
 
   const maxSize = 20 * 1024 * 1024;
 
@@ -609,7 +677,7 @@ export async function confirmUpload(
   userId,
   { storage_path, original_name, mime_type, size_bytes, file_kind },
 ) {
-  await assertProjectMember(projectId, userId);
+  await assertProjectMember(projectId, userId, { permission: 'upload' });
 
   if (!storage_path || !storage_path.startsWith(`${projectId}/${userId}/`)) {
     throw AppError(400, 'INVALID_PATH', 'Invalid storage path');
@@ -700,7 +768,7 @@ export async function getDownloadUrl(projectId, fileId, userId) {
 }
 
 export async function deleteFile(projectId, fileId, userId) {
-  const membership = await assertProjectMember(projectId, userId);
+  const membership = await assertProjectMember(projectId, userId, { permission: 'delete_files' });
 
   const { data: file, error } = await supabaseAdmin
     .from('project_files')
@@ -766,7 +834,7 @@ export async function listLinks(projectId, userId) {
 }
 
 export async function createLink(projectId, userId, payload) {
-  await assertProjectMember(projectId, userId);
+  await assertProjectMember(projectId, userId, { permission: 'links' });
 
   const { data, error } = await supabaseAdmin
     .from('project_links')
@@ -790,19 +858,18 @@ export async function createLink(projectId, userId, payload) {
 // ─── My tasks ──────────────────────────────────────────────
 
 export async function deleteMyTasks(userId, taskIds) {
-  const { count, error } = await supabaseAdmin
-    .from('tasks')
-    .delete({ count: 'exact' })
-    .eq('assigned_to', userId)
-    .eq('created_by', userId)
-    .in('id', taskIds);
-
+  // Legacy endpoint name kept for backwards compatibility only.
+  // It now dismisses inbox entries; never deletes or updates project tasks.
+  const { data: removedIds, error } = await supabaseAdmin.rpc('rf_dismiss_task_inbox_for_user', {
+    p_user_id: userId,
+    p_task_ids: taskIds,
+    p_clear_all: false,
+  });
   if (error) {
-    console.error('[deleteMyTasks]', error);
-    throw AppError(500, 'DELETE_FAILED', 'Could not delete your tasks');
+    console.error('[dismissMyTasks]', error);
+    throw AppError(500, 'DISMISS_FAILED', 'Could not remove tasks from your inbox');
   }
-
-  return count ?? 0;
+  return Array.isArray(removedIds) ? removedIds.length : 0;
 }
 
 export async function listMyTasks(userId) {
@@ -872,12 +939,11 @@ export async function markNotificationRead(notificationId, userId) {
 }
 
 export async function markAllNotificationsRead(userId) {
-  const { data, error } = await supabaseAdmin
+  const { count, error } = await supabaseAdmin
     .from('notifications')
-    .update({ is_read: true })
+    .update({ is_read: true }, { count: 'exact' })
     .eq('recipient_id', userId)
-    .eq('is_read', false)
-    .select('id');
+    .eq('is_read', false);
 
   if (error) {
     console.error('[markAllNotificationsRead]', error);
@@ -890,7 +956,7 @@ export async function markAllNotificationsRead(userId) {
 
   return {
     success: true,
-    updated: data?.length || 0,
+    updated: count ?? 0,
   };
 }
 
@@ -920,11 +986,10 @@ export async function deleteNotification(notificationId, userId) {
 
 
 export async function deleteAllNotifications(userId) {
-  const { data, error } = await supabaseAdmin
+  const { count, error } = await supabaseAdmin
     .from('notifications')
-    .delete()
-    .eq('recipient_id', userId)
-    .select('id');
+    .delete({ count: 'exact' })
+    .eq('recipient_id', userId);
 
   if (error) {
     console.error('[deleteAllNotifications]', error);
@@ -937,9 +1002,8 @@ export async function deleteAllNotifications(userId) {
 
   return {
     success: true,
-    deleted: data?.length || 0,
+    deleted: count ?? 0,
   };
 }
-
 
 

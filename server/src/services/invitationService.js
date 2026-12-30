@@ -1,16 +1,7 @@
-
 import { supabaseAdmin } from '../config/supabase.js';
 
 const TEAM_LIMIT = 5;
 const INVITATION_DAYS = 14;
-
-const LOCKED_PROJECT_STATUSES = new Set([
-  'submitted',
-  'under_review',
-  'approved',
-  'rejected',
-  'archived',
-]);
 
 const ACTIVE = 'active';
 const PENDING = 'pending';
@@ -52,16 +43,6 @@ function getExpiryDate() {
   return expiry.toISOString();
 }
 
-function ensureProjectUnlocked(project) {
-  if (LOCKED_PROJECT_STATUSES.has(project?.status)) {
-    throw createError(
-      'Invitations are disabled because this project is locked.',
-      409,
-      'PROJECT_LOCKED',
-    );
-  }
-}
-
 /**
  * Synchronize the original invitation notification with the
  * actual invitation status in project_invitations.
@@ -70,58 +51,64 @@ function ensureProjectUnlocked(project) {
  * invitation response if a notification update fails.
  */
 
-async function syncInvitationNotificationStatus({
-  invitationId,
-  userId,
-  status,
-}) {
+async function syncInvitationNotificationStatuses(changes) {
+  if (!changes.length) return;
+  // Read only actionable notifications for the changed invitation IDs, never
+  // the entire notification inbox. Preserve unrelated metadata.
+  const changed = new Map(changes.map(item => [String(item.invitationId), item]));
   try {
-    
-const { data: notifications, error: fetchError } = await supabaseAdmin
-  .from('notifications')
-  .select('id, metadata, recipient_id')
-  .eq('type', 'invitation')
-  .eq('metadata->>invitation_id', String(invitationId));
-
-if (fetchError) {
-  console.error(
-    '[syncInvitationNotificationStatus] Fetch error:',
-    fetchError,
-  );
-  return;
-}
-
-for (const notification of notifications || []) {
-  if (userId && notification.recipient_id !== userId) {
-    continue;
-  }
-
-  const updatedMetadata = {
-    ...(notification.metadata || {}),
-    invitation_status: status,
-  };
-
-  const { error: updateError } = await supabaseAdmin
-    .from('notifications')
-    .update({ metadata: updatedMetadata })
-    .eq('id', notification.id);
-
-  if (updateError) {
-    console.error(
-      '[syncInvitationNotificationStatus] Update error:',
-      updateError,
-    );
-  }
-}
-
+    for (let offset = 0; offset < changes.length; offset += 50) {
+      const ids = changes.slice(offset, offset + 50).map(item => String(item.invitationId));
+      let query = supabaseAdmin.from('notifications')
+        .select('id, metadata, recipient_id').eq('type', 'invitation');
+      query = ids.length === 1
+        ? query.eq('metadata->>invitation_id', ids[0])
+        : query.in('metadata->>invitation_id', ids);
+      // The common single-invitation path also filters the recipient in SQL.
+      if (ids.length === 1 && changed.get(ids[0])?.userId) {
+        query = query.eq('recipient_id', changed.get(ids[0]).userId);
+      }
+      const { data, error } = await query;
+      if (error) throw error;
+      for (const notification of data || []) {
+        const metadata = notification.metadata || {};
+        const next = changed.get(String(metadata.invitation_id));
+        if (!next || notification.recipient_id !== next.userId ||
+          metadata.invitation_status === next.status) continue;
+        // Do not let a response from a previous invitation generation overwrite
+        // the unread/pending state of a newly resent invitation.
+        if (metadata.expires_at && next.expiresAt && metadata.expires_at !== next.expiresAt) continue;
+        let write = supabaseAdmin.from('notifications')
+          .update({ metadata: { ...metadata, invitation_status: next.status } })
+          .eq('id', notification.id).eq('recipient_id', next.userId).eq('type', 'invitation');
+        if (metadata.expires_at) write = write.eq('metadata->>expires_at', metadata.expires_at);
+        const { error: updateError } = await write;
+        if (updateError) console.warn('[invitation notification sync]', updateError.code || updateError.message);
+      }
+    }
   } catch (error) {
-    console.error(
-      '[syncInvitationNotificationStatus] Unexpected error:',
-      error
-    );
+    console.warn('[invitation notification sync]', error?.code || error?.message);
   }
 }
 
+async function syncInvitationNotificationStatus(change) {
+  return syncInvitationNotificationStatuses([change]);
+}
+
+// Retain previous invitation messages as read-only history. A resent
+// invitation has the same database ID, so older cards must no longer be actionable.
+async function archivePreviousInvitationCards(invitation) {
+  try {
+    const { error } = await supabaseAdmin.from('notifications')
+      .update({ type: 'info' })
+      .eq('recipient_id', invitation.invitee_id)
+      .eq('type', 'invitation')
+      .eq('metadata->>invitation_id', String(invitation.id));
+    if (error) throw error;
+  } catch (error) {
+    console.warn('[invitation history]', error?.code || error?.message);
+  }
+}
 
 async function getTeamProject(projectId) {
   const { data: project, error } = await supabaseAdmin
@@ -152,50 +139,41 @@ async function getTeamProject(projectId) {
     );
   }
 
-  ensureProjectUnlocked(project);
-
   return project;
 }
 
-async function requireProjectCreator(projectId, userId) {
+// Authoritative permissions are shared with the Settings and Team tabs.
+async function requireProjectCreator(projectId, userId, sending = false) {
   const project = await getTeamProject(projectId);
-
-  if (project.created_by !== userId) {
-    throw createError(
-      'Only the project creator can manage team invitations.',
-      403,
-      'FORBIDDEN',
-    );
+  const { data: access, error } = await supabaseAdmin.rpc('rf_team_request_access', {
+    p_project: projectId, p_actor: userId,
+  });
+  throwDatabaseError(error, 'Unable to verify team permissions.');
+  if (!access?.active_member) throw createError('Active membership required.', 403, 'FORBIDDEN');
+  if (sending && !access.can_invite) {
+    if (access.invitations_locked_by_status) throw createError('Invitations are unavailable while the project is locked.', 409, 'PROJECT_LOCKED');
+    throw createError('The team leader has disabled your invitation permission.', 403, 'INVITATIONS_LOCKED');
   }
-
-  const { data: membership, error } = await supabaseAdmin
-    .from('project_members')
-    .select('id, team_role, membership_status')
-    .eq('project_id', projectId)
-    .eq('student_id', userId)
-    .eq('membership_status', ACTIVE)
-    .maybeSingle();
-
-  throwDatabaseError(
-    error,
-    'Unable to verify project membership.',
-  );
-
-  if (!membership || membership.team_role !== 'leader') {
-    throw createError(
-      'The project creator must have an active leader membership.',
-      403,
-      'LEADER_MEMBERSHIP_REQUIRED',
-    );
-  }
-
-  return project;
+  if (!sending && !access.can_list_invitations) throw createError('Invitation access is disabled.', 403, 'FORBIDDEN');
+  return { ...project, invitation_access: access };
 }
 
 async function resolveInvitee({
   invitee_id,
   registration_number,
 }) {
+  if (invitee_id) {
+    const { data, error } = await supabaseAdmin.from('profiles')
+      .select('id, full_name, registration_number, role, is_active')
+      .eq('id', invitee_id).eq('role', 'student').eq('is_active', true).maybeSingle();
+    throwDatabaseError(error, 'Unable to verify selected student.');
+    if (!data) throw createError('The selected student is inactive or does not exist.', 404, 'STUDENT_NOT_FOUND');
+    const norm = value => String(value ?? '').trim().toLowerCase();
+    if (registration_number != null && (!norm(registration_number) || norm(registration_number) !== norm(data.registration_number))) {
+      throw createError('The selected student does not match the registration number.', 400, 'STUDENT_MISMATCH');
+    }
+    return data;
+  }
   if (
     registration_number !== undefined &&
     registration_number !== null
@@ -347,68 +325,54 @@ async function getTeamCounts(projectId) {
 }
 
 
-async function expireInvitation(invitationId) {
-  const { data: invitation, error: fetchError } =
-    await supabaseAdmin
-      .from('project_invitations')
-      .select('id, invitee_id')
-      .eq('id', invitationId)
-      .maybeSingle();
+// Expire only invitations that are still pending and actually expired at
+// write time. List endpoints already hold the IDs; no extra individual reads.
+async function expireInvitations(invitations) {
+  const ids = [...new Set(invitations.filter(item => item?.status === PENDING && isExpired(item)).map(item => item.id))];
+  if (!ids.length) return new Map();
+  const expired = [];
+  const now = new Date().toISOString();
+  for (let offset = 0; offset < ids.length; offset += 100) {
+    const { data, error } = await supabaseAdmin.from('project_invitations')
+      .update({ status: 'expired', updated_at: now })
+      .in('id', ids.slice(offset, offset + 100)).eq('status', PENDING)
+      .or('expires_at.is.null,expires_at.lte.' + now)
+      .select('id, invitee_id, invited_by, project_id, expires_at');
+    throwDatabaseError(error, 'Unable to expire the invitation.');
+    expired.push(...(data || []));
+  }
+  await syncInvitationNotificationStatuses(expired.map(item => ({
+    invitationId: item.id, userId: item.invitee_id, status: 'expired', expiresAt: item.expires_at,
+  })));
+  // Only the successful pending -> expired transition creates a notification.
+  await notifyUsers(expired.filter(item => item.invited_by && item.invited_by !== item.invitee_id).map(item => ({
+    userId: item.invited_by, title: 'Invitation expired',
+    message: 'A team invitation expired without a response.',
+    type: 'info', projectId: item.project_id,
+    metadata: { event: 'invitation_expired', invitation_id: item.id,
+      invitation_status: 'expired', expires_at: item.expires_at },
+  })));
+  return new Map(expired.map(item => [item.id, item]));
+}
 
-  throwDatabaseError(
-    fetchError,
-    'Unable to load the invitation before expiring it.',
-  );
-
-  const { error } = await supabaseAdmin
-    .from('project_invitations')
-    .update({
-      status: 'expired',
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', invitationId)
-    .eq('status', PENDING);
-
-  throwDatabaseError(error, 'Unable to expire the invitation.');
-
-  if (invitation?.invitee_id) {
-    await syncInvitationNotificationStatus({
-      invitationId,
-      userId: invitation.invitee_id,
-      status: 'expired',
-    });
+async function notifyUsers(notices) {
+  const rows = notices.filter(notice => notice.userId).map(notice => ({
+    recipient_id: notice.userId, title: notice.title, message: notice.message,
+    type: notice.type || 'info', project_id: notice.projectId || null,
+    metadata: notice.metadata || {}, is_read: false,
+  }));
+  for (let offset = 0; offset < rows.length; offset += 200) {
+    try {
+      const { error } = await supabaseAdmin.from('notifications').insert(rows.slice(offset, offset + 200));
+      if (error) throw error;
+    } catch (error) {
+      console.warn('[invitation notification]', error?.code || error?.message);
+    }
   }
 }
 
-async function notifyUser({
-  userId,
-  title,
-  message,
-  type = 'info',
-  projectId,
-  metadata = {},
-}) {
-  if (!userId) return;
-
-  try {
-    const { error } = await supabaseAdmin
-      .from('notifications')
-      .insert({
-        recipient_id: userId,
-        title,
-        message,
-        type,
-        project_id: projectId || null,
-        metadata,
-        is_read: false,
-      });
-
-    if (error) {
-      console.error('[invitation notification]', error);
-    }
-  } catch (error) {
-    console.error('[invitation notification]', error);
-  }
+async function notifyUser(notice) {
+  return notifyUsers([notice]);
 }
 
 export async function createInvitation(
@@ -433,6 +397,7 @@ export async function createInvitation(
   const project = await requireProjectCreator(
     projectId,
     inviterId,
+    true,
   );
 
   const invitee = await resolveInvitee({
@@ -466,12 +431,10 @@ export async function createInvitation(
     existingInvitation?.status === PENDING &&
     isExpired(existingInvitation)
   ) {
-    await expireInvitation(existingInvitation.id);
-
-    existingInvitation = {
-      ...existingInvitation,
-      status: 'expired',
-    };
+    const expired = await expireInvitations([existingInvitation]);
+    existingInvitation = expired.has(existingInvitation.id)
+      ? { ...existingInvitation, status: 'expired' }
+      : await getExistingInvitation(projectId, invitee.id);
   }
 
   if (
@@ -510,6 +473,13 @@ export async function createInvitation(
     updated_at: now,
   };
 
+  // Recheck permissions immediately before the invitation write.
+  const { data: permissionNow, error: permissionError } = await supabaseAdmin.rpc('rf_team_request_access', {
+    p_project: projectId, p_actor: inviterId,
+  });
+  throwDatabaseError(permissionError, 'Unable to verify invitation permissions.');
+  if (!permissionNow?.can_invite) throw createError('Invitation access has changed. Refresh and try again.', 403, 'INVITATIONS_LOCKED');
+
   let invitation;
   let invitationError;
 
@@ -518,8 +488,9 @@ export async function createInvitation(
       .from('project_invitations')
       .update(invitationPayload)
       .eq('id', existingInvitation.id)
+      .eq('status', existingInvitation.status)
       .select('*')
-      .single();
+      .maybeSingle();
 
     invitation = result.data;
     invitationError = result.error;
@@ -544,8 +515,8 @@ export async function createInvitation(
 
   if (!invitation) {
     throw createError(
-      'The invitation could not be created.',
-      500,
+      'The invitation changed. Refresh and try again.',
+      409,
     );
   }
 
@@ -567,15 +538,20 @@ export async function createInvitation(
     }
   }
 
+  const resent = Boolean(existingInvitation?.id);
+  if (resent) await archivePreviousInvitationCards(invitation);
   await notifyUser({
     userId: invitee.id,
-    title: 'Project team invitation',
+    title: resent ? 'Project invitation resent' : 'Project team invitation',
     message: `You have been invited to join "${project.title}".`,
     type: 'invitation',
     projectId,
     metadata: {
+      event: resent ? 'invitation_resent' : 'invitation_created',
       invitation_id: invitation.id,
       invitation_status: invitation.status,
+      invited_by: inviterId,
+      expires_at: invitation.expires_at,
     },
   });
 
@@ -647,6 +623,7 @@ export async function respondToInvitation(
       invitationId: invitation.id,
       userId,
       status: invitation.status,
+      expiresAt: invitation.expires_at,
     });
 
     throw createError(
@@ -657,7 +634,7 @@ export async function respondToInvitation(
   }
 
   if (isExpired(invitation)) {
-    await expireInvitation(invitationId);
+    await expireInvitations([invitation]);
 
     throw createError(
       'This invitation has expired.',
@@ -800,6 +777,7 @@ export async function respondToInvitation(
       invitationId: invitation.id,
       userId,
       status: 'accepted',
+      expiresAt: invitation.expires_at,
     });
 
     await notifyUser({
@@ -809,8 +787,11 @@ export async function respondToInvitation(
       type: 'success',
       projectId: invitation.project_id,
       metadata: {
+        event: 'invitation_accepted',
         invitation_id: invitation.id,
         invitation_status: 'accepted',
+        actor_id: userId,
+        expires_at: invitation.expires_at,
       },
     });
 
@@ -860,6 +841,7 @@ export async function respondToInvitation(
     invitationId: invitation.id,
     userId,
     status: 'declined',
+    expiresAt: invitation.expires_at,
   });
 
   await notifyUser({
@@ -869,8 +851,11 @@ export async function respondToInvitation(
     type: 'info',
     projectId: invitation.project_id,
     metadata: {
+      event: 'invitation_declined',
       invitation_id: invitation.id,
       invitation_status: 'declined',
+      actor_id: userId,
+      expires_at: invitation.expires_at,
     },
   });
 
@@ -882,18 +867,29 @@ export async function respondToInvitation(
 
 export async function clearMyInvitationInbox(userId, invitationId) {
   if (!userId) throw createError('Authenticated user is required.', 401);
-
-  const inbox = supabaseAdmin
-    .from('project_invitations')
-    .update({ inbox_hidden_at: new Date().toISOString() }, { count: 'exact' })
-    .eq('invitee_id', userId)
-    .is('inbox_hidden_at', null);
-
-  const { count, error } = await (invitationId ? inbox.eq('id', invitationId) : inbox);
-
+  const now = new Date().toISOString();
+  // Dismissing an unanswered invitation releases its reserved team slot.
+  let pending = supabaseAdmin.from('project_invitations')
+    .update({ status: 'declined', inbox_hidden_at: now, responded_at: now, updated_at: now })
+    .eq('invitee_id', userId).eq('status', PENDING);
+  if (invitationId) pending = pending.eq('id', invitationId);
+  else pending = pending.is('inbox_hidden_at', null);
+  const { data: dismissed, error: dismissError } = await pending
+    .select('id, invitee_id, expires_at');
+  throwDatabaseError(dismissError, 'Unable to dismiss pending invitations.');
+  await syncInvitationNotificationStatuses((dismissed || []).map(item => ({
+    invitationId: item.id, userId: item.invitee_id, status: 'declined', expiresAt: item.expires_at,
+  })));
+  // Resolved invitations are only hidden; membership is never modified.
+  let history = supabaseAdmin.from('project_invitations')
+    .update({ inbox_hidden_at: now }, { count: 'exact' })
+    .eq('invitee_id', userId).is('inbox_hidden_at', null).neq('status', PENDING);
+  if (invitationId) history = history.eq('id', invitationId);
+  const { count, error } = await history;
   throwDatabaseError(error, 'Unable to clear your invitation inbox.');
-  return count ?? 0;
+  return (dismissed || []).length + (count ?? 0);
 }
+
 
 export async function listMyInvitations(userId) {
   if (!userId) {
@@ -930,14 +926,9 @@ export async function listMyInvitations(userId) {
 
   const invitations = data || [];
 
+  const expired = await expireInvitations(invitations);
   for (const invitation of invitations) {
-    if (
-      invitation.status === PENDING &&
-      isExpired(invitation)
-    ) {
-      await expireInvitation(invitation.id);
-      invitation.status = 'expired';
-    }
+    if (expired.has(invitation.id)) invitation.status = 'expired';
   }
 
   return invitations.map((invitation) => ({
@@ -956,24 +947,25 @@ export async function listProjectInvitations(
     );
   }
 
-  await requireProjectCreator(projectId, userId);
+  const project = await requireProjectCreator(projectId, userId);
 
-  const { data, error } = await supabaseAdmin
+  let query = supabaseAdmin
     .from('project_invitations')
     .select(`
       *,
       invitee:profiles!project_invitations_invitee_id_fkey (
         id,
         full_name,
-        registration_number
+        registration_number, roll_number, avatar_url
       ),
       inviter:profiles!project_invitations_invited_by_fkey (
         id,
         full_name
       )
     `)
-    .eq('project_id', projectId)
-    .order('created_at', { ascending: false });
+    .eq('project_id', projectId);
+  if (!project.invitation_access.is_leader) query = query.eq('invited_by', userId);
+  const { data, error } = await query.order('created_at', { ascending: false });
 
   throwDatabaseError(
     error,
@@ -982,14 +974,9 @@ export async function listProjectInvitations(
 
   const invitations = data || [];
 
+  const expired = await expireInvitations(invitations);
   for (const invitation of invitations) {
-    if (
-      invitation.status === PENDING &&
-      isExpired(invitation)
-    ) {
-      await expireInvitation(invitation.id);
-      invitation.status = 'expired';
-    }
+    if (expired.has(invitation.id)) invitation.status = 'expired';
   }
 
   return invitations.map((invitation) => ({

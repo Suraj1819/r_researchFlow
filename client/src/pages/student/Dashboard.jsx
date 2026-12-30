@@ -2,18 +2,64 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity, AlertCircle, ArrowRight, Bell, CalendarDays, CheckCircle2,
-  ChevronLeft, ChevronRight, Clock, ClipboardList, FileText, FolderKanban,
-  FolderOpen, Flag, GraduationCap, Loader2, LayoutDashboard, Pause, Play, Plus,
-  RefreshCw, RotateCcw, Search, Timer as TimerIcon, Users, UserRound,
-  Settings, TrendingUp, BookOpen, Hash, Lightbulb, Mail, Layers,
+  Activity as SvgActivity, AlertCircle as SvgAlertCircle, ArrowRight as SvgArrowRight, Bell as SvgBell, CalendarDays as SvgCalendarDays, CheckCircle2 as SvgCheckCircle2,
+  ChevronLeft as SvgChevronLeft, ChevronRight as SvgChevronRight, Clock as SvgClock, ClipboardList as SvgClipboardList, FileText as SvgFileText, FolderKanban as SvgFolderKanban,
+  FolderOpen as SvgFolderOpen, Flag as SvgFlag, GraduationCap as SvgGraduationCap, Loader2 as SvgLoader2, LayoutDashboard as SvgLayoutDashboard, Pause as SvgPause, Play as SvgPlay, Plus as SvgPlus,
+  RefreshCw as SvgRefreshCw, RotateCcw as SvgRotateCcw, Search as SvgSearch, Timer as SvgTimerIcon, Users as SvgUsers, UserRound as SvgUserRound,
+  Settings as SvgSettings, TrendingUp as SvgTrendingUp, BookOpen as SvgBookOpen, Hash as SvgHash, Lightbulb as SvgLightbulb, Mail as SvgMail, Layers as SvgLayers,
 } from './DashboardSolidIcons';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
+import { useProjectJoinRequests } from '../../lib/projectJoinRequests';
 import { useAuth } from '../../features/auth/AuthContext';
 import { formatDate, cn } from '../../lib/utils';
 import { supabase } from '../../lib/supabase';
+
+function pngIcon(file, Fallback, flip = false) {
+  return function DashboardIcon({ size = 16, className = '', ...props }) {
+    const [ready, setReady] = useState(false);
+    const url = `/researchFlowIcons/${file}`;
+    return <span aria-hidden="true" className={`inline-grid shrink-0 align-middle ${className}`} style={{width:size,height:size,gridTemplate:'100% / 100%'}}>
+      <img src={url} alt="" width={size} height={size} decoding="async" draggable={false} onLoad={()=>setReady(true)} onError={()=>setReady(false)} style={{gridArea:'1 / 1',opacity:0,pointerEvents:'none'}} />
+      {ready ? <span style={{gridArea:'1 / 1',background:'currentColor',mask:`url(${url}) center / contain no-repeat`,WebkitMask:`url(${url}) center / contain no-repeat`,transform:flip?'scaleX(-1)':undefined}}/> : <Fallback size={size} {...props} style={{gridArea:'1 / 1'}}/>}
+    </span>;
+  };
+}
+const Activity = pngIcon('rf-activity.png', SvgActivity);
+const AlertCircle = pngIcon('rf-alert-circle.png', SvgAlertCircle);
+const ArrowRight = pngIcon('rf-arrow-right.png', SvgArrowRight);
+const Bell = pngIcon('rf-bell.png', SvgBell);
+const CalendarDays = pngIcon('rf-calendar-days.png', SvgCalendarDays);
+const CheckCircle2 = pngIcon('rf-check-circle2.png', SvgCheckCircle2);
+const ChevronLeft = pngIcon('rf-chevron-right.png', SvgChevronLeft, true);
+const ChevronRight = pngIcon('rf-chevron-right.png', SvgChevronRight);
+const Clock = pngIcon('rf-clock.png', SvgClock);
+const ClipboardList = pngIcon('rf-clipboard-list.png', SvgClipboardList);
+const FileText = pngIcon('rf-file-text.png', SvgFileText);
+const FolderKanban = pngIcon('rf-folder-kanban.png', SvgFolderKanban);
+const FolderOpen = pngIcon('rf-projects.png', SvgFolderOpen);
+const Flag = pngIcon('rf-deadline.png', SvgFlag);
+const GraduationCap = pngIcon('rf-graduation-cap.png', SvgGraduationCap);
+const Loader2 = pngIcon('rf-loader2.png', SvgLoader2);
+const LayoutDashboard = pngIcon('rf-dashboard.png', SvgLayoutDashboard);
+const Pause = pngIcon('rf-pause.png', SvgPause);
+const Play = pngIcon('rf-play.png', SvgPlay);
+const Plus = pngIcon('rf-plus.png', SvgPlus);
+const RefreshCw = pngIcon('rf-refresh-cw.png', SvgRefreshCw);
+const RotateCcw = pngIcon('rf-rotate-ccw.png', SvgRotateCcw);
+const Search = pngIcon('rf-search.png', SvgSearch);
+const TimerIcon = pngIcon('rf-clock.png', SvgTimerIcon);
+const Users = pngIcon('rf-users.png', SvgUsers);
+const UserRound = pngIcon('rf-user-round.png', SvgUserRound);
+const Settings = pngIcon('rf-settings.png', SvgSettings);
+const TrendingUp = pngIcon('rf-trending-up.png', SvgTrendingUp);
+const BookOpen = pngIcon('rf-book-open.png', SvgBookOpen);
+const Hash = pngIcon('rf-hash.png', SvgHash);
+const Lightbulb = pngIcon('rf-project-ideas.png', SvgLightbulb);
+const Mail = pngIcon('rf-mail.png', SvgMail);
+const Layers = pngIcon('rf-layers.png', SvgLayers);
 
 const dashboardBreadcrumb = [{ label: 'Dashboard', icon: LayoutDashboard }];
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -34,9 +80,9 @@ const dashboardStyles = `
     overflow-wrap: break-word;
     word-break: normal;
   }
-  .student-dashboard { --dash-card-radius: 28px; --dash-inner-radius: 22px; }
+  .student-dashboard { --dash-card-radius: 22px; --dash-inner-radius: 16px; }
   @media (min-width: 640px) {
-    .student-dashboard { --dash-card-radius: 34px; --dash-inner-radius: 24px; }
+    .student-dashboard { --dash-card-radius: 26px; --dash-inner-radius: 18px; }
   }
   .student-dashboard :is(.dash-card,.dash-panel) {
     border-radius: var(--dash-card-radius);
@@ -86,7 +132,8 @@ const dashboardStyles = `
     .dash-primary-grid { grid-template-columns:minmax(0, 1.85fr) minmax(0, 1fr); gap:0.875rem; }
     .dash-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }
-  .dashboard-stats, .dash-desktop-grid { display:none; }
+  .dashboard-stats { display:block; }
+  .dash-desktop-grid { display:none; }
   @media (min-width: 1024px) {
     .dashboard-stats { display:block; }
     .dash-desktop-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0.875rem; }
@@ -104,9 +151,24 @@ const dashboardStyles = `
   }
   .dashboard-stat-scroll { overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; }
   .dashboard-stat-scroll::-webkit-scrollbar { display:none; }
-  .dashboard-stat-track { display:grid; grid-template-columns:repeat(4,minmax(max-content,1fr)); inline-size:max-content; min-inline-size:100%; }
+  .dashboard-stat-track { display:grid; grid-template-columns:repeat(4,minmax(160px,1fr)); inline-size:100%; min-inline-size:640px; }
   .dashboard-stat-track > * + * { border-inline-start:1px solid #e4e4e7; }
   .dark .dashboard-stat-track > * + * { border-inline-start-color:#3f3f46; }
+  @container student-dashboard (max-width: 47.99rem) {
+    .student-dashboard .dashboard-stats { border-radius: 24px; padding: 0; }
+    .dashboard-stat-scroll { overflow: visible; }
+    .dashboard-stat-track { grid-template-columns: repeat(2,minmax(0,1fr)); min-inline-size: 0; inline-size: 100%; }
+    .dashboard-stat-track .dash-metric-cell { padding: 0; }
+    .dashboard-stat-track > :nth-child(odd) { border-inline-start: 0; }
+    .dashboard-stat-track > :nth-child(n+3) { border-top: 1px solid #e4e4e7; }
+    .dark .dashboard-stat-track > :nth-child(n+3) { border-top-color: #3f3f46; }
+    .dashboard-stat-track .dash-metric { gap: 0.45rem; padding: 0.65rem 0.75rem; min-height: 48px; }
+    .dashboard-stat-track .dash-metric > span { font-size: 0.75rem; }
+    .dashboard-stat-track .dash-metric > span:first-of-type { white-space: normal; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+  }
+  @container student-dashboard (min-width: 48rem) {
+    .dashboard-stat-track { grid-template-columns:repeat(4,minmax(0,1fr)); min-inline-size:0; }
+  }
   .student-dashboard .dashboard-stats .dash-metric,
   .student-dashboard .dashboard-stats .dash-metric:is(:hover, :active, :focus, :visited),
   .student-dashboard .dashboard-stats .dash-metric-cell,
@@ -167,6 +229,8 @@ const dashboardStyles = `
     min-height:0; justify-self:center; border-radius:9999px;
   }
   .student-dashboard .dash-week-day { border-radius:9999px; }
+  .dash-analytics:not([hidden]) :is(.dash-desktop-grid,.dash-status-grid) { display:grid; }
+  .dash-analytics[hidden] { display:none; }
   @media (prefers-reduced-motion: reduce) {
     .student-dashboard * { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
   }
@@ -426,6 +490,17 @@ function readTodayFocusCount() {
    Reusable Sub-components
 ------------------------------------------------------- */
 
+function SeeMore({ total, limit, setLimit, initial = 3 }) {
+  if (total <= initial) return null;
+  return <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+    <span className={cn('text-xs tabular-nums', muted)}>Showing {Math.min(limit,total)} of {total}</span>
+    <div className="flex flex-wrap gap-2">
+      {limit > initial && <button type="button" className={linkAction} onClick={() => setLimit(initial)}>Show less</button>}
+      {limit < total && <button type="button" className={linkAction} onClick={() => setLimit(n => n + initial)}>See more <ArrowRight size={13}/></button>}
+    </div>
+  </div>;
+}
+
 function InfoRow({ icon: Icon, label, children, filled = true }) {
   return (
     <div className="dash-detail-row flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm">
@@ -441,7 +516,7 @@ function InfoRow({ icon: Icon, label, children, filled = true }) {
 function SectionCard({ title, description, action, children, className = '', icon: Icon }) {
   return (
     <section className={cn(card, 'dash-panel flex min-w-0 flex-col overflow-hidden', className)}>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-100 bg-zinc-50/50 px-4 py-3.5 dark:border-zinc-700/60 dark:bg-zinc-950/20 sm:px-5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-100 bg-transparent px-3.5 py-3 dark:border-zinc-700/60 dark:bg-transparent sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
           {Icon && (
             <span className={cn(iconBox, 'h-9 w-9', surfaceFor(Icon))}>
@@ -459,28 +534,32 @@ function SectionCard({ title, description, action, children, className = '', ico
         </div>
         {action ? <div className="max-w-full shrink-0">{action}</div> : null}
       </div>
-      <div className="min-w-0 flex-1 p-4 sm:p-5">{children}</div>
+      <div className="min-w-0 flex-1 p-3.5 sm:p-4">{children}</div>
     </section>
   );
 }
 
 function StatisticsStrip({ items }) {
   return (
-    <section className="dashboard-stats rounded-full border border-zinc-200/90 bg-white py-1 shadow-[0_1px_2px_rgba(24,24,27,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" aria-label="Workspace statistics">
-      <div className="dashboard-stat-scroll rounded-[inherit]" role="region" tabIndex={0} aria-label="Workspace totals">
+    <div className="grid min-w-0 gap-2.5" aria-label="Workspace statistics">
+      {[items.slice(0, 4), items.slice(4)].filter(group => group.length).map((group, index) => (
+    <section key={index} className="dashboard-stats min-w-0 overflow-hidden rounded-full border border-zinc-200/90 bg-white px-1 py-0.5 shadow-[0_1px_2px_rgba(24,24,27,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" aria-label={index === 0 ? "Project and task statistics" : "Invitations and group statistics"}>
+      <div className="dashboard-stat-scroll rounded-[inherit]" role="region" tabIndex={0} aria-label={index === 0 ? "Project and task totals" : "Invitations and group totals"}>
         <div className="dashboard-stat-track">
-          {items.map(({ label, value, icon: MetricIcon, to, description }) => (
-            <div key={label} className="dash-metric-cell px-1.5">
-              <Link to={to} title={description} className="dash-metric flex min-h-11 items-center gap-3 rounded-full px-3 py-2 text-left xl:px-4">
-                <MetricIcon size={18} className={value && value !== '—' ? toneFor(MetricIcon) : 'text-zinc-400 dark:text-zinc-500'} />
+          {group.map(({ label, value, icon: MetricIcon, to, description }) => (
+            <div key={label} className="dash-metric-cell min-w-0 px-1">
+              <Link to={to} title={description} className="dash-metric flex min-h-11 items-center gap-2 rounded-full px-3 py-2 text-left xl:px-4">
+                <MetricIcon size={18} className={typeof value === 'number' && value > 0 ? toneFor(MetricIcon) : 'text-zinc-400 dark:text-zinc-500'} />
                 <span className="whitespace-nowrap text-sm font-medium text-zinc-700 dark:text-zinc-200">{label}</span>
-                <span className="ml-auto text-sm font-semibold tabular-nums text-zinc-950 dark:text-white">{value}</span>
+                <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums text-zinc-950 dark:text-white">{value}</span>
               </Link>
             </div>
           ))}
         </div>
       </div>
     </section>
+      ))}
+    </div>
   );
 }
 
@@ -898,6 +977,8 @@ function CalendarCard({ events }) {
   const monthLabel = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(cursor);
   const todayKey = dayKey(today);
   const selectedEvents = eventsByDay.get(selected) || [];
+  const [eventLimit, setEventLimit] = useState(3);
+  useEffect(() => setEventLimit(3), [selected]);
   const shiftMonth = (delta) => setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
   const goToday = () => { setCursor(new Date(today.getFullYear(), today.getMonth(), 1)); setSelected(todayKey); };
 
@@ -969,7 +1050,7 @@ function CalendarCard({ events }) {
         </p>
         {selectedEvents.length ? (
           <ul className="mt-2.5 space-y-2">
-            {selectedEvents.map((event, index) => (
+            {selectedEvents.slice(0,eventLimit).map((event, index) => (
               <li
                 key={`${event.kind}-${event.title}-${index}`}
                 className="flex items-center gap-3 dash-inner-card border border-zinc-200 px-3 py-2 dark:border-zinc-700/60"
@@ -987,6 +1068,7 @@ function CalendarCard({ events }) {
         ) : (
           <p className={cn('mt-2 text-xs', muted)}>No deadlines on this day.</p>
         )}
+        <SeeMore total={selectedEvents.length} limit={eventLimit} setLimit={setEventLimit}/>
       </div>
     </SectionCard>
   );
@@ -1324,25 +1406,25 @@ function DashboardGroupCard({ group }) {
   const description = group.description || group.short_description || group.project_description;
   const contents = (
     <>
-      <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
+      <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-700/60">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className={cn(iconBox,'h-11 w-11',iconSurfaces.violet)}><FolderOpen size={21}/></span>
-          <div className="min-w-0"><h3 className={cn('line-clamp-2 break-words text-base',heading)}>{title}</h3>
+          <span className={cn(iconBox,'h-9 w-9',iconSurfaces.violet)}><FolderOpen size={18}/></span>
+          <div className="min-w-0"><h3 className={cn('line-clamp-2 break-words text-sm',heading)}>{title}</h3>
             {academic && <p className={cn('mt-0.5 line-clamp-1 text-[11px]',muted)}>{academic}</p>}
           </div>
         </div>
         {path && <ArrowRight size={17} className="mt-1 shrink-0 -rotate-45 text-zinc-400" aria-hidden="true"/>}
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <StatusPill status={status}/>
           {approval && <StatusPill status={approval}/>}
         </div>
-        {description && <p className={cn('line-clamp-2 break-words text-sm leading-5',muted)}>{description}</p>}
+        
         <MeetingPreviewMeta icon={UserRound} label="Supervisor">{supervisor || 'Not assigned'}</MeetingPreviewMeta>
         <MeetingPreviewMeta icon={CalendarDays} label="Deadline" tone={expired ? dashTones.rose : undefined}>{deadline ? formatDate(rawDeadline) : 'No deadline set'}</MeetingPreviewMeta>
       </div>
-      {path && <div className="flex items-center justify-end gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60">
+      {path && <div className="flex items-center justify-end gap-2 border-t border-zinc-100 bg-zinc-50 px-3 py-2 dark:border-zinc-700/60 dark:bg-zinc-800/60">
         <span className={cn(linkAction,'bg-white dark:bg-zinc-900')}>Open group <ArrowRight size={13}/></span>
       </div>}
     </>
@@ -1352,14 +1434,15 @@ function DashboardGroupCard({ group }) {
 }
 
 function DashboardGroups({ groups, query }) {
+  const [limit, setLimit] = useState(2);
   return (
-    <SectionCard className="dash-group-preview" title="Submission groups" description="Groups available to your account" icon={Users} action={<ViewModule to="/app/groups"/>}>
+    <SectionCard className="dash-group-preview" title="Submission groups" description={`${groups.length} available groups`} icon={Users} action={<ViewModule to="/app/groups"/>}>
       {query.data === undefined || !groups.length ? <ModuleMessage query={query} empty="No submission groups available."/> : (
         <div className="space-y-3">
           <div className="dash-group-preview-grid">
-            {groups.slice(0, 3).map((group, index) => <DashboardGroupCard key={group.id ?? group.group_id ?? group._id ?? index} group={group}/>)}
+            {sortByRecent(groups).slice(0, limit).map((group, index) => <DashboardGroupCard key={group.id ?? group.group_id ?? group._id ?? index} group={group}/>)}
           </div>
-          {groups.length > 3 && <Link to="/app/groups" className={cn(linkAction,'w-full justify-center')}>View all {groups.length} groups <ArrowRight size={14}/></Link>}
+          <SeeMore total={groups.length} limit={limit} setLimit={setLimit} initial={2}/>
         </div>
       )}
     </SectionCard>
@@ -1367,6 +1450,7 @@ function DashboardGroups({ groups, query }) {
 }
 
 function ModulePreview({ title, description, icon, to, query, items, getTitle, getDetail, getDescription, getStatus, empty, onOpenItem }) {
+  const [limit, setLimit] = useState(2);
   const difficultyCounts = useMemo(() => {
     const counts = { easy: 0, medium: 0, advanced: 0 };
     for (const item of items || []) {
@@ -1409,7 +1493,7 @@ function ModulePreview({ title, description, icon, to, query, items, getTitle, g
           </div>
 
           <ul className="space-y-2.5">
-            {items.slice(0, 3).map((item, index) => {
+            {items.slice(0, limit).map((item, index) => {
               const id = item?.id || item?.idea_id || item?.slug;
               const itemHref = id ? `${to}/${encodeURIComponent(id)}` : to;
               const category = typeof item?.category === 'object'
@@ -1469,6 +1553,7 @@ function ModulePreview({ title, description, icon, to, query, items, getTitle, g
               );
             })}
           </ul>
+          <SeeMore total={items.length} limit={limit} setLimit={setLimit} initial={2}/>
         </div>
       )}
     </SectionCard>
@@ -1477,7 +1562,7 @@ function ModulePreview({ title, description, icon, to, query, items, getTitle, g
 
 function ReactIcon(Icon) { return <Icon size={15} aria-hidden="true"/>; }
 
-function InboxSummary({ invitations, notifications, invitationsQuery, notificationsQuery, pendingInvitations, unreadNotifications }) {
+function InboxSummary({ invitations, notifications, invitationsQuery, notificationsQuery, pendingInvitations, unreadNotifications, joinRequests }) {
   return (
     <SectionCard title="Inbox & notifications" description="Project invitations and workspace updates" icon={Bell}>
       <div className="space-y-3">
@@ -1486,6 +1571,8 @@ function InboxSummary({ invitations, notifications, invitationsQuery, notificati
             <h3 className={cn('flex items-center gap-2 text-sm',heading)}><Mail size={16} className={dashTones.sky}/> Invitations</h3><ViewModule to="/app/invitations"/>
           </div>
           <InfoRow icon={Clock} label="Awaiting response">{invitationsQuery.isSuccess ? pendingInvitations.length : '—'}</InfoRow>
+          <InfoRow icon={Users} label="Incoming join requests" filled={joinRequests.received.some(r => r.status === 'pending')}>{joinRequests.query.isSuccess ? joinRequests.received.filter(r => r.status === 'pending').length : '—'}</InfoRow>
+          <InfoRow icon={Clock} label="My pending requests" filled={joinRequests.sent.some(r => r.status === 'pending')}>{joinRequests.query.isSuccess ? joinRequests.sent.filter(r => r.status === 'pending').length : '—'}</InfoRow>
           <InfoRow icon={Users} label="Total invitations">{invitationsQuery.isSuccess ? invitations.length : '—'}</InfoRow>
         </div>
         <div className="dash-inner-card border border-zinc-200 p-3.5 dark:border-zinc-700/60">
@@ -1585,7 +1672,8 @@ async function loadActiveDepartments() {
 export default function Dashboard() {
   const pageRef = useRef(null);
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, profile: authProfile } = useAuth();
+  const [showAnalytics, setShowAnalytics] = useState(false);
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -1604,6 +1692,10 @@ export default function Dashboard() {
   const [projectFilter, setProjectFilter] = useState('all');
   const [projectSearch, setProjectSearch] = useState('');
   const [taskTab, setTaskTab] = useState('open');
+  const [projectLimit, setProjectLimit] = useState(3);
+  const [taskLimit, setTaskLimit] = useState(3);
+  useEffect(() => setProjectLimit(3), [projectFilter, projectSearch]);
+  useEffect(() => setTaskLimit(3), [taskTab]);
 
   const { data: departments = [] } = useQuery({
     queryKey: ['researchflow-academic-departments'],
@@ -1613,6 +1705,7 @@ export default function Dashboard() {
   });
 
   const queryOptions = {
+    enabled: Boolean(user?.id),
     staleTime: 120_000,
     retry: (count, error) => count < 1 && ![400, 401, 403, 404, 429].includes(error?.status),
     refetchIntervalInBackground: false,
@@ -1620,7 +1713,6 @@ export default function Dashboard() {
     refetchInterval: autoRefreshMs > 0 ? Math.max(autoRefreshMs, 60_000) : false,
   };
 
-  const profileQuery = useQuery({ queryKey: ['student-dashboard-profile'], queryFn: () => api.getMe(), ...queryOptions });
   const projectsQuery = useQuery({ queryKey: ['student-dashboard-projects'], queryFn: () => api.listProjects(), ...queryOptions });
   const tasksQuery = useQuery({ queryKey: ['student-dashboard-tasks'], queryFn: () => api.listMyTasks(), ...queryOptions });
   const notificationsQuery = useQuery({ queryKey: ['notifications'], queryFn: () => api.listNotifications(), ...queryOptions });
@@ -1635,15 +1727,12 @@ export default function Dashboard() {
   const groups = useMemo(() => getArray(groupsQuery.data, ['groups','items']), [groupsQuery.data]);
   const ideas = useMemo(() => getArray(ideasQuery.data, ['ideas']), [ideasQuery.data]);
 
-  const profile = useMemo(() => {
-    const data = profileQuery.data;
-    if (!data || typeof data !== 'object') return {};
-    return data.profile || data.user || data.data?.profile || data.data?.user || data.data || data;
-  }, [profileQuery.data]);
+  const profile = authProfile || {};
 
   const projects = useMemo(() => getArray(projectsQuery.data, ['projects']), [projectsQuery.data]);
   const tasks = useMemo(() => getArray(tasksQuery.data, ['tasks', 'myTasks', 'submissions']), [tasksQuery.data]);
   const notifications = useMemo(() => getArray(notificationsQuery.data, ['notifications']), [notificationsQuery.data]);
+  const joinRequests = useProjectJoinRequests(user?.id, notifications, Boolean(user?.id));
   const invitations = useMemo(() => getArray(invitationsQuery.data, ['invitations']), [invitationsQuery.data]);
 
   const activeProjects = useMemo(() => projects.filter((p) => !isInactiveProject(getProjectStatus(p))), [projects]);
@@ -1756,34 +1845,33 @@ export default function Dashboard() {
           .filter(Boolean)
           .some((val) => String(val).toLowerCase().includes(q));
       })
-      .slice(0, 6);
+      ;
   }, [projects, projectFilter, projectSearch]);
 
   const displayedTasks = useMemo(() => {
-    if (taskTab === 'completed') return sortByRecent(completedTasks).slice(0, 5);
+    if (taskTab === 'completed') return sortByRecent(completedTasks);
     if (taskTab === 'overdue') {
       return sortByDateAscending(
         pendingTasks.filter((t) => isOverdueDeadline(getTaskDeadline(t))),
         getTaskDeadline,
-      ).slice(0, 5);
+      );
     }
-    return sortByDateAscending(pendingTasks, getTaskDeadline).slice(0, 5);
+    return sortByDateAscending(pendingTasks, getTaskDeadline);
   }, [pendingTasks, completedTasks, taskTab]);
 
-  const isLoading = profileQuery.isLoading || projectsQuery.isLoading || tasksQuery.isLoading;
+  const isLoading = projectsQuery.isLoading || tasksQuery.isLoading;
   const dashboardError = projectsQuery.error || tasksQuery.error;
   const isRefreshing =
-    profileQuery.isFetching || projectsQuery.isFetching || tasksQuery.isFetching ||
+    projectsQuery.isFetching || tasksQuery.isFetching ||
     notificationsQuery.isFetching || invitationsQuery.isFetching || meetingsQuery.isFetching || groupsQuery.isFetching || ideasQuery.isFetching;
 
   const refetchAll = useCallback(() => {
-    profileQuery.refetch();
     projectsQuery.refetch();
     tasksQuery.refetch();
     notificationsQuery.refetch();
     invitationsQuery.refetch();
     if (user?.id) { meetingsQuery.refetch(); groupsQuery.refetch(); ideasQuery.refetch(); }
-  }, [profileQuery, projectsQuery, tasksQuery, notificationsQuery, invitationsQuery, meetingsQuery, groupsQuery, ideasQuery, user?.id]);
+  }, [projectsQuery, tasksQuery, notificationsQuery, invitationsQuery, meetingsQuery, groupsQuery, ideasQuery, user?.id]);
 
   const openIdea = useCallback((idea) => {
     const id = idea?.id || idea?.idea_id || idea?.slug;
@@ -1916,7 +2004,7 @@ export default function Dashboard() {
               disabled={isRefreshing}
               className={cn(secondaryButton, 'flex-1 px-3 sm:flex-initial')}
             >
-              <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
+              {isRefreshing ? <RunningRabbit size={24} eyeColor="currentColor" /> : <RefreshCw size={15} />}
               <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
             </button>
             <Link to="/app/projects/new" className={cn(primaryButton, 'w-full sm:w-auto')}>
@@ -1973,8 +2061,12 @@ export default function Dashboard() {
         { label: 'Team projects', value: projectDataReady ? teamProjectsCount : '—', icon: Users, to: '/app/projects', description: 'Collaborative team workspaces' },
         { label: 'Pending tasks', value: taskDataReady ? pendingTasks.length : '—', icon: ClipboardList, to: '/app/tasks', description: 'Open your tasks' },
         { label: 'Unread alerts', value: notificationsQuery.isSuccess ? unreadNotifications.length : '—', icon: Bell, to: '/app/notifications', description: 'Open notifications' },
-      ]} />
 
+          {label:'Pending invites', value: invitationsQuery.isSuccess ? pendingInvitations.length : '—', icon:Mail, to:'/app/invitations'},
+          {label:'Join requests', value:joinRequests.query.isSuccess ? joinRequests.received.filter(r=>r.status==='pending').length : '—', icon:Users,to:'/app/invitations'},
+          {label:'Groups', value:groupsQuery.isSuccess ? groups.length : '—', icon:Layers,to:'/app/groups'},
+          {label:'Due today', value:deadlineDataReady ? weekStrip[0].count : '—', icon:CalendarDays,to:'/app/tasks'},
+        ]} />
       {overdueCount > 0 && (
         <div className={cn(card, 'flex flex-wrap items-center justify-between gap-2.5 border-amber-200 bg-amber-50/70 px-3.5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10')}>
           <div className="flex min-w-0 items-center gap-3">
@@ -2049,7 +2141,7 @@ export default function Dashboard() {
 
           {filteredProjects.length > 0 ? (
             <div className="dash-project-grid">
-              {filteredProjects.map((project, idx) => (
+              {filteredProjects.slice(0, projectLimit).map((project, idx) => (
                 <ProjectCard key={project.id || project.project_id || idx} project={project} />
               ))}
             </div>
@@ -2060,6 +2152,7 @@ export default function Dashboard() {
               description={projects.length ? 'Try another filter tab or search query.' : 'Create your first project to get started.'}
             />
           )}
+          <SeeMore total={filteredProjects.length} limit={projectLimit} setLimit={setProjectLimit}/>
         </SectionCard>
 
         <SectionCard
@@ -2093,7 +2186,7 @@ export default function Dashboard() {
 
           {displayedTasks.length > 0 ? (
             <div className="space-y-2">
-              {displayedTasks.map((task, i) => (
+              {displayedTasks.slice(0, taskLimit).map((task, i) => (
                 <TaskRow key={task.id || i} task={task} />
               ))}
             </div>
@@ -2104,6 +2197,7 @@ export default function Dashboard() {
               description="Tasks assigned to you will show up in this list."
             />
           )}
+          <SeeMore total={displayedTasks.length} limit={taskLimit} setLimit={setTaskLimit}/>
         </SectionCard>
       </div>
 
@@ -2128,11 +2222,14 @@ export default function Dashboard() {
           notifications={notifications}
           invitationsQuery={invitationsQuery}
           notificationsQuery={notificationsQuery}
+          joinRequests={joinRequests}
           pendingInvitations={pendingInvitations}
           unreadNotifications={unreadNotifications}
         />
       </div>
 
+      <button type="button" aria-expanded={showAnalytics} onClick={()=>setShowAnalytics(v=>!v)} className={cn(card,'flex w-full items-center justify-between gap-3 px-4 py-3 text-sm font-semibold')}><span className="flex items-center gap-2"><TrendingUp size={18}/> Workspace analytics & tools</span><span className="flex items-center gap-2">{showAnalytics?'Show less':'Show more'}<ChevronRight size={15} className={showAnalytics?'rotate-90':''}/></span></button>
+      <div hidden={!showAnalytics} className="space-y-3 dash-analytics">
       {/* Status Breakdowns */}
       <section className="dash-status-grid min-w-0">
         <SectionCard title="Project status" icon={FolderKanban} description="Where your projects stand.">
@@ -2292,6 +2389,7 @@ export default function Dashboard() {
       </section>
 
       <WorkspaceInsights items={insightItems} />
+      </div>
     </div>
   );
 }

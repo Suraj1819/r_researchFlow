@@ -4,9 +4,11 @@ import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
+import { supabase } from '../../lib/supabase';
 import { cn, formatDate } from '../../lib/utils';
 import { useAuth } from '../../features/auth/AuthContext';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 
 /* -------------------------------------------------------
    Solid-Filled Geometric Icons
@@ -59,9 +61,11 @@ const InProgressIcon = solidIcon('rf-activity.png', 'M3 12.5h4.2l2.3-7.2 4.1 13.
    Styles (Matched to Minimal Matte-Gray Rounded System)
 ------------------------------------------------------- */
 
+const Clock = solidIcon('rf-clock.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
+
 const breadcrumbItems = [{ label: 'My Tasks', icon: CheckSquare }];
 const pageClass =
-  'my-tasks-page w-full min-w-0 space-y-3.5 pb-6 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-10';
+  'my-tasks-page w-full min-w-0 space-y-3 pb-6 text-zinc-950 dark:text-white sm:space-y-4 sm:pb-10';
 
 const layoutStyles = `
   html {
@@ -82,14 +86,48 @@ const layoutStyles = `
     word-break: normal;
   }
 
-  .my-tasks-page .task-card { border-radius: 28px; }
+  .my-tasks-page .task-card { border-radius: 26px; }
+  .my-tasks-page .task-inbox-card { border-radius: 28px; }
   @media (min-width: 640px) {
-    .my-tasks-page .task-card { border-radius: 34px; }
+    .my-tasks-page .task-card { border-radius: 30px; }
+    .my-tasks-page .task-inbox-card { border-radius: 28px; }
+  }
+  .my-tasks-page .task-filter-popover {
+    animation: rf-task-filter-in .16s ease-out;
+  }
+  @keyframes rf-task-filter-in {
+    from { opacity:0; transform:translateY(-4px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  @media (max-width: 639px) {
+    .my-tasks-page .task-filter-popover {
+      position:static;
+      inset:auto;
+      inline-size:100%;
+      max-inline-size:none;
+      margin-block-start:.65rem;
+      box-shadow:none;
+    }
+    .my-tasks-page .task-filter-options {
+      max-height:min(41dvh,300px);
+      overscroll-behavior-y:contain;
+      -webkit-overflow-scrolling:touch;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .my-tasks-page .task-filter-popover { animation:none; }
+  }
+  .my-tasks-page input[type="search"]::-webkit-search-cancel-button { -webkit-appearance:none; }
+  .my-tasks-page .task-inbox-card { container-type:inline-size; }
+  @container (max-width: 18rem) {
+    .task-inbox-card .task-card-footer { flex-wrap:wrap; }
+    .task-inbox-card .task-card-actions { width:100%; }
+    .task-inbox-card .task-card-actions > * { flex:1; }
   }
 
-  .my-tasks-page .task-dialog { border-radius: 36px; }
+  .my-tasks-page .task-dialog { border-radius: 28px; }
   @media (min-width: 640px) {
-    .my-tasks-page .task-dialog { border-radius: 40px; }
+    .my-tasks-page .task-dialog { border-radius: 30px; }
   }
 
   .my-tasks-page .task-icon { border-radius: 9999px; }
@@ -133,6 +171,9 @@ const layoutStyles = `
   @container my-tasks (min-width: 42rem) {
     .my-tasks-page .tasks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+  @container my-tasks (min-width: 68rem) {
+    .my-tasks-page .tasks-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
 
   .my-tasks-page :is(a,button) { -webkit-tap-highlight-color:transparent; }
   .my-tasks-page :is(a,button):focus:not(:focus-visible) {outline:none;box-shadow:none;}
@@ -142,7 +183,7 @@ const layoutStyles = `
 `;
 
 const card =
-  'task-card min-w-0 border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
+  'task-card min-w-0 border border-zinc-200/90 bg-white shadow-[0_2px_8px_rgba(24,24,27,0.035)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
 
@@ -286,13 +327,13 @@ function SelectFilter({ label, value, onChange, options, icon: IconComponent }) 
       <div className="relative">
         <IconComponent
           aria-hidden="true"
-          size={16}
+          size={14}
           className={cn('pointer-events-none absolute left-4 top-1/2 -translate-y-1/2', ICON.sky)}
         />
         <select
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className={cn(fieldClass, 'task-field-with-icon appearance-none pr-10')}
+          className={cn(fieldClass, 'task-field-with-icon min-h-10 appearance-none py-1.5 pr-9 text-sm')}
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -310,109 +351,228 @@ function SelectFilter({ label, value, onChange, options, icon: IconComponent }) 
   );
 }
 
+const PILL_TONE = {
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
+  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
+  red: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
+  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+  neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
+};
+
+function isOpenTask(task) {
+  return !['completed','complete','done','cancelled','canceled','archived'].includes(normalizeStatus(task.status));
+}
+
+function matchesStatus(task, filter) {
+  if (filter === 'all') return true;
+  if (filter === 'open') return isOpenTask(task);
+  if (filter === 'overdue') return isOpenTask(task) && isOverdue(task);
+  return normalizeStatus(task.status) === filter;
+}
+
 function StatusBadge({ statusKey }) {
   const meta = STATUS[statusKey] || STATUS.todo;
   const IconComponent = meta.icon;
-
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-      <IconComponent size={12} className={ICON[meta.tone]} />
-      <span>{meta.label}</span>
-    </span>
-  );
+  return <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none', PILL_TONE[meta.tone] || PILL_TONE.neutral)}>
+    <IconComponent size={12} className={ICON[meta.tone]} />{meta.label}
+  </span>;
 }
 
 function PriorityBadge({ priorityKey }) {
   const meta = PRIORITY[priorityKey] || PRIORITY.medium;
-
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-      <Flag size={11} className={ICON[meta.tone]} />
-      <span>{meta.label}</span>
-    </span>
-  );
+  return <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-semibold leading-none text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+    <Flag size={11} className={ICON[meta.tone]} />{meta.label}
+  </span>;
 }
 
-function TaskCard({ task }) {
+function canDeleteTask(task, userId) {
+  return Boolean(userId && task?.id && task.assigned_to === userId);
+}
+
+function TaskCard({ task, canDelete, selectMode, selected, onSelect, onDelete, busy }) {
   const statusKey = normalizeStatus(task.status);
-  const status = STATUS[statusKey] || STATUS.todo;
+  const status = STATUS[statusKey] || { label: statusKey.replaceAll('_', ' '), tone: 'neutral' };
+  const StatusIcon = status.icon || CheckSquare;
   const priorityKey = String(task.priority || 'medium').toLowerCase();
   const due = getDueInfo(task.due_date, statusKey);
   const projectName = task.project?.title || 'Project';
-  const projectCode = task.project?.project_code;
-
+  const updated = task.updated_at || task.created_at;
+  const changed = task.updated_at && task.created_at && new Date(task.updated_at).getTime() > new Date(task.created_at).getTime();
   return (
-    <Link
-      to={`/app/projects/${task.project_id}?tab=tasks`}
-      className={cn(
-        card,
-        'block min-w-0 p-3.5 sm:p-5 focus-within:ring-2 focus-within:ring-zinc-500/25 motion-reduce:transition-none',
-      )}
-    >
-      <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-        <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
-          <CheckSquare size={18} className={ICON[status.tone]} />
+    <article className={cn(card, 'task-inbox-card group flex min-w-0 flex-col gap-2.5 p-3.5 transition-[border-color,box-shadow] duration-150 hover:border-zinc-300 hover:shadow-sm dark:hover:border-zinc-600 sm:p-4', selected && 'border-sky-400 ring-1 ring-sky-400/30 dark:border-sky-600')}>
+      <div className="flex min-w-0 items-start gap-3">
+        <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full', PILL_TONE[status.tone] || PILL_TONE.neutral)}>
+          <StatusIcon size={19} className={ICON[status.tone]} />
+        </span>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <Link to={`/app/projects/${task.project_id}?tab=tasks`} className="line-clamp-2 break-words text-[15px] font-bold leading-5 text-zinc-950 hover:text-[#3D5875] dark:text-white dark:hover:text-sky-300" title={task.title || 'Untitled task'}>
+            {task.title || 'Untitled task'}
+          </Link>
+          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+            <ProjectIcon size={14} className={task.project?.title ? ICON.sky : ICON.neutral} />
+            <span className="truncate" title={projectName}>{projectName}</span>
+          </div>
         </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <h3 className="break-words text-sm font-bold leading-6 text-zinc-950 dark:text-white sm:text-base">
-              {task.title || 'Untitled task'}
-            </h3>
-            <PriorityBadge priorityKey={priorityKey} />
-          </div>
-
-          {task.description && (
-            <p className={cn('mt-1.5 line-clamp-1 break-words text-xs leading-5 sm:line-clamp-2 sm:text-sm sm:leading-6', muted)}>
-              {task.description}
-            </p>
-          )}
-
-          <div className={cn('mt-3 flex min-w-0 items-center gap-2 text-xs sm:text-sm', muted)}>
-            <span className={cn(iconBox, 'h-7 w-7')}>
-              <ProjectIcon size={14} className={task.project?.title ? ICON.sky : 'text-zinc-400 dark:text-zinc-500'} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="block break-words font-semibold text-zinc-800 dark:text-zinc-200">
-                {projectName}
-              </span>
-              {projectCode && (
-                <span className="hidden break-all font-mono text-[11px] leading-4 text-zinc-500 dark:text-zinc-400 sm:block">
-                  {projectCode}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3.5 dark:border-zinc-800">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge statusKey={statusKey} />
-
-              {due ? (
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium',
-                    DUE_STYLE[due.tone],
-                  )}
-                >
-                  <DueIcon size={12} className={due.tone === 'overdue' ? ICON.red : ['today', 'soon'].includes(due.tone) ? ICON.amber : statusKey === 'completed' ? ICON.neutral : ICON.sky} />
-                  <span>{due.label}</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  <DueIcon size={12} className="text-zinc-400 dark:text-zinc-500" />
-                  No deadline
-                </span>
-              )}
-            </div>
-
-            <span className={cn(iconBox, 'h-8 w-8')}>
-              <ArrowUpRight size={15} className={ICON.neutral} />
-            </span>
-          </div>
+        {canDelete && selectMode && <label className="grid h-10 w-9 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800" title="Select task">
+          <input type="checkbox" checked={selected} onChange={() => onSelect(task.id)} disabled={busy} aria-label={`Select ${task.title || 'task'}`} className="h-4 w-4 accent-[#3D5875]" />
+        </label>}
+      </div>
+      {task.description && <p title={task.description} className={cn('line-clamp-1 text-xs leading-5', muted)}>{task.description}</p>}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {STATUS[statusKey] ? <StatusBadge statusKey={statusKey} /> : <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] capitalize dark:bg-zinc-800">{status.label}</span>}
+        <PriorityBadge priorityKey={priorityKey} />
+        <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium', due ? DUE_STYLE[due.tone] : DUE_STYLE.normal)}>
+          <DueIcon size={12} className={due?.tone === 'overdue' ? ICON.red : due && ['today', 'soon'].includes(due.tone) ? ICON.amber : ICON.neutral} />
+          {due?.label || 'No deadline'}
+        </span>
+      </div>
+      <div className="task-card-footer mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
+        <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400" title={updated ? String(updated) : undefined}>
+          {updated ? `${changed ? 'Updated' : 'Created'} ${formatDate(updated)}` : 'No update date'}
+        </span>
+        <div className="task-card-actions flex shrink-0 items-center gap-1.5">
+          <Link to={`/app/projects/${task.project_id}?tab=tasks`} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#3D5875] px-3 text-xs font-semibold text-white hover:bg-[#324b65] dark:bg-[#4B6582] dark:hover:bg-[#577697]">
+            Open <ArrowUpRight size={13} />
+          </Link>
+          {canDelete && <button type="button" disabled={busy} onClick={() => onDelete([task.id])} aria-label={`Remove ${task.title || 'task'} from My Tasks`} title="Remove from My Tasks" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-rose-200 px-3 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-950/30">
+            <Trash2 size={14} /> Remove
+          </button>}
         </div>
       </div>
-    </Link>
+    </article>
+  );
+}
+
+function getTaskActivity(payload) {
+  const notifications = Array.isArray(payload?.notifications) ? payload.notifications : [];
+  return notifications.filter(item => {
+    const event = String(item?.metadata?.event || '').toLowerCase();
+    const type = String(item?.type || '').toLowerCase();
+    return event.startsWith('task_') || (!event && type.startsWith('task_'));
+  }).sort((a,b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
+}
+
+function activityStyle(item) {
+  const event = String(item.metadata?.event || item.type || '').toLowerCase();
+  if (event === 'task_deleted') return { label: 'Deleted', Icon: Trash2, tone: 'red' };
+  if (event === 'task_deadline_updated') return { label: 'Deadline updated', Icon: DueIcon, tone: 'amber' };
+  if (item.metadata?.changes?.status?.to === 'completed') return { label: 'Completed', Icon: CheckCircle2, tone: 'emerald' };
+  if (event === 'task_status_updated') return { label: 'Status updated', Icon: InProgressIcon, tone: 'sky' };
+  if (String(item.type || '').toLowerCase() === 'task_assigned') return { label: 'Assigned', Icon: CheckSquare, tone: 'sky' };
+  if (event === 'task_updated') return { label: 'Updated', Icon: InProgressIcon, tone: 'sky' };
+  return { label: event === 'task_assigned' ? 'Assigned' : 'Created', Icon: CheckSquare, tone: 'sky' };
+}
+
+function describeTaskChanges(changes) {
+  const allowed = { title: 'Title', status: 'Status', priority: 'Priority', due_date: 'Deadline', description: 'Description', assigned_to: 'Assignee', module_id: 'Module', estimated_effort: 'Effort' };
+  const display = (value) => value == null || value === '' ? 'Not set' : String(value).replaceAll('_', ' ').slice(0, 100);
+  return Object.entries(changes || {}).filter(([key, value]) => allowed[key] && value && typeof value === 'object').map(([key, value]) => ({
+    key,
+    text: ['assigned_to', 'module_id', 'description'].includes(key)
+      ? allowed[key] + ' changed'
+      : allowed[key] + ': ' + display(value.from) + ' → ' + display(value.to),
+  }));
+}
+
+// Classify only notification metadata already returned for this account.
+// Project updates are not automatically personal assignments.
+function isPersonalTaskNotice(item, userId) {
+  if (!userId || !item) return false;
+  const meta = item.metadata || {};
+  const assigned = meta.changes?.assigned_to || {};
+  return String(item.type || '').toLowerCase() === 'task_assigned' ||
+    String(meta.assigned_to || '') === String(userId) ||
+    String(assigned.from || '') === String(userId) ||
+    String(assigned.to || '') === String(userId);
+}
+
+function formatTaskEventTime(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  return {
+    date: new Intl.DateTimeFormat('en-IN', { day:'2-digit', month:'short', year:'numeric' }).format(date),
+    time: new Intl.DateTimeFormat('en-IN', { hour:'numeric', minute:'2-digit', hour12:true, timeZoneName:'short' }).format(date),
+    exact: date.toISOString(),
+  };
+}
+
+function TaskActivity({ items, loading, error, userId, onRemove, removingId, removing }) {
+  const [expanded, setExpanded] = useState(false);
+  const [scope, setScope] = useState('all');
+  const [showAll, setShowAll] = useState(false);
+  const personalCount = items.filter(item => isPersonalTaskNotice(item, userId)).length;
+  const unread = items.filter(item => !item.is_read).length;
+  const visible = items.filter(item => scope === 'all' || (scope === 'personal' ? isPersonalTaskNotice(item,userId) : !isPersonalTaskNotice(item,userId)));
+  const displayItems = showAll ? visible : visible.slice(0, 8);
+  const tabs = [
+    { id:'all', label:'All updates', count:items.length },
+    { id:'personal', label:'My tasks', count:personalCount },
+    { id:'project', label:'Project updates', count:items.length - personalCount },
+  ];
+  return (
+    <section className={cn(card, 'p-3 sm:p-4')} aria-label="Recent task updates">
+      <button type="button" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} aria-controls="task-activity-panel" className="flex w-full items-center gap-2.5 text-left">
+        <span className={cn(iconBox, 'h-11 w-11')}><InProgressIcon size={18} className={items.length ? ICON.sky : 'text-zinc-400 dark:text-zinc-500'} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-zinc-950 dark:text-white">Task updates</span>
+          <span className="block text-xs text-zinc-500 dark:text-zinc-400">{items.length ? `${items.length} recent ${items.length === 1 ? 'update' : 'updates'}` : loading ? 'Loading updates…' : error ? 'Could not load updates' : 'No recent updates'}</span>
+        </span>
+        {unread > 0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{unread > 99 ? '99+' : unread}</span>}
+        <ChevronDown size={14} className={cn('shrink-0 text-zinc-500 transition-transform', expanded && 'rotate-180')} />
+      </button>
+      {expanded && <div id="task-activity-panel" className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+        <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Task update scope">
+          {tabs.map(tab => <button key={tab.id} type="button" aria-pressed={scope === tab.id} onClick={() => {setScope(tab.id);setShowAll(false);}}
+            className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs',
+              scope === tab.id ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#4B6582] dark:bg-[#4B6582]' : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
+            {tab.label}<span className={cn('rounded-full px-1.5 py-0.5 text-[10px] tabular-nums', scope === tab.id ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400')}>{tab.count}</span>
+          </button>)}
+        </div>
+        <div className="space-y-2">
+          {displayItems.map((item, i) => {
+            const { label, Icon: ActivityIcon, tone } = activityStyle(item);
+            const personal = isPersonalTaskNotice(item,userId);
+            const timestamp = formatTaskEventTime(item.created_at);
+            const actor = item.metadata?.actor_name;
+            const message = typeof item.message === 'string' ? item.message : '';
+            const actorPrefix = actor && message.startsWith(actor + ':') ? message.slice(String(actor).length+1).trim() : message;
+            const deleting = removing && removingId === item.id;
+            return <article key={item.id || i} className="rounded-[22px] border border-zinc-200/80 bg-zinc-50/45 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/25 sm:px-4 sm:py-3">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full', PILL_TONE[tone] || PILL_TONE.neutral)}><ActivityIcon size={16} className={ICON[tone]} /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={cn('text-[11px] font-semibold', ICON[tone])}>{label}</span>
+                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">{personal ? 'My task' : 'Project activity'}</span>
+                    {!item.is_read && <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-label="Unread" />}
+                  </div>
+                  <p className="mt-1 break-words text-[13px] font-bold text-zinc-950 dark:text-white sm:text-sm">{item.title || label}</p>
+                  {actorPrefix && <p className={cn('mt-0.5 break-words text-xs leading-5', muted)}>{actorPrefix}</p>}
+                  {actor && <p className="mt-0.5 break-words text-[11px] font-medium text-zinc-600 dark:text-zinc-300">By {actor}</p>}
+                  {describeTaskChanges(item.metadata?.changes).map(change => <p key={change.key} className="mt-1 break-words rounded-xl bg-white/80 px-2.5 py-1 text-[11px] font-medium text-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-300">{change.text}</p>)}
+                </div>
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 pt-2 dark:border-zinc-700/60">
+                {timestamp ? <time dateTime={timestamp.exact} title={timestamp.exact} className="inline-flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <Clock size={13} className={ICON.neutral}/><span>{timestamp.date}</span><span aria-hidden="true">·</span><span>{timestamp.time}</span>
+                </time> : <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Time unavailable</span>}
+                {item.id && <button type="button" disabled={removing} onClick={() => onRemove(item.id)} aria-label={`Remove update: ${item.title || label}`} title="Remove only this notification"
+                  className="ml-auto inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-white px-3 text-[11px] font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/30">
+                  {deleting ? <Loader2 size={13} className="animate-spin"/> : <Trash2 size={13}/>}
+                  {deleting ? 'Removing…' : 'Remove'}
+                </button>}
+              </div>
+            </article>;
+          })}
+        </div>
+        {!visible.length && <p className={cn('rounded-[20px] border border-dashed border-zinc-200 px-3 py-4 text-center text-xs dark:border-zinc-700', muted)}>{loading ? 'Loading updates…' : error ? 'Unable to load task updates.' : 'No updates in this view.'}</p>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <Link to="/app/notifications" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-zinc-200 px-3 text-xs font-semibold text-[#3D5875] dark:border-zinc-700 dark:text-sky-300">All notifications <ArrowUpRight size={13} /></Link>
+          {visible.length > 8 && <button type="button" onClick={() => setShowAll(v => !v)} className="min-h-10 px-3 text-xs font-semibold text-zinc-600 dark:text-zinc-300">{showAll ? 'Show less' : `Show all ${visible.length}`}</button>}
+        </div>
+      </div>}
+    </section>
   );
 }
 
@@ -428,13 +588,13 @@ function EmptyState({ filtered = false, onClear }) {
       </div>
 
       <h3 className="mt-4 text-base font-bold text-zinc-950 dark:text-white sm:text-lg">
-        {filtered ? 'No tasks match your filters' : 'No tasks assigned yet'}
+        {filtered ? 'No tasks match your filters' : 'Your task inbox is clear'}
       </h3>
 
       <p className={cn('mx-auto mt-2 max-w-md text-xs leading-6 sm:text-sm', muted)}>
         {filtered
           ? 'Try another search term or clear the filters to see your tasks.'
-          : 'Tasks assigned to your account by your project team will appear here.'}
+          : 'New assigned tasks will appear here. Your original project tasks remain in their projects.'}
       </p>
 
       {filtered ? (
@@ -479,7 +639,7 @@ function TaskSkeleton({ pageRef }) {
       <div className="tasks-metrics h-[58px] animate-pulse rounded-full border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900" />
       <div className="tasks-grid gap-4">
         {[1, 2, 3, 4].map((item) => (
-          <div key={item} className={cn(card, 'h-44 animate-pulse p-5')} />
+          <div key={item} className={cn(card, 'h-36 animate-pulse p-3.5')} />
         ))}
       </div>
     </div>
@@ -526,10 +686,10 @@ function TaskMetricStrip({ stats }) {
   );
 }
 
-function DeleteTasksDialog({ count, pending, error, onClose, onConfirm }) {
+function DeleteTasksDialog({ count, clearAll, pending, error, onClose, onConfirm }) {
   const dialogRef = useRef(null);
   const cancelRef = useRef(null);
-  const isOpen = count > 0;
+  const isOpen = clearAll || count > 0;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -552,8 +712,8 @@ function DeleteTasksDialog({ count, pending, error, onClose, onConfirm }) {
         event.preventDefault();
         if (!pending) onClose();
       }}
-      style={{ borderRadius: '38px' }}
-      className="task-dialog fixed inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto border border-zinc-200/90 bg-white p-6 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/45 backdrop:backdrop-blur-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white sm:p-7"
+      style={{ borderRadius: '28px' }}
+      className="task-dialog fixed inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto border border-zinc-200/90 bg-white p-5 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/45 backdrop:backdrop-blur-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white sm:p-6"
     >
       <div className="flex flex-col items-center gap-3.5 text-center sm:flex-row sm:items-start sm:text-left">
         <span className={cn(iconBox, 'h-12 w-12')}>
@@ -561,10 +721,10 @@ function DeleteTasksDialog({ count, pending, error, onClose, onConfirm }) {
         </span>
         <div className="min-w-0">
           <h2 id="delete-tasks-title" className="text-lg font-bold">
-            Delete {count} {count === 1 ? 'task' : 'tasks'}?
+            {clearAll ? 'Clear My Tasks?' : `Remove ${count} ${count === 1 ? 'task' : 'tasks'}?`}
           </h2>
           <p id="delete-tasks-description" className={cn('mt-1 text-sm leading-5', muted)}>
-            This permanently deletes the selected tasks you created and assigned to yourself.
+            {clearAll ? 'All currently assigned tasks will be removed from your personal task inbox, including tasks not displayed on this page.' : 'The selected tasks will be removed from your personal task inbox only.'} The original project tasks, status and faculty records will remain unchanged.
           </p>
         </div>
       </div>
@@ -592,11 +752,11 @@ function DeleteTasksDialog({ count, pending, error, onClose, onConfirm }) {
             type="button"
             onClick={onConfirm}
             disabled={pending}
-            className={primaryButton}
+            className={cn(buttonBase, "border border-red-600 bg-red-600 text-white hover:bg-red-700 dark:bg-red-600")}
           >
             {pending && <Loader2 size={15} className="animate-spin" />}
             <span>
-              {pending ? 'Deleting...' : error ? 'Retry delete' : 'Delete tasks'}
+              {pending ? 'Removing...' : error ? 'Retry' : clearAll ? 'Clear inbox' : 'Remove'}
             </span>
           </button>
         </div>
@@ -615,7 +775,33 @@ export default function MyTasksPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [pendingDeleteIds, setPendingDeleteIds] = useState([]);
+  const [pendingClearAll, setPendingClearAll] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [lastDeletion, setLastDeletion] = useState(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const filterRef = useRef(null);
+  const filterButtonRef = useRef(null);
+
+  useEffect(() => {
+    if (!filterDrawerOpen) return undefined;
+    const dismiss = event => {
+      if (!filterRef.current?.contains(event.target)) setFilterDrawerOpen(false);
+    };
+    const keydown = event => {
+      if (event.key === 'Escape') {
+        setFilterDrawerOpen(false);
+        filterButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', keydown);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', keydown);
+    };
+  }, [filterDrawerOpen]);
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -640,7 +826,42 @@ export default function MyTasksPage() {
     isFetching,
   } = useQuery({
     queryKey: ['my-tasks'],
-    queryFn: api.listMyTasks,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('rf_list_my_task_inbox');
+      if (error) throw new Error(error.message);
+      if (!Array.isArray(data)) throw new Error('Unexpected task inbox response.');
+      return { tasks: data };
+    },
+    enabled: Boolean(user?.id),
+    staleTime: 60_000,
+    refetchInterval: false,
+  });
+  // Same cached notifications as the AppLayout, no extra polling.
+  const noticeQuery = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => api.listNotifications(false),
+    enabled: Boolean(user?.id),
+    staleTime: 60_000,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+  });
+  const activity = useMemo(() => getTaskActivity(noticeQuery.data), [noticeQuery.data]);
+  const removeActivity = useMutation({
+    mutationFn: async (id) => {
+      if (!activity.some(item => item.id === id)) throw new Error('Update is no longer in your inbox.');
+      // Existing endpoint deletes only a notification belonging to the caller.
+      // Never call the task removal or task deletion endpoint here.
+      return api.deleteNotification(id);
+    },
+    onMutate: () => queryClient.cancelQueries({ queryKey: ['notifications'], exact: true }),
+    onSuccess: async (_result, id) => {
+      await queryClient.cancelQueries({ queryKey: ['notifications'], exact: true });
+      queryClient.setQueryData(['notifications'], old => Array.isArray(old?.notifications)
+        ? { ...old, notifications: old.notifications.filter(item => item.id !== id) }
+        : old);
+      toast.success('Task update removed.');
+    },
+    onError: error => toast.error(error?.message || 'Could not remove this update.'),
   });
 
   const tasks = Array.isArray(data?.tasks)
@@ -650,35 +871,40 @@ export default function MyTasksPage() {
       : [];
 
   const deletableTaskIds = tasks
-    .filter((task) => user?.id && task.assigned_to === user.id && task.created_by === user.id)
+    .filter((task) => canDeleteTask(task, user?.id))
     .map((task) => task.id)
     .filter(Boolean);
 
-  const bulkDelete = useMutation({
-    mutationFn: async (taskIds) => {
-      if (typeof api.deleteMyTasks !== 'function') {
-        throw new Error('Task deletion is unavailable in this version. Update client/src/lib/api.js.');
-      }
+  const deletableIds = new Set(deletableTaskIds);
+  const validSelectedIds = selectedIds.filter(id => deletableIds.has(id));
 
-      const result = await api.deleteMyTasks(taskIds);
-      if (!Number.isInteger(result?.deleted_count)) {
-        throw new Error('The delete endpoint returned an unexpected response. Expected a JSON deleted_count.');
-      }
-      return result;
+  const bulkDelete = useMutation({
+    mutationFn: async ({ ids, clearAll }) => {
+      const safeIds = [...new Set(ids)].filter(id => deletableIds.has(id));
+      if (!clearAll && (!safeIds.length || safeIds.length !== ids.length)) throw new Error('Refresh your task inbox and try again.');
+      // Deliberately never call api.deleteMyTasks: older backends physically delete tasks.
+      const { data: removedIds, error } = await supabase.rpc('rf_dismiss_my_task_inbox', {
+        p_task_ids: clearAll ? [] : safeIds,
+        p_clear_all: Boolean(clearAll),
+      });
+      if (error) throw new Error(error.message);
+      if (!Array.isArray(removedIds)) throw new Error('Unexpected inbox removal response.');
+      return { removedIds, clearAll };
     },
-    onSuccess: async ({ deleted_count: deletedCount }) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['my-tasks'] }),
-        queryClient.invalidateQueries({ queryKey: ['student-dashboard-tasks'] }),
-        queryClient.invalidateQueries({ queryKey: ['tasks'] }),
-        queryClient.invalidateQueries({ queryKey: ['progress'] }),
-      ]);
-      if (deletedCount) {
-        toast.success(`${deletedCount} ${deletedCount === 1 ? 'task' : 'tasks'} deleted.`);
-      } else {
-        toast.info('No matching tasks were available to delete.');
-      }
+    onMutate: () => queryClient.cancelQueries({ queryKey: ['my-tasks'], exact: true }),
+    onSuccess: async ({ removedIds, clearAll }, { ids }) => {
+      const remove = new Set(removedIds);
+      // Remove confirmed inbox entries, never modify project task caches.
+      queryClient.setQueryData(['my-tasks'], old => Array.isArray(old)
+        ? old.filter(task => !remove.has(task.id))
+        : Array.isArray(old?.tasks) ? { ...old, tasks: old.tasks.filter(task => !remove.has(task.id)) } : old);
+      setSelectedIds(old => old.filter(id => !remove.has(id)));
+      setLastDeletion({ count: removedIds.length, requested: clearAll ? null : ids.length });
       setPendingDeleteIds([]);
+      setPendingClearAll(false);
+      await queryClient.invalidateQueries({ queryKey: ['my-tasks'], exact: true }, { cancelRefetch: false });
+      if (removedIds.length) toast.success(`${removedIds.length} ${removedIds.length === 1 ? 'task' : 'tasks'} removed from My Tasks.`);
+      else toast.info('No matching tasks in your inbox.');
     },
   });
 
@@ -689,14 +915,20 @@ export default function MyTasksPage() {
         .join(' · ')
     : '';
 
-  function openDeleteDialog() {
-    if (!deletableTaskIds.length || bulkDelete.isPending) return;
+  function openDeleteDialog(ids, clearAll = false) {
+    const safeIds = [...new Set(Array.isArray(ids) ? ids : [])].filter(id => deletableIds.has(id));
+    if ((!clearAll && !safeIds.length) || bulkDelete.isPending) return;
     bulkDelete.reset();
-    setPendingDeleteIds(deletableTaskIds);
+    setPendingClearAll(clearAll);
+    setPendingDeleteIds(safeIds);
+  }
+  function toggleTaskSelection(id) {
+    if (!deletableIds.has(id) || bulkDelete.isPending) return;
+    setSelectedIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
   }
 
   async function refreshTasks() {
-    const result = await refetch({ cancelRefetch: false });
+    const [result] = await Promise.all([refetch({ cancelRefetch: false }), noticeQuery.refetch({ cancelRefetch: false })]);
     if (result.isError) toast.error('Could not refresh your tasks.');
   }
 
@@ -704,7 +936,7 @@ export default function MyTasksPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [projectFilter, setProjectFilter] = useState('all');
-  const [sort, setSort] = useState('due_asc');
+  const [sort, setSort] = useState('updated_desc');
   const [showCompleted, setShowCompleted] = useState(true);
 
   const stats = useMemo(() => {
@@ -722,10 +954,10 @@ export default function MyTasksPage() {
       if (Object.hasOwn(result, status)) {
         result[status] += 1;
       }
-      if (isOverdue(task)) result.overdue += 1;
+      if (isOpenTask(task) && isOverdue(task)) result.overdue += 1;
     });
 
-    result.active = result.total - result.completed;
+    result.active = tasks.filter(isOpenTask).length;
     return result;
   }, [tasks]);
 
@@ -754,7 +986,7 @@ export default function MyTasksPage() {
       const priority = String(task.priority || 'medium').toLowerCase();
 
       if (!showCompleted && status === 'completed') return false;
-      if (statusFilter !== 'all' && status !== statusFilter) return false;
+      if (!matchesStatus(task, statusFilter)) return false;
       if (priorityFilter !== 'all' && priority !== priorityFilter) return false;
       if (projectFilter !== 'all' && String(task.project_id) !== projectFilter) {
         return false;
@@ -797,6 +1029,7 @@ export default function MyTasksPage() {
         );
       }
 
+      if (sort === 'updated_desc') return (Date.parse(b.updated_at || b.created_at) || 0) - (Date.parse(a.updated_at || a.created_at) || 0);
       if (sort === 'created_desc') return createdTime(b) - createdTime(a);
       if (sort === 'created_asc') return createdTime(a) - createdTime(b);
 
@@ -819,13 +1052,32 @@ export default function MyTasksPage() {
     showCompleted,
   ]);
 
+  const statusOptions = [
+    { id: 'all', label: 'All tasks', icon: ListChecks, tone: 'sky', count: stats.total },
+    { id: 'open', label: 'Open tasks', icon: CheckSquare, tone: 'sky', count: stats.active },
+    { id: 'todo', label: 'To do', icon: CircleDot, tone: 'amber', count: stats.todo },
+    { id: 'in_progress', label: 'In progress', icon: InProgressIcon, tone: 'sky', count: stats.in_progress },
+    { id: 'blocked', label: 'Blocked', icon: AlertTriangle, tone: 'red', count: stats.blocked },
+    { id: 'completed', label: 'Completed', icon: CheckCircle2, tone: 'emerald', count: stats.completed },
+    { id: 'overdue', label: 'Overdue', icon: DueIcon, tone: 'red', count: stats.overdue },
+  ];
+  const filterCount = Number(statusFilter !== 'all') + Number(priorityFilter !== 'all') + Number(projectFilter !== 'all') + Number(sort !== 'updated_desc') + Number(!showCompleted);
+  const activeStatusLabel = statusOptions.find(option => option.id === statusFilter)?.label || 'All tasks';
+
   const hasFilters =
     Boolean(search.trim()) ||
     statusFilter !== 'all' ||
     priorityFilter !== 'all' ||
     projectFilter !== 'all' ||
     !showCompleted ||
-    sort !== 'due_asc';
+    sort !== 'updated_desc';
+
+  function selectStatus(id) {
+    setStatusFilter(id);
+    if (id === 'completed') setShowCompleted(true);
+    setFilterDrawerOpen(false);
+    filterButtonRef.current?.focus();
+  }
 
   function clearFilters() {
     setSearch('');
@@ -833,7 +1085,7 @@ export default function MyTasksPage() {
     setPriorityFilter('all');
     setProjectFilter('all');
     setShowCompleted(true);
-    setSort('due_asc');
+    setSort('updated_desc');
   }
 
   if (isLoading) return <TaskSkeleton pageRef={pageRef} />;
@@ -849,7 +1101,7 @@ export default function MyTasksPage() {
       </div>
 
       {/* Header */}
-      <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
+      <section className={cn(card, 'px-4 py-3.5 sm:px-5 sm:py-4')}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <span className={cn(iconBox, 'h-11 w-11')}>
@@ -862,7 +1114,7 @@ export default function MyTasksPage() {
               </h1>
 
               <p className={cn('mt-0.5 text-sm leading-5', muted)}>
-                Track assigned tasks and deadlines.
+                {stats.total} total · {stats.active} open · {stats.completed} completed
               </p>
             </div>
           </div>
@@ -876,7 +1128,7 @@ export default function MyTasksPage() {
               className={cn(secondaryButton, 'min-h-10 w-full px-3.5 text-sm sm:w-auto')}
             >
               {isFetching ? (
-                <Loader2 size={15} className={cn('animate-spin', ICON.neutral)} />
+                <RunningRabbit size={28} eyeColor="currentColor" />
               ) : (
                 <RefreshCw size={15} className={ICON.emerald} />
               )}
@@ -885,7 +1137,7 @@ export default function MyTasksPage() {
 
             <button
               type="button"
-              onClick={openDeleteDialog}
+              onClick={() => openDeleteDialog(deletableTaskIds, true)}
               disabled={!deletableTaskIds.length || isFetching || bulkDelete.isPending}
               className={cn(dangerButton, 'min-h-10 w-full px-3.5 text-sm sm:w-auto')}
             >
@@ -894,7 +1146,7 @@ export default function MyTasksPage() {
               ) : (
                 <Trash2 size={15} className={ICON.red} />
               )}
-              <span>{bulkDelete.isPending ? 'Deleting...' : 'Delete all tasks'}</span>
+              <span>{bulkDelete.isPending ? 'Removing...' : 'Clear all tasks'}</span>
             </button>
           </div>
         </div>
@@ -928,166 +1180,79 @@ export default function MyTasksPage() {
 
       {/* Desktop statistics strip */}
       {!dash && <TaskMetricStrip stats={stats} />}
+      <TaskActivity items={activity} loading={noticeQuery.isLoading} error={noticeQuery.isError} userId={user?.id} onRemove={id => {if (!removeActivity.isPending) removeActivity.mutate(id);}} removingId={removeActivity.variables} removing={removeActivity.isPending} />
+      {lastDeletion && <div role="status" className="flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-3 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+        <Trash2 size={15} className={ICON.red} />
+        <span className="flex-1">{lastDeletion.count} {lastDeletion.count === 1 ? 'task' : 'tasks'} removed from My Tasks. Project tasks unchanged.</span>
+        <button type="button" aria-label="Dismiss removal update" onClick={() => setLastDeletion(null)} className="grid h-8 w-8 place-items-center"><X size={13} /></button>
+      </div>}
 
-      {/* Search + Right-side Filter Button & Expandable Filter Drawer */}
-      <section className={cn(card, 'p-3.5 sm:p-5')} aria-label="Search and filter tasks">
-        <div className="flex items-center gap-2.5">
+      {/* Search and compact notification-style filter */}
+      <section ref={filterRef} className={cn(card, 'relative z-20 p-3 sm:px-4 sm:py-3')} aria-label="Search and filter tasks">
+        <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-500 dark:text-zinc-400">
-              <Search size={16} className={ICON.sky} />
+            <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center">
+              <Search size={16} className={search.trim() ? ICON.sky : 'text-zinc-400 dark:text-zinc-500'} />
             </span>
-            <input
-              id="task-search"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search tasks..."
-              aria-label="Search tasks"
-              className="task-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-4 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
-            />
+            <input id="task-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search tasks..." aria-label="Search tasks"
+              className="task-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-10 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-400 focus:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 sm:text-sm" />
+            {search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search" className="absolute inset-y-0 right-2 my-auto grid h-8 w-8 place-items-center text-zinc-500"><X size={14} /></button>}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setFilterDrawerOpen((prev) => !prev)}
-            aria-expanded={filterDrawerOpen}
-            aria-controls="my-tasks-filter-panel"
-            className={cn(
-              secondaryButton,
-              'shrink-0 px-3.5 sm:px-4',
-              (filterDrawerOpen || hasFilters) &&
-                'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white',
-            )}
-          >
-            <FilterIcon size={15} className={ICON.sky} />
+          <button ref={filterButtonRef} type="button" onClick={() => setFilterDrawerOpen(v => !v)} aria-expanded={filterDrawerOpen} aria-controls="my-tasks-filter-panel"
+            className={cn(secondaryButton, 'shrink-0 gap-1.5 px-3 sm:px-4', (filterDrawerOpen || filterCount > 0) && 'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white')}>
+            <FilterIcon size={15} className={filterCount ? ICON.sky : ICON.neutral} />
             <span>Filter</span>
-            <ChevronDown
-              size={14}
-              className={cn(
-                'transition-transform duration-200',
-                filterDrawerOpen && 'rotate-180',
-              )}
-            />
+            {filterCount > 0 ? <span className="rounded-full bg-[#3D5875] px-1.5 py-0.5 text-[10px] font-bold text-white">{filterCount}</span> : <ChevronDown size={13} className={cn('transition-transform', filterDrawerOpen && 'rotate-180')} />}
           </button>
         </div>
-
-        {hasFilters && (
-          <div className="mt-2.5 flex items-center justify-between gap-2 px-1 text-xs">
-            <span className={muted}>
-              Showing{' '}
-              <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
-                {filteredTasks.length}
-              </strong>{' '}
-              of {tasks.length} tasks
-            </span>
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              <RotateCcw size={13} /> Clear all
-            </button>
-          </div>
-        )}
-
+        {hasFilters && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+          <span className={muted}>{filteredTasks.length} of {stats.total} tasks{statusFilter !== 'all' && <span className="ml-1 font-semibold text-zinc-800 dark:text-zinc-200">· {activeStatusLabel}</span>}</span>
+          <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1.5 px-2 py-1 font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><RotateCcw size={12} /> Clear filters</button>
+        </div>}
         {filterDrawerOpen && (
-          <div
-            id="my-tasks-filter-panel"
-            className="mt-3.5 space-y-4 rounded-[24px] border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/40 sm:p-5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
-                Filter &amp; sort tasks
-              </span>
-              <button
-                type="button"
-                onClick={() => setFilterDrawerOpen(false)}
-                aria-label="Close filter options"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400"
-              >
-                <X size={14} />
-              </button>
+          <div id="my-tasks-filter-panel" role="group" aria-label="Filter tasks" className="task-filter-popover absolute right-3 top-full z-30 mt-1.5 w-[292px] max-w-[calc(100vw_-_2.75rem)] rounded-[23px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4">
+            <div className="flex items-center justify-between px-2">
+              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Filter tasks</span>
+              <button type="button" onClick={() => {setFilterDrawerOpen(false);filterButtonRef.current?.focus();}} aria-label="Close filter options" className="grid h-8 w-8 place-items-center text-zinc-500 dark:text-zinc-400"><X size={14} /></button>
             </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <SelectFilter
-                label="Status"
-                icon={Target}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={[
-                  { value: 'all', label: 'All statuses' },
-                  ...Object.entries(STATUS).map(([value, item]) => ({
-                    value,
-                    label: item.label,
-                  })),
-                ]}
-              />
-
-              <SelectFilter
-                label="Priority"
-                icon={Flag}
-                value={priorityFilter}
-                onChange={setPriorityFilter}
-                options={[
-                  { value: 'all', label: 'All priorities' },
-                  ...Object.entries(PRIORITY).map(([value, item]) => ({
-                    value,
-                    label: item.label,
-                  })),
-                ]}
-              />
-
-              <SelectFilter
-                label="Project"
-                icon={ProjectIcon}
-                value={projectFilter}
-                onChange={setProjectFilter}
-                options={[
-                  { value: 'all', label: 'All projects' },
-                  ...projects.map((project) => ({
-                    value: String(project.id),
-                    label: project.code || project.title,
-                  })),
-                ]}
-              />
-
-              <SelectFilter
-                label="Sort tasks"
-                icon={ArrowDownUp}
-                value={sort}
-                onChange={setSort}
-                options={[
-                  { value: 'due_asc', label: 'Nearest due date' },
-                  { value: 'due_desc', label: 'Furthest due date' },
-                  { value: 'priority_desc', label: 'Highest priority' },
-                  { value: 'created_desc', label: 'Recently created' },
-                  { value: 'created_asc', label: 'Oldest first' },
-                ]}
-              />
+            <div className="task-filter-options max-h-[min(58dvh,390px)] space-y-0.5 overflow-y-auto pr-0.5">
+              {statusOptions.map(option => {
+                const selected = statusFilter === option.id;
+                const OptionIcon = option.icon;
+                return <button key={option.id} type="button" aria-pressed={selected} onClick={() => selectStatus(option.id)}
+                  className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition-colors sm:min-h-9', selected ? 'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white' : 'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}>
+                  <OptionIcon size={16} className={option.count ? ICON[option.tone] : 'text-zinc-400 dark:text-zinc-500'} />
+                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                  <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{option.count}</span>
+                  <span className="inline-flex w-4 shrink-0 justify-center">{selected && <CheckCircle2 size={13} className={ICON.emerald} />}</span>
+                </button>;
+              })}
+              <div className="mt-1 border-t border-zinc-100 pt-1 dark:border-zinc-800">
+                <button type="button" aria-expanded={advancedFilterOpen} onClick={() => setAdvancedFilterOpen(v => !v)}
+                  className="flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                  <FilterIcon size={15} className={ICON.neutral} /><span className="flex-1">More filters &amp; sort</span><ChevronDown size={13} className={cn('transition-transform', advancedFilterOpen && 'rotate-180')}/>
+                </button>
+                {advancedFilterOpen && <div className="space-y-2.5 px-2 pb-2 pt-1">
+                  <SelectFilter label="Priority" icon={Flag} value={priorityFilter} onChange={setPriorityFilter} options={[{ value:'all',label:'All priorities' },...Object.entries(PRIORITY).map(([value,item]) => ({value,label:item.label}))]} />
+                  <SelectFilter label="Project" icon={ProjectIcon} value={projectFilter} onChange={setProjectFilter} options={[{value:'all',label:'All projects'},...projects.map(project => ({value:String(project.id),label:project.title || project.code}))]} />
+                  <SelectFilter label="Sort within groups" icon={ArrowDownUp} value={sort} onChange={setSort} options={[
+                    {value:'updated_desc',label:'Recently updated'}, {value:'due_asc',label:'Nearest due date'}, {value:'due_desc',label:'Furthest due date'},
+                    {value:'priority_desc',label:'Highest priority'}, {value:'created_desc',label:'Recently created'}, {value:'created_asc',label:'Oldest first'}
+                  ]} />
+                  <label className="flex min-h-9 items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300"><input type="checkbox" checked={showCompleted} onChange={event => {setShowCompleted(event.target.checked);if(!event.target.checked && statusFilter==='completed') setStatusFilter('all');}} className="h-4 w-4 accent-[#3D5875]" /> Show completed tasks</label>
+                </div>}
+              </div>
             </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200/80 pt-3.5 dark:border-zinc-700/60">
-              <label className={cn('inline-flex cursor-pointer items-center gap-2 text-xs font-medium sm:text-sm', muted)}>
-                <input
-                  type="checkbox"
-                  checked={showCompleted}
-                  onChange={(event) => setShowCompleted(event.target.checked)}
-                  className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-400 dark:border-zinc-600 dark:bg-zinc-800"
-                />
-                <span className="text-zinc-700 dark:text-zinc-300">Show completed tasks</span>
-              </label>
-
-              <span className={cn('text-xs font-medium', muted)}>
-                {filteredTasks.length} of {tasks.length} tasks
-              </span>
+            <div className="mt-1 flex items-center justify-between gap-2 border-t border-zinc-100 px-2 pt-2 dark:border-zinc-800">
+              <button type="button" disabled={!hasFilters} onClick={clearFilters} className="min-h-9 px-2 text-xs font-semibold text-zinc-500 disabled:opacity-40 dark:text-zinc-400">Reset</button>
+              <button type="button" onClick={() => {setFilterDrawerOpen(false);filterButtonRef.current?.focus();}} className="min-h-9 rounded-full bg-[#3D5875] px-4 text-xs font-semibold text-white dark:bg-[#4B6582]">Done</button>
             </div>
           </div>
         )}
       </section>
 
       {/* Tasks list */}
-      <section id="your-tasks" className="scroll-mt-20 space-y-4">
+      <section id="your-tasks" className="scroll-mt-20 space-y-3">
         <div className="flex min-w-0 items-center justify-between gap-3 text-left">
           <div className="flex min-w-0 items-center gap-3">
             <span className={cn(iconBox, 'h-9 w-9')}>
@@ -1102,15 +1267,36 @@ export default function MyTasksPage() {
               </p>
             </div>
           </div>
-
+          {deletableTaskIds.length > 0 && <button type="button" aria-pressed={selectionMode} onClick={() => {
+            setSelectionMode(v => !v);
+            if (selectionMode) setSelectedIds([]);
+          }} disabled={bulkDelete.isPending} className={cn(secondaryButton, 'min-h-10 shrink-0 px-3 text-xs', selectionMode && 'bg-zinc-100 dark:bg-zinc-700')}>
+            {selectionMode ? <X size={14}/> : <CheckSquare size={15} className={ICON.sky}/>}
+            {selectionMode ? 'Cancel' : 'Select'}
+          </button>}
         </div>
 
+        {selectionMode && deletableTaskIds.length > 0 && (
+          <div className={cn(card, 'flex flex-wrap items-center justify-between gap-2 px-3 py-2')}>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold">
+              <input type="checkbox" checked={filteredTasks.some(task => deletableIds.has(task.id)) && filteredTasks.filter(task => deletableIds.has(task.id)).every(task => validSelectedIds.includes(task.id))} disabled={bulkDelete.isPending || !filteredTasks.some(task => deletableIds.has(task.id))} onChange={event => {
+                const visibleIds = filteredTasks.filter(task => deletableIds.has(task.id)).map(task => task.id);
+                setSelectedIds(old => event.target.checked ? [...new Set([...old, ...visibleIds])] : old.filter(id => !visibleIds.includes(id)));
+              }} className="h-4 w-4 accent-[#3D5875]" />
+              Select visible
+            </label>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">{validSelectedIds.length} selected</span>
+            <button type="button" onClick={() => openDeleteDialog(validSelectedIds)} disabled={!validSelectedIds.length || bulkDelete.isPending} className={cn(dangerButton, 'min-h-9 px-3 text-xs')}>
+              <Trash2 size={13} /> Remove selected
+            </button>
+          </div>
+        )}
         {!isError && tasks.length === 0 ? (
           <EmptyState />
         ) : !isError && filteredTasks.length === 0 ? (
           <EmptyState filtered onClear={clearFilters} />
         ) : !isError ? (
-          <div className="space-y-6">
+          <div className="space-y-4">
             {Object.entries(STATUS).map(([statusKey, config]) => {
               const groupTasks = filteredTasks.filter(
                 (task) => normalizeStatus(task.status) === statusKey,
@@ -1120,7 +1306,7 @@ export default function MyTasksPage() {
               const StatusIcon = config.icon;
 
               return (
-                <div key={statusKey} className="space-y-3">
+                <div key={statusKey} className="space-y-2.5">
                   <div className="flex items-center gap-2">
                     <span className={cn(iconBox, 'h-8 w-8')}>
                       <StatusIcon size={14} className={ICON[config.tone]} />
@@ -1134,9 +1320,9 @@ export default function MyTasksPage() {
                     <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                   </div>
 
-                  <div className="tasks-grid min-w-0 gap-3.5 sm:gap-4">
+                  <div className="tasks-grid min-w-0 gap-2.5 sm:gap-3">
                     {groupTasks.map((task) => (
-                      <TaskCard key={task.id} task={task} />
+                      <TaskCard key={task.id} task={task} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={openDeleteDialog} busy={bulkDelete.isPending || isFetching} />
                     ))}
                   </div>
                 </div>
@@ -1155,11 +1341,11 @@ export default function MyTasksPage() {
                   <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                 </div>
 
-                <div className="tasks-grid gap-3.5 sm:gap-4">
+                <div className="tasks-grid gap-2.5 sm:gap-3">
                   {filteredTasks
                     .filter((task) => !STATUS[normalizeStatus(task.status)])
                     .map((task) => (
-                      <TaskCard key={task.id} task={task} />
+                      <TaskCard key={task.id} task={task} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={openDeleteDialog} busy={bulkDelete.isPending || isFetching} />
                     ))}
                 </div>
               </div>
@@ -1170,11 +1356,12 @@ export default function MyTasksPage() {
 
       <DeleteTasksDialog
         count={pendingDeleteIds.length}
+        clearAll={pendingClearAll}
         pending={bulkDelete.isPending}
         error={deleteErrorDetails}
-        onClose={() => setPendingDeleteIds([])}
+        onClose={() => { setPendingDeleteIds([]); setPendingClearAll(false); }}
         onConfirm={() => {
-          if (pendingDeleteIds.length && !bulkDelete.isPending) bulkDelete.mutate(pendingDeleteIds);
+          if ((pendingClearAll || pendingDeleteIds.length) && !bulkDelete.isPending) bulkDelete.mutate({ ids: pendingDeleteIds, clearAll: pendingClearAll });
         }}
       />
     </div>

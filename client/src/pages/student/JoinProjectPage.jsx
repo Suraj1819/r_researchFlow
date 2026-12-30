@@ -1,9 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { api } from '../../lib/api';
+import { useAuth } from '../../features/auth/AuthContext';
+import { useProjectJoinRequests } from '../../lib/projectJoinRequests';
+import SharedRunningRabbit from '../../components/ui/RunningRabbit';
 import { cn, formatDate } from '../../lib/utils';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 
@@ -437,6 +440,7 @@ function normalizeProject(rawProject) {
       rawProject.join_code ||
       '',
     status: getProjectStatus(rawProject),
+    join_request_status: rawProject.join_request_status || rawProject.join_request?.status || null,
     visibility: normalizeVisibility(rawProject.visibility),
     project_type: rawProject.category?.name || rawProject.project_type || rawProject.type || (typeof rawProject.category === 'string' ? rawProject.category : '') || 'Academic project',
     stage: rawProject.stage || rawProject.current_stage || 'ideation',
@@ -651,6 +655,10 @@ function ProjectPreviewCard({
 
   const memberCount =
     Math.max(members.length, project.member_count ?? 0);
+  const requestStatus = project.join_request_status;
+  const pendingRequest = requestStatus === 'pending';
+  const rejectedRequest = requestStatus === 'rejected';
+  const joinLocked = project.join_requests_allowed === false;
   const stageLabel =
     STAGE_LABELS[project.stage] ||
     project.stage?.replaceAll('_', ' ') ||
@@ -728,9 +736,24 @@ function ProjectPreviewCard({
               </div>
             </div>
           </div>
+        ) : pendingRequest || rejectedRequest ? (
+          <div className={cn('join-project-option border p-4', pendingRequest ? 'border-amber-200 bg-amber-50/70 dark:border-amber-500/25 dark:bg-amber-500/10' : 'border-rose-200 bg-rose-50/70 dark:border-rose-500/25 dark:bg-rose-500/10')}>
+            <div className="flex items-start gap-3">
+              <span className={cn(iconBox,'h-10 w-10 bg-white/80 dark:bg-zinc-800')} data-tone={pendingRequest?'yellow':'red'}>
+                {pendingRequest?<PendingIcon size={19}/>:<AlertCircle size={19}/>}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-zinc-950 dark:text-white">{pendingRequest?'Request sent · Awaiting approval':'Request declined'}</p>
+                <p className={cn('mt-1 text-sm leading-5',muted)}>{pendingRequest?'The project owner has been notified. You can access the workspace only after approval.':'The owner declined this request. You have not been added to the team.'}</p>
+                <Link to="/app/invitations" className={cn(secondaryButton,'mt-3 min-h-10 text-xs')}>View invitations <ArrowRight size={14}/></Link>
+                {rejectedRequest && !joinLocked && <button type="button" onClick={onJoin} disabled={joining} className={cn(primaryButton,'mt-3 ml-2 min-h-10')}>{joining ? 'Sending…' : 'Request again'}</button>}
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="space-y-3 border-t border-zinc-100 pt-4 dark:border-white/[0.06]">
             {(project.ownership_mode === 'solo' || project.visibility === 'private') && <p className={cn('flex items-center gap-2 text-sm',muted)}><Lock size={15} className={ICON.violet}/>This project is private and cannot be joined.</p>}
+            {joinLocked ? <p className={cn('flex items-center gap-2 text-sm',muted)}><Lock size={15}/>This project is not accepting new join requests.</p> : <p className={cn('text-xs leading-5',muted)}>The project owner must approve your request before you can join.</p>}
             <div className="flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
@@ -744,18 +767,18 @@ function ProjectPreviewCard({
             <button
               type="button"
               onClick={onJoin}
-              disabled={joining || isDraftProject(project) || project.ownership_mode === 'solo' || project.visibility === 'private'}
+              disabled={joining || joinLocked || isDraftProject(project) || project.ownership_mode === 'solo' || project.visibility === 'private'}
               className={cn(primaryButton, 'min-h-11 w-full')}
             >
               {joining ? (
                 <>
                   <Loader2 size={16} className="animate-spin" />
-                  Joining...
+                  Sending request…
                 </>
               ) : (
                 <>
                   <UserPlus size={16} />
-                  Join Project
+                  Request to join
                 </>
               )}
             </button>
@@ -853,7 +876,7 @@ function EmptyProjectPreview({ error, onFocusInput }) {
   return <section className={cn(card,'join-empty-preview overflow-hidden')} aria-label="Project preview">
     <div className="flex min-w-0 items-center gap-3 px-4 py-4 sm:px-5">
       <span data-tone="violet" className={cn(iconBox,'h-11 w-11')}><FolderKanban size={20}/></span>
-      <div className="min-w-0"><h2 className="text-base font-semibold text-zinc-950 dark:text-white">Project preview</h2><p className={cn('mt-1 text-sm leading-5',muted)}>Review a project before joining.</p></div>
+      <div className="min-w-0"><h2 className="text-base font-semibold text-zinc-950 dark:text-white">Project preview</h2><p className={cn('mt-1 text-sm leading-5',muted)}>Review a project before requesting to join.</p></div>
     </div>
     <div className="flex flex-1 min-w-0 flex-col items-center justify-center px-5 py-10 text-center sm:px-8 sm:py-12">
       <span className={cn(iconBox,'h-16 w-16',error ? ICON.red : ICON.violet)}>{error ? <AlertCircle size={28}/> : <FileCode2 size={28}/>}</span>
@@ -871,7 +894,93 @@ function EmptyProjectPreview({ error, onFocusInput }) {
    Page
 ------------------------------------------------------- */
 
+function MyJoinRequests() {
+  const heading = "font-semibold text-zinc-950 dark:text-white break-words";
+  const TONES = {sky:"bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400",amber:"bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400",emerald:"bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",red:"bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400"};
+  const { session, profile } = useAuth();
+  const userId = session?.user?.id || profile?.id;
+  const client = useQueryClient();
+  const { query, sent, remove } = useProjectJoinRequests(userId, [], true);
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState('all');
+  const [limit, setLimit] = useState(5);
+  const retry = useMutation({
+    mutationFn: row => api.joinByCode(row.project.project_code),
+    onSuccess: async result => {
+      if (result?.status === 'pending') toast.success('Request sent. Awaiting approval.');
+      else if (result?.already_member) toast.info('You are already a member.');
+      else toast.error('Request was not renewed. Check the server migration.');
+      await Promise.all([client.invalidateQueries({queryKey:['project-join-requests',userId]}),client.invalidateQueries({queryKey:['projects']}),client.invalidateQueries({queryKey:['notifications']})]);
+    },
+    onError: error => toast.error(error.message || 'Could not send request.'),
+  });
+  const rows = sent.filter(row => status === 'all' || row.status === status);
+  const pending = sent.filter(row => row.status === 'pending').length;
+  const options = [
+    { value: 'all', label: 'All', glyph: FolderKanban, tone: 'sky' },
+    { value: 'pending', label: 'Pending', glyph: AlertCircle, tone: 'amber' },
+    { value: 'approved', label: 'Approved', glyph: CheckCircle2, tone: 'emerald' },
+    { value: 'rejected', label: 'Rejected', glyph: DeclinedIcon, tone: 'red' },
+  ];
+  const dateTime = value => value && Number.isFinite(new Date(value).getTime())
+    ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
+  return (
+    <section className={cn(card, 'overflow-hidden')}>
+      <div className="flex items-center gap-2 p-3 sm:px-5 sm:py-4">
+        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500">
+          <span className={cn(iconBox, 'h-11 w-11', TONES.sky)}><Users size={19}/></span>
+          <span className="min-w-0 flex-1"><span className={cn(heading, 'block text-base')}>My join requests</span><span className={cn('block text-xs', muted)}>{sent.length} {sent.length === 1 ? 'request' : 'requests'} · Track your responses</span></span>
+          {pending > 0 && <span className="rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{pending > 99 ? '99+' : pending}</span>}
+          <ChevronDown size={16} className={cn(ICON.neutral, 'transition-transform', open && 'rotate-180')}/>
+        </button>
+        <button type="button" aria-label="Refresh join requests" aria-busy={query.isFetching} disabled={query.isFetching} onClick={() => query.refetch()} className={cn(secondaryButton, 'h-11 w-11 shrink-0 px-0', query.isFetching && 'disabled:opacity-100')}>{query.isFetching ? <SharedRunningRabbit size={25}/> : <RefreshCw size={16} className={ICON.emerald}/>}</button>
+      </div>
+      {open && <div className="space-y-2 border-t border-zinc-100 p-2.5 dark:border-zinc-700/60 sm:px-4 sm:py-3">
+        <div className="min-w-0 max-w-full overflow-x-auto rounded-full border border-zinc-200 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden overscroll-x-contain dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" role="group" aria-label="Filter join requests">
+          <div className="flex divide-x divide-zinc-200 dark:divide-zinc-700/60" style={{ display: 'flex', width: '100%', minWidth: 720 }}>
+            {options.map(({value,label,glyph: Glyph,tone}) => {
+              const count = value === 'all' ? sent.length : sent.filter(r => r.status === value).length;
+              return <div key={value} className="min-w-0" style={{ flex: '1 0 180px', minWidth: 180 }}><button type="button" aria-pressed={status === value} onClick={() => {setStatus(value); setLimit(5);}} className="flex w-full min-h-10 min-w-[145px] items-center gap-2 whitespace-nowrap !rounded-none !border-0 !bg-transparent px-4 py-2 text-left text-xs sm:text-sm font-medium text-zinc-800 !shadow-none hover:!bg-transparent active:!bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-500 dark:text-zinc-200 sm:px-5">
+                <Glyph size={18} className={cn('shrink-0', ICON[count ? tone : 'neutral'])}/>
+                <span className="whitespace-nowrap">{value === 'all' ? 'Total' : label}</span>
+                <span className={cn('ml-auto shrink-0 text-sm font-semibold tabular-nums xl:text-base', count ? 'text-zinc-950 dark:text-white' : muted)}>{count}</span>
+              </button></div>;
+            })}
+          </div>
+        </div>
+        {query.isError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{query.error?.message || 'Unable to load requests.'}</p> : query.isLoading ? <div className={cn('flex items-center justify-center gap-2 py-5 text-sm',muted)}><SharedRunningRabbit size={32}/> Loading requests…</div> : rows.length === 0 ? <div className="flex items-center justify-center gap-2 py-2"><FolderKanban size={19} className={ICON.neutral}/><p className={cn('text-sm',muted)}>No requests to show.</p></div> : <div className="flex flex-col gap-2">
+          {rows.slice(0,limit).map(row => {
+            const meta = options.find(o => o.value === row.status) || options[0];
+            const Glyph = meta.glyph;
+            const tone = meta.tone;
+            const canRetry = row.status === 'rejected' && row.project?.join_requests_allowed && row.project?.project_code;
+            const sending = retry.isPending && retry.variables?.id === row.id;
+            return <article key={row.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[28px] border border-zinc-200/90 bg-white px-3.5 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 lg:flex-nowrap sm:px-4">
+              <span className={cn(iconBox,'h-10 w-10 rounded-full',TONES[tone])}><FolderKanban size={19}/></span>
+              <div className="min-w-0 flex-1 basis-[65%] lg:basis-auto">
+                <h3 className={cn(heading,'break-words text-sm leading-5')}>{row.project?.title || 'Project'}</h3>
+                <div className={cn('mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs',muted)}>
+                  <span className="inline-flex items-center gap-1 font-medium"><Hash size={12}/>{row.project?.project_code || '—'}</span>
+                  <span className="inline-flex items-center gap-1"><CalendarDays size={12}/>Requested: {dateTime(row.created_at)}</span>
+                  {row.responded_at && <span className="inline-flex items-center gap-1"><Glyph size={12}/>Responded: {dateTime(row.responded_at)}</span>}
+                </div>
+              </div>
+              <div className="flex w-full flex-col items-start gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-800 lg:w-auto lg:shrink-0 lg:flex-row lg:items-center lg:border-0 lg:pt-0">
+                <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold capitalize',TONES[tone])}><Glyph size={13}/>{row.status || 'Unknown'}</span>
+                <div className={cn("grid w-full gap-2 lg:flex lg:w-auto", row.already_member || canRetry ? "grid-cols-2" : "grid-cols-1")}>{row.already_member ? <Link className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')} to={`/app/projects/${row.project_id}`}>Open project <ArrowUpRight size={13}/></Link> : canRetry ? <button type="button" disabled={retry.isPending || remove.isPending} onClick={() => retry.mutate(row)} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')}>{sending ? <SharedRunningRabbit size={22}/> : <SubmittedIcon size={13} className={ICON.sky}/>} {sending ? 'Sending…' : 'Request again'}</button> : null}
+                <button type="button" disabled={remove.isPending || retry.isPending || query.isError} aria-busy={remove.isPending && remove.variables?.id === row.id} onClick={() => remove.mutate({direction:'sent',id:row.id})} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-3 !text-rose-600 dark:!text-rose-400 !border-rose-200 dark:!border-rose-500/30')}>{remove.isPending && remove.variables?.id === row.id ? <Loader2 size={14} className="animate-spin"/> : <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z"/></svg>} {remove.isPending && remove.variables?.id === row.id ? 'Deleting…' : 'Delete'}</button></div>
+              </div>
+            </article>;
+          })}
+        </div>}
+        {rows.length > limit && <div className="flex items-center justify-center gap-3"><span className={cn('text-xs',muted)}>{limit} of {rows.length}</span><button type="button" className={cn(secondaryButton,'min-h-9 px-4')} onClick={() => setLimit(n => n + 5)}>Show more <ChevronDown size={14}/></button></div>}
+      </div>}
+    </section>
+  );
+}
+
 export default function JoinProjectPage() {
+  const joinCache = useQueryClient();
   const pageRef = useRef(null);
 
   useLayoutEffect(() => {
@@ -944,7 +1053,7 @@ export default function JoinProjectPage() {
 
   const isAlreadyMember = useMemo(() => {
     if (!preview) return false;
-    if (preview.already_member === true) return true;
+    if (typeof preview.already_member === 'boolean') return preview.already_member;
 
     return allProjects.some((project) => {
       const sameId =
@@ -1013,7 +1122,7 @@ export default function JoinProjectPage() {
         return fail('This is a personal or private project and cannot be joined.');
       }
       setPreview(project);
-      if (!quiet) toast.success(knownMember ? 'Project found. You are already a member.' : 'Project found. Review the details before joining.');
+      if (!quiet) toast.success(knownMember ? 'Project found. You are already a member.' : 'Project found. Review the details before sending a request.');
       return { ok: true };
     } catch (error) {
       if (requestId !== lookupRequestRef.current) return { ok: false, cancelled: true };
@@ -1065,70 +1174,47 @@ export default function JoinProjectPage() {
   };
 
   const join = async () => {
-  if (!preview || loading) return;
-  if (isDraftProject(preview)) {
-    setPreview(null);
-    setLookupError(PROJECT_NOT_FOUND);
-    toast.error(PROJECT_NOT_FOUND);
-    return;
-  }
-
-  if (isAlreadyMember) {
-    openProject();
-    return;
-  }
-
-  if (preview.ownership_mode === 'solo' || preview.visibility === 'private') {
-    toast.error('This project cannot be joined.');
-    return;
-  }
-  setLoading(true);
-
-  try {
-    const projectCode = preview.code || code.trim();
-
-    if (typeof api.joinByCode !== 'function') {
-      throw new Error(
-        'joinByCode API is missing from api.js.',
-      );
-    }
-
-    // Recheck the latest server status before joining, even if the preview is stale.
-    const latest = normalizeProject(getProjectFromResponse(await api.getProjectByCode(projectCode)));
-    if (!latest || isDraftProject(latest) || (!latest.id && !latest.project_id && !latest.code)) {
-      setPreview(null);
-      setLookupError(PROJECT_NOT_FOUND);
-      toast.error(PROJECT_NOT_FOUND);
-      return;
-    }
-    if (latest.ownership_mode === 'solo' || latest.visibility === 'private') {
-      setPreview(null);
-      setLookupError('This project cannot be joined.');
+    if (!preview || loading || looking || refreshing) return;
+    if (isDraftProject(preview) || preview.ownership_mode === 'solo' || preview.visibility === 'private') {
       toast.error('This project cannot be joined.');
       return;
     }
-
-    const response = await api.joinByCode(projectCode);
-
-    toast.success(
-      response?.message ||
-        response?.data?.message ||
-        'Your request to join the project was submitted.',
-    );
-
-    await projectsQuery.refetch();
-
-    openProject(preview);
-  } catch (error) {
-    toast.error(
-      error?.response?.data?.message ||
-        error?.message ||
-        'Unable to join this project. Please try again.',
-    );
-  } finally {
-    setLoading(false);
-  }
-};
+    if (isAlreadyMember) {
+      openProject(preview);
+      return;
+    }
+    if (preview.join_request_status === 'pending' || preview.join_requests_allowed === false) return;
+    const projectCode = preview.code || code.trim();
+    const targetId = preview.id || preview.project_id;
+    setLoading(true);
+    try {
+      if (typeof api.joinByCode !== 'function') throw new Error('Join request API is not configured.');
+      const response = await api.joinByCode(projectCode);
+      await joinCache.invalidateQueries({queryKey:['project-join-requests']});
+      const result = response?.data && typeof response.data === 'object' ? response.data : response;
+      // A confirmed existing membership is the only successful response that enables Open Project.
+      // Sending a request must never navigate to the protected workspace.
+      if (result?.already_member === true) {
+        setPreview(current => current && String(current.id || current.project_id) === String(targetId)
+          ? {...current,already_member:true,join_request_status:null} : current);
+        toast.success('You are already a member of this project.');
+        await projectsQuery.refetch();
+        return;
+      }
+      const status = result?.status || result?.request?.status;
+      if (!['pending','rejected'].includes(status)) {
+        throw new Error('The server did not confirm a join request. Refresh the project and try again.');
+      }
+      setPreview(current => current && String(current.id || current.project_id) === String(targetId)
+        ? {...current,already_member:false,join_request_status:status,join_request:result.request || null} : current);
+      if (status === 'pending') toast.success('Request sent. Waiting for the project owner.');
+      else toast.info('This request has been declined.');
+    } catch (error) {
+      toast.error(error?.response?.data?.error?.message || error?.response?.data?.message || error?.message || 'Unable to send your join request.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const reset = () => {
     if (loading || refreshing) return;
@@ -1166,7 +1252,7 @@ export default function JoinProjectPage() {
                 Join a Project
               </h1>
               <p className={cn('mt-0.5 text-sm leading-5', muted)}>
-                Find and join a project using its Project ID.
+                Find a project by ID and request the owner’s approval.
               </p>
             </div>
           </div>
@@ -1308,7 +1394,7 @@ export default function JoinProjectPage() {
               {[
                 {Icon:Eye,tone:'sky',title:'Review project details',description:'Check the title, status, and team before joining.'},
                 {Icon:ShieldCheck,tone:'emerald',title:'Verify the right project',description:'Confirm the project details before submitting your request.'},
-                {Icon:Users,tone:'violet',title:'Collaborate with your team',description:'Access your project workspace after joining successfully.'},
+                {Icon:Users,tone:'violet',title:'Collaborate with your team',description:'Access the project workspace after the owner approves your request.'},
               ].map(({Icon:GuideIcon,tone,title,description})=>(
                 <div key={title} className="flex min-w-0 items-start gap-3">
                   <span className={cn(iconBox,'h-10 w-10',ICON[tone])}><GuideIcon size={17}/></span>
@@ -1340,6 +1426,7 @@ export default function JoinProjectPage() {
       </div>
 
       {/* Recent projects */}
+      <MyJoinRequests />
       <section className={cn(card, 'hidden min-w-0 overflow-hidden md:block')}>
         <div className={cn('flex flex-col gap-3 border-b p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5', panelSurface)}>
           <SectionHeading
