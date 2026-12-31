@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../../features/auth/AuthContext';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
+import RunningRabbit, { RabbitRefreshButton } from '../../components/ui/RunningRabbit';
 import StudentGroupBreadcrumb from '../student/StudentGroupBreadcrumb';
 import {
   root,
@@ -53,7 +54,6 @@ const Filter = solidIcon('rf-sliders.png', 'M3 5.6h4.8v2.2H3a1.1 1.1 0 0 1 0-2.2
 const LocationIcon = solidIcon('rf-building.png', 'M6 2.5h8A2 2 0 0 1 16 4.5V9h2.5a2 2 0 0 1 2 2v9.25a1.25 1.25 0 0 1-1.25 1.25H4.75A.75.75 0 0 1 4 20.75V4.5a2 2 0 0 1 2-2ZM7 6v2h2V6H7Zm4 0v2h2V6h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm5-2v2h2v-2h-2Zm0 4v2h2v-2h-2Z');
 const LayoutGrid = solidIcon('rf-view-grid.png', 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
 const List = solidIcon('rf-view-list.png', 'M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
-const Loader2 = solidIcon('rf-loader.png', 'M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z', 'evenodd', '');
 const LockKeyhole = solidIcon('rf-lock.png', 'M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z', 'evenodd');
 const PieChart = solidIcon('rf-status-overview.png', 'M11 2.25A9.75 9.75 0 1 0 21.75 13H15.9A4.15 4.15 0 1 1 11 8.1V2.25Zm2 0V11h8.75A9.75 9.75 0 0 0 13 2.25ZM13 4.9a7.2 7.2 0 0 1 5.9 5.9H13V4.9Z', 'evenodd', '');
 const RefreshCw = solidIcon('rf-refresh.png', 'M12 2.8a9.2 9.2 0 0 1 7.1 3.3V3.8h2.7v7h-7V8.1h2.8A6.5 6.5 0 0 0 5.6 10.5H2.85A9.2 9.2 0 0 1 12 2.8ZM21.15 13.5A9.2 9.2 0 0 1 4.9 17.9v2.3H2.2v-7h7v2.7H6.4a6.5 6.5 0 0 0 12-2.4Z', 'evenodd', '');
@@ -79,10 +79,26 @@ const pageStyles = `
     container: meeting-room / inline-size;
     padding-block-start: 0.25rem;
     padding-inline: clamp(0.35rem, 1.2%, 1.25rem);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: normal;
     min-inline-size: 0;
     max-inline-size: 100%;
     overflow-x: clip;
+    overflow-y: visible;
+  }
+
+  .meeting-room-page .meeting-hero-actions { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); width: 100%; }
+  .meeting-room-page .meeting-hero-actions > button { min-height: 46px; white-space: nowrap; }
+  .meeting-room-page .meeting-loading-content { min-height: max(340px, calc(100dvh - 13rem)); }
+  @media (max-width: 1023px) {
+    .meeting-room-page { padding-block-start: 0 !important; }
+    .meeting-room-page > .meeting-loading-content, .meeting-room-page > .meeting-hero { margin-top: 16px !important; }
+  }
+  @container meeting-room (max-width: 21rem) {
+    .meeting-room-page .meeting-hero-actions { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container meeting-room (min-width: 44rem) {
+    .meeting-room-page .meeting-hero-actions { width: auto; grid-template-columns: auto auto; }
   }
   .meeting-invitation-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -702,7 +718,7 @@ function MeetingHero({ counts, ready, fetching, onRefresh, onJoin, joinOpen }) {
         : 'No upcoming meetings right now.';
 
   return (
-    <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
+    <section className={cn(card, 'meeting-hero min-h-[80px] px-4 py-3.5 sm:px-5')}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span
@@ -736,26 +752,19 @@ function MeetingHero({ counts, ready, fetching, onRefresh, onJoin, joinOpen }) {
             aria-controls="join-meeting-panel"
             className={cn(
               primary,
-              'w-full gap-1.5 px-3 text-xs leading-tight sm:px-4 sm:text-sm',
+              'w-full gap-1.5 px-2 text-xs leading-tight sm:px-4 sm:text-sm',
             )}
           >
             <MeetingCodeIcon size={16} />
             <span className="min-w-0 text-center">Join by Meeting ID</span>
           </button>
-          <button
-            type="button"
+          <RabbitRefreshButton
             onClick={onRefresh}
-            disabled={fetching}
-            aria-label={fetching ? 'Refreshing meetings' : 'Refresh meetings'}
-            className={cn(secondary, 'w-full gap-2 px-3 text-xs sm:px-4 sm:text-sm')}
-          >
-            <RefreshCw
-              size={15}
-              aria-hidden="true"
-              className={cn(iconTone.emerald, fetching && 'motion-safe:animate-spin')}
-            />
-            <span className='hidden sm:inline'>{fetching ? 'Refreshing…' : 'Refresh'}</span>
-          </button>
+            refreshing={fetching}
+            size={28}
+            aria-label="Refresh meetings"
+            className={cn(secondary, 'w-full min-h-[46px] gap-1.5 px-2 text-xs sm:px-4 sm:text-sm')}
+          />
         </div>
       </div>
     </section>
@@ -1496,16 +1505,6 @@ function JoinMeetingPanel({
         </button>
       </div>
       <div className="space-y-4 p-4 sm:p-5">
-        {error && (
-          <p
-            id="meeting-find-error"
-            role="alert"
-            className="flex items-start gap-2 rounded-[24px] border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-          >
-            <AlertCircle size={17} />
-            {error}
-          </p>
-        )}
         <div className="meeting-join-controls grid min-w-0 gap-3">
           <p className={cn('text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
             Enter the meeting ID shared by your faculty to add the meeting to
@@ -1538,7 +1537,6 @@ function JoinMeetingPanel({
                   spellCheck={false}
                   aria-label="Meeting ID"
                   aria-invalid={Boolean(error)}
-                  aria-describedby={error ? "meeting-find-error" : undefined}
                   className="meeting-search-input min-h-10 min-w-0 w-full bg-transparent p-0 font-mono text-base font-medium text-zinc-950 placeholder:font-sans placeholder:font-normal placeholder:text-zinc-400 dark:text-white sm:text-sm"
                 />
                 {code && !searching && (
@@ -1559,11 +1557,7 @@ function JoinMeetingPanel({
               aria-busy={searching}
               className={cn(primary, 'w-full whitespace-nowrap')}
             >
-              {searching ? (
-                <Loader2 size={15} className="animate-spin" />
-              ) : (
-                <Search size={15} />
-              )}
+              <Search size={15} />
               {searching ? 'Searching…' : 'Find meeting'}
             </button>
           </form>
@@ -1571,13 +1565,15 @@ function JoinMeetingPanel({
         {searching && (
           <div
             role="status"
-            className={cn(
-              'flex items-center gap-2.5 rounded-[24px] border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700',
-              muted,
-            )}
+            aria-live="polite"
+            className="flex min-h-[160px] w-full flex-col items-center justify-center gap-3 rounded-[24px] border border-zinc-200 bg-white px-4 py-6 text-center dark:border-zinc-800 dark:bg-[#181818] sm:min-h-[200px]"
           >
-            <Loader2 size={17} className="animate-spin" />
-            Finding your meeting…
+            <span className="flex h-14 w-20 items-center justify-center text-zinc-600 dark:text-zinc-200">
+              <RunningRabbit size={56} running />
+            </span>
+            <span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
+              Finding your meeting…
+            </span>
           </div>
         )}
         {result && !searching && (
@@ -1809,13 +1805,10 @@ function MeetingCard({
             )}
             onClick={() => invitation.mutate(meeting.id)}
             disabled={invitation.isPending}
+            aria-busy={isUpdating}
           >
             {isUpdating ? (
-              <Loader2
-                size={15}
-                className="animate-spin"
-                aria-hidden="true"
-              />
+              <RunningRabbit size={28} running />
             ) : (
               <CheckCircle2 size={15} aria-hidden="true" />
             )}
@@ -2082,36 +2075,25 @@ function EmptyState({
 }
 
 function LoadingState() {
+  const ghost = 'rounded-full bg-zinc-200/80 dark:bg-zinc-700/65 motion-safe:animate-pulse';
   return (
-    <div
-      className="space-y-3"
-      role="status"
-      aria-label="Loading invitations"
-    >
-      <div className="meeting-invitation-grid grid gap-3">
-        {[1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className={cn(
-              card,
-              'h-44 animate-pulse bg-zinc-50 dark:bg-white/[0.02]',
-            )}
-          />
-        ))}
+    <div className="meeting-loading-content flex min-w-0 flex-col gap-3.5 sm:gap-5">
+      <div aria-hidden="true" className={cn(card, 'shrink-0 overflow-hidden')}>
+        <div className="flex items-center gap-3 border-b border-zinc-100 p-4 dark:border-zinc-700/60 sm:p-5">
+          <div className={cn(ghost, 'h-11 w-11 shrink-0')} />
+          <div className="min-w-0 flex-1 space-y-2"><div className={cn(ghost, 'h-3 w-3/4 max-w-[190px]')} /><div className={cn(ghost, 'h-2.5 w-2/5 max-w-[120px]')} /></div>
+          <div className={cn(ghost, 'h-6 w-6 shrink-0')} />
+        </div>
+        <div className="space-y-3 p-4 sm:p-5">
+          <div className="flex gap-2"><div className={cn(ghost, 'h-6 w-20')} /><div className={cn(ghost, 'h-6 w-24')} /></div>
+          <div className={cn(ghost, 'h-2.5 w-full')} /><div className={cn(ghost, 'h-2.5 w-2/3')} /><div className={cn(ghost, 'h-2 w-full')} />
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-zinc-100 bg-zinc-50/70 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/30"><div className={cn(ghost, 'h-8 w-1/3 max-w-[130px]')} /><div className={cn(ghost, 'h-8 w-24')} /></div>
       </div>
-      <p
-        className={cn(
-          'flex items-center justify-center gap-2 text-sm',
-          muted,
-        )}
-      >
-        <Loader2
-          size={16}
-          className="animate-spin text-indigo-500"
-          aria-hidden="true"
-        />
-        Loading invitations…
-      </p>
+      <div role="status" className={cn(card, 'flex min-h-[180px] flex-1 flex-col items-center justify-center gap-3 px-4 py-8 text-zinc-600 dark:text-zinc-200 sm:min-h-[240px]')}>
+        <span className="inline-flex h-16 w-20 items-center justify-center"><RunningRabbit size={64} running /></span>
+        <p className="text-center text-sm font-semibold">Loading meetings…</p>
+      </div>
     </div>
   );
 }
@@ -2280,6 +2262,8 @@ function MeetingList({ studentId }) {
 
   const activeStatus = filters.find(([id]) => values.status === id)?.[1];
 
+  if (meetingsQuery.isPending) return <LoadingState />;
+
   return (
     <>
       <MeetingHero
@@ -2368,9 +2352,7 @@ function MeetingList({ studentId }) {
           )}
         </div>
         <div className="space-y-4">
-          {meetingsQuery.isPending ? (
-            <LoadingState />
-          ) : meetingsQuery.isError && !meetingsQuery.data ? (
+          {meetingsQuery.isError && !meetingsQuery.data ? (
             <div role="alert">
               <EmptyState
                 icon={AlertCircle}
@@ -2381,15 +2363,7 @@ function MeetingList({ studentId }) {
                   'Could not load meeting invitations.'
                 }
                 action={
-                  <button
-                    type="button"
-                    onClick={refreshMeetings}
-                    disabled={meetingsQuery.isFetching}
-                    className={primary}
-                  >
-                    <RefreshCw size={15} aria-hidden="true" />
-                    Try again
-                  </button>
+                  <RabbitRefreshButton onClick={refreshMeetings} refreshing={meetingsQuery.isFetching} label="Try again" size={28} className={primary} />
                 }
               />
             </div>

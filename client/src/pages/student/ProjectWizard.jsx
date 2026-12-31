@@ -2,7 +2,7 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { mergePrefill, useAssistantPrefill } from '../../lib/assistantPrefill';
 import { Children, cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import RunningRabbit from '../../components/ui/RunningRabbit';
+import RunningRabbit, { RabbitRefreshButton } from '../../components/ui/RunningRabbit';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -48,7 +48,6 @@ const Search = solidIcon('rf-search.png', 'M10.3 2.2a8.1 8.1 0 1 0 4.9 14.56l4.7
 const User = solidIcon('rf-user.png', 'M12 2.75a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.25 19.25c0-3.35 3.32-6 7.75-6s7.75 2.65 7.75 6v.35c0 .91-.74 1.65-1.65 1.65H5.9c-.91 0-1.65-.74-1.65-1.65v-.35Z', 'nonzero');
 const Users = solidIcon('rf-users.png', 'M12 2.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5.5 19a6.5 6.5 0 0 1 13 0v1.4a1.35 1.35 0 0 1-1.35 1.35H6.85A1.35 1.35 0 0 1 5.5 20.4Z', 'evenodd', 'M4.45 5.5a3.05 3.05 0 1 0 .01 6.1 3.05 3.05 0 0 0-.01-6.1ZM19.55 5.5a3.05 3.05 0 1 0 .01 6.1 3.05 3.05 0 0 0-.01-6.1ZM4.4 13a4.7 4.7 0 0 0-4.2 4.7v1.2c0 .72.58 1.3 1.3 1.3h2.3V19a8.2 8.2 0 0 1 1.9-5.25ZM19.6 13a4.7 4.7 0 0 1 4.2 4.7v1.2c0 .72-.58 1.3-1.3 1.3h-2.3V19a8.2 8.2 0 0 0-1.9-5.25Z');
 const FileText = solidIcon('rf-file.png', 'M5 2h9l5 5v15H5Zm9 2v4h4ZM9 11l-3 3 3 3 1-1.2L8.2 14l1.8-1.8Zm6 0-1 1.2 1.8 1.8-1.8 1.8 1 1.2 3-3Z', 'evenodd');
-const Loader2 = solidIcon('rf-loader.png', 'M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z', 'evenodd', '');
 const Hash = solidIcon('rf-hash.png', 'M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z', 'evenodd');
 const CalendarDays = solidIcon('rf-calendar.png', 'M7 2a1.25 1.25 0 0 1 1.25 1.25v1.5h7.5v-1.5a1.25 1.25 0 1 1 2.5 0v1.5h1.5A2.25 2.25 0 0 1 22 7v2.3H2V7a2.25 2.25 0 0 1 2.25-2.25h1.5v-1.5A1.25 1.25 0 0 1 7 2ZM2 11h20v8.6a2.4 2.4 0 0 1-2.4 2.4H4.4A2.4 2.4 0 0 1 2 19.6Zm4 2.5v2.7h2.7v-2.7Zm4.65 0v2.7h2.7v-2.7Zm4.65 0v2.7H18v-2.7ZM6 18v2h2.7v-2Zm4.65 0v2h2.7v-2Z', 'evenodd', '');
 const BookOpen = solidIcon('rf-book-open.png', 'M2.3 4.3c3.7-1.2 6.6-.4 8.65 1.35v14.1C8.5 18.1 5.7 17.8 2.3 18.8Zm19.4 0c-3.7-1.2-6.6-.4-8.65 1.35v14.1c2.45-1.65 5.25-1.95 8.65-.95ZM4.5 7.75v1.4c1.65-.23 3.12.01 4.25.65V8.3c-1.35-.6-2.77-.77-4.25-.55Zm10.75.55v1.5c1.13-.64 2.6-.88 4.25-.65v-1.4c-1.48-.22-2.9-.05-4.25.55Z', 'evenodd', 'M2.3 20.3c3.4-1.05 6.2-.7 9.7 1.4 3.5-2.1 6.3-2.45 9.7-1.4V22c-3.5-1-6.3-.7-9.7 1.1C8.6 21.3 5.8 21 2.3 22Z');
@@ -60,7 +59,6 @@ const Trash2 = solidIcon('rf-trash.png', 'M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 
 const Eye = solidIcon('rf-eye.png', 'M12 4.75c4.9 0 8.7 3.05 10.4 6.55a1.6 1.6 0 0 1 0 1.4c-1.7 3.5-5.5 6.55-10.4 6.55S3.3 16.2 1.6 12.7a1.6 1.6 0 0 1 0-1.4C3.3 7.8 7.1 4.75 12 4.75Zm0 3.5a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z');
 const Clock3 = solidIcon('rf-clock.png', 'M12 3.2a8.8 8.8 0 1 0 8.8 8.8A8.81 8.81 0 0 0 12 3.2Zm0 2.6a6.2 6.2 0 1 1 0 12.4 6.2 6.2 0 0 1 0-12.4Zm-1.3 1.1a1.3 1.3 0 0 1 2.6 0v4.45l3.15 2a1.3 1.3 0 0 1-1.39 2.2L11.3 13.2a1.3 1.3 0 0 1-.6-1.1Z', 'evenodd', 'M12 1a11 11 0 0 1 11 11h-2.1A8.9 8.9 0 0 0 12 3.1Z');
 const Save = solidIcon('rf-save.png', 'M5.25 3h11.1c.6 0 1.17.24 1.59.66l2.4 2.4c.42.42.66.99.66 1.59v11.1A2.25 2.25 0 0 1 18.75 21H5.25A2.25 2.25 0 0 1 3 18.75V5.25A2.25 2.25 0 0 1 5.25 3ZM7 5v3.5h8V5H7Zm5 7.25a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z');
-const RefreshCw = solidIcon('rf-refresh.png', 'M12 2.8a9.2 9.2 0 0 1 7.1 3.3V3.8h2.7v7h-7V8.1h2.8A6.5 6.5 0 0 0 5.6 10.5H2.85A9.2 9.2 0 0 1 12 2.8ZM21.15 13.5A9.2 9.2 0 0 1 4.9 17.9v2.3H2.2v-7h7v2.7H6.4a6.5 6.5 0 0 0 12-2.4Z', 'evenodd', '');
 const AlertTriangle = solidIcon('rf-warning.png', 'M10.2 3.45a2.08 2.08 0 0 1 3.6 0l9.05 15.7A1.95 1.95 0 0 1 21.16 22H2.84a1.95 1.95 0 0 1-1.69-2.85Zm.45 5.9v4.4a1.35 1.35 0 1 0 2.7 0v-4.4a1.35 1.35 0 1 0-2.7 0Zm1.35 6.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z', 'evenodd', '');
 const ExternalLink = solidIcon('rf-arrow-up-right.png', 'M6 3h13a2 2 0 0 1 2 2v13a1.5 1.5 0 1 1-3 0V8.12L5.6 20.5 3.5 18.4 15.88 6H6a1.5 1.5 0 0 1 0-3Z', 'evenodd', '');
 const Inbox = solidIcon('rf-inbox.png', 'M4.75 3.5h14.5A2.25 2.25 0 0 1 21.5 5.75v12.5A2.25 2.25 0 0 1 19.25 20.5H4.75A2.25 2.25 0 0 1 2.5 18.25V5.75A2.25 2.25 0 0 1 4.75 3.5Zm.25 9.5v5.25h14V13h-3.6l-1.2 2.4a1 1 0 0 1-.9.55h-4.2a1 1 0 0 1-.9-.55L8.6 13H5Z');
@@ -100,12 +98,19 @@ const Palette = PenTool;
 const UserPlus = User;
 const Circle = ({ size = 16, className }) => <svg width={size} height={size} viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="8" /></svg>;
 
+function WizardRabbit({size=25,running=true}) {
+  return <span aria-hidden="true" className="pw-rabbit">
+    <RunningRabbit running={running} size={size} eyeColor="var(--pw-rabbit-eye)" />
+  </span>;
+}
+
 const layoutStyles = `
   .project-wizard {
     padding-block-start: 0.35rem;
     box-sizing: border-box;
     inline-size: 100%;
-    max-inline-size: none;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     container: project-wizard / inline-size;
     padding-inline: clamp(0.4rem, 1.2%, 1.25rem);
     overflow-wrap: normal;
@@ -123,6 +128,14 @@ const layoutStyles = `
     }
   }
 
+  /* Keep mobile bottom navigation clear of the final wizard action row. */
+  @media (max-width: 1023px) {
+    .project-wizard { padding-block-end: max(6rem, calc(5rem + env(safe-area-inset-bottom, 0px))); }
+  }
+  .project-wizard > :is(section,div,dl),
+  .project-wizard .project-wizard-body > *,
+  .project-wizard .project-wizard-form,
+  .project-wizard .project-wizard-summary { min-inline-size:0; max-inline-size:100%; }
   .project-wizard .wizard-card { border-radius: var(--wizard-card-radius); }
   .project-wizard .wizard-panel { border-radius: var(--wizard-panel-radius); }
   .project-wizard .pw-review-card { border-radius:var(--wizard-card-radius); }
@@ -194,7 +207,17 @@ const layoutStyles = `
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .project-wizard-form { container: project-form / inline-size; }
+  .project-wizard-form { container: project-form / inline-size; min-inline-size:0; }
+  .project-wizard .pw-adaptive-pair,
+  .project-wizard .pw-academic-grid { grid-template-columns:minmax(0,1fr); }
+  @container project-form (min-width:34rem) {
+    .project-wizard .pw-adaptive-pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @container project-form (min-width:44rem) {
+    .project-wizard .pw-academic-grid { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1.75rem; }
+  }
+  .project-wizard .pw-adaptive-pair > *,
+  .project-wizard .pw-academic-grid > * { min-width:0; }
 
   .project-overview {
     display: none;
@@ -216,12 +239,6 @@ const layoutStyles = `
   .project-wizard-form select { border-radius: 9999px; }
   .project-wizard-form p, .project-wizard-summary p,
   .project-wizard-form dd { overflow-wrap: anywhere; }
-
-  .pw-stepper-compact ol {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .pw-stepper-compact button { text-wrap: wrap; }
 
   .project-basics-grid,
   .project-fields-two,
@@ -250,7 +267,15 @@ const layoutStyles = `
 
   summary.pw-summary-toggle::-webkit-details-marker { display: none; }
 
+  .project-wizard .pw-progress-wide { display:none; }
+  .project-wizard .pw-progress-compact { display:inline-flex; }
+  .project-wizard .pw-progress-track { display:block; }
   @container project-wizard (min-width: 40rem) {
+    .project-wizard .pw-progress-wide { display:inline-flex; }
+    .project-wizard .pw-progress-compact { display:none; }
+    .project-wizard .pw-progress-track { display:none; }
+  }
+  @container project-wizard (min-width: 48rem) {
     .pw-stepper-full { display: block; }
     .pw-stepper-compact { display: none; }
   }
@@ -263,12 +288,10 @@ const layoutStyles = `
     .project-wizard-summary { position: sticky; top: calc(3.75rem + 3.5rem + 0.75rem); }
   }
 
-  @container project-wizard (min-width: 28rem) {
-    .pw-stepper-compact ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-
-  @container project-wizard (max-width: 40rem) {
-    .project-wizard .wizard-footer { position: static; }
+  /* The mobile/tablet footer stays in flow, not behind the floating app nav. */
+  .project-wizard .wizard-footer { position: static; }
+  @container project-wizard (min-width:64rem) {
+    .project-wizard .wizard-footer { position:sticky; bottom:0; }
   }
 
   @container project-wizard (min-width: 75rem) {
@@ -290,21 +313,73 @@ const layoutStyles = `
   }
 
 
-  .project-wizard .wizard-page-head { container:pw-header / inline-size; }
-  .pw-header-actions { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; width:100%; }
-  .pw-header-actions .pw-refresh { min-width:136px; flex:0 0 auto; min-height:44px; gap:.4rem; color:#3D5875; background:#fff; }
-  .pw-header-actions .pw-refresh[aria-busy="true"] { opacity:1; cursor:wait; border-color:#d7dfe7; color:#3D5875; }
-  .dark .pw-header-actions .pw-refresh { color:#c8d8e9; background:#232326; }
-  .dark .pw-header-actions .pw-refresh[aria-busy="true"] { border-color:#455365; }
-  .pw-refresh-icon { display:inline-flex; flex:0 0 25px; width:25px; height:22px; justify-content:center; align-items:center; }
-  .pw-header-actions .pw-copy { flex:1; min-width:0; overflow-wrap:anywhere; min-height:44px; }
-  @container pw-header (min-width: 46rem) {
-    .pw-header-actions { width:auto; max-width:55%; justify-content:flex-end; }
-    .pw-header-actions .pw-copy { flex:0 1 auto; }
+  /* Header layout is based on actual card content width, not viewport width.
+     The title never shares a row with a 100%-width actions block. */
+  .project-wizard .wizard-page-head { container:pw-header / inline-size; min-inline-size:0; }
+  .project-wizard .pw-header-layout {
+    display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:.875rem;
+    min-inline-size:0; max-inline-size:100%;
   }
-  @container pw-header (max-width: 23rem) {
-    .pw-header-actions { display:grid; grid-template-columns:minmax(0,1fr); }
-    .pw-header-actions .pw-refresh { width:100%; min-width:0; }
+  .project-wizard .pw-header-identity { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:.75rem; min-width:0; }
+  .project-wizard .pw-header-identity > * { min-width:0; }
+  .project-wizard .pw-header-title-row { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .6rem; min-width:0; }
+  .project-wizard .pw-header-title {
+    max-inline-size:100%; min-inline-size:0; flex:0 1 auto;
+    font-size:1.125rem; font-size:clamp(1.125rem,3.2cqi,1.5rem);
+    line-height:1.3; white-space:normal; word-break:normal; overflow-wrap:break-word;
+  }
+  .project-wizard .pw-header-description { display:none; margin-top:.25rem; white-space:normal; word-break:normal; overflow-wrap:break-word; }
+  .project-wizard .pw-header-actions {
+    display:grid; grid-template-columns:minmax(0,1fr); align-items:center;
+    gap:.5rem; min-width:0; width:100%; max-width:100%;
+  }
+  .project-wizard .pw-header-actions > * { width:100%; min-width:0; max-width:100%; }
+  .project-wizard .pw-header-actions .pw-refresh { min-height:44px; height:44px; padding-inline:.75rem; gap:.4rem; color:#3D5875; background:#fff; }
+  .project-wizard .pw-header-actions .pw-refresh[aria-busy="true"] { opacity:1; cursor:wait; border-color:#d7dfe7; color:#3D5875; }
+  .dark .project-wizard .pw-header-actions .pw-refresh { color:#c8d8e9; background:#232326; }
+  .dark .project-wizard .pw-header-actions .pw-refresh[aria-busy="true"] { border-color:#455365; }
+  /* The same mascot is used for both idle and active refresh states.
+     Fixed icon footprint prevents the button from resizing or jumping. */
+  .project-wizard .pw-rabbit { --pw-rabbit-eye:#ffffff; display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; line-height:1; vertical-align:middle; pointer-events:none; }
+  .dark .project-wizard .pw-rabbit { --pw-rabbit-eye:#18181b; }
+  .project-wizard .pw-rabbit-inverse .pw-rabbit { --pw-rabbit-eye:#3D5875; }
+  .dark .project-wizard .pw-rabbit-inverse .pw-rabbit { --pw-rabbit-eye:#4B6582; }
+  .project-wizard .pw-rabbit-refresh[aria-busy="true"] { opacity:1; cursor:wait; }
+  .project-wizard .pw-rabbit-refresh > span { flex-shrink:0; }
+  .project-wizard .pw-rabbit-loading { min-height:44px; display:flex; align-items:center; justify-content:center; gap:.5rem; min-width:0; }
+  .project-wizard .pw-header-actions .pw-copy {
+    display:inline-flex; flex-wrap:nowrap; align-items:center; justify-content:center;
+    gap:.5rem; padding-inline:.75rem; min-height:44px; height:44px; white-space:nowrap;
+  }
+  .project-wizard .pw-header-actions .pw-copy-code { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .project-wizard .pw-copy-icon { display:inline-flex; flex:0 0 25px; width:25px; align-items:center; justify-content:center; }
+  @container pw-header (min-width:20rem) {
+    .project-wizard .pw-header-layout[data-has-code="true"] .pw-header-actions { grid-template-columns:minmax(0,1fr) auto; }
+  }
+  @container pw-header (min-width: 25rem) {
+    .project-wizard .pw-header-description { display:block; }
+    .project-wizard .pw-header-layout[data-has-code="true"] .pw-header-actions { width:auto; justify-self:end; grid-template-columns:max-content max-content; }
+  }
+  @container pw-header (min-width: 34rem) {
+    .project-wizard .pw-header-layout[data-has-code="false"] { grid-template-columns:minmax(0,1fr) auto; }
+    .project-wizard .pw-header-layout[data-has-code="false"] .pw-header-actions { width:auto; min-width:8.5rem; }
+    .project-wizard .pw-header-identity { align-items:center; }
+  }
+  @container pw-header (min-width: 49rem) {
+    .project-wizard .pw-header-layout[data-has-code="true"] { grid-template-columns:minmax(0,1fr) auto; }
+    .project-wizard .pw-header-layout[data-has-code="true"] .pw-header-actions { width:auto; grid-template-columns:max-content max-content; }
+    .project-wizard .pw-header-layout[data-has-code="true"] .pw-copy { min-width:0; }
+  }
+  /* Skeleton uses the same responsive geometry, so loading cannot cause a
+     temporary overflow or a large header layout shift. */
+  .project-wizard .pw-header-skeleton-line { width:min(10rem,100%); }
+  .project-wizard .pw-header-skeleton-description { width:min(18rem,100%); }
+  .project-wizard .pw-skeleton-steps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  @container project-wizard (min-width:28rem) {
+    .project-wizard .pw-skeleton-steps { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  }
+  @container project-wizard (min-width:48rem) {
+    .project-wizard .pw-skeleton-steps { grid-template-columns:repeat(6,minmax(0,1fr)); }
   }
   .project-wizard .pw-stage-content > .wizard-panel { box-shadow:0 1px 2px rgb(0 0 0 / .025); }
   .project-wizard .pw-stage-content { min-width:0; }
@@ -316,12 +391,17 @@ const layoutStyles = `
   }
   .project-wizard .pw-stepper-compact ol::-webkit-scrollbar { display:none; }
   .project-wizard .pw-stepper-compact li { flex:0 0 auto; }
-  .project-wizard .pw-stepper-compact button { white-space:nowrap; text-wrap:nowrap; min-height:38px; border:0; padding-inline:.65rem; }
+  .project-wizard .pw-stepper-compact button { white-space:nowrap; text-wrap:nowrap; min-height:44px; border:0; padding-inline:.75rem; }
   .project-wizard .pw-stepper-compact button:disabled { opacity:.85; }
   .project-wizard .wizard-footer { border:1px solid #e4e4e7; border-radius:var(--wizard-panel-radius); margin-top:.75rem; }
   .dark .project-wizard .wizard-footer { border-color:#3f3f46; }
-  .project-wizard .wizard-footer button { line-height:1.25; }
-  @container project-form (max-width: 22rem) {
+  .project-wizard .wizard-footer button { line-height:1.25; min-width:0; white-space:normal; }
+  .project-wizard .wizard-footer button > span { min-width:0; overflow-wrap:break-word; }
+  .project-wizard .wizard-footer .pw-step-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  @container project-form (min-width:28rem) {
+    .project-wizard .wizard-footer .pw-step-actions[data-three="true"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  }
+  @container project-form (max-width: 27.99rem) {
     .project-wizard .wizard-footer .pw-step-actions[data-three="true"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .project-wizard .wizard-footer .pw-step-actions[data-three="true"] > :last-child { grid-column:1/-1; }
   }
@@ -397,7 +477,7 @@ const inputClass =
   'wizard-option min-h-11 w-full min-w-0 border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-400/15 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-rose-400 aria-[invalid=true]:focus:ring-rose-500/15 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-800 dark:focus:ring-zinc-400/15 sm:text-sm';
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-[#3D5875] bg-[#3D5875] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#324a63] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#3D5875]/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494] sm:px-5';
+  'pw-rabbit-inverse inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-[#3D5875] bg-[#3D5875] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#324a63] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#3D5875]/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494] sm:px-5';
 
 const secondaryButton =
   'inline-flex min-h-11 items-center justify-center gap-2 wizard-control border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-400/25 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/80 sm:px-4';
@@ -543,7 +623,7 @@ function AcademicInformation({ person, compact = false, collapsible = true, revi
     ['Academic year', person?.academic_year, Layers, 'violet'],
   ];
   const content = (
-    <div className={cn('grid min-w-0', review ? 'grid-cols-1' : 'border-t border-zinc-100 dark:border-zinc-700/70 lg:grid-cols-2 lg:gap-x-7')}>
+    <div className={cn('grid min-w-0', review ? 'grid-cols-1' : 'pw-academic-grid border-t border-zinc-100 dark:border-zinc-700/70')}>
       {(review ? [rows] : [rows.slice(0, 3), rows.slice(3)]).map((column, index) => (
         <dl key={index} className="min-w-0 divide-y divide-zinc-100 dark:divide-zinc-800">
           {column.map(([label, value, RowIcon, tone]) => {
@@ -616,12 +696,12 @@ function MemberLookupIndicator({ member }) {
   const matched = member.lookupStatus === 'found' && Boolean(member.student_id);
   const tip = loading ? 'Finding student profile…' : matched ? 'Student information matched' :
     member.lookupMessage || 'Not matched. You can continue with manual details.';
-  const Icon = loading ? Loader2 : matched ? CheckCircle2 : AlertTriangle;
+  const Icon = matched ? CheckCircle2 : AlertTriangle;
   return (
     <span className="group relative inline-flex shrink-0">
-      <button type="button" aria-label={tip} aria-describedby={id} aria-expanded={open} onClick={() => setOpen((v) => !v)} onBlur={() => setOpen(false)}
+      <button type="button" aria-label={tip} aria-busy={loading} aria-describedby={id} aria-expanded={open} onClick={() => setOpen((v) => !v)} onBlur={() => setOpen(false)}
         className={cn('flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400', loading ? 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800' : matched ? 'border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300')}>
-        <Icon size={17} className={loading ? 'animate-spin' : ''} />
+        {loading?<WizardRabbit size={25}/>:<Icon size={17}/>} 
       </button>
       <span id={id} role="tooltip" className={cn('pointer-events-none absolute right-0 top-full z-30 mt-2 w-52 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium leading-5 text-zinc-700 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200', open ? 'block' : 'hidden group-hover:block group-focus-within:block')}>{tip}</span>
     </span>
@@ -1011,7 +1091,7 @@ function WizardSelect({ id: controlId, value, onChange, children, disabled, labe
 }
 
 
-function Field({ label, required, error, hint, counter, children, className, icon: FieldIcon, filled = false, tone = 'sky' }) {
+function Field({ label, required, error, hint, counter, children, className, icon: FieldIcon, filled = false, tone = 'sky', processing=false, processingLabel='Loading…' }) {
   const generatedId = useId();
   const isControl =
     isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type);
@@ -1051,6 +1131,7 @@ function Field({ label, required, error, hint, counter, children, className, ico
       ) : (
         control
       )}
+      {processing&&<p role="status" className={cn('mt-1.5 flex min-w-0 items-center gap-1.5 text-xs',muted)}><WizardRabbit size={22}/> {processingLabel}</p>}
       {(error || hint || counter) && (
         <div className="mt-1.5 flex items-start justify-between gap-3 text-xs leading-5">
           <p
@@ -1344,28 +1425,30 @@ function ProjectWizardSkeleton({ pageRef, projectId }) {
         />
       </div>
 
-      <div className={cn(card, 'animate-pulse p-4 sm:p-6')}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3.5">
-            <div className="h-12 w-12 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-            <div className="space-y-2">
-              <div className="h-5 w-40 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-              <div className="h-3.5 w-32 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800 sm:w-64" />
+      <div className={cn(card, 'wizard-page-head p-4 sm:p-5')}>
+        <div className="pw-header-layout" data-has-code={projectId?'true':'false'}>
+          <div className="pw-header-identity">
+            <div className="h-10 w-10 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 sm:h-11 sm:w-11" />
+            <div className="min-w-0 space-y-2">
+              <div className="pw-header-skeleton-line h-5 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+              <div className="pw-header-skeleton-description h-3.5 rounded-full bg-zinc-100 dark:bg-zinc-800" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:flex">
-            <div className="h-10 w-24 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-            <div className="h-10 w-28 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="pw-header-actions">
+            {projectId&&<div className="h-11 animate-pulse rounded-full bg-zinc-100 dark:bg-zinc-800" />}
+            <div role="status" className={cn('pw-rabbit-loading rounded-full border border-zinc-200 dark:border-zinc-700 text-sm font-medium',muted)}>
+              <WizardRabbit size={30}/> Loading project…
+            </div>
           </div>
         </div>
       </div>
 
       <div className={cn(card, 'animate-pulse p-4 sm:p-5')}>
         <div className="flex items-center justify-between gap-3">
-          <div className="h-5 w-36 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-          <div className="h-4 w-24 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-5 w-36 min-w-0 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-4 w-24 min-w-0 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-6">
+        <div className="pw-skeleton-steps mt-4 grid gap-2">
           {[1, 2, 3, 4, 5, 6].map((item) => (
             <div key={item} className="h-10 rounded-full bg-zinc-100 dark:bg-zinc-800" />
           ))}
@@ -2530,8 +2613,8 @@ export default function ProjectWizard() {
       </div>
 
       <section className={cn(card, 'wizard-page-head px-4 py-3 sm:px-5 sm:py-3.5')}>
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="pw-header-layout" data-has-code={projectCode?'true':'false'}>
+          <div className="pw-header-identity">
             <span className={cn(iconBox, 'h-10 w-10 shrink-0 sm:h-11 sm:w-11', ICON.sky)}>
               {currentId ? (
                 <FileText aria-hidden="true" size={20} />
@@ -2540,15 +2623,15 @@ export default function ProjectWizard() {
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="min-w-0 break-words text-lg font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+              <div className="pw-header-title-row">
+                <h1 className="pw-header-title font-semibold tracking-tight text-zinc-950 dark:text-white">
                   {currentId ? 'Continue project setup' : 'Create a new project'}
                 </h1>
                 <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', TONES.neutral)}>
                   <Pencil aria-hidden="true" size={11} /> {editingFinalized ? 'Editing project' : 'Project draft'}
                 </span>
               </div>
-              <p className={cn('hidden text-xs leading-5 sm:block sm:text-sm', muted)}>
+              <p className={cn('pw-header-description text-xs leading-5 sm:text-sm', muted)}>
                 Define your project, add your team and review the details before submitting.
               </p>
             </div>
@@ -2560,26 +2643,28 @@ export default function ProjectWizard() {
                 type="button"
                 onClick={copyProjectId}
                 disabled={copyStatus === 'Copying…'} aria-busy={copyStatus === 'Copying…'}
-                data-copied={copyStatus === 'Copied'} className="pw-copy inline-flex min-h-10 min-w-0 flex-1 flex-wrap items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 sm:flex-none"
-                title="Copy project code"
+                data-copied={copyStatus === 'Copied'}
+                className="pw-copy rounded-full border border-zinc-200 bg-white text-sm font-medium text-zinc-600 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                title={copyStatus || 'Copy project ID: ' + projectCode}
+                aria-label={'Copy project ID ' + projectCode}
               >
-                <Hash aria-hidden="true" size={12} className={ICON.sky} />
-                <span className="hidden font-semibold sm:inline">Project ID</span>
-                <span className="min-w-0 break-all text-left font-mono">{projectCode}</span>
-                {copyStatus === 'Copying…' ? <Loader2 size={14} className="motion-safe:animate-spin"/> : copyStatus === 'Copied' ? <CheckCircle2 aria-hidden="true" size={14} /> : <Copy aria-hidden="true" size={13} className={ICON.sky} />}
-                <span aria-live="polite">{copyStatus || 'Copy'}</span>
+                <span className="pw-copy-code font-mono tabular-nums">{projectCode}</span>
+                <span className="pw-copy-icon">
+                  {copyStatus === 'Copying…' ? <WizardRabbit size={23}/> : copyStatus === 'Copied' ? <CheckCircle2 aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={15} className={ICON.sky} />}
+                </span>
+                <span className="sr-only" role="status">{copyStatus}</span>
               </button>
             )}
-            <button
-              type="button"
+            <RabbitRefreshButton
               onClick={handleRefresh}
+              refreshing={refreshing}
               disabled={busy || loadingProject}
-              aria-busy={refreshing} aria-label={refreshing ? 'Refreshing project' : 'Refresh project'}
+              aria-label="Refresh project"
+              busyLabel="Refreshing project…"
               className={cn(secondaryButton, 'pw-refresh whitespace-nowrap font-semibold')}
-            >
-              <span className="pw-refresh-icon">{refreshing ? <RunningRabbit size={25} eyeColor="#fff" /> : <RefreshCw size={17} />}</span>
-              <span aria-live="polite">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
-            </button>
+              size={30}
+              eyeColor="var(--pw-rabbit-eye, #3d5875)"
+            />
           </div>
         </div>
       </section>
@@ -2624,10 +2709,10 @@ export default function ProjectWizard() {
             </span>
           </h2>
 
-          <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-zinc-700 dark:text-zinc-300 sm:hidden">
+          <span className="pw-progress-compact shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
             Step {step}/{STEPS.length}
           </span>
-          <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium tabular-nums text-zinc-700 dark:text-zinc-300 sm:inline-flex">
+          <span className="pw-progress-wide shrink-0 items-center gap-2 whitespace-nowrap text-xs font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
             <span className="h-1.5 w-20 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
               <span
                 role="progressbar"
@@ -2644,7 +2729,7 @@ export default function ProjectWizard() {
         </div>
 
         <div className="pw-stepper-compact">
-          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800 sm:hidden">
+          <div className="pw-progress-track mb-3 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
             <div className="h-full rounded-full bg-[#3D5875] dark:bg-[#6885A5]" style={{ width: `${progressPercent}%` }} />
           </div>
           <ol className="gap-2" aria-label="Project setup steps">
@@ -3154,7 +3239,7 @@ export default function ProjectWizard() {
 
                 {customTechOpen && (
                   <div className={cn(mutedPanel, 'mt-3 space-y-3 p-3 sm:p-4')}>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="pw-adaptive-pair grid gap-3">
                       <label>
                         <span className={labelClass}>Technology name</span>
                         <input
@@ -3192,7 +3277,7 @@ export default function ProjectWizard() {
                         disabled={customTechBusy || saving || savingDraft || refreshing || !customTechName.trim()} aria-busy={customTechBusy}
                         onClick={addCustomTech}
                       >
-                        {customTechBusy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+                        {customTechBusy ? <WizardRabbit size={23}/> : <Plus size={14} aria-hidden="true" />}
                         {customTechBusy ? 'Adding…' : 'Add to project'}
                       </button>
                     </div>
@@ -3207,7 +3292,8 @@ export default function ProjectWizard() {
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-zinc-950 dark:text-white">Selected technologies</p>
-                    <p aria-live="polite" className={cn('text-xs', muted)}>
+                    <p aria-live="polite" className={cn('flex flex-wrap items-center gap-1 text-xs', muted)}>
+                      {(pendingTechKeys.length>0||removingTechKeys.length>0)&&<WizardRabbit size={22}/>}
                       {selectedTechs.length} selected{pendingTechKeys.length > 0 ? ` · ${pendingTechKeys.length} adding` : ''}{removingTechKeys.length > 0 ? ` · ${removingTechKeys.length} removing` : ''}
                     </p>
                   </div>
@@ -3238,7 +3324,7 @@ export default function ProjectWizard() {
                             className="inline-flex min-h-7 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-zinc-500 disabled:cursor-wait"
                             aria-label={removing ? `Removing ${technology.name}` : `Remove ${technology.name}`}
                           >
-                            {removing ? <><Loader2 size={13} className="motion-safe:animate-spin"/><span className="text-xs font-medium">Removing…</span></> : <X size={13}/>}
+                            {removing ? <><WizardRabbit size={21}/><span className="text-xs font-medium">Removing…</span></> : <X size={13}/>}
                           </button>
                         </li>
                       );
@@ -3253,13 +3339,13 @@ export default function ProjectWizard() {
                     <p className="text-sm font-semibold text-zinc-950 dark:text-white">Technology catalog</p>
                     <p className={cn('hidden text-xs sm:block', muted)}>Click Add to include a technology once in your project</p>
                   </div>
-                  <span className={cn('shrink-0 text-xs tabular-nums', muted)}>{fetchingTechnologies ? <span className="inline-flex items-center gap-1.5" role="status"><Loader2 size={13} className="motion-safe:animate-spin"/> Searching…</span> : `${catalogSource.length} available`}</span>
+                  <span className={cn('shrink-0 text-xs tabular-nums', muted)}>{fetchingTechnologies ? <span className="inline-flex items-center gap-1.5" role="status"><WizardRabbit size={21}/> Searching…</span> : `${catalogSource.length} available`}</span>
                 </div>
 
                 <div className="max-h-80 overflow-y-auto overscroll-contain sm:max-h-96">
                   {loadingTechnologies ? (
                     <div className="flex items-center justify-center gap-2 p-8 text-sm text-zinc-500">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Loading technologies…
+                      <WizardRabbit size={25}/> Loading technologies…
                     </div>
                   ) : catalogSource.length === 0 ? (
                     <div className={cn('flex flex-col items-center gap-2 p-8 text-center text-sm', muted)}>
@@ -3305,9 +3391,9 @@ export default function ProjectWizard() {
                                   : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/15 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
                             )}
                           >
-                            {isRemoving ? (<><Loader2 size={13} className="motion-safe:animate-spin"/><span>Removing…</span></>) : isProcessing ? (
+                            {isRemoving ? (<><WizardRabbit size={21}/><span>Removing…</span></>) : isProcessing ? (
                               <>
-                                <Loader2 aria-hidden="true" size={13} className="animate-spin" />
+                                <WizardRabbit size={21}/>
                                 <span>Adding…</span>
                               </>
                             ) : isAlreadyAdded ? (
@@ -3584,7 +3670,7 @@ export default function ProjectWizard() {
               {isFacultyProject && !alreadySubmitted && (
                 <div className={cn(innerCard, 'space-y-4 p-4 sm:p-6')}>
                   <SectionHeading icon={FacultyIcon} tone="violet" title="Who do you want to share this project with?" description="Assign one or more faculty members to review your project." filled={facultyReady} />
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="pw-adaptive-pair grid gap-2">
                     {[['auto', 'Automatic assignment'], ['manual', 'Select faculty manually']].map(([value, label]) => (
                       <button key={value} type="button" aria-pressed={facultyMode === value} onClick={() => setFacultyMode(value)} className={cn(secondaryButton, 'justify-start py-3', facultyMode === value && 'ring-2 ring-[#3D5875]/50')}>
                         {facultyMode === value ? <CheckCircle2 size={16} /> : <Circle size={16} />} {label}
@@ -3596,7 +3682,7 @@ export default function ProjectWizard() {
                       <p className="text-sm font-semibold">Matching faculty</p>
                       <p className={cn('mt-1 text-xs', muted)}>{[profile?.branch, profile?.semester, profile?.session_year, profile?.academic_year].filter(Boolean).join(' · ') || 'Complete your academic profile first.'}</p>
                       {defaultFacultyQuery.isFetching ? (
-                        <p role="status" className="mt-3 flex items-center gap-2 text-sm"><Loader2 size={15} className="motion-safe:animate-spin"/> Finding faculty…</p>
+                        <p role="status" className="mt-3 flex items-center gap-2 text-sm"><WizardRabbit size={25}/> Finding faculty…</p>
                       ) : defaultFacultyQuery.isError ? (
                         <p role="alert" className="mt-3 text-sm text-rose-600">{defaultFacultyQuery.error?.message || 'Unable to load faculty.'} <button type="button" className="underline" onClick={() => defaultFacultyQuery.refetch()}>Retry</button></p>
                       ) : defaultFaculty ? (
@@ -3610,7 +3696,7 @@ export default function ProjectWizard() {
                     <div className="space-y-3">
                       <div className="flex flex-wrap gap-2">
                         <input aria-label="Search faculty" className={cn(inputClass, 'min-w-0 flex-1')} placeholder="Name, Faculty ID or Staff ID" value={facultySearch} maxLength={100} onChange={(e) => setFacultySearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); searchFaculty(); } }} />
-                        <button type="button" className={primaryButton} disabled={facultySearch.trim().length < 2 || facultySearchQuery.isFetching} onClick={searchFaculty} aria-busy={facultySearchQuery.isFetching}>{facultySearchQuery.isFetching ? <><Loader2 size={15} className="motion-safe:animate-spin"/> Searching…</> : <><Search size={15}/> Search</>}</button>
+                        <button type="button" className={primaryButton} disabled={facultySearch.trim().length < 2 || facultySearchQuery.isFetching} onClick={searchFaculty} aria-busy={facultySearchQuery.isFetching}>{facultySearchQuery.isFetching ? <><WizardRabbit size={25}/> Searching…</> : <><Search size={15}/> Search</>}</button>
                       </div>
                       
                       {facultySearchQuery.isError && <p role="alert" className="text-sm text-rose-600">{facultySearchQuery.error?.message}</p>}
@@ -3705,7 +3791,7 @@ export default function ProjectWizard() {
                             </div>
                           </div>
 
-                          {member.lookupStatus === 'loading' && <p role="status" className={cn('mb-3 flex items-center gap-2 text-xs', muted)}><Loader2 size={14} className="motion-safe:animate-spin"/> Finding student profile…</p>}
+                          {member.lookupStatus === 'loading' && <p role="status" className={cn('mb-3 flex items-center gap-2 text-xs', muted)}><WizardRabbit size={23}/> Finding student profile…</p>}
                           {ownEntry && <p className={cn('mb-3 text-xs leading-5',muted)}>The owner appears once in Review, with these details. No duplicate invitation is sent.</p>}
                           {member.status === 'failed' && (
                             <p role="alert" className="mb-3 text-sm text-amber-700 dark:text-amber-300">
@@ -3738,7 +3824,7 @@ export default function ProjectWizard() {
                               />
                             </Field>
 
-                            <Field label="Branch" icon={GraduationCap} tone="violet" filled={Boolean(member.branch.trim())}>
+                            <Field label="Branch" icon={GraduationCap} tone="violet" filled={Boolean(member.branch.trim())} processing={departmentsLoading&&!departments.length} processingLabel="Loading branches…">
                               <select
                                 aria-label={`Branch for member ${index + 1}`}
                                 value={member.branch}
@@ -3806,7 +3892,7 @@ export default function ProjectWizard() {
                       disabled={busy || !members.some((member) => canInviteTeammate(member))}
                       className={cn(primaryButton, 'w-full max-w-full whitespace-nowrap sm:w-auto')}
                     >
-                      {inviting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+                      {inviting ? <WizardRabbit size={25}/> : <Send size={15} />}
                       {inviting ? 'Sending…' : 'Send invitations'}
                     </button>
                   </div>
@@ -3828,15 +3914,21 @@ export default function ProjectWizard() {
                           <p className={cn('hidden text-xs sm:block', muted)}>Track who has been invited</p>
                         </div>
                       </div>
-                      <button type="button" onClick={refreshInvitationsManually} disabled={loadingInvitations || refreshingInvitations || busy} aria-busy={refreshingInvitations || loadingInvitations} className={cn(ghostButton, 'shrink-0 whitespace-nowrap')} aria-label="Refresh invitations">
-                        {refreshingInvitations ? <RunningRabbit size={23} /> : loadingInvitations ? <Loader2 size={15} className="motion-safe:animate-spin"/> : <RefreshCw aria-hidden="true" size={15} />}
-                        <span>{refreshingInvitations ? 'Refreshing…' : loadingInvitations ? 'Loading…' : 'Refresh'}</span>
-                      </button>
+                      <RabbitRefreshButton
+                        onClick={refreshInvitationsManually}
+                        disabled={busy}
+                        refreshing={refreshingInvitations || loadingInvitations}
+                        aria-label="Refresh invitations"
+                        busyLabel={loadingInvitations ? 'Loading invitations…' : 'Refreshing invitations…'}
+                        refreshingLabel={loadingInvitations ? 'Loading…' : 'Refreshing…'}
+                        className={cn(ghostButton, 'pw-rabbit-refresh shrink-0 whitespace-nowrap')}
+                        size={26}
+                      />
                     </div>
 
                     {loadingInvitations && invitations.length === 0 ? (
                       <div className="flex items-center justify-center gap-2 wizard-option border border-zinc-200 bg-white p-6 text-sm text-zinc-500 dark:border-white/10 dark:bg-transparent">
-                        <Loader2 size={15} className="animate-spin" /> Loading invitations…
+                        <WizardRabbit size={25}/> Loading invitations…
                       </div>
                     ) : invitations.length === 0 ? (
                       <div className={cn('flex flex-col items-center gap-2 wizard-option border border-dashed border-zinc-300 bg-zinc-50/50 p-5 text-center text-sm dark:border-white/10 dark:bg-transparent', muted)}>
@@ -4116,11 +4208,11 @@ export default function ProjectWizard() {
                   className={cn(secondaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')}
                   aria-label="Save draft and exit"
                 >
-                  {savingDraft ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                  {savingDraft ? <WizardRabbit size={25}/> : <Save className="h-4 w-4 shrink-0" aria-hidden="true" />}
                   <span>{savingDraft ? 'Saving…' : editingFinalized ? 'Save changes' : 'Save draft'}</span>
                 </button>
                 <button type="button" onClick={goNext} disabled={busy} aria-busy={saving} className={cn(primaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')}>
-                  {saving && <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />}
+                  {saving && <WizardRabbit size={25}/>}
                   <span>{saving ? 'Saving…' : 'Continue'}</span>
                   {!saving && <ChevronRight className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />}
                 </button>
@@ -4134,7 +4226,7 @@ export default function ProjectWizard() {
                   className={cn(secondaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')}
                   aria-label="Save draft and exit"
                 >
-                  {savingDraft ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                  {savingDraft ? <WizardRabbit size={25}/> : <Save className="h-4 w-4 shrink-0" aria-hidden="true" />}
                   <span>{savingDraft ? 'Saving…' : editingFinalized ? 'Save changes' : 'Save draft'}</span>
                 </button>
                 <button
@@ -4144,7 +4236,7 @@ export default function ProjectWizard() {
                   className={cn(primaryButton, 'min-w-0 px-1.5 text-xs sm:text-sm')}
                 >
                   {saving ? (
-                    <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+                    <WizardRabbit size={25}/>
                   ) : form.visibility === 'faculty' ? (
                     <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
                   ) : (

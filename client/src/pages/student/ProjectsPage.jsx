@@ -16,7 +16,7 @@ import { useProjectJoinRequests } from '../../lib/projectJoinRequests';
 import { PROJECT_TYPES } from '../../schemas/project';
 import { formatDate, cn } from '../../lib/utils';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
-import RunningRabbit from '../../components/ui/RunningRabbit';
+import RunningRabbit, { RabbitRefreshButton } from '../../components/ui/RunningRabbit';
 
 /* -------------------------------------------------------
    Solid-Filled Geometric Icons
@@ -74,7 +74,6 @@ function solidIcon(file, path, rule = 'evenodd') {
 const ProjectNewIcon = solidIcon('rf-project-new.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm7 6.25a1 1 0 0 1 1 1v1.75h1.75a1 1 0 1 1 0 2H13v1.75a1 1 0 1 1-2 0V14.5H9.25a1 1 0 1 1 0-2H11v-1.75a1 1 0 0 1 1-1Z');
 const Hash = solidIcon('rf-hash.png', 'M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
 const FolderKanban = solidIcon('rf-projects.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
-const Loader2 = solidIcon('rf-loader.png', 'M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z');
 const ArrowUpRight = solidIcon('rf-arrow-up-right.png', 'M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
 const Copy = solidIcon('rf-copy.png', 'M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
 const Check = solidIcon('rf-check.png', 'M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
@@ -95,7 +94,6 @@ const X = solidIcon('rf-close.png', 'M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.
 const ChevronRight = solidIcon('rf-chevron-right.png', 'M8 3l9 9-9 9-2-2 7-7-7-7Z');
 const ChevronDown = solidIcon('rf-chevron-down.png', 'M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z');
 const BriefcaseBusiness = solidIcon('rf-project-type.png', 'M9 2h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2Zm0 2v2h6V4ZM4 12v2h7v2h2v-2h7v-2Z');
-const Edit3 = solidIcon('rf-edit.png', 'M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z');
 const Trash2 = solidIcon('rf-trash.png', 'M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z');
 const RefreshCw = solidIcon('rf-refresh.png', 'M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
 const LayoutGrid = solidIcon('rf-view-grid.png', 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
@@ -246,9 +244,18 @@ const layoutStyles = `
     gap: 8px;
   }
   .projects-hero-actions > :last-child { grid-column: 1 / -1; }
+  /* Reserve enough room for the shared Refreshing… label at narrow widths. */
+  @container projects (max-width: 20rem) {
+    .projects-hero-actions { grid-template-columns: minmax(0, 1fr); }
+  }
+  .projects-page .projects-rabbit-refresh[aria-busy="true"] {
+    cursor: wait;
+    opacity: 1;
+  }
   @container projects (min-width: 46rem) {
     .projects-hero-actions { display: flex; width: auto; flex-wrap: wrap; }
   }
+  .projects-card-actions > button { justify-content: center; text-align: center; }
   @media (max-width: 639px) {
     .projects-card-footer { display: grid; grid-template-columns: minmax(0, 1fr); }
     .projects-card-footer .projects-card-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -267,6 +274,49 @@ const layoutStyles = `
   @container projects (min-width: 60rem) {
     .projects-overview:not(.no-attention) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .projects-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  /* One matching ghost card on narrow screens, one per grid column otherwise. */
+  .projects-ghost-grid > :nth-child(n+2) { display:none; }
+  @container projects (min-width: 38rem) {
+    .projects-ghost-grid > :nth-child(2) { display:flex; }
+  }
+  @container projects (min-width: 60rem) {
+    .projects-ghost-grid > :nth-child(3) { display:flex; }
+  }
+  .projects-ghost-block {
+    display:block;
+    border-radius:9999px;
+    background:#e7e7ea;
+    animation:rfProjectsGhostPulse 1.65s ease-in-out infinite;
+  }
+  .dark .projects-ghost-block { background:#343438; }
+  @keyframes rfProjectsGhostPulse {
+    0%,100% { opacity:.65; }
+    50% { opacity:1; }
+  }
+
+  /* Portal controls preserve the semantic action colors in both themes. */
+  .rf-delete-confirm[aria-busy="true"] {
+    opacity:1!important;
+    cursor:wait!important;
+  }
+  .rf-edit-description {
+    border-radius:18px;
+    scrollbar-width:thin;
+    scrollbar-color:#a1a1aa transparent;
+  }
+  .dark .rf-edit-description { scrollbar-color:#52525b transparent; }
+
+  /* The shared rabbit gallops in place; its containing icon never travels. */
+  .projects-loading-runner { --projects-rabbit-eye:#ffffff; }
+  .dark .projects-loading-runner { --projects-rabbit-eye:#18181b; }
+  .projects-show-more[aria-busy="true"] {
+    cursor:wait!important;
+    opacity:1!important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .projects-ghost-block { animation:none!important; }
   }
 
   /* Mobile filter drawer vs Desktop inline pills */
@@ -455,7 +505,8 @@ const SORTS = [
   { id: 'status', label: 'By status' },
 ];
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 6;
+const SHOW_MORE_FEEDBACK_MS = 420;
 const initialForm = { title: '', short_description: '', project_type: '' };
 
 /* -------------------------------------------------------
@@ -508,9 +559,23 @@ function projectScope(project) {
   if (project.visibility === 'private') return 'personal';
   return 'other';
 }
+function getProjectEditTone(project) {
+  // Status takes priority over ownership so an approved team project is green,
+  // not yellow. All known tones come from the same palette as status badges.
+  return getStatusMeta(getProjectStatus(project)).tone;
+}
+
+function ProjectEditGlyph({ project, size = 18 }) {
+  const tone = getProjectEditTone(project);
+  // Use the original filled icon geometry with currentColor to avoid PNG hue-filter drift.
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"
+    className={cn('shrink-0', ICON[tone])} aria-hidden="true" focusable="false">
+    <path d="M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z"/>
+  </svg>;
+}
+
 function ProjectFolder({ project, size }) {
-  const status = getProjectStatus(project);
-  const tone = ({ approved: 'emerald', rejected: 'red', draft: 'neutral', archived: 'neutral', personal: 'violet', team_project: 'yellow' })[status] || PROJECT_SCOPES.find(item => item.id === projectScope(project))?.tone || 'neutral';
+  const tone = getProjectEditTone(project);
   return (
     <span className={cn(iconBox, 'h-11 w-11', TONES[tone])}>
       <FolderOpen size={size} aria-hidden="true" className={ICON[tone]} style={tone === 'violet' ? { '--rf-project-image-tone': 'brightness(0) saturate(100%) invert(35%) sepia(94%) saturate(2500%) hue-rotate(245deg) brightness(95%) contrast(95%)' } : undefined} />
@@ -941,16 +1006,87 @@ function ActionButtons({ project, onEdit, onDelete, isDeleting }) {
     <div className="projects-card-actions flex shrink-0 items-center gap-2" onClick={(event) => event.stopPropagation()}>
       <button type="button"
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(project); }}
+        disabled={isDeleting}
         className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}>
-        <Edit3 size={14} className="text-violet-600 dark:text-violet-400" /> Edit
+        <ProjectEditGlyph project={project} size={14} /> Edit
       </button>
       <button type="button"
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDelete(project, event.currentTarget); }}
         disabled={isDeleting}
         aria-haspopup="dialog"
-        className="projects-control inline-flex min-h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:border-rose-300 hover:text-rose-600 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-rose-500/50 dark:hover:text-rose-400">
+        className="projects-control inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:border-rose-300 hover:text-rose-600 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-rose-500/50 dark:hover:text-rose-400">
         <Trash2 size={14} className="project-danger-glyph text-rose-600 dark:text-rose-400" /> Delete
       </button>
+    </div>
+  );
+}
+
+/* Loading placeholders mirror the real card/list layout, without fake interactive buttons. */
+function GhostBlock({ className = '' }) {
+  return <span className={cn('projects-ghost-block', className)}/>;
+}
+
+function ProjectGhost({ view }) {
+  if (view === 'list') {
+    return (
+      <div className={cn(card, 'flex min-w-0 items-center gap-3 p-4 sm:gap-4 sm:p-5')}>
+        <GhostBlock className="h-11 w-11 shrink-0"/>
+        <div className="min-w-0 flex-1 space-y-2">
+          <GhostBlock className="h-3 w-3/5 max-w-[210px]"/>
+          <GhostBlock className="h-2.5 w-2/5 max-w-[120px]"/>
+          <div className="flex items-center gap-2 pt-1">
+            <GhostBlock className="h-5 w-16"/>
+            <GhostBlock className="h-5 w-20"/>
+          </div>
+        </div>
+        <GhostBlock className="hidden h-9 w-24 shrink-0 sm:block"/>
+      </div>
+    );
+  }
+  return (
+    <div className={cn(card, 'flex min-w-0 flex-col overflow-hidden')}>
+      <div className="flex items-center gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
+        <GhostBlock className="h-11 w-11 shrink-0"/>
+        <div className="min-w-0 flex-1 space-y-2">
+          <GhostBlock className="h-3 w-3/4 max-w-[185px]"/>
+          <GhostBlock className="h-2.5 w-2/5 max-w-[110px]"/>
+        </div>
+        <GhostBlock className="h-6 w-6 shrink-0"/>
+      </div>
+      <div className="space-y-3 p-4">
+        <div className="flex gap-2">
+          <GhostBlock className="h-6 w-20"/>
+          <GhostBlock className="h-6 w-24"/>
+        </div>
+        <div className="space-y-2">
+          <GhostBlock className="h-2.5 w-full"/>
+          <GhostBlock className="h-2.5 w-2/3"/>
+        </div>
+        <GhostBlock className="h-1.5 w-full"/>
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40 sm:px-5">
+        <GhostBlock className="h-8 w-[42%] max-w-[130px]"/>
+        <div className="flex min-w-0 flex-1 justify-end gap-2">
+          <GhostBlock className="h-8 w-12"/>
+          <GhostBlock className="h-8 w-12"/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProjectsGhostLoading({ view }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3 sm:gap-4" style={{ minHeight: 'max(280px, calc(100dvh - 12rem))' }}>
+      <div aria-hidden="true" className="w-full min-w-0 shrink-0">
+        <ProjectGhost view={view}/>
+      </div>
+      <div role="status" className={cn(card, 'flex min-h-[180px] w-full min-w-0 flex-1 flex-col items-center justify-center gap-3 px-4 py-8 sm:min-h-[240px] sm:gap-4')}>
+        <span aria-hidden="true" className="projects-loading-runner inline-flex h-16 w-20 shrink-0 items-center justify-center text-zinc-600 dark:text-zinc-300">
+          <RunningRabbit size={64} running={true} eyeColor="var(--projects-rabbit-eye, #3d5875)"/>
+        </span>
+        <p className={cn('text-center text-sm leading-5', heading)}>Loading projects…</p>
+      </div>
     </div>
   );
 }
@@ -1202,14 +1338,15 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
     const panel = panelRef.current;
     function positionPanel() {
       const rect = anchor.getBoundingClientRect();
-      const width = Math.min(272, document.documentElement.clientWidth - 16);
+      const width = Math.min(320, document.documentElement.clientWidth - 16);
       panel.style.width = `${width}px`;
       const left = Math.max(8, Math.min(rect.right - width, document.documentElement.clientWidth - width - 8));
       const above = rect.top - panel.offsetHeight - 8;
       const preferredTop = above >= 8 ? above : rect.bottom + 8;
       const top = Math.max(8, Math.min(preferredTop, window.innerHeight - panel.offsetHeight - 8));
-      panel.style.left = `${left}px`;
-      panel.style.top = `${top}px`;
+      const mobile = window.matchMedia("(max-width: 639px)").matches;
+      panel.style.left = `${mobile ? (document.documentElement.clientWidth - width) / 2 : left}px`;
+      panel.style.top = `${mobile ? Math.max(8, (window.innerHeight - panel.offsetHeight) / 2) : top}px`;
     }
     positionPanel();
     const observer = new ResizeObserver(positionPanel);
@@ -1239,25 +1376,37 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
   }, [anchor, onCancel]);
 
   return createPortal(
+    <>
+    <div aria-hidden="true" className="fixed inset-0 z-[9999] bg-black/40 sm:hidden" />
     <div
       ref={panelRef}
       role="dialog"
       aria-label="Delete project confirmation"
       aria-busy={pending}
-      className="fixed z-[100] max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-[26px] border border-zinc-200 bg-white p-3 text-zinc-950 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-white sm:rounded-[30px]"
+      className="fixed z-[10000] max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-[24px] border border-zinc-200 bg-white p-4 text-zinc-950 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-white sm:rounded-[26px]"
     >
-      <p className="text-sm font-semibold">Delete project?</p>
-      <p className={cn('mt-1 break-words text-xs', muted)}>{title || 'This project'}</p>
-      {error && <p role="alert" className="mt-2 break-words text-xs text-rose-700 dark:text-rose-300">{error}</p>}
-      <div className="mt-3 flex justify-end gap-2">
-        <button ref={cancelRef} type="button" onClick={onCancel} disabled={pending} className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}>
+      <div className="flex min-w-0 items-start gap-3">
+        <span className={cn(iconBox, 'h-10 w-10', TONES.red)}><Trash2 size={18} className={ICON.red}/></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold leading-5">Delete project?</p>
+          <p className={cn('mt-1 break-words text-xs leading-5', muted)}>{title || 'This project'}</p>
+        </div>
+      </div>
+      {error && <p role="alert" className="mt-3 break-words rounded-xl bg-rose-50 p-2.5 text-xs text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>}
+      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+        <button ref={cancelRef} type="button" onClick={onCancel} disabled={pending}
+          className={cn(secondaryButton, 'min-h-11 w-full px-2 text-xs')}>
           Cancel
         </button>
-        <button type="button" onClick={onConfirm} disabled={pending} className={cn(primaryButton, 'min-h-9 px-3 text-xs')}>
-          {pending ? 'Deleting…' : 'Delete'}
+        <button type="button" onClick={onConfirm} disabled={pending} aria-busy={pending}
+          className={cn(buttonBase, 'rf-delete-confirm min-h-11 w-full gap-1.5 whitespace-nowrap border border-rose-600 bg-rose-600 px-2 text-xs text-white hover:bg-rose-700 dark:border-rose-600 dark:bg-rose-600 dark:hover:bg-rose-700', pending && 'disabled:!opacity-100 disabled:!cursor-wait')}
+          style={pending ? { opacity: 1, cursor: 'wait' } : undefined}>
+          {pending ? <RunningRabbit size={24} eyeColor="#be123c"/> : <Trash2 size={14}/>}
+          <span role={pending ? 'status' : undefined}>{pending ? 'Deleting…' : 'Delete'}</span>
         </button>
       </div>
-    </div>,
+    </div>
+    </>,
     document.body,
   );
 }
@@ -1326,7 +1475,15 @@ function MyJoinRequests() {
           {pending > 0 && <span className="rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{pending > 99 ? '99+' : pending}</span>}
           <ChevronDown size={16} className={cn(ICON.neutral, 'transition-transform', open && 'rotate-180')}/>
         </button>
-        <button type="button" aria-label="Refresh join requests" aria-busy={query.isFetching} disabled={query.isFetching} onClick={() => query.refetch()} className={cn(secondaryButton, 'h-11 w-11 shrink-0 px-0', query.isFetching && 'disabled:opacity-100')}>{query.isFetching ? <RunningRabbit size={25}/> : <RefreshCw size={16} className={ICON.emerald}/>}</button>
+        <RabbitRefreshButton
+          iconOnly
+          size={28}
+          disabled={query.isFetching}
+          onClick={() => query.refetch({ cancelRefetch: false })}
+          aria-label="Refresh join requests"
+          busyLabel="Refreshing join requests…"
+          className={cn(secondaryButton, 'projects-rabbit-refresh h-11 w-11 shrink-0 px-0 !text-emerald-600 dark:!text-emerald-400')}
+        />
       </div>
       {open && <div className="space-y-2 border-t border-zinc-100 p-2.5 dark:border-zinc-700/60 sm:px-4 sm:py-3">
         <div className="min-w-0 max-w-full overflow-x-auto rounded-full border border-zinc-200 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden overscroll-x-contain dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" role="group" aria-label="Filter join requests">
@@ -1341,7 +1498,7 @@ function MyJoinRequests() {
             })}
           </div>
         </div>
-        {query.isError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{query.error?.message || 'Unable to load requests.'}</p> : query.isLoading ? <div className={cn('flex items-center justify-center gap-2 py-5 text-sm',muted)}><RunningRabbit size={32}/> Loading requests…</div> : rows.length === 0 ? <div className="flex items-center justify-center gap-2 py-2"><FolderKanban size={19} className={ICON.neutral}/><p className={cn('text-sm',muted)}>No requests to show.</p></div> : <div className="flex flex-col gap-2">
+        {query.isError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{query.error?.message || 'Unable to load requests.'}</p> : query.isLoading ? <div role="status" className={cn('flex items-center justify-center gap-2 py-5 text-sm',muted)}><RunningRabbit size={32}/> Loading requests…</div> : rows.length === 0 ? <div className="flex items-center justify-center gap-2 py-2"><FolderKanban size={19} className={ICON.neutral}/><p className={cn('text-sm',muted)}>No requests to show.</p></div> : <div className="flex flex-col gap-2">
           {rows.slice(0,limit).map(row => {
             const meta = options.find(o => o.value === row.status) || options[0];
             const Glyph = meta.glyph;
@@ -1360,8 +1517,8 @@ function MyJoinRequests() {
               </div>
               <div className="flex w-full flex-col items-start gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-800 lg:w-auto lg:shrink-0 lg:flex-row lg:items-center lg:border-0 lg:pt-0">
                 <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold capitalize',TONES[tone])}><Glyph size={13}/>{row.status || 'Unknown'}</span>
-                <div className={cn("grid w-full gap-2 lg:flex lg:w-auto", row.already_member || canRetry ? "grid-cols-2" : "grid-cols-1")}>{row.already_member ? <Link className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')} to={`/app/projects/${row.project_id}`}>Open project <ArrowUpRight size={13}/></Link> : canRetry ? <button type="button" disabled={retry.isPending || remove.isPending} onClick={() => retry.mutate(row)} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')}>{sending ? <RunningRabbit size={22}/> : <Send size={13} className={ICON.sky}/>} {sending ? 'Sending…' : 'Request again'}</button> : null}
-                <button type="button" disabled={remove.isPending || retry.isPending || query.isError} aria-busy={remove.isPending && remove.variables?.id === row.id} onClick={() => remove.mutate({direction:'sent',id:row.id})} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-3 !text-rose-600 dark:!text-rose-400 !border-rose-200 dark:!border-rose-500/30')}>{remove.isPending && remove.variables?.id === row.id ? <Loader2 size={14} className="animate-spin"/> : <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z"/></svg>} {remove.isPending && remove.variables?.id === row.id ? 'Deleting…' : 'Delete'}</button></div>
+                <div className={cn("grid w-full gap-2 lg:flex lg:w-auto", row.already_member || canRetry ? "grid-cols-2" : "grid-cols-1")}>{row.already_member ? <Link className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')} to={`/app/projects/${row.project_id}`}>Open project <ArrowUpRight size={13}/></Link> : canRetry ? <button type="button" disabled={retry.isPending || remove.isPending} aria-busy={sending} onClick={() => retry.mutate(row)} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')}>{sending ? <RunningRabbit size={22}/> : <Send size={13} className={ICON.sky}/>} {sending ? 'Sending…' : 'Request again'}</button> : null}
+                <button type="button" disabled={remove.isPending || retry.isPending || query.isError} aria-busy={remove.isPending && remove.variables?.id === row.id} onClick={() => remove.mutate({direction:'sent',id:row.id})} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-3 !text-rose-600 dark:!text-rose-400 !border-rose-200 dark:!border-rose-500/30')}>{remove.isPending && remove.variables?.id === row.id ? <RunningRabbit size={21}/> : <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z"/></svg>} {remove.isPending && remove.variables?.id === row.id ? 'Deleting…' : 'Delete'}</button></div>
               </div>
             </article>;
           })}
@@ -1394,7 +1551,15 @@ export default function ProjectsPage() {
   const [sort, setSort] = useState('recent');
   const [view, setView] = useState('grid');
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const moreTimer = useRef(null);
+  const moreLock = useRef(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  useEffect(() => () => {
+    clearTimeout(moreTimer.current);
+    moreLock.current = false;
+  }, []);
 
   const [editingProject, setEditingProject] = useState(null);
   const [editForm, setEditForm] = useState(initialForm);
@@ -1402,7 +1567,7 @@ export default function ProjectsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteError, setDeleteError] = useState('');
 
-  const { data, isLoading, error, refetch, isFetching, isRefetching } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['projects'],
     queryFn: () => api.listProjects(),
     refetchInterval: false,
@@ -1492,6 +1657,32 @@ export default function ProjectsPage() {
   }, [projects, filter, scope, search, sort]);
 
   const shownProjects = filteredProjects.slice(0, visible);
+  const canShowMore = shownProjects.length < filteredProjects.length;
+  const canShowLess = shownProjects.length > PAGE_SIZE;
+
+  function resetVisible() {
+    clearTimeout(moreTimer.current);
+    moreTimer.current = null;
+    moreLock.current = false;
+    setLoadingMore(false);
+    setVisible(PAGE_SIZE);
+  }
+
+  function showMoreProjects() {
+    if (moreLock.current || !canShowMore) return;
+    moreLock.current = true;
+    setLoadingMore(true);
+    // Projects are already cached: a short animation lets the reveal feel deliberate,
+    // without another request or a fake network fetch.
+    const delay = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 0 : SHOW_MORE_FEEDBACK_MS;
+    moreTimer.current = setTimeout(() => {
+      moreTimer.current = null;
+      setVisible(previous => previous + PAGE_SIZE);
+      setLoadingMore(false);
+      moreLock.current = false;
+    }, delay);
+  }
   const hasFilters = Boolean(search.trim()) || filter !== 'all' || scope !== 'all' || sort !== 'recent';
   const dash = isLoading || (!data && Boolean(error));
   const hasAttention = projects.some(p => ['changes_requested', 'awaiting_members'].includes(getProjectStatus(p)));
@@ -1501,7 +1692,7 @@ export default function ProjectsPage() {
     setFilter('all');
     setScope('all');
     setSort('recent');
-    setVisible(PAGE_SIZE);
+    resetVisible();
   }
 
   function openEdit(project) {
@@ -1550,6 +1741,19 @@ export default function ProjectsPage() {
     });
   }
 
+  // Initial loading: one full-width ghost card and one stationary-position rabbit.
+  if (isLoading && !data) {
+    return (
+      <div ref={pageRef} className="projects-page w-full min-w-0 space-y-3 pb-6 sm:space-y-4 sm:pb-8" aria-busy="true">
+        <style>{layoutStyles}</style>
+        <div className="hidden lg:contents">
+          <StudentGroupBreadcrumb items={[{ label: 'Projects', icon: FolderOpen }]} />
+        </div>
+        <ProjectsGhostLoading view={view} />
+      </div>
+    );
+  }
+
   return (
     <div ref={pageRef} className="projects-page w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8">
       <style>{layoutStyles}</style>
@@ -1577,11 +1781,14 @@ export default function ProjectsPage() {
           </div>
 
           <div className="projects-hero-actions">
-            <button type="button" onClick={refreshProjects} disabled={isFetching} aria-busy={isRefetching}
-              className={cn(secondaryButton, 'min-h-10 w-full whitespace-nowrap px-4 sm:w-auto sm:min-w-[155px]', isRefetching && 'disabled:opacity-100 disabled:cursor-wait')}>
-              <span className="inline-flex w-7 shrink-0 items-center justify-center text-emerald-600 dark:text-emerald-400">{isRefetching ? <RunningRabbit size={28} eyeColor="currentColor" /> : <RefreshCw size={15} className={ICON.emerald} />}</span>
-              {isRefetching ? 'Refreshing…' : 'Refresh'}
-            </button>
+            <RabbitRefreshButton
+              onClick={refreshProjects}
+              disabled={isFetching || isLoading}
+              aria-label="Refresh projects"
+              busyLabel="Refreshing projects…"
+              size={28}
+              className={cn(secondaryButton, 'projects-rabbit-refresh min-h-11 w-full whitespace-nowrap px-2 text-xs sm:w-auto sm:min-w-[145px] sm:px-3 sm:text-sm')}
+            />
             <Link to="/app/projects/join" className={cn(secondaryButton, 'min-h-10 w-full px-4 sm:w-auto')}>
               <Hash size={16} /> Join by ID
             </Link>
@@ -1608,7 +1815,7 @@ export default function ProjectsPage() {
 
       <ProjectMetricStrip ready={!dash} selected={filter} onSelect={(id) => {
         setFilter(id);
-        setVisible(PAGE_SIZE);
+        resetVisible();
         requestAnimationFrame(() => {
           pageRef.current?.querySelector('#projects-results')?.scrollIntoView({
             behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
@@ -1639,14 +1846,14 @@ export default function ProjectsPage() {
               type="search"
               aria-label="Search projects"
               value={search}
-              onChange={(event) => { setSearch(event.target.value); setVisible(PAGE_SIZE); }}
+              onChange={(event) => { setSearch(event.target.value); resetVisible(); }}
               placeholder="Search by title, ID or category"
               className="projects-search-input min-h-10 min-w-0 flex-1 appearance-none bg-transparent p-0 text-base placeholder:text-zinc-500 dark:placeholder:text-zinc-400 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
             />
             {search && (
               <button
                 type="button"
-                onClick={() => { setSearch(''); setVisible(PAGE_SIZE); }}
+                onClick={() => { setSearch(''); resetVisible(); }}
                 aria-label="Clear search"
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
               >
@@ -1680,14 +1887,14 @@ export default function ProjectsPage() {
         open={mobileFilterOpen}
         onClose={() => setMobileFilterOpen(false)}
         filter={filter}
-        setFilter={(value) => { setFilter(value); setVisible(PAGE_SIZE); }}
+        setFilter={(value) => { setFilter(value); resetVisible(); }}
         scope={scope}
-        setScope={(value) => { setScope(value); setVisible(PAGE_SIZE); }}
+        setScope={(value) => { setScope(value); resetVisible(); }}
         scopeCounts={scopeCounts}
         onReset={clearFilters}
         filterCounts={filterCounts}
         sort={sort}
-        setSort={(value) => { setSort(value); setVisible(PAGE_SIZE); }}
+        setSort={(value) => { setSort(value); resetVisible(); }}
         dash={dash}
         resultCount={filteredProjects.length}
         totalCount={projects.length}
@@ -1702,18 +1909,16 @@ export default function ProjectsPage() {
           </span>
           <div className="min-w-0">
             <h2 className={cn('break-words text-lg', heading)}>Your workspaces</h2>
-            <p className={cn('break-words text-sm', muted)}>
-              {isLoading ? 'Loading projects...' : `${filteredProjects.length} of ${projects.length} projects`}
-            </p>
+            {!isLoading && (
+              <p aria-live="polite" className={cn('break-words text-sm tabular-nums', muted)}>
+                {filteredProjects.length ? `Showing ${shownProjects.length} of ${filteredProjects.length} projects` : '0 projects'}
+              </p>
+            )}
           </div>
         </div>
 
         {isLoading ? (
-          <div className="projects-grid grid gap-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className={cn(card, 'h-72 animate-pulse bg-zinc-100 dark:bg-zinc-800')} />
-            ))}
-          </div>
+          <ProjectsGhostLoading view={view}/>
         ) : error && !data ? (
           <div className={cn(card, 'px-5 py-12 text-center')}>
             <div className={cn(iconBox, 'mx-auto h-12 w-12', TONES.red)}>
@@ -1723,15 +1928,21 @@ export default function ProjectsPage() {
             <p className={cn('mx-auto mt-2 max-w-md break-words text-sm leading-6', muted)}>
               {error.message || 'Something went wrong while fetching projects.'}
             </p>
-            <button type="button" onClick={refreshProjects} disabled={isFetching} aria-busy={isFetching} className={cn(primaryButton, 'mt-5 min-w-[155px] whitespace-nowrap', isFetching && 'disabled:opacity-100 disabled:cursor-wait')}>
-              {isFetching ? <RunningRabbit size={28} /> : <RefreshCw size={15} />} {isFetching ? 'Refreshing…' : 'Try again'}
-            </button>
+            <RabbitRefreshButton
+              onClick={refreshProjects}
+              disabled={isFetching}
+              label="Try again"
+              busyLabel="Refreshing projects…"
+              eyeColor="#3D5875"
+              size={28}
+              className={cn(primaryButton, 'projects-rabbit-refresh mt-5 min-w-[155px] whitespace-nowrap')}
+            />
           </div>
         ) : filteredProjects.length === 0 ? (
           <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
         ) : (
           <>
-            <div className={view === 'grid' ? 'projects-grid grid gap-4' : 'flex flex-col gap-3'}>
+            <div id="projects-results-list" className={view === 'grid' ? 'projects-grid grid gap-4' : 'flex flex-col gap-3'}>
               {shownProjects.map((project) => {
                 const Item = view === 'grid' ? ProjectCard : ProjectRow;
                 return (
@@ -1747,12 +1958,33 @@ export default function ProjectsPage() {
               })}
             </div>
 
-            {filteredProjects.length > visible && (
-              <div className="flex justify-center">
-                <button type="button" onClick={() => setVisible((previous) => previous + PAGE_SIZE)}
-                  className={secondaryButton}>
-                  Show more ({filteredProjects.length - visible} remaining)
-                </button>
+            {(canShowMore || canShowLess) && (
+              <div className="flex justify-center pt-1">
+                <div className={cn('grid w-full gap-2 sm:gap-3', canShowMore && canShowLess ? 'max-w-[340px] grid-cols-2' : 'max-w-[220px] grid-cols-1')}>
+                  {canShowLess && (
+                    <button type="button" onClick={resetVisible}
+                      aria-controls="projects-results-list" aria-label={`Show only the first ${PAGE_SIZE} projects`}
+                      className={cn(secondaryButton, 'min-h-11 w-full gap-1.5 px-2 text-xs sm:px-3 sm:text-sm')}>
+                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center">
+                        <ChevronDown size={16} className={cn(ICON.neutral, 'rotate-180')}/>
+                      </span>
+                      <span>Show less</span>
+                    </button>
+                  )}
+                  {canShowMore && (
+                    <button type="button" onClick={showMoreProjects}
+                      disabled={loadingMore}
+                      aria-busy={loadingMore}
+                      aria-controls="projects-results-list"
+                      aria-label={loadingMore ? 'Showing more projects' : `Show ${Math.min(PAGE_SIZE, filteredProjects.length - shownProjects.length)} more projects`}
+                      className={cn(secondaryButton, 'projects-show-more min-h-11 w-full gap-1.5 px-2 text-xs sm:px-3 sm:text-sm', loadingMore && 'disabled:!opacity-100 disabled:!cursor-wait')}>
+                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center">
+                        {loadingMore ? <RunningRabbit size={28}/> : <ChevronDown size={16} className={ICON.neutral}/>}
+                      </span>
+                      <span>{loadingMore ? 'Loading…' : 'Show more'}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </>
@@ -1765,8 +1997,8 @@ export default function ProjectsPage() {
           <div className="min-w-0">
             <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-5 py-4 dark:border-zinc-700/60 sm:px-6">
               <div className="flex items-center gap-3">
-                <span className={cn(iconBox, 'h-10 w-10', TONES.violet)}>
-                  <Edit3 size={18} aria-hidden="true" />
+                <span className={cn(iconBox, 'h-10 w-10', TONES[getProjectEditTone(editingProject)])}>
+                  <ProjectEditGlyph project={editingProject} size={19}/>
                 </span>
                 <div>
                   <h2 id="edit-project-title" className={cn('break-words text-lg', heading)}>Edit project</h2>
@@ -1791,7 +2023,7 @@ export default function ProjectsPage() {
                 <label htmlFor="edit-project-description" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Short description</label>
                 <textarea id="edit-project-description" rows={4} maxLength={2000} disabled={updateMutation.isPending}
                   value={editForm.short_description} onChange={(event) => updateField('short_description', event.target.value)}
-                  className={cn(fieldClass, 'mt-1.5 resize-y rounded-2xl')} placeholder="Describe your project..." />
+                  className={cn(fieldClass, 'rf-edit-description mt-1.5 min-h-[112px] resize-y rounded-2xl leading-6')} placeholder="Describe your project..." />
                 <p className={cn('mt-1 text-xs', muted)}>{editForm.short_description.length}/2000 characters</p>
               </div>
               <div>
@@ -1822,9 +2054,10 @@ export default function ProjectsPage() {
                 <button type="button" onClick={closeEdit} disabled={updateMutation.isPending} className={secondaryButton}>
                   Cancel
                 </button>
-                <button type="submit" disabled={updateMutation.isPending} className={primaryButton}>
-                  {updateMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <SaveIcon size={15} />}
-                  Save changes
+                <button type="submit" disabled={updateMutation.isPending} aria-busy={updateMutation.isPending}
+                  className={cn(primaryButton, updateMutation.isPending && 'disabled:!opacity-100 disabled:!cursor-wait')}>
+                  {updateMutation.isPending ? <RunningRabbit size={27} eyeColor="#3D5875"/> : <SaveIcon size={15} />}
+                  {updateMutation.isPending ? 'Saving…' : 'Save changes'}
                 </button>
               </div>
             </form>

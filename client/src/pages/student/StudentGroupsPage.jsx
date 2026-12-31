@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import RunningRabbit, { RabbitRefreshButton } from '../../components/ui/RunningRabbit';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
 import { cn, formatDate } from '../../lib/utils';
@@ -17,9 +18,11 @@ const layoutStyles = `
     max-inline-size: none !important;
   }
 
-  :where(main, [role="main"]) :where(div, section, article):has(.student-groups),
-  :where(div, section, article):has(> .student-groups) {
-    padding-block-start: 0 !important;
+  @media (min-width: 1024px) {
+    :where(main, [role="main"]) :where(div, section, article):has(.student-groups),
+    :where(div, section, article):has(> .student-groups) {
+      padding-block-start: 0 !important;
+    }
   }
 
   .student-groups {
@@ -28,12 +31,24 @@ const layoutStyles = `
     max-inline-size: none;
     box-sizing: border-box;
     container: student-groups / inline-size;
+    overflow: visible;
     padding-inline: clamp(0.45rem, 1.2%, 1.25rem);
     overflow-wrap: break-word;
     word-break: normal;
   }
 
+  @media (max-width: 1023px) {
+    .student-groups {
+      padding-block-start: 0 !important;
+    }
+    .student-groups > .groups-loading-content {
+      padding-block-start: 16px !important;
+      box-sizing: border-box;
+    }
+  }
+
   .student-groups * { min-inline-size: 0; }
+
   .student-groups .groups-card { border-radius: 26px; }
   @media (min-width: 640px) {
     .student-groups .groups-card { border-radius: 34px; }
@@ -446,7 +461,7 @@ function InfoRow({ icon: IconComp, label, children, filled = true, tone = 'text-
   );
 }
 
-function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRetry }) {
+function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRetry, retrying }) {
   const hasAcceptedSubmission = Boolean(group.submission_status) && acceptedStatuses.includes(status);
   const hasRejectedSubmission = Boolean(group.submission_status) && status === 'rejected';
   const hasSubmittedProject =
@@ -521,9 +536,9 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
 
   if (group.submission_status_unavailable) {
     return (
-      <button type="button" onClick={onRetry} className={cn(actionButton, 'h-11 w-full min-w-0 whitespace-nowrap')}>
+      <button type="button" onClick={onRetry} disabled={retrying} className={cn(actionButton, 'h-11 w-full min-w-0 whitespace-nowrap')}>
         <SolidRefreshIcon size={16} className="shrink-0" />
-        <span>Retry status</span>
+        <span>{retrying ? 'Retrying…' : 'Retry status'}</span>
       </button>
     );
   }
@@ -556,7 +571,7 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
   );
 }
 
-function GroupCard({ group }) {
+function GroupCard({ group, retrying }) {
   const [showDetails, setShowDetails] = useState(false);
   const id = getGroupId(group);
   const queryClient = useQueryClient();
@@ -698,6 +713,7 @@ function GroupCard({ group }) {
           status={status}
           isExpired={isExpired}
           groupPath={groupPath}
+          retrying={retrying}
           onRetry={() => queryClient.invalidateQueries({ queryKey: ['student-groups'] })}
         />
       </div>
@@ -728,18 +744,28 @@ function EmptyState({ filtered, onClear }) {
 }
 
 function GroupSkeleton({ pageRef }) {
+  const ghost = 'rounded-full bg-zinc-200/80 dark:bg-zinc-700/65 motion-safe:animate-pulse';
   return (
-    <div ref={pageRef} className="student-groups w-full min-w-0 space-y-3.5 pb-6 sm:space-y-5 sm:pb-8">
+    <div ref={pageRef} className="student-groups w-full min-w-0 pb-6 sm:pb-8">
       <style>{layoutStyles}</style>
-      <div className="hidden lg:contents">
-        <StudentGroupBreadcrumb />
-      </div>
-      <div className={cn(card, 'h-24 animate-pulse bg-zinc-100 dark:bg-zinc-800 sm:h-28')} />
-      <div className="groups-stats"><div className="h-14 animate-pulse rounded-full border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800" /></div>
-      <div className="groups-grid">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className={cn(card, 'h-72 animate-pulse bg-zinc-100 dark:bg-zinc-800')} />
-        ))}
+      <div className="hidden lg:contents"><StudentGroupBreadcrumb /></div>
+      <div className="groups-loading-content flex min-w-0 flex-col gap-3.5 sm:gap-5" style={{ minHeight: 'max(320px, calc(100dvh - 13rem))' }}>
+        <div aria-hidden="true" className={cn(card, 'shrink-0 overflow-hidden')}>
+          <div className="flex items-center gap-3 border-b border-zinc-100 p-4 dark:border-zinc-700/60 sm:p-5">
+            <div className={cn(ghost, 'h-11 w-11 shrink-0')} />
+            <div className="min-w-0 flex-1 space-y-2"><div className={cn(ghost, 'h-3 w-3/4 max-w-[190px]')} /><div className={cn(ghost, 'h-2.5 w-2/5 max-w-[120px]')} /></div>
+            <div className={cn(ghost, 'h-6 w-6 shrink-0')} />
+          </div>
+          <div className="space-y-3 p-4 sm:p-5">
+            <div className="flex gap-2"><div className={cn(ghost, 'h-6 w-20')} /><div className={cn(ghost, 'h-6 w-24')} /></div>
+            <div className={cn(ghost, 'h-2.5 w-full')} /><div className={cn(ghost, 'h-2.5 w-2/3')} /><div className={cn(ghost, 'h-2 w-full')} />
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-zinc-100 bg-zinc-50/70 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/30"><div className={cn(ghost, 'h-8 w-1/3 max-w-[130px]')} /><div className={cn(ghost, 'h-8 w-24')} /></div>
+        </div>
+        <div role="status" className={cn(card, 'flex min-h-[180px] flex-1 flex-col items-center justify-center gap-3 px-4 py-8 text-zinc-600 dark:text-zinc-200 sm:min-h-[240px]')}>
+          <span className="inline-flex h-16 w-20 items-center justify-center"><RunningRabbit size={64} running /></span>
+          <p className="text-center text-sm font-semibold">Loading groups…</p>
+        </div>
       </div>
     </div>
   );
@@ -869,11 +895,8 @@ export default function StudentGroupsPage() {
               <p className={cn('mt-0.5 max-w-2xl text-sm leading-5', muted)}>View your assigned groups, supervisors, members and project deadlines.</p>
             </div>
           </div>
-          <button type="button" onClick={handleManualRefresh} disabled={isFetching} aria-label="Refresh groups" aria-busy={isFetching}
-            className={cn(buttonBase, 'min-h-10 w-full shrink-0 border border-zinc-200 bg-white px-3.5 text-sm text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:w-auto')}>
-            <SolidRefreshIcon size={15} className={cn('shrink-0 text-emerald-600 dark:text-emerald-400', isFetching && 'motion-safe:animate-spin')} />
-            <span>{isFetching ? 'Refreshing...' : 'Refresh'}</span>
-          </button>
+          <RabbitRefreshButton refreshing={isFetching} onClick={handleManualRefresh} size={30} aria-label="Refresh groups"
+            className={cn(buttonBase, 'min-h-11 w-full shrink-0 border border-zinc-200 bg-white px-4 text-sm text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:w-auto')} />
         </div>
       </section>
 
@@ -887,8 +910,8 @@ export default function StudentGroupsPage() {
             <p className="font-bold text-zinc-950 dark:text-white">Unable to load your groups</p>
             <p className={cn('mt-1', muted)}>{error?.message || 'Something went wrong while loading groups.'}</p>
             <button type="button" onClick={handleManualRefresh} disabled={isFetching} className={cn(actionButton, 'mt-3 min-h-9 px-4 text-xs')}>
-              <SolidResetIcon size={14} className={cn('shrink-0', isFetching ? 'animate-spin' : '')} />
-              <span>Try again</span>
+              <SolidResetIcon size={14} className={cn('shrink-0', '')} />
+              <span>{isFetching ? 'Retrying…' : 'Try again'}</span>
             </button>
           </div>
         </div>
@@ -1048,7 +1071,7 @@ export default function StudentGroupsPage() {
         ) : !isError ? (
           <div className="groups-grid">
             {filteredGroups.map((group, index) => (
-              <GroupCard key={getGroupId(group) ?? index} group={group} />
+              <GroupCard key={getGroupId(group) ?? index} group={group} retrying={isFetching} />
             ))}
           </div>
         ) : null}
