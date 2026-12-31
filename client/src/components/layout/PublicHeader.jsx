@@ -595,7 +595,6 @@ export default function PublicHeader() {
         onMouseDown={(e) => {
           if (e.detail > 1) e.preventDefault();
         }}
-        onSelectStart={(e) => e.preventDefault()}
         className={cn(
           'rf-header-outer rf-header-lock sticky top-0 z-50 w-full select-none',
           scrolled ? 'px-3 pt-2.5 sm:px-6' : 'px-0 pt-0',

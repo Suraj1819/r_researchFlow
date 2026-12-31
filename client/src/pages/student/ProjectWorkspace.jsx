@@ -102,7 +102,32 @@ const SettingsReset = solid('M12 3a9 9 0 1 1-8.3 12.5l2.5-1.1A6.2 6.2 0 1 0 8 7.
    Layout styles (container queries, same system as before)
 ------------------------------------------------------- */
 
+const WorkspacePanelClose = solid('M4.8 3.6h14.4a2.4 2.4 0 0 1 2.4 2.4v12a2.4 2.4 0 0 1-2.4 2.4H4.8A2.4 2.4 0 0 1 2.4 18V6a2.4 2.4 0 0 1 2.4-2.4Zm4 2v12.8h10.1a.7.7 0 0 0 .7-.7V6.3a.7.7 0 0 0-.7-.7H8.8ZM12 12l3.5-3.5v2.4h3.2v2.2h-3.2v2.4L12 12Z','evenodd','rf-sidebar-collapse.png');
+const WorkspacePanelOpen = solid('M4.8 3.6h14.4a2.4 2.4 0 0 1 2.4 2.4v12a2.4 2.4 0 0 1-2.4 2.4H4.8A2.4 2.4 0 0 1 2.4 18V6a2.4 2.4 0 0 1 2.4-2.4Zm4 2v12.8h10.1a.7.7 0 0 0 .7-.7V6.3a.7.7 0 0 0-.7-.7H8.8Zm9.9 6.4-3.5-3.5v2.4H12v2.2h3.2v2.4l3.5-3.5Z','evenodd','rf-sidebar-expand.png');
+const WORKSPACE_SIDEBAR_KEY = 'rf:workspace-sidebar:v1';
+
 const workspaceStyles = `
+
+  /* Compact request cards: status and actions never compete for the same row. */
+  .rf-team-request-row { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:10px; padding:12px; }
+  .rf-team-request-person { display:flex; align-items:flex-start; gap:10px; min-width:0; }
+  .rf-team-request-name { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-width:0; }
+  .rf-team-request-name > p { margin:0; min-width:0; }
+  .rf-team-request-status { display:inline-flex; flex:0 0 auto; align-items:center; }
+  .rf-team-request-status > span { padding:2px 8px; font-size:11px; line-height:20px; white-space:nowrap; box-shadow:none; }
+  .rf-team-request-actions { grid-column:1/-1; display:flex; gap:6px; align-items:stretch; padding-top:10px; border-top:1px solid #e4e4e7; }
+  .dark .rf-team-request-actions { border-color:#3f3f46; }
+  .rf-team-request-actions:empty { display:none; }
+  .rf-team-request-buttons { display:contents; }
+  .rf-team-request-delete { display:contents; }
+  .rf-team-request-actions button { flex:1 1 0; min-width:0; min-height:40px !important; padding:6px 4px !important; font-size:11px !important; line-height:1.2; justify-content:center; white-space:normal; overflow-wrap:anywhere; gap:4px; }
+  @container workspace-content (min-width:44rem) {
+    .rf-team-request-row { grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:14px; }
+    .rf-team-request-person { align-items:center; }
+    .rf-team-request-actions { grid-column:auto; padding:0; border:0; }
+    .rf-team-request-actions button { flex:0 0 auto; padding:6px 12px !important; font-size:12px !important; }
+  }
+
   :where(main, [role="main"]):has(.project-workspace),
   :where(main, [role="main"]) :where(div, section, article):has(.project-workspace),
   :where(div, section, article):has(> .project-workspace) {
@@ -128,8 +153,44 @@ const workspaceStyles = `
   }
   .project-workspace * { min-inline-size: 0; }
   .project-workspace { overflow-anchor: none; }
-  .workspace-quick-nav { display: flex; }
-  @container workspace (min-width: 60rem) { .workspace-quick-nav { display: none; } }
+  /* Smooth, interruptible sidebar transition. Both desktop layout states keep
+     the same two grid tracks so Chromium, Firefox and Safari can interpolate. */
+  .project-workspace {
+    --rf-sidebar-width:16rem;
+    --rf-sidebar-duration:320ms;
+    --rf-sidebar-ease:cubic-bezier(.22,.82,.24,1);
+  }
+  .workspace-quick-nav-shell { display:grid; grid-template-rows:1fr; min-width:0; width:100%; padding-bottom:12px; }
+  .workspace-quick-nav-inner { display:flex; align-items:center; min-width:0; min-height:0; gap:8px; overflow:hidden; }
+  .workspace-quick-nav { display:flex; flex:1 1 0%; min-width:0; }
+  .project-workspace .workspace-content > .workspace-quick-nav-shell + * { margin-top:0 !important; }
+  .workspace-sidebar-toggle { display:none !important; }
+  .workspace-sidebar-toggle .rf-sidebar-toggle-icon {
+    display:inline-flex; align-items:center; justify-content:center;
+    transition:transform 180ms var(--rf-sidebar-ease),opacity 180ms ease;
+  }
+  .workspace-sidebar-toggle:active .rf-sidebar-toggle-icon { transform:scale(.92); }
+  @media (hover:hover) {
+    .workspace-sidebar-toggle:hover .rf-sidebar-toggle-icon { transform:translateX(1px); }
+    .workspace-sidebar-toggle[aria-expanded="true"]:hover .rf-sidebar-toggle-icon { transform:translateX(-1px); }
+  }
+  @media(min-width:640px) { .workspace-quick-nav-shell { padding-bottom:20px; } }
+  @container workspace (min-width: 60rem) {
+    .project-workspace .workspace-quick-nav-shell {
+      grid-template-rows:1fr; opacity:1; visibility:visible;
+      transition:grid-template-rows var(--rf-sidebar-duration) var(--rf-sidebar-ease),
+        padding-bottom var(--rf-sidebar-duration) var(--rf-sidebar-ease),
+        opacity 180ms ease, visibility 0s;
+    }
+    .project-workspace .workspace-layout:not([data-sidebar-collapsed="true"]) .workspace-quick-nav-shell {
+      grid-template-rows:0fr; padding-bottom:0; opacity:0;
+      pointer-events:none; visibility:hidden;
+      transition:grid-template-rows var(--rf-sidebar-duration) var(--rf-sidebar-ease),
+        padding-bottom var(--rf-sidebar-duration) var(--rf-sidebar-ease),
+        opacity 130ms ease, visibility 0s linear var(--rf-sidebar-duration);
+    }
+    .project-workspace .workspace-sidebar-toggle { display:inline-flex !important; }
+  }
   @media (max-width: 639px) {
     .project-workspace { overflow-x: clip; }
     .workspace-quick-nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
@@ -371,9 +432,39 @@ const workspaceStyles = `
   }
 
   @container workspace (min-width: 60rem) {
-    .workspace-layout { grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr); }
-    .workspace-sidebar { display: block; }
-    .workspace-mobile-nav { display: none; }
+    .project-workspace .workspace-layout {
+      grid-template-columns:var(--rf-sidebar-width) minmax(0,1fr);
+      column-gap:20px;
+      transition:grid-template-columns var(--rf-sidebar-duration) var(--rf-sidebar-ease),
+        column-gap var(--rf-sidebar-duration) var(--rf-sidebar-ease);
+    }
+    .project-workspace .workspace-layout[data-sidebar-collapsed="true"] {
+      grid-template-columns:0rem minmax(0,1fr); column-gap:0;
+    }
+    .project-workspace .workspace-layout > .workspace-sidebar {
+      display:block; min-width:0; overflow:clip; opacity:1; visibility:visible;
+      transition:opacity 220ms ease, visibility 0s;
+    }
+    .project-workspace .workspace-sidebar-inner {
+      width:var(--rf-sidebar-width); min-inline-size:var(--rf-sidebar-width);
+      transform:translateX(0);
+      transition:transform var(--rf-sidebar-duration) var(--rf-sidebar-ease);
+    }
+    .project-workspace .workspace-layout[data-sidebar-collapsed="true"] > .workspace-sidebar {
+      opacity:0; visibility:hidden; pointer-events:none;
+      transition:opacity 180ms ease, visibility 0s linear var(--rf-sidebar-duration);
+    }
+    .project-workspace .workspace-layout[data-sidebar-collapsed="true"] .workspace-sidebar-inner { transform:translateX(-18px); }
+    .workspace-mobile-nav { display:none; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .project-workspace .workspace-layout,
+    .project-workspace .workspace-sidebar,
+    .project-workspace .workspace-sidebar-inner,
+    .project-workspace .workspace-quick-nav-shell,
+    .project-workspace .rf-sidebar-toggle-icon {
+      transition:none !important; animation:none !important;
+    }
   }
 
   @container workspace-content (min-width: 34rem) {
@@ -1276,7 +1367,15 @@ function SidebarNavItem({ item, active, onClick, count, mobile }) {
   );
 }
 
-function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, projectCode, status, visibility, ownershipMode, isOwner, isLeader, memberCount, onCopyCode, codeCopied }) {
+function WorkspaceSidebarToggle({expanded,onToggle,controls,buttonRef,withLabel=false}) {
+  const Glyph=expanded?WorkspacePanelClose:WorkspacePanelOpen;
+  const label=expanded?'Hide workspace sidebar':'Show workspace sidebar';
+  return <button ref={buttonRef} type="button" aria-expanded={expanded} aria-controls={controls} aria-label={label} title={label} onClick={onToggle}
+    className={cn(secondaryButton,'workspace-sidebar-toggle !h-10 !min-h-10 shrink-0 !gap-1.5 !px-2.5 !py-0',!withLabel&&'!w-10 !p-0')}>
+    <span className="rf-sidebar-toggle-icon"><Glyph size={21} className={ICON.neutral}/></span>{withLabel&&<span className="whitespace-nowrap text-xs font-semibold">{expanded?'Hide sidebar':'Show sidebar'}</span>}
+  </button>;
+}
+function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, projectCode, status, visibility, ownershipMode, isOwner, isLeader, memberCount, onCopyCode, codeCopied, sidebarToggle }) {
   if (mobile) {
     return (
       <nav aria-label="Workspace navigation" className="no-scrollbar flex snap-x gap-2 overflow-x-auto">
@@ -1291,10 +1390,13 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
 
   return (
     <nav aria-label="Workspace navigation" className="flex flex-col gap-1">
-      <p className="mb-1 flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-        <LayoutDashboard size={13} className={ICON.violet} />
-        Workspace
-      </p>
+      <div className="mb-1 flex min-w-0 items-center justify-between gap-2 pl-2.5">
+        <p className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          <LayoutDashboard size={13} className={ICON.violet} />
+          <span className="truncate">Workspace</span>
+        </p>
+        {sidebarToggle}
+      </div>
       {ownershipNav(PRIMARY_NAV, ownershipMode).map((item) => (
         <SidebarNavItem key={item.id} item={item} active={activeTab === item.id} onClick={() => onSelect(item.id)} count={counts[item.id]} />
       ))}
@@ -1441,32 +1543,39 @@ function WorkspaceTeamRequests({ projectId, userId, members }) {
   const permissionReady = !accessQuery.isError && Boolean(access);
   const canInvite = permissionReady && access.can_invite === true;
   const canListInvites = permissionReady && access.can_list_invitations === true;
+  const canViewAllInvites = permissionReady && access.can_view_all_invitations === true;
+  const canManageOwnInvites = permissionReady && access.can_manage_own_invitations === true;
   const canViewRequests = permissionReady && access.can_view_join_requests === true;
   const canDecide = permissionReady && access.can_decide_join_requests === true;
   const isCurrentLeader = permissionReady && access.is_leader === true;
   const requests = useProjectJoinRequests(userId, [], true);
   const invitations = useQuery({
-    queryKey: ['project-invitations', projectId, userId],
+    queryKey: ['project-invitations', projectId, userId, canViewAllInvites?'team':'own'],
     queryFn: () => api.listProjectInvitations(projectId),
     enabled: Boolean(canListInvites && userId && projectId), staleTime: 60000,
-    refetchOnWindowFocus: false, refetchInterval: false,
+    refetchOnWindowFocus: 'always', refetchOnMount: 'always', refetchInterval: false,
   });
   const client = useQueryClient();
-  const history = useQuery({queryKey:['sent-project-invitations',userId],queryFn:async()=>{const {data,error}=await supabase.rpc('rf_list_sent_project_invitations');if(error)throw error;return data;},enabled:Boolean(canListInvites&&userId),staleTime:60000,refetchOnWindowFocus:false});
   const hideInvite = useMutation({
     mutationFn: async row => {
-      const pending = row.status === 'pending';
-      const {data,error} = pending
-        ? await supabase.rpc('rf_withdraw_team_invitation',{p_invitation_id:row.id,p_project_id:projectId,p_expires_at:row.expires_at??null})
-        : await supabase.rpc('rf_hide_sent_project_invitations',{p_invitation_id:row.id,p_clear_all:false});
+      if (!canManageOwnInvites || String(row.invited_by??row.inviter?.id)!==String(userId)) throw new Error('You can only manage your own invitations.');
+      // Both withdrawal and closed-history removal are scoped to this exact
+      // invitation attempt, and the server writes the shared deletion marker.
+      const {data,error} = await supabase.rpc('rf_withdraw_team_invitation',{
+        p_invitation_id:row.id,p_project_id:projectId,p_expires_at:row.expires_at??null,
+      });
       if(error) throw error;
       return data;
     },
     onSuccess: async (data,row) => {
+      // Remove the exact attempt from every local scope before fetching again.
+      const withoutRow = items => items.filter(item=>String(item.id)!==String(row.id)||String(item.expires_at??'')!==String(row.expires_at??''));
+      await client.cancelQueries({queryKey:['project-invitations',projectId]});
+      client.setQueriesData({queryKey:['project-invitations',projectId]},old =>
+        Array.isArray(old)?withoutRow(old):Array.isArray(old?.invitations)?{...old,invitations:withoutRow(old.invitations)}:old);
       if (Array.isArray(data?.invitations)) client.setQueryData(['sent-project-invitations',userId],data.invitations);
-      await client.invalidateQueries({queryKey:['sent-project-invitations',userId]});
-      toast.success(row.status==='pending'?'Invitation withdrawn':'Invitation removed from history');
-      await Promise.all([invitations.refetch(),client.invalidateQueries({queryKey:['notifications']}),client.invalidateQueries({queryKey:['project',projectId]})]);
+      toast.success(data?.withdrawn?'Invitation withdrawn':'Invitation removed');
+      await Promise.all([client.invalidateQueries({queryKey:['project-invitations',projectId]}),client.invalidateQueries({queryKey:['sent-project-invitations',userId]}),client.invalidateQueries({queryKey:['notifications']}),client.invalidateQueries({queryKey:['project',projectId]})]);
     },
     onError: () => toast.error('Unable to remove invitation. Refresh and try again.'),
   });
@@ -1485,17 +1594,30 @@ function WorkspaceTeamRequests({ projectId, userId, members }) {
     if(matches.length!==1||!matches[0].id) throw new Error('Student not found. Check the registration and roll numbers and try again.');
     return matches[0];
   },onSuccess:setCandidate,onError:e=>toast.error(e.message?.includes('Student not found')?'Student not found. Please check both numbers.':'Unable to find student. Please try again.')});
-  const send = useMutation({mutationFn: student=>{if(!canInvite) throw new Error("Invitations are disabled");return api.inviteMember(projectId,{invitee_id:student.id,registration_number:student.registration_number??student.registration_no});},onSuccess:async()=>{toast.success('Invitation sent');setCandidate(null);setReg('');setRoll('');setInviteOpen(false);setFilter('all');await Promise.all([...(canListInvites?[invitations.refetch(),history.refetch()]:[]),client.invalidateQueries({queryKey:['notifications']}),client.invalidateQueries({queryKey:['project',projectId]})]);},onError:e=>{toast.error(e.message||'Could not send invitation');accessQuery.refetch();}});
+  const send = useMutation({mutationFn: student=>{if(!canInvite) throw new Error("Invitations are disabled");return api.inviteMember(projectId,{invitee_id:student.id,registration_number:student.registration_number??student.registration_no});},onSuccess:async()=>{toast.success('Invitation sent');setCandidate(null);setReg('');setRoll('');setInviteOpen(false);setFilter('all');await Promise.all([...(canListInvites?[invitations.refetch()]:[]),client.invalidateQueries({queryKey:['sent-project-invitations',userId]}),client.invalidateQueries({queryKey:['notifications']}),client.invalidateQueries({queryKey:['project',projectId]})]);},onError:e=>{toast.error(e.message||'Could not send invitation');accessQuery.refetch();if(canListInvites)invitations.refetch();}});
   const [limit, setLimit] = useState(3);
   const activeIds = new Set(members.map(m => String(m.student_id)));
   const sameProject = r => String(r.project_id ?? r.project?.id) === String(projectId);
   const incoming = canViewRequests ? requests.received.filter(sameProject).map(r=>({...r,kind:'incoming'})) : [];
   const outgoing = requests.sent.filter(sameProject).map(r=>({...r,kind:'sent'}));
   const inviteData = invitations.data?.invitations ?? invitations.data;
-  const invites = canListInvites && Array.isArray(inviteData) ? inviteData.map(r=>({...r,kind:'invite'})) : [];
-  const visibleInvites = invites.filter(r=>String(r.invited_by??r.inviter?.id)!==String(userId)||!Array.isArray(history.data)||history.data.some(h=>String(h.id)===String(r.id)));
+  const ownsInvitation = r => String(r.invited_by??r.inviter?.id)===String(userId);
+  // Scope the presentation too, so a cached team response cannot remain visible
+  // when a leader removes view permission. The API independently enforces scope.
+  const invites = canListInvites && !invitations.isError && Array.isArray(inviteData)
+    ? inviteData.filter(r=>canViewAllInvites||ownsInvitation(r)).map(r=>({...r,kind:'invite'})) : [];
+  const inviterName = r => {
+    if (ownsInvitation(r)) return 'You';
+    const inviterId=r.invited_by??r.inviter?.id;
+    const member=members.find(m=>String(m.student_id)===String(inviterId));
+    return r.inviter?.full_name||member?.student?.full_name||member?.full_name||'Team member';
+  };
+  // Team endpoint already applies shared deletion markers for every sender.
+  // Personal sent-history filtering must not hide live requests or other senders.
+  const visibleInvites = invites;
   const rows = [...incoming,...visibleInvites,...outgoing].filter(r => {
     const id = r.kind==='invite' ? r.invitee_id ?? r.invitee?.id : r.kind==='sent' ? userId : r.requester_id ?? r.requester?.id;
+    if(r.kind==='invite') return r.status!=='pending'||!activeIds.has(String(id));
     return !r.already_member && !activeIds.has(String(id)) && !['approved','accepted'].includes(r.status);
   }).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
   const rejected = r=>['rejected','declined'].includes(r.status);
@@ -1504,12 +1626,16 @@ function WorkspaceTeamRequests({ projectId, userId, members }) {
   const loading = accessQuery.isLoading || requests.query.isLoading || (canListInvites && invitations.isLoading);
   const failed = requests.query.isError || (canListInvites && invitations.isError);
   const refreshing = accessQuery.isFetching || requests.query.isFetching || (canListInvites && invitations.isFetching);
-  const tone = s => s === 'pending' ? 'amber' : ['rejected','declined','cancelled'].includes(s) ? 'red' : 'gray';
+  const tone = s => s === 'pending' ? 'amber' : ['accepted','approved'].includes(s) ? 'green' : ['rejected','declined','cancelled'].includes(s) ? 'red' : 'gray';
   const date = v => v && Number.isFinite(new Date(v).getTime()) ? new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : '—';
   return <section className={cn(card,'overflow-hidden px-4 py-3.5 sm:px-5 sm:py-4')}>
-    <div className="flex items-center gap-2 sm:gap-3"><span className={cn(iconBox,'h-10 w-10 shrink-0')}><UserPlus size={20} className={pending?ICON.sky:EMPTY_ICON}/></span><button type="button" aria-expanded={open} onClick={()=>{setOpen(!open);if(open)setInviteOpen(false);}} className="flex min-w-0 flex-1 items-center gap-2 text-left"><span className="min-w-0 flex-1"><span className="block font-bold text-zinc-950 dark:text-white">Team requests</span><span className={cn('block text-xs',muted)}>{rows.length} {rows.length===1?'request':'requests'} · {pending} pending</span></span><ChevronDown size={16} className={cn(muted,'transition-transform duration-300',open&&'rotate-180')}/></button><button type="button" aria-label="Refresh team requests" disabled={refreshing} onClick={()=>{accessQuery.refetch();requests.query.refetch();if(canListInvites) {invitations.refetch();history.refetch();}client.invalidateQueries({queryKey:['project',projectId]});}} className={cn(secondaryButton,'!h-10 !w-10 !min-h-0 !shrink-0 !p-0')}>{refreshing?<RunningRabbit size={26} eyeColor="var(--rf-workspace-refresh-eye)"/>:<RefreshCw size={17} className={ICON.emerald}/>}</button></div>
+    <div className="flex items-center gap-2 sm:gap-3"><span className={cn(iconBox,'h-10 w-10 shrink-0')}><UserPlus size={20} className={pending?ICON.sky:EMPTY_ICON}/></span><button type="button" aria-expanded={open} onClick={()=>{setOpen(!open);if(open)setInviteOpen(false);}} className="flex min-w-0 flex-1 items-center gap-2 text-left"><span className="min-w-0 flex-1"><span className="block font-bold text-zinc-950 dark:text-white">Team requests</span><span className={cn('block text-xs',muted)}>{rows.length} {rows.length===1?'request':'requests'} · {pending} pending</span></span><ChevronDown size={16} className={cn(muted,'transition-transform duration-300',open&&'rotate-180')}/></button><button type="button" aria-label="Refresh team requests" disabled={refreshing} onClick={()=>{accessQuery.refetch();requests.query.refetch();if(canListInvites) invitations.refetch();client.invalidateQueries({queryKey:['project',projectId]});}} className={cn(secondaryButton,'!h-10 !w-10 !min-h-0 !shrink-0 !p-0')}>{refreshing?<RunningRabbit size={26} eyeColor="var(--rf-workspace-refresh-eye)"/>:<RefreshCw size={17} className={ICON.emerald}/>}</button></div>
     <WorkspaceCollapse open={open}><div className="mt-2 space-y-3 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
     {accessQuery.isError&&<div className="flex flex-wrap items-center justify-between gap-2"><p role="alert" className={cn('text-xs',muted)}>Unable to verify team permissions.</p><button type="button" onClick={()=>accessQuery.refetch()} className={cn(secondaryButton,'text-xs')}><RefreshCw size={15}/> Retry access</button></div>}
+    {permissionReady&&canListInvites&&<div className={cn('flex items-center gap-2 text-xs leading-relaxed',muted)}>
+      <Users size={16} className={canViewAllInvites?ICON.sky:EMPTY_ICON}/>
+      <span>{canViewAllInvites?'Showing invitations sent by the whole team.':'Showing only your sent invitations.'}</span>
+    </div>}
     {canInvite&&<div className="flex items-center justify-start">
       <button type="button" aria-expanded={inviteOpen} onClick={()=>setInviteOpen(v=>!v)} className={cn(secondaryButton,'!min-h-10')}>
         <UserPlus size={19} className={ICON.sky}/> Add member
@@ -1517,9 +1643,9 @@ function WorkspaceTeamRequests({ projectId, userId, members }) {
       </button>
     </div>}
     {canInvite&&<>
-    <WorkspaceCollapse open={inviteOpen}><form className="space-y-3 rounded-[28px] border border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-700 dark:bg-zinc-800/30" onSubmit={e=>{e.preventDefault();setCandidate(null);lookup.mutate({reg:reg.trim(),roll:roll.trim()});}}><div className="grid gap-2 sm:grid-cols-2">{[[reg,setReg,'Registration number',UserCircle],[roll,setRoll,'Roll number',Hash]].map(([value,set,label,Glyph])=><label key={label} className="min-w-0 text-xs font-medium">{label}<span className="relative mt-1.5 block"><Glyph size={18} className={cn("pointer-events-none absolute left-4 top-1/2 -translate-y-1/2",value.trim()?ICON.sky:EMPTY_ICON)}/><input placeholder={label==='Roll number'?'Enter roll number':'Enter registration number'} required disabled={lookup.isPending||send.isPending} value={value} onChange={e=>{set(e.target.value);setCandidate(null);}} className={cn(workspaceField,"!pl-11 !pr-4")}/></span></label>)}</div><button disabled={lookup.isPending||send.isPending||!reg.trim()||!roll.trim()} className={cn(secondaryButton,'w-full sm:w-auto')} type="submit">{lookup.isPending?<RunningRabbit size={22} eyeColor="var(--rf-workspace-refresh-eye)"/>:<Search size={16} className={reg.trim()&&roll.trim()?ICON.sky:EMPTY_ICON}/>} {lookup.isPending?'Searching…':'Find member'}</button>{candidate&&<div className="flex flex-wrap items-center gap-3"><Avatar name={candidate.full_name} src={extractAvatarUrl(candidate)} size={42}/><div className="min-w-0 flex-1"><p className="font-semibold break-words">{candidate.full_name}</p><p className={cn('text-xs',muted)}>{reg} · {roll}</p></div><button type="button" disabled={send.isPending||String(candidate.id)===String(userId)||activeIds.has(String(candidate.id))||invites.some(r=>r.status==='pending'&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))} onClick={()=>send.mutate(candidate)} className={cn(secondaryButton,'!text-sky-600')}>{send.isPending?'Sending…':activeIds.has(String(candidate.id))?'Already a member':invites.some(r=>r.status==='pending'&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))?'Already invited':'Send invitation'}</button></div>}</form></WorkspaceCollapse></>}
+    <WorkspaceCollapse open={inviteOpen}><form className="space-y-3 rounded-[28px] border border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-700 dark:bg-zinc-800/30" onSubmit={e=>{e.preventDefault();setCandidate(null);lookup.mutate({reg:reg.trim(),roll:roll.trim()});}}><div className="grid gap-2 sm:grid-cols-2">{[[reg,setReg,'Registration number',UserCircle],[roll,setRoll,'Roll number',Hash]].map(([value,set,label,Glyph])=><label key={label} className="min-w-0 text-xs font-medium">{label}<span className="relative mt-1.5 block"><Glyph size={18} className={cn("pointer-events-none absolute left-4 top-1/2 -translate-y-1/2",value.trim()?ICON.sky:EMPTY_ICON)}/><input placeholder={label==='Roll number'?'Enter roll number':'Enter registration number'} required disabled={lookup.isPending||send.isPending} value={value} onChange={e=>{set(e.target.value);setCandidate(null);}} className={cn(workspaceField,"!pl-11 !pr-4")}/></span></label>)}</div><button disabled={lookup.isPending||send.isPending||!reg.trim()||!roll.trim()} className={cn(secondaryButton,'w-full sm:w-auto')} type="submit">{lookup.isPending?<RunningRabbit size={22} eyeColor="var(--rf-workspace-refresh-eye)"/>:<Search size={16} className={reg.trim()&&roll.trim()?ICON.sky:EMPTY_ICON}/>} {lookup.isPending?'Searching…':'Find member'}</button>{candidate&&<div className="flex flex-wrap items-center gap-3"><Avatar name={candidate.full_name} src={extractAvatarUrl(candidate)} size={42}/><div className="min-w-0 flex-1"><p className="font-semibold break-words">{candidate.full_name}</p><p className={cn('text-xs',muted)}>{reg} · {roll}</p></div><button type="button" disabled={send.isPending||String(candidate.id)===String(userId)||activeIds.has(String(candidate.id))||invites.some(r=>r.status==='pending'&&(!r.expires_at||new Date(r.expires_at).getTime()>Date.now())&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))} onClick={()=>send.mutate(candidate)} className={cn(secondaryButton,'!text-sky-600')}>{send.isPending?'Sending…':activeIds.has(String(candidate.id))?'Already a member':invites.some(r=>r.status==='pending'&&(!r.expires_at||new Date(r.expires_at).getTime()>Date.now())&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))?'Already invited':'Send invitation'}</button></div>}</form></WorkspaceCollapse></>}
     <div className="min-w-0 max-w-full overflow-hidden rounded-full border border-zinc-200 dark:border-zinc-700"><div className="min-w-0 w-full overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{overflowX:"auto",touchAction:"pan-x pan-y"}}><div className="divide-x divide-zinc-200 py-1 dark:divide-zinc-700" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(160px,1fr))",width:"100%",minWidth:640}}>{[['all','Total',rows.length,Users,'sky'],['pending','Pending',pending,Clock,'amber'],['rejected','Rejected',rows.filter(rejected).length,X,'red'],['closed','Closed',rows.filter(r=>r.status!=='pending'&&!rejected(r)).length,CheckCircle2,'neutral']].map(([id,label,count,Glyph,t])=><button key={id} type="button" data-square-btn="true" aria-pressed={filter===id} onClick={()=>{setFilter(id);setLimit(3);}} className="flex items-center gap-2 whitespace-nowrap !rounded-none !border-0 !bg-transparent px-4 py-3 text-sm !shadow-none hover:!bg-transparent" style={{minWidth:160,borderRadius:0}}><Glyph size={17} className={count?ICON[t]:EMPTY_ICON}/><span className="shrink-0">{label}</span><span className="ml-auto shrink-0 font-semibold tabular-nums">{count}</span></button>)}</div></div></div>
-    {failed?<p role="alert" className="text-sm text-rose-600">Unable to load requests. Refresh to retry.</p>:loading?<p className={cn('text-sm',muted)}>Loading requests…</p>:!displayed.length?<p className={cn('text-sm',muted)}>{filter==='pending'?'No pending requests.': 'No requests in this view.'}</p>:displayed.slice(0,limit).map(r=>{const person=r.kind==='invite'?r.invitee:r.kind==='sent'?r.owner:r.requester;const busy=requests.decision.isPending&&requests.decision.variables?.id===r.id;return <article key={r.kind+":"+r.id} className="flex min-w-0 flex-col gap-1.5 rounded-[24px] border border-zinc-200 px-3 py-2.5 dark:border-zinc-700 sm:flex-row sm:items-center sm:gap-3"><div className="flex min-w-0 flex-1 items-start gap-2.5"><Avatar name={person?.full_name||'Student'} src={extractAvatarUrl(person)} size={36}/><div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold leading-snug">{person?.full_name||'Student'}</p><p className={cn('text-xs',muted)}>{[r.kind==='invite'?'Sent invitation':r.kind==='sent'?'My request':'Join request',person?.registration_number,person?.roll_number,person?.branch].filter(Boolean).join(' · ')}</p><div className={cn("mt-1 flex flex-wrap gap-x-3 text-xs",muted)}><span>{r.kind==='invite'?'Invited':'Requested'}: {date(r.created_at)}</span>{r.responded_at&&<span>Responded: {date(r.responded_at)}</span>}</div></div><span className="hidden shrink-0 sm:inline-flex"><Pill tone={tone(r.status)}>{String(r.status||'Unknown').replace(/^./,c=>c.toUpperCase())}</Pill></span></div><div className="flex flex-wrap items-center justify-end gap-1.5 pl-[46px] sm:pl-0"><span className="mr-auto shrink-0 sm:hidden"><Pill tone={tone(r.status)}>{String(r.status||'Unknown').replace(/^./,c=>c.toUpperCase())}</Pill></span>{canDecide&&r.can_decide!==false&&r.kind==='incoming'&&r.status==='pending'&&!r.already_member&&<div className="flex gap-2"><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'approve'})} className={cn(secondaryButton,'flex-1 !text-emerald-600')}>{busy&&requests.decision.variables?.action==='approve'?'Approving…':'Approve'}</button><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'reject'})} className={cn(secondaryButton,'flex-1 !text-rose-600')}>{busy&&requests.decision.variables?.action==='reject'?'Rejecting…':'Reject'}</button></div>}{(r.kind==='sent'||(r.kind==='incoming'&&isCurrentLeader)||(r.kind==='invite'&&String(r.invited_by??r.inviter?.id)===String(userId)))&&<div className="flex justify-end"><button type="button" disabled={hideInvite.isPending||requests.remove?.isPending||requests.decision.isPending|| (r.kind==='invite'?!Array.isArray(history.data):!requests.remove)} onClick={()=>r.kind==='invite'?hideInvite.mutate(r):requests.remove.mutate({id:r.id,direction:r.kind==='incoming'?'received':'sent'})} className={cn(secondaryButton,'!min-h-8 !px-2.5 !py-1 !text-xs !text-rose-600')}>{(r.kind==='invite'?hideInvite.isPending&&hideInvite.variables?.id===r.id:requests.remove?.isPending&&requests.remove.variables?.id===r.id)?<><Loader2 size={15} className="animate-spin"/> Deleting…</>:<><Trash2 size={15}/> Delete</>}</button></div>}</div></article>})}
+    {failed?<p role="alert" className="text-sm text-rose-600">Unable to load requests. Refresh to retry.</p>:loading?<div role="status" className={cn('flex items-center justify-center gap-2 py-6 text-sm',muted)}><RunningRabbit size={26} eyeColor="var(--rf-workspace-refresh-eye)"/> Loading requests…</div>:!displayed.length?<p className={cn('text-sm',muted)}>{filter==='pending'?'No pending requests.': 'No requests in this view.'}</p>:displayed.slice(0,limit).map(r=>{const person=r.kind==='invite'?r.invitee:r.kind==='sent'?r.owner:r.requester;const busy=requests.decision.isPending&&requests.decision.variables?.id===r.id;return <article key={r.kind+":"+r.id} className="rf-team-request-row rounded-[24px] border border-zinc-200 dark:border-zinc-700"><div className="rf-team-request-person"><Avatar name={person?.full_name||'Student'} src={extractAvatarUrl(person)} size={40}/><div className="min-w-0 flex-1"><div className="rf-team-request-name"><p className="break-words text-sm font-semibold leading-snug">{person?.full_name||'Student'}</p><span className="rf-team-request-status"><Pill className="!ring-0" tone={tone(r.status)} icon={r.status==='pending'?AlertCircle:['accepted','approved'].includes(r.status)?CheckCircle2:['rejected','declined'].includes(r.status)?X:Clock}>{String(r.status||'Unknown').replace(/^./,c=>c.toUpperCase())}</Pill></span></div><p className={cn('text-xs',muted)}>{[r.kind==='invite'?'Sent invitation':r.kind==='sent'?'My request':'Join request',person?.registration_number,person?.roll_number,person?.branch].filter(Boolean).join(' · ')}</p><div className={cn("mt-1 flex flex-wrap gap-x-3 text-xs",muted)}>{r.kind==='invite'&&<span className="min-w-0 break-words">Invited by: <strong className="font-semibold text-zinc-700 dark:text-zinc-200">{inviterName(r)}</strong></span>}<span>{r.kind==='invite'?'Invited':'Requested'}: {date(r.created_at)}</span>{r.responded_at&&<span>Responded: {date(r.responded_at)}</span>}</div></div></div><div className="rf-team-request-actions">{canDecide&&r.can_decide!==false&&r.kind==='incoming'&&r.status==='pending'&&!r.already_member&&<div className="rf-team-request-buttons"><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'approve'})} className={cn(secondaryButton,'flex-1 !text-emerald-600')}>{busy&&requests.decision.variables?.action==='approve'?'Approving…':'Approve'}</button><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'reject'})} className={cn(secondaryButton,'flex-1 !text-rose-600')}>{busy&&requests.decision.variables?.action==='reject'?'Rejecting…':'Reject'}</button></div>}{(r.kind==='sent'||(r.kind==='incoming'&&isCurrentLeader)||(r.kind==='invite'&&canManageOwnInvites&&ownsInvitation(r)&&!['accepted','approved'].includes(r.status)))&&<div className="rf-team-request-delete"><button type="button" disabled={hideInvite.isPending||requests.remove?.isPending||requests.decision.isPending|| (r.kind==='invite'?false:!requests.remove)} onClick={()=>r.kind==='invite'?hideInvite.mutate(r):requests.remove.mutate({id:r.id,direction:r.kind==='incoming'?'received':'sent'})} className={cn(secondaryButton,'!text-xs !text-rose-600')}>{(r.kind==='invite'?hideInvite.isPending&&hideInvite.variables?.id===r.id:requests.remove?.isPending&&requests.remove.variables?.id===r.id)?<><Loader2 size={15} className="animate-spin"/> Deleting…</>:<><Trash2 size={15}/> Delete</>}</button></div>}</div></article>})}
     {canViewRequests&&!canDecide&&incoming.some(r=>r.status==='pending')&&<p className={cn('text-xs',muted)}>Join request decisions are currently disabled.</p>}
     {displayed.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+3)} className={cn(secondaryButton,'w-full')}>See more ({displayed.length-limit}) <ChevronDown size={14}/></button>}
     </div></WorkspaceCollapse>
@@ -1529,6 +1655,30 @@ function WorkspaceTeamRequests({ projectId, userId, members }) {
 export default function ProjectWorkspace() {
   const { projectId } = useParams();
   const workspaceRef = useRef(null);
+  const sidebarId=useId();
+  const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>{
+    if(typeof window==='undefined')return false;
+    try{return window.localStorage.getItem(WORKSPACE_SIDEBAR_KEY)==='1';}catch{return false;}
+  });
+  const workspaceAsideRef=useRef(null);
+  const collapseSidebarRef=useRef(null);
+  const expandSidebarRef=useRef(null);
+  const sidebarFocusPending=useRef(false);
+  const toggleSidebar=()=>{
+    sidebarFocusPending.current=true;
+    setSidebarCollapsed(previous=>!previous);
+  };
+  useEffect(()=>{
+    try{window.localStorage.setItem(WORKSPACE_SIDEBAR_KEY,sidebarCollapsed?'1':'0');}catch{/* Preference is optional. */}
+  },[sidebarCollapsed]);
+  useLayoutEffect(()=>{
+    // During the outgoing fade, ensure keyboard focus cannot enter hidden content.
+    if(workspaceAsideRef.current)workspaceAsideRef.current.inert=sidebarCollapsed;
+    if(!sidebarFocusPending.current)return;
+    sidebarFocusPending.current=false;
+    const target=sidebarCollapsed?expandSidebarRef.current:collapseSidebarRef.current;
+    if(target?.getClientRects().length)target.focus({preventScroll:true});
+  },[sidebarCollapsed]);
   useLayoutEffect(() => {
     const viewport=window.visualViewport;
     if(!viewport)return undefined;
@@ -1578,7 +1728,19 @@ export default function ProjectWorkspace() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [selectedTaskId, setSelectedTaskId] = useState(null);
-  useLayoutEffect(() => { const rail=workspaceRef.current?.querySelector('.workspace-quick-nav');const active=rail?.querySelector('[aria-current="page"]');if(!rail||!active||!rail.clientWidth)return;const a=active.getBoundingClientRect(),b=rail.getBoundingClientRect();if(a.left<b.left)rail.scrollLeft+=a.left-b.left-6;else if(a.right>b.right)rail.scrollLeft+=a.right-b.right+6; },[tab]);
+  useLayoutEffect(() => {
+    const align=()=>{
+      const rail=workspaceRef.current?.querySelector('.workspace-quick-nav');
+      const active=rail?.querySelector('[aria-current="page"]');
+      if(!rail||!active||!rail.clientWidth)return;
+      const a=active.getBoundingClientRect(),b=rail.getBoundingClientRect();
+      if(a.left<b.left)rail.scrollLeft+=a.left-b.left-6;
+      else if(a.right>b.right)rail.scrollLeft+=a.right-b.right+6;
+    };
+    align();
+    const timer=window.setTimeout(align,340);
+    return()=>window.clearTimeout(timer);
+  },[tab,sidebarCollapsed]);
   useEffect(() => { setSelectedTaskId(null); }, [projectId]);
 
   // Task state
@@ -2404,9 +2566,9 @@ export default function ProjectWorkspace() {
       ) : <WorkspaceAccessCard mode={workspaceReviewMode} />}
 
       {/* ═════════ Sidebar + content ═════════ */}
-      <div className="workspace-layout grid gap-3 sm:gap-5">
-        <aside className="workspace-sidebar min-w-0 max-sm:!hidden">
-          <div className="no-scrollbar sticky top-24 max-h-[calc(100vh-7rem)] space-y-5 overflow-y-auto pb-2">
+      <div className="workspace-layout grid gap-3 sm:gap-5" data-sidebar-collapsed={sidebarCollapsed?'true':'false'}>
+        <aside ref={node=>{workspaceAsideRef.current=node;if(node)node.inert=sidebarCollapsed;}} id={sidebarId} aria-hidden={sidebarCollapsed||undefined} className="workspace-sidebar min-w-0 max-sm:!hidden">
+          <div className="workspace-sidebar-inner no-scrollbar sticky top-24 max-h-[calc(100vh-7rem)] space-y-5 overflow-y-auto pb-2">
             <div className={cn(card, 'p-3')}>
               <WorkspaceSidebar
                 activeTab={tab}
@@ -2421,15 +2583,21 @@ export default function ProjectWorkspace() {
                 memberCount={members.length}
                 onCopyCode={() => copyText('project-code', p.project_code)}
                 codeCopied={codeCopied}
+                sidebarToggle={<WorkspaceSidebarToggle expanded={!sidebarCollapsed} controls={sidebarId} onToggle={toggleSidebar} buttonRef={collapseSidebarRef}/>}
               />
             </div>
           </div>
         </aside>
 
         <div className="workspace-content min-w-0 space-y-3 sm:space-y-5">
-          <nav aria-label="Project sections" className="workspace-quick-nav no-scrollbar min-w-0 items-center gap-1 overflow-x-auto rounded-[22px] border border-zinc-200 bg-white p-1.5 dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="workspace-quick-nav-shell">
+            <div className="workspace-quick-nav-inner">
+            <WorkspaceSidebarToggle expanded={!sidebarCollapsed} controls={sidebarId} onToggle={toggleSidebar} buttonRef={expandSidebarRef} withLabel/>
+            <nav aria-label="Project sections" className="workspace-quick-nav no-scrollbar min-w-0 items-center gap-1 overflow-x-auto rounded-[22px] border border-zinc-200 bg-white p-1.5 dark:border-zinc-700 dark:bg-zinc-900">
             {ownershipNav(ALL_NAV_ITEMS, ownershipMode).map(({id,label,icon: Icon}) => <button key={id} type="button" aria-current={tab===id?'page':undefined} aria-label={label} onClick={()=>setTab(id)} className={cn('flex min-h-11 shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-semibold whitespace-nowrap',tab===id?'bg-zinc-100 text-zinc-950 dark:bg-zinc-700 dark:text-white':'text-zinc-500 dark:text-zinc-400')}><Icon size={17}/><span>{label==='Technologies'?'Tech':label}</span></button>)}
-          </nav>
+            </nav>
+            </div>
+          </div>
           {/* Original WorkspaceTopNav styling with responsive, animated view picker. */}
           <ProjectWorkspaceView
             key={`${projectId}-${user?.id || 'anonymous'}`}
@@ -2850,7 +3018,7 @@ export default function ProjectWorkspace() {
           )}
 
           {/* ═══════════════ TEAM ═══════════════ */}
-          {tab === 'settings' && <ProjectAccessSettings key={projectId} projectId={projectId} userId={user?.id} isLeader={isLeader} members={members} />}
+          {tab === 'settings' && <ProjectAccessSettings key={projectId} projectId={projectId} userId={user?.id} members={members} />}
           {tab === 'team' && (
             <div className="space-y-3 sm:space-y-5">
               {isLeader && isTeamProject && (
@@ -3281,6 +3449,7 @@ export default function ProjectWorkspace() {
 // Match the backend defaults from rf_team_request_access / workspace access rules.
 const TEAM_PERMISSION_FEATURES = [
   {key:'invite',label:'Send invitations',description:'Find and invite new members.',icon:SettingsInvite,tone:'sky',requires:'invitations_enabled'},
+  {key:'view_invitations',label:'View team invitations',description:'See who invited whom and track invitation responses, including invitations sent by the leader.',icon:Users,tone:'sky',readOnlyAccess:true},
   {key:'manage_join_requests',label:'Approve or reject join requests',description:'Review incoming requests to join this project.',icon:ShieldCheck,tone:'emerald',requires:'join_requests_enabled'},
   {key:'tasks',label:'Create and edit tasks',description:'Manage own or assigned tasks.',icon:SettingsTasks,tone:'violet'},
   {key:'upload',label:'Upload files',description:'Add project documents and attachments.',icon:Upload,tone:'sky'},
@@ -3290,7 +3459,7 @@ const TEAM_PERMISSION_FEATURES = [
 ];
 function permissionEnabled(map,id,key) {
   const saved=map?.[id]?.[key];
-  return key==='invite'||key==='manage_join_requests' ? saved===true : saved!==false;
+  return ['invite','view_invitations','manage_join_requests'].includes(key) ? saved===true : saved!==false;
 }
 // Preserve all other flags and other member rows. One payload for every selected member.
 function updateTeamPermissionMap(map,ids,changes) {
@@ -3306,7 +3475,7 @@ function SettingsSectionHeading({icon:Glyph,title,description,tone='neutral',chi
   </div>;
 }
 function SettingsPermissionRow({icon:Glyph,label,description,tone='neutral',value,mixed=false,bulk=false,onChange,disabled=false,locked=false}) {
-  const state=mixed?'Mixed':value?'Enabled':'Disabled';
+  const state=locked?'Restricted':mixed?'Mixed':value?'Enabled':'Disabled';
   return <div className="flex min-w-0 items-center gap-3 py-3 sm:gap-4">
     <span className={cn(iconBox,'h-10 w-10')}><Glyph size={20} className={value&&!locked?ICON[tone]:mixed?ICON.amber:EMPTY_ICON}/></span>
     <div className="min-w-0 flex-1">
@@ -3315,7 +3484,7 @@ function SettingsPermissionRow({icon:Glyph,label,description,tone='neutral',valu
       {locked&&<p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">Restricted by team access</p>}
     </div>
     <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-      <span className={cn('text-[11px] font-medium sm:text-xs',mixed?'text-amber-600 dark:text-amber-400':value?'text-emerald-600 dark:text-emerald-400':muted)}>{state}</span>
+      <span className={cn('text-[11px] font-medium sm:text-xs',locked||mixed?'text-amber-600 dark:text-amber-400':value?'text-emerald-600 dark:text-emerald-400':muted)}>{state}</span>
       <button type="button" role={bulk?'checkbox':'switch'} aria-label={label} aria-checked={mixed?'mixed':Boolean(value)} disabled={disabled} title={mixed?'Mixed permissions: click to enable for all selected members':state} onClick={()=>onChange(mixed||!value)}
         className={cn(focus,'relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60',mixed?'bg-amber-500':value?'bg-emerald-600':'bg-zinc-300 dark:bg-zinc-600')}>
         <span className={cn('absolute top-1 grid h-5 w-5 place-items-center rounded-full bg-white shadow-sm transition-transform duration-200',mixed?'left-1 translate-x-2.5':value?'left-1 translate-x-5':'left-1 translate-x-0')}>{mixed&&<span className="h-0.5 w-2 rounded-full bg-amber-500"/>}</span>
@@ -3388,7 +3557,43 @@ function SettingsMemberSelect({members,value,onChange,disabled=false}) {
     </div>}
   </div>;
 }
-function ProjectAccessSettings({projectId,userId,isLeader:leaderFromProject,members=[]}) {
+// A member gets a status, never a switch or a leader-only control.
+function SettingsMemberStatusRow({icon:Glyph,label,description,tone='neutral',active}) {
+  return <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 py-3 sm:items-center sm:gap-4 sm:py-3.5">
+    <span className={cn(iconBox,'h-9 w-9 sm:h-10 sm:w-10')}><Glyph size={19} className={active?(ICON[tone]||ICON.neutral):EMPTY_ICON}/></span>
+    <div className="min-w-0">
+      <p className="break-words text-sm font-semibold leading-snug text-zinc-950 dark:text-zinc-100">{label}</p>
+      {description&&<p className={cn('mt-1 break-words text-xs leading-relaxed',muted)}>{description}</p>}
+    </div>
+    <span className={cn('mt-0.5 inline-flex min-h-7 w-[82px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-[11px] font-semibold sm:mt-0 sm:w-[100px] sm:text-xs',active?'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300':'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400')}>
+      <span aria-hidden="true" className={cn('h-1.5 w-1.5 shrink-0 rounded-full',active?'bg-emerald-500 dark:bg-emerald-400':'bg-zinc-400 dark:bg-zinc-500')}/>{active?'Active':'Inactive'}
+    </span>
+  </div>;
+}
+function SettingsPermissionGroup({title,children}) {
+  return <div className="min-w-0">
+    <h4 className="border-b border-zinc-200 py-2 text-xs font-semibold text-zinc-500 dark:border-zinc-700/60 dark:text-zinc-400">{title}</h4>
+    <div className="divide-y divide-zinc-100 dark:divide-zinc-700/50">{children}</div>
+  </div>;
+}
+function MemberPermissionPanel({data,userId,panel}) {
+  const statusRows=TEAM_PERMISSION_FEATURES.map(f=>{
+    if(f.key==='invite') return {...f,active:data.can_invite===true,description:data.can_invite===true?'Find students and send invitations.':'Sending invitations is currently unavailable.'};
+    if(f.key==='view_invitations') return {...f,active:data.can_view_all_invitations===true,description:data.can_view_all_invitations===true?'View invitations sent by the entire team.':data.can_list_invitations===true?'Only your own sent invitations are visible.':'Team invitation history is unavailable.'};
+    if(f.key==='manage_join_requests') return {...f,active:data.can_decide_join_requests===true,description:data.can_decide_join_requests===true?'Review and decide incoming join requests.':'You cannot approve or reject join requests.'};
+    return {...f,active:!data.read_only&&permissionEnabled(data.member_permissions,String(userId),f.key)};
+  });
+  return <section className={panel} aria-label="My team permissions">
+    <SettingsSectionHeading icon={ShieldCheck} title="My permissions" description="Your access is managed by the project leader." tone="sky"/>
+    {data.read_only&&<div className="mt-4 flex items-start gap-2.5 rounded-[20px] border border-zinc-200 p-3 dark:border-zinc-700/60"><LockClosed size={18} className="mt-0.5 shrink-0 text-zinc-500 dark:text-zinc-400"/><div className="min-w-0"><p className="text-sm font-semibold">Read-only access</p><p className={cn('mt-0.5 text-xs leading-relaxed',muted)}>Workspace editing is restricted. Your permitted viewing access remains available.</p></div></div>}
+    <div className="mt-4 space-y-4">
+      <SettingsPermissionGroup title="Team permissions">{statusRows.slice(0,3).map(f=><SettingsMemberStatusRow key={f.key} {...f}/>)}</SettingsPermissionGroup>
+      <SettingsPermissionGroup title="Workspace permissions">{statusRows.slice(3).map(f=><SettingsMemberStatusRow key={f.key} {...f}/>)}</SettingsPermissionGroup>
+    </div>
+    <div className={cn('mt-2 flex items-start gap-2 border-t border-zinc-200 pt-3 text-xs leading-relaxed dark:border-zinc-700/60',muted)}><LockClosed size={15} className="mt-0.5 shrink-0"/>Contact your project leader to request changes to your access.</div>
+  </section>;
+}
+function ProjectAccessSettings({projectId,userId,members=[]}) {
   const client=useQueryClient();
   const key=['rf-project-settings',projectId,userId];
   const query=useQuery({
@@ -3396,7 +3601,8 @@ function ProjectAccessSettings({projectId,userId,isLeader:leaderFromProject,memb
     queryFn:async()=>{const {data,error}=await supabase.rpc('rf_get_project_access_settings',{p_project:projectId});if(error)throw error;if(!data)throw new Error('Settings unavailable');return data;},
   });
   const data=query.data;
-  const isLeader=data?.is_leader??leaderFromProject;
+  const roleVerified=!!data&&!query.isError&&data.active_member!==false&&typeof data.is_leader==='boolean';
+  const isLeader=roleVerified&&data.is_leader===true;
   // Input comes from the active project members list. Never include the leader or future members.
   const eligibleMembers=members.filter(m=>m.student_id&&m.team_role!=='leader'&&m.membership_status==='active');
   const [selected,setSelected]=useState('');
@@ -3419,9 +3625,9 @@ function ProjectAccessSettings({projectId,userId,isLeader:leaderFromProject,memb
     onError:e=>toast.error(e.message||'Unable to save settings'),
   });
   const saving=mutation.isPending;
-  const editable=!!data&&isLeader&&!query.isError&&!saving;
+  const editable=roleVerified&&isLeader&&!query.isFetching&&!saving;
   const change=(field,value)=>{if(editable)mutation.mutate({...data,[field]:value});};
-  const locked=f=>data?.read_only||(f.requires&&!data?.[f.requires]);
+  const locked=f=>!f.readOnlyAccess&&(data?.read_only||(f.requires&&!data?.[f.requires]));
   const changeSelected=changes=>{
     if(!editable||!selectedIds.length)return;
     change('member_permissions',updateTeamPermissionMap(data.member_permissions,selectedIds,changes));
@@ -3436,50 +3642,54 @@ function ProjectAccessSettings({projectId,userId,isLeader:leaderFromProject,memb
 
   return <div className="min-w-0 space-y-3 sm:space-y-4">
     <section className={panel}>
-      <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
-        <span className={cn(iconBox,'h-12 w-12 sm:h-14 sm:w-14')}><SettingsGear size={29} className={ICON.neutral}/></span>
-        <div className="min-w-0 flex-1"><h2 className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white sm:text-xl">Project settings</h2><p className={cn('text-xs sm:text-sm',muted)}>Workspace access and team permissions</p></div>
-        <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium',isLeader?'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400':neutralBadge)}>{isLeader?<Crown size={15}/>:<UserCircle size={15}/>} {isLeader?'Leader':'Member'}</span>
-        {saving?<span className={cn('inline-flex items-center gap-2 text-xs',muted)}><RunningRabbit size={22} eyeColor="var(--rf-workspace-refresh-eye)"/> Saving…</span>:<button type="button" aria-label="Refresh settings" disabled={query.isFetching} onClick={()=>query.refetch()} className={cn(secondaryButton,'!h-10 !w-10 !min-h-0 !p-0')}>{query.isFetching?<RunningRabbit size={25} eyeColor="var(--rf-workspace-refresh-eye)"/>:<RefreshCw size={17} className={ICON.emerald}/>}</button>}
+      <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+        <span className={cn(iconBox,'h-10 w-10 sm:h-12 sm:w-12')}><SettingsGear size={24} className={ICON.neutral}/></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="break-words text-base font-bold tracking-tight text-zinc-950 dark:text-white sm:text-xl">Project settings</h2>
+          <p className={cn('mt-0.5 text-xs leading-relaxed sm:text-sm',muted)}>{!roleVerified?'Workspace access':isLeader?'Manage workspace and team access':'View your workspace permissions'}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {roleVerified&&<span className={cn('hidden items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold sm:inline-flex',isLeader?'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400':neutralBadge)}>{isLeader?<Crown size={14}/>:<UserCircle size={14}/>} {isLeader?'Leader':'Member'}</span>}
+          <button type="button" aria-label={saving?'Saving settings':'Refresh settings'} disabled={saving||query.isFetching} onClick={()=>query.refetch()} className={cn(secondaryButton,'!h-10 !w-10 !min-h-0 !shrink-0 !p-0')}>
+            {saving||query.isFetching?<RunningRabbit size={25} eyeColor="var(--rf-workspace-refresh-eye)"/>:<RefreshCw size={17} className={ICON.emerald}/>}
+          </button>
+        </div>
       </div>
+      {roleVerified&&<div className="mt-3 flex items-center justify-between gap-2 sm:hidden"><span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold',isLeader?'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400':neutralBadge)}>{isLeader?<Crown size={14}/>:<UserCircle size={14}/>} {isLeader?'Leader':'Member'}</span>{saving&&<span role="status" className={cn('text-xs',muted)}>Saving…</span>}</div>}
+      {saving&&<p role="status" className={cn('mt-2 hidden text-right text-xs sm:block',muted)}>Saving changes…</p>}
     </section>
-    {query.isError?<section className={panel}><div className="flex items-center justify-between gap-3"><p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Unable to load settings.</p><button type="button" onClick={()=>query.refetch()} className={secondaryButton}><RefreshCw size={16}/> Retry</button></div></section>:!data?<section className={cn(panel,'flex items-center justify-center gap-3 py-8')}><RunningRabbit size={32}/><span className={muted}>Loading permissions…</span></section>:<>
+    {query.isError?<section className={panel}><div className="flex flex-wrap items-center justify-between gap-3"><p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Unable to load settings.</p><button type="button" onClick={()=>query.refetch()} className={secondaryButton}><RefreshCw size={16}/> Retry</button></div></section>
+    :!data?<section className={cn(panel,'flex items-center justify-center gap-3 py-8')}><RunningRabbit size={32}/><span role="status" className={muted}>Loading permissions…</span></section>
+    :!roleVerified?<section className={panel}><p role="alert" className={cn('text-sm',muted)}>Your project access could not be verified. Refresh to try again.</p></section>
+    :isLeader?<div className="min-w-0 space-y-3 sm:space-y-4">
       <section className={panel}>
-        <SettingsSectionHeading icon={ShieldCheck} title="Team access" description="Project-wide rules for invitations and workspace actions." tone="sky"/>
+        <SettingsSectionHeading icon={ShieldCheck} title="Team access" description="Project-wide controls" tone="sky"/>
         <div className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
-          <SettingsPermissionRow icon={SettingsInvite} label="Allow invitations" description="Allow the leader and authorized members to invite students." tone="sky" value={data.invitations_enabled} disabled={!editable} onChange={v=>change('invitations_enabled',v)}/>
+          <SettingsPermissionRow icon={SettingsInvite} label="Allow invitations" description="Allow authorized members to invite students." tone="sky" value={data.invitations_enabled} disabled={!editable} onChange={v=>change('invitations_enabled',v)}/>
           <SettingsPermissionRow icon={SettingsJoin} label="Allow join requests" description="Allow students to request access using the project ID." tone="emerald" value={data.join_requests_enabled} disabled={!editable} onChange={v=>change('join_requests_enabled',v)}/>
-          <SettingsPermissionRow icon={LockClosed} label="Read-only workspace" description="Restrict member writes in supported features." tone="amber" value={data.read_only} disabled={!editable} onChange={v=>change('read_only',v)}/>
+          <SettingsPermissionRow icon={LockClosed} label="Read-only workspace" description="Restrict member writes without removing permitted viewing access." tone="amber" value={data.read_only} disabled={!editable} onChange={v=>change('read_only',v)}/>
         </div>
       </section>
-      {isLeader?<section className={panel}>
-        <SettingsSectionHeading icon={SettingsSliders} title="Member permissions" description="Select one member or apply permissions to the whole team." tone="violet"/>
-        {eligibleMembers.length?<>
-          <SettingsMemberSelect members={eligibleMembers} value={scope} onChange={setSelected} disabled={saving}/>
-          <div className="mt-3 divide-y divide-zinc-100 dark:divide-zinc-700/60">
-            {TEAM_PERMISSION_FEATURES.map(f=>{
+      <section className={panel}>
+        <SettingsSectionHeading icon={SettingsSliders} title="Member permissions" description="Manage access for an individual member or the whole team." tone="violet"/>
+        {eligibleMembers.length?<><SettingsMemberSelect members={eligibleMembers} value={scope} onChange={setSelected} disabled={saving}/>
+          <div className="mt-4 space-y-4">
+            {[{title:'Team permissions',items:TEAM_PERMISSION_FEATURES.slice(0,3)},{title:'Workspace permissions',items:TEAM_PERMISSION_FEATURES.slice(3)}].map(group=><SettingsPermissionGroup key={group.title} title={group.title}>{group.items.map(f=>{
               const enabledCount=selectedIds.filter(id=>permissionEnabled(data.member_permissions,id,f.key)).length;
               const mixed=enabledCount>0&&enabledCount<selectedIds.length;
               return <SettingsPermissionRow key={f.key} icon={f.icon} label={f.label} description={f.description} tone={f.tone} value={enabledCount===selectedIds.length&&selectedIds.length>0} mixed={mixed} bulk={bulk} locked={!!locked(f)} disabled={!editable||!!locked(f)} onChange={value=>changeSelected({[f.key]:value})}/>;
-            })}
+            })}</SettingsPermissionGroup>)}
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
-            <p className={cn('text-xs',muted)}>Changes save automatically for the selected {bulk?'members':'member'}.</p>
-            <button type="button" disabled={!editable} onClick={resetSelected} className={cn(secondaryButton,'!min-h-9 !text-xs')}><SettingsReset size={17} className={ICON.neutral}/> Reset permissions</button>
+          <div className="mt-2 flex flex-col gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-700/60 sm:flex-row sm:items-center sm:justify-between">
+            <p className={cn('text-xs leading-relaxed',muted)}>Changes save automatically for the selected {bulk?'members':'member'}.</p>
+            <button type="button" disabled={!editable} onClick={resetSelected} className={cn(secondaryButton,'!min-h-10 w-full !text-xs sm:w-auto')}><SettingsReset size={17} className={ICON.neutral}/> Reset permissions</button>
           </div>
         </>:<p className={cn('mt-4 text-sm',muted)}>No other active members.</p>}
-      </section>:<section className={panel}>
-        <SettingsSectionHeading icon={SettingsSliders} title="My team permissions" description="Only the leader can change these permissions." tone="violet"/>
-        <div className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
-          <SettingsPermissionRow icon={SettingsInvite} label="Send invitations" description={data.can_invite?'Invite a student from the Team tab.':data.invitations_locked_by_status?'Invitations are locked for this project status.':!data.invitations_enabled?'Team invitations are disabled.':data.read_only?'Workspace is read-only.':'Ask your leader to enable your invitation permission.'} tone="sky" value={data.can_invite===true} disabled onChange={()=>{}}/>
-          <SettingsPermissionRow icon={ShieldCheck} label="Approve or reject join requests" description={data.can_decide_join_requests?'Review incoming requests from the Team tab.':!data.join_requests_enabled?'Team join requests are disabled.':data.read_only?'Workspace is read-only.':'Permission is disabled or the project is not open to join requests.'} tone="emerald" value={data.can_decide_join_requests===true} disabled onChange={()=>{}}/>
-          {TEAM_PERMISSION_FEATURES.filter(f=>!['invite','manage_join_requests'].includes(f.key)).map(f=><SettingsPermissionRow key={f.key} icon={f.icon} label={f.label} description={f.description} tone={f.tone} value={!data.read_only&&permissionEnabled(data.member_permissions,String(userId),f.key)} locked={!!data.read_only} disabled onChange={()=>{}}/>)}
-        </div>
-      </section>}
-      <section className={panel}>
-        <SettingsSectionHeading icon={Crown} title="Leadership management" description="Only the current leader can transfer leadership or remove members." tone="amber"/>
-        {isLeader&&<div className="mt-4"><LeaderTransfer members={members} userId={userId} onTransfer={async id=>{await transferLeadership(projectId,id);await Promise.all([client.invalidateQueries({queryKey:['project',projectId]}),client.invalidateQueries({queryKey:['projects']}),client.invalidateQueries({queryKey:['activity',projectId]}),client.invalidateQueries({queryKey:['rf-project-settings',projectId]}),client.invalidateQueries({queryKey:['project-join-requests']}),client.invalidateQueries({queryKey:['project-invitations',projectId]})]);}}/></div>}
       </section>
-    </>}
+      <section className={panel}>
+        <SettingsSectionHeading icon={Crown} title="Leadership management" description="Transfer project leadership to another active member." tone="amber"/>
+        <div className="mt-4"><LeaderTransfer members={members} userId={userId} onTransfer={async id=>{await transferLeadership(projectId,id);await Promise.all([client.invalidateQueries({queryKey:['project',projectId]}),client.invalidateQueries({queryKey:['projects']}),client.invalidateQueries({queryKey:['activity',projectId]}),client.invalidateQueries({queryKey:['rf-project-settings',projectId]}),client.invalidateQueries({queryKey:['project-join-requests']}),client.invalidateQueries({queryKey:['project-invitations',projectId]})]);}}/></div>
+      </section>
+    </div>:<MemberPermissionPanel data={data} userId={userId} panel={panel}/>}
   </div>;
 }

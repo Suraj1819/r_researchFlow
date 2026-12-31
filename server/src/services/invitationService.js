@@ -964,7 +964,11 @@ export async function listProjectInvitations(
       )
     `)
     .eq('project_id', projectId);
-  if (!project.invitation_access.is_leader) query = query.eq('invited_by', userId);
+  // Team-wide read access is separate from sending and join-request decisions.
+  // Unknown/missing permissions fail closed to the caller's own invitations.
+  if (project.invitation_access.is_leader !== true && project.invitation_access.can_view_all_invitations !== true) {
+    query = query.eq('invited_by', userId);
+  }
   const { data, error } = await query.order('created_at', { ascending: false });
 
   throwDatabaseError(
@@ -972,7 +976,18 @@ export async function listProjectInvitations(
     'Unable to load project invitations.',
   );
 
-  const invitations = data || [];
+  // Apply the sender's matching deletion marker to all authorized viewers,
+  // not only the sender. A new invitation attempt has a new expires_at.
+  const { data: hiddenIds, error: hiddenError } = await supabaseAdmin.rpc(
+    'rf_hidden_team_invitation_ids',
+    { p_project: projectId, p_actor: userId },
+  );
+  throwDatabaseError(hiddenError, 'Unable to verify invitation deletion history.');
+  if (!Array.isArray(hiddenIds)) throw createError('Invalid invitation history response.', 500, 'DATABASE_ERROR');
+  const hidden = new Set(hiddenIds.map(String));
+  // Pending requests that were merely hidden from a personal inbox remain
+  // visible/actionable in the project. Only closed attempts are suppressed.
+  const invitations = (data || []).filter(row => !hidden.has(String(row.id)));
 
   const expired = await expireInvitations(invitations);
   for (const invitation of invitations) {
