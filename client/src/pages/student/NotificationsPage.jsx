@@ -267,7 +267,6 @@ const ExternalLink = solidIcon('rf-arrow-up-right.png', 'M7.5 5.25a1.25 1.25 0 0
 const FilterIcon = solidIcon('rf-sliders.png', 'M3.75 5.25A1.25 1.25 0 0 1 5 4h14a1.25 1.25 0 0 1 .98 2.02L14.5 13v5.75a1.25 1.25 0 0 1-1.95 1.03l-2.5-1.67A1.25 1.25 0 0 1 9.5 17.07V13L4.02 6.02A1.25 1.25 0 0 1 3.75 5.25Z');
 const FolderOpen = solidIcon('rf-projects.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
 const Inbox = solidIcon('rf-inbox.png', 'M4.75 3.5h14.5A2.25 2.25 0 0 1 21.5 5.75v12.5A2.25 2.25 0 0 1 19.25 20.5H4.75A2.25 2.25 0 0 1 2.5 18.25V5.75A2.25 2.25 0 0 1 4.75 3.5Zm.25 9.5v5.25h14V13h-3.6l-1.2 2.4a1 1 0 0 1-.9.55h-4.2a1 1 0 0 1-.9-.55L8.6 13H5Z');
-const Loader2 = solidIcon('rf-loader.png', 'M12 2.5a1.3 1.3 0 0 1 0 2.6 6.9 6.9 0 1 0 6.9 6.9 1.3 1.3 0 0 1 2.6 0A9.5 9.5 0 1 1 12 2.5Z');
 const RefreshCw = solidIcon('rf-refresh.png', 'M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
 const Search = solidIcon('rf-search.png', 'M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3Zm0 2.5a5.25 5.25 0 1 1 0 10.5 5.25 5.25 0 0 1 0-10.5Z');
 const ProjectMeetings = solidIcon('rf-project-meetings.png', 'M5 3.5h5a2.4 2.4 0 0 1 1.7.7l1.7 1.7H19a2.75 2.75 0 0 1 2.75 2.75v9.1A2.75 2.75 0 0 1 19 20.5H5a2.75 2.75 0 0 1-2.75-2.75V6.25A2.75 2.75 0 0 1 5 3.5Zm3 6A1.5 1.5 0 0 0 6.5 11v5A1.5 1.5 0 0 0 8 17.5h5a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 13 9.5H8Zm7.5 2.6v2.8l2.8 1.7a.65.65 0 0 0 .95-.56v-5.08a.65.65 0 0 0-.95-.56l-2.8 1.7Z');
@@ -331,7 +330,7 @@ const secondaryButton = cn(
 
 const dangerButton = cn(
   buttonBase,
-  'border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/30 sm:px-4',
+  'border-0 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 sm:px-4',
 );
 
 /* -------------------------------------------------------
@@ -445,7 +444,7 @@ function getNotificationDestination(item) {
 
 function RefreshGlyph({ busy, colored = false }) {
   return <span className={cn('inline-flex h-5 w-7 shrink-0 items-center justify-center', colored && 'text-emerald-600 dark:text-emerald-400')} aria-hidden="true">
-    {busy ? <RunningRabbit size={28} eyeColor="currentColor" /> : <RefreshCw size={15} className={colored ? ICON_TONE.emerald : undefined} />}
+    <RunningRabbit size={28} running={busy} eyeColor="currentColor" />
   </span>;
 }
 
@@ -491,6 +490,10 @@ function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
   );
 }
 
+function RabbitBusy({ danger = false } = {}) {
+  return <span aria-hidden="true" className={cn("inline-flex h-5 w-7 shrink-0 items-center justify-center", danger ? "text-rose-700 dark:text-rose-300" : "text-zinc-500 dark:text-zinc-300")}><RunningRabbit size={26} running eyeColor="currentColor" /></span>;
+}
+
 function NotificationSkeleton() {
   return (
     <div className={cn(card, 'animate-pulse motion-reduce:animate-none p-4 sm:p-5')}>
@@ -534,7 +537,6 @@ export default function NotificationsPage() {
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
-  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const filterRef = useRef(null);
   useEffect(() => {
     if (!filterDrawerOpen) return undefined;
@@ -757,6 +759,7 @@ export default function NotificationsPage() {
         <StudentGroupBreadcrumb items={[{ label: 'Notifications', icon: Bell }]} />
       </div>
 
+      {!isLoading && (<>
       {/* Header Section */}
       <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -810,20 +813,20 @@ export default function NotificationsPage() {
 
             <button
               type="button"
-              onClick={() => setConfirmDeleteAll(true)}
+              onClick={() => deleteAllNotifications.mutate()}
               disabled={items.length === 0 || anyDeletePending || respondToInvitation.isPending || markAllRead.isPending || markRead.isPending}
               aria-busy={deleteAllNotifications.isPending}
-              className={cn(dangerButton, 'min-h-10 w-full px-3.5 sm:w-auto')}
+              className={cn(dangerButton, 'min-h-10 w-full px-3.5 sm:w-auto', deleteAllNotifications.isPending && 'disabled:opacity-100 disabled:cursor-wait')}
             >
               {deleteAllNotifications.isPending ? (
-                <Loader2 size={15} className={cn('animate-spin', ICON_TONE.slate)} />
+                <RabbitBusy danger />
               ) : (
                 <Trash2 size={15} className={ICON_TONE.red} />
               )}
               <span>{deleteAllNotifications.isPending ? 'Deleting...' : 'Delete all'}</span>
             </button>
 
-            {unreadCount > 0 && (
+            {(unreadCount > 0 || markAllRead.isPending) && (
               <button
                 type="button"
                 onClick={() => markAllRead.mutate()}
@@ -831,29 +834,16 @@ export default function NotificationsPage() {
                 className={cn(primaryButton, 'col-span-2 min-h-10 w-full px-3.5 sm:col-span-1 sm:w-auto')}
               >
                 {markAllRead.isPending ? (
-                  <Loader2 size={15} className="animate-spin" />
+                  <RabbitBusy />
                 ) : (
                   <NotificationRead size={15} />
                 )}
-                <span>Mark all read</span>
+                <span>{markAllRead.isPending ? 'Marking…' : 'Mark all read'}</span>
               </button>
             )}
           </div>
         </div>
       </section>
-
-      {confirmDeleteAll && (
-        <section role="alert" className={cn(card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between')}>
-          <div className="flex min-w-0 items-center gap-3">
-            <span className={cn(iconBox, 'h-10 w-10')}><Trash2 size={18} className={ICON_TONE.red} /></span>
-            <div><p className="text-sm font-semibold">Delete all notifications?</p><p className={cn('text-xs', muted)}>This clears your notification inbox only.</p></div>
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <button type="button" className={secondaryButton} onClick={() => setConfirmDeleteAll(false)}>Cancel</button>
-            <button type="button" className={dangerButton} disabled={anyDeletePending || markRead.isPending || markAllRead.isPending || respondToInvitation.isPending} onClick={() => {setConfirmDeleteAll(false); deleteAllNotifications.mutate();}}>Delete all</button>
-          </div>
-        </section>
-      )}
 
       <InboxMetricStrip label="Notification summary" selected={activeFilter} onSelect={(id) => {
         setActiveFilter(id);
@@ -868,6 +858,8 @@ export default function NotificationsPage() {
         { id: 'invitations', label: 'Invitations', value: invitationCount, icon: InvitationIcon, tone: 'amber' },
         { id: 'project-activity', label: 'Projects & meetings', value: projectActivityCount, icon: ProjectMeetings, tone: 'sky' },
       ]}/>
+
+      </>)}
 
       {/* Mutation error */}
       {mutationError && (
@@ -938,14 +930,28 @@ export default function NotificationsPage() {
 
       {/* Loading */}
       {isLoading && (
-        <section className="space-y-3" role="status" aria-busy="true" aria-label="Loading notifications">
-          <div className="flex items-center gap-2 pb-1">
-            <RefreshGlyph busy colored />
-            <p className={cn('text-sm', muted)}>Loading notifications...</p>
+        <section className="space-y-3 sm:space-y-4" role="status" aria-busy="true" aria-label="Loading notifications">
+          <div aria-hidden="true" className={cn(card, 'animate-pulse motion-reduce:animate-none overflow-hidden')}>
+            <div className="flex items-center gap-3 p-4 sm:p-5">
+              <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 w-40 max-w-full rounded-full bg-zinc-200 dark:bg-zinc-800" />
+                <div className="h-3 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+              </div>
+            </div>
+            <div className="space-y-3 border-t border-zinc-100 p-4 dark:border-zinc-800 sm:p-5">
+              <div className="flex gap-2"><div className="h-6 w-20 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-6 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
+              <div className="h-3 w-full rounded-full bg-zinc-200 dark:bg-zinc-800"/>
+              <div className="h-3 w-2/3 rounded-full bg-zinc-200 dark:bg-zinc-800"/>
+            </div>
+            <div className="flex justify-between border-t border-zinc-100 p-4 dark:border-zinc-800"><div className="h-8 w-28 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-8 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
           </div>
-          <NotificationSkeleton />
-          <NotificationSkeleton />
-          <NotificationSkeleton />
+          <div className={cn(card, 'grid h-[clamp(160px,calc(100dvh_-_29rem),320px)] place-items-center px-5 py-6 sm:h-[clamp(180px,calc(100dvh_-_30rem),380px)]')}>
+            <div className="flex flex-col items-center gap-4 text-center text-zinc-600 dark:text-zinc-300">
+              <span aria-hidden="true"><RunningRabbit size={64} running eyeColor="currentColor" /></span>
+              <p className="text-sm font-medium">Loading notifications...</p>
+            </div>
+          </div>
         </section>
       )}
 
@@ -1241,18 +1247,18 @@ export default function NotificationsPage() {
                           </p>
                         )}
 
-                        {pendingJoin && !requests.query.error && (
+                        {(pendingJoin || joinBusy) && !requests.query.error && (
                           <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                             <button type="button" disabled={requests.decision.isPending || anyDeletePending || !canApproveJoin}
                               onClick={() => requests.decision.mutate({id:joinRow.id,action:'approve'})}
                               className={cn(buttonBase,'min-h-11 border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300')}>
-                              {joinBusy && requests.decision.variables?.action==='approve' ? <Loader2 size={15} className="animate-spin"/> : <Check size={15}/>}
+                              {joinBusy && requests.decision.variables?.action==='approve' ? <RabbitBusy /> : <Check size={15}/>}
                               {joinBusy && requests.decision.variables?.action==='approve' ? 'Approving…' : 'Approve'}
                             </button>
                             <button type="button" disabled={requests.decision.isPending || anyDeletePending || joinRow.already_member}
                               onClick={() => requests.decision.mutate({id:joinRow.id,action:'reject'})}
                               className={cn(dangerButton,'min-h-11 px-4 text-sm')}>
-                              {joinBusy && requests.decision.variables?.action==='reject' ? <Loader2 size={15} className="animate-spin"/> : <X size={15}/>}
+                              {joinBusy && requests.decision.variables?.action==='reject' ? <RabbitBusy /> : <X size={15}/>}
                               {joinBusy && requests.decision.variables?.action==='reject' ? 'Rejecting…' : 'Reject'}
                             </button>
                             {joinRow.already_member && <p className={cn('col-span-2 w-full text-xs',muted)}>Already a member. Approve to resolve the request.</p>}
@@ -1293,7 +1299,7 @@ export default function NotificationsPage() {
                               >
                                 {responding &&
                                 respondToInvitation.variables?.accept ? (
-                                  <Loader2 size={14} className="animate-spin" />
+                                  <RabbitBusy />
                                 ) : (
                                   <Check size={14} />
                                 )}
@@ -1315,7 +1321,7 @@ export default function NotificationsPage() {
                               >
                                 {responding &&
                                 !respondToInvitation.variables?.accept ? (
-                                  <Loader2 size={14} className="animate-spin" />
+                                  <RabbitBusy />
                                 ) : (
                                   <X size={14} />
                                 )}
@@ -1357,11 +1363,11 @@ export default function NotificationsPage() {
                               className={cn(secondaryButton, 'min-h-11 px-4 py-2 text-xs sm:text-sm')}
                             >
                               {markingRead ? (
-                                <Loader2 size={13} className="animate-spin" />
+                                <RabbitBusy />
                               ) : (
                                 <NotificationRead size={13} className={ICON_TONE.emerald} />
                               )}
-                              <span>Mark as read</span>
+                              <span>{markingRead ? 'Marking…' : 'Mark as read'}</span>
                             </button>
                           )}
 
@@ -1377,10 +1383,10 @@ export default function NotificationsPage() {
                             aria-busy={deleting}
                             aria-label={`Delete ${item.title || 'notification'}`}
                             title="Delete notification"
-                            className={cn(dangerButton, 'inbox-delete min-h-11 px-4 py-2 text-xs sm:text-sm')}
+                            className={cn(dangerButton, 'inbox-delete min-h-11 px-4 py-2 text-xs sm:text-sm', deleting && 'disabled:opacity-100 disabled:cursor-wait')}
                           >
                             {deleting ? (
-                              <Loader2 size={16} className="animate-spin" />
+                              <RabbitBusy danger />
                             ) : (
                               <Trash2 size={16} className={ICON_TONE.red} />
                             )}

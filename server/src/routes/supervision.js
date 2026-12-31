@@ -523,7 +523,7 @@ function studentMeetingPreview(meeting, participant) {
     meeting_mode: meeting.meeting_mode,
     status: meeting.status,
     details_unlocked: participant.response === 'accepted',
-    participants: [{ student_id: participant.student_id, response: participant.response }],
+    participants: [{ student_id: participant.student_id, response: participant.response, accepted_at: participant.accepted_at ?? null }],
   };
 }
 
@@ -793,6 +793,29 @@ const joinCleanup = setInterval(() => {
   for (const [key, value] of joinAttempts) if (value.until <= Date.now()) joinAttempts.delete(key);
 }, 60000);
 joinCleanup.unref?.();
+function meetingExpired(meeting) {
+  const end = Date.parse(`${meeting.meeting_date}T${meeting.end_time}+05:30`);
+  return Number.isFinite(end) && Date.now() >= end;
+}
+
+router.post('/meetings/find-by-code', requireRole('student'), asyncHandler(async (req, res) => {
+  const code = String(req.body?.code || '').trim().toUpperCase();
+  if (!/^RF-\d{4}-[A-Z0-9]{4}$/.test(code)) return fail(res, 400, 'Enter a valid meeting ID.', 'INVALID_MEETING_CODE');
+  const key = req.profile.id;
+  let attempt = joinAttempts.get(key);
+  if (!attempt || attempt.until <= Date.now()) { attempt = { count: 0, until: Date.now() + 600000 }; joinAttempts.set(key, attempt); }
+  if (++attempt.count > 8) return fail(res, 429, 'Too many attempts. Try again in 10 minutes.', 'RATE_LIMITED');
+  const { data: meeting, error } = await supabaseAdmin.from('supervision_meetings').select('*').eq('meeting_code', code).maybeSingle();
+  if (error) throw error;
+  if (!meeting) return fail(res, 404, 'Meeting ID not found.', 'MEETING_NOT_FOUND');
+  const { data: own, error: ownError } = await supabaseAdmin.from('supervision_meeting_participants').select('student_id,response,accepted_at').eq('meeting_id', meeting.id).eq('student_id', key).maybeSingle();
+  if (ownError) throw ownError;
+  const staff = meetingStaff(meeting, await getMeetingStaffNames([meeting]));
+  const preview = studentMeetingPreview(meeting, own || { student_id: key, response: null });
+  if (!own) preview.participants = [];
+  return res.set('Cache-Control', 'private, no-store').json({ meeting: { ...preview, ...staff, is_participant: Boolean(own) } });
+}));
+
 router.post('/meetings/join-by-code', requireRole('student'), asyncHandler(async (req, res) => {
   const code = String(req.body?.code || '').trim().toUpperCase();
   if (!/^RF-\d{4}-[A-Z0-9]{4}$/.test(code)) return fail(res, 400, 'Enter a valid meeting ID.', 'INVALID_MEETING_CODE');
@@ -800,6 +823,10 @@ router.post('/meetings/join-by-code', requireRole('student'), asyncHandler(async
   let attempt = joinAttempts.get(key);
   if (!attempt || attempt.until <= Date.now()) { attempt = { count: 0, until: Date.now() + 600000 }; joinAttempts.set(key, attempt); }
   if (++attempt.count > 8) return fail(res, 429, 'Too many attempts. Try again in 10 minutes.', 'RATE_LIMITED');
+  const { data: target, error: targetError } = await supabaseAdmin.from('supervision_meetings').select('id,status,meeting_date,end_time').eq('meeting_code', code).maybeSingle();
+  if (targetError) throw targetError;
+  if (!target) return fail(res, 404, 'Meeting ID not found.', 'MEETING_NOT_FOUND');
+  if (target.status !== 'scheduled' || meetingExpired(target)) return fail(res, 409, 'This meeting is no longer accepting participants.', 'MEETING_CLOSED');
   const { data, error } = await supabaseAdmin.rpc('rf_join_meeting_by_code', { p_code: code, p_student: key });
   if (error) throw error;
   if (!data?.meeting_id) return fail(res, 404, 'Meeting ID not found or meeting is no longer scheduled.', 'MEETING_NOT_FOUND');
@@ -824,7 +851,7 @@ router.get(
     if (studentViewer) {
       const { data, error } = await supabaseAdmin
         .from('supervision_meeting_participants')
-        .select('student_id, response')
+        .select('student_id, response, accepted_at')
         .eq('meeting_id', meeting.id)
         .eq('student_id', req.profile.id)
         .maybeSingle();
@@ -876,7 +903,7 @@ router.get(
           ...(studentViewer
             ? {
                 student_id: item.student_id,
-                ...(item.student_id === req.profile.id && { response: item.response }),
+                ...(item.student_id === req.profile.id && { response: item.response, accepted_at: item.accepted_at ?? null }),
               }
             : item),
           student: studentMap.get(item.student_id) ?? null,
@@ -1125,7 +1152,7 @@ router.post(
       return fail(res, 404, 'Meeting not found.');
     }
 
-    if (meeting.status !== 'scheduled') {
+    if (meeting.status !== 'scheduled' || meetingExpired(meeting)) {
       return fail(
         res,
         400,

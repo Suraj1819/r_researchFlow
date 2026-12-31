@@ -30,6 +30,7 @@ function pngIcon(file, Fallback, flip = false) {
 }
 const Activity = pngIcon('rf-activity.png', SvgActivity);
 const AlertCircle = pngIcon('rf-alert-circle.png', SvgAlertCircle);
+const ExpiredWarning = pngIcon('rf-expired-warning.png', SvgAlertCircle);
 const ArrowRight = pngIcon('rf-arrow-right.png', SvgArrowRight);
 const Bell = pngIcon('rf-bell.png', SvgBell);
 const CalendarDays = pngIcon('rf-calendar-days.png', SvgCalendarDays);
@@ -117,13 +118,12 @@ const dashboardStyles = `
   .dark .dash-rabbit-button.dash-rabbit-retry { --dash-rabbit-eye: #4b6582; }
   .dash-loading-layout {
     display:flex; flex-direction:column; gap:.75rem; width:100%; min-width:0;
-    min-height:max(280px,calc(100vh - 12rem));
-    min-height:max(280px,calc(100dvh - 12rem));
+    min-height:0; overflow:hidden;
   }
   .dash-ghost-header { min-height:106px; }
   .dash-ghost-profile { flex:1 1 15rem; min-width:0; }
   .dash-loading-card {
-    flex:1 0 auto; min-height:180px;
+    flex:1 1 auto; min-height:0;
     display:flex; align-items:center; justify-content:center; width:100%; min-width:0;
   }
   .dash-loading-track { --dash-load-eye:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.9rem; text-align:center; }
@@ -135,7 +135,7 @@ const dashboardStyles = `
   @container student-dashboard (min-width:44rem) {
     .dash-loading-layout { gap:1rem; }
     .dash-ghost-header { min-height:124px; }
-    .dash-loading-card { min-height:240px; }
+    .dash-loading-card { min-height:0; }
   }
 
   .student-dashboard .dash-detail-row { min-width:0; }
@@ -146,7 +146,7 @@ const dashboardStyles = `
   .student-dashboard :is(button,a) { -webkit-tap-highlight-color: transparent; }
   .student-dashboard :is(button,a,input,select):focus:not(:focus-visible) { outline: none; box-shadow: none; }
   .student-dashboard :is(button, a, input:not(.dashboard-search-input), select):focus-visible {
-    outline: 2px solid #71717a; outline-offset: 2px;
+    outline: 2px solid #71717a; outline-offset: -2px;
   }
   .student-dashboard .dashboard-search-input,
   .student-dashboard .dashboard-search-input:focus,
@@ -203,6 +203,21 @@ const dashboardStyles = `
   @container dash-groups (min-width:68rem) {
     .dash-group-list-core { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.25fr) minmax(8rem,.55fr); gap:1rem; }
     .dash-group-list-core .dash-list-actions { grid-template-columns:minmax(0,1fr); }
+  }
+  .dash-overdue { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.75rem; }
+  .dash-workspace-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }
+  .dash-workspace-filters { display:flex; flex-wrap:wrap; gap:.375rem; min-width:0; }
+  .dash-workspace-filters > button { min-height:36px; padding-inline:.75rem; }
+  @container student-dashboard (max-width: 36rem) {
+    .dash-overdue { grid-template-columns:minmax(0,1fr); }
+    .dash-overdue > a { margin-left:0; width:100%; justify-content:center; }
+    .dash-recent-projects .dash-section-header > :first-child { flex:1 1 100%; }
+    .dash-recent-projects .dash-section-header > :last-child { width:100%; }
+    .dash-recent-projects .dash-view-tools { justify-content:space-between; flex-wrap:nowrap; }
+    .dash-workspace-toolbar { flex-direction:column; align-items:stretch; }
+    .dash-workspace-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .dash-workspace-filters > button { width:100%; padding-inline:.25rem; }
+    .dash-workspace-toolbar > label { width:100%; min-width:0; }
   }
   .dash-view-tools { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.5rem; max-width:100%; }
   @container dash-recent (min-width:58rem) {
@@ -562,6 +577,7 @@ function projectStatusMeta(status) {
     completed: ['emerald', CheckCircle2, 'Completed'],
     blocked: ['rose', AlertCircle, 'Blocked'],
     cancelled: ['rose', AlertCircle, 'Cancelled'],
+    expired: ['rose', ExpiredWarning, 'Expired'],
   };
   return statuses[status] || ['neutral', FileText, status];
 }
@@ -749,12 +765,24 @@ function SmoothList({ as: Inner = 'div', className = '', children }) {
 }
 
 function SeeMore({ total, limit, setLimit, initial = 3 }) {
+  const [busy, setBusy] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const expand = () => {
+    if (timer.current) return;
+    setBusy(true);
+    timer.current = setTimeout(() => {
+      setLimit(n => Math.min(total, n + initial));
+      timer.current = null;
+      setBusy(false);
+    }, 350);
+  };
   if (total <= initial) return null;
   return <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
     <span aria-live="polite" className={cn('text-xs tabular-nums', muted)}>Showing {Math.min(limit,total)} of {total}</span>
     <div className="ml-auto flex flex-wrap items-center gap-2">
-      {limit > initial && <button type="button" className={cn(linkAction,'min-h-10 whitespace-nowrap')} onClick={() => setLimit(initial)}>Show less <ChevronRight size={13} className="-rotate-90"/></button>}
-      {limit < total && <button type="button" className={cn(linkAction,'min-h-10 whitespace-nowrap')} onClick={() => setLimit(n => Math.min(total,n + initial))}>Show more <ChevronRight size={13} className="rotate-90"/></button>}
+      {limit > initial && <button type="button" className={cn(linkAction,'min-h-10 whitespace-nowrap')} disabled={busy} onClick={() => setLimit(initial)}>View less <ChevronRight size={13} className="-rotate-90"/></button>}
+      {limit < total && <button type="button" className={cn(linkAction,'min-h-10 whitespace-nowrap')} disabled={busy} aria-busy={busy} onClick={expand}>{busy ? <><RunningRabbit size={24} running eyeColor="currentColor"/> Loading…</> : <>View more <ChevronRight size={13} className="rotate-90"/></>}</button>}
     </div>
   </div>;
 }
@@ -788,7 +816,7 @@ function InfoRow({ icon: Icon, label, children, filled = true }) {
 function SectionCard({ title, description, action, children, className = '', icon: Icon }) {
   return (
     <section className={cn(card, 'dash-panel flex min-w-0 flex-col overflow-hidden', className)}>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-100 bg-transparent px-3.5 py-3 dark:border-zinc-700/60 dark:bg-transparent sm:px-4">
+      <div className="dash-section-header flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-100 bg-transparent px-3.5 py-3 dark:border-zinc-700/60 dark:bg-transparent sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
           {Icon && (
             <span className={cn(iconBox, 'h-9 w-9', surfaceFor(Icon))}>
@@ -884,14 +912,14 @@ function ProgressBar({ value, label, barClass = 'bg-[#3D5875] dark:bg-[#6885A5]'
 
 function StatusPill({ status }) {
   const normalized = normalizeStatus(status);
-  const tone = isCompletedStatus(normalized) ? 'emerald'
+  const tone = isCompletedStatus(normalized) || normalized === 'active' ? 'emerald'
     : ['rejected','declined','cancelled','blocked','overdue','changes requested','expired','edit declined'].includes(normalized) ? 'rose'
-    : ['pending','awaiting','awaiting response','awaiting approval','awaiting members','submitted','under review','in review','waiting for project approval','waiting for resubmission approval','approval requested'].includes(normalized) ? 'amber'
-    : ['in progress','active','ongoing','scheduled','editing available'].includes(normalized) ? 'sky'
+    : ['pending','awaiting','awaiting response','awaiting approval','awaiting members','under review','in review','waiting for project approval','waiting for resubmission approval','approval requested'].includes(normalized) ? 'amber'
+    : ['in progress','submitted','ongoing','scheduled','editing available'].includes(normalized) ? 'sky'
     : ['private','personal','personal project'].includes(normalized) ? 'violet'
     : normalized === 'team project' ? 'amber' : 'neutral';
   const label = normalized === 'personal' ? 'Personal project' : normalized === 'waiting for resubmission approval' ? 'Waiting for resubmit approval' : normalized;
-  const Icon = tone === 'emerald' ? CheckCircle2 : tone === 'rose' ? AlertCircle : tone === 'amber' ? Clock : tone === 'sky' ? Activity : FileText;
+  const Icon = normalized === 'expired' ? ExpiredWarning : normalized === 'submitted' ? FileText : tone === 'emerald' ? CheckCircle2 : tone === 'rose' ? AlertCircle : tone === 'amber' ? Clock : tone === 'sky' ? Activity : FileText;
   return (
     <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize', iconSurfaces[tone])}>
       <Icon size={12} aria-hidden="true" />
@@ -956,9 +984,32 @@ function DashboardRefreshButton({ busy = false, disabled = false, onClick, retry
 }
 
 function LoadingState() {
+  const host = useRef(null);
+  useLayoutEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const parents = [document.documentElement, document.body];
+    for (let p = node.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(p).overflowY)) parents.push(p);
+    }
+    const saved = parents.map(p => [p, p.style.overflowY]);
+    const fit = () => {
+      const bottom = window.visualViewport?.height || window.innerHeight;
+      node.style.height = `${Math.max(0, Math.min(560, bottom - node.getBoundingClientRect().top - 16))}px`;
+    };
+    saved.forEach(([p]) => { p.style.overflowY = 'hidden'; });
+    fit();
+    window.addEventListener('resize', fit);
+    window.visualViewport?.addEventListener('resize', fit);
+    return () => {
+      saved.forEach(([p, value]) => { p.style.overflowY = value; });
+      window.removeEventListener('resize', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
+    };
+  }, []);
   return (
-    <div className="dash-loading-layout" aria-busy="true">
-      <div aria-hidden="true" className={cn(card, 'dash-ghost-header flex items-center p-4 sm:p-5')}>
+    <div ref={host} className="dash-loading-layout mt-4" aria-busy="true">
+      <div aria-hidden="true" className={cn(card, 'dash-ghost-header shrink-0 flex items-center p-3 sm:p-4')}>
         <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3.5">
           <div className="dash-ghost-profile flex items-center gap-3.5">
             <span className="dash-ghost-shape h-12 w-12 shrink-0 sm:h-16 sm:w-16" />
@@ -974,7 +1025,7 @@ function LoadingState() {
           </div>
         </div>
       </div>
-      <section className={cn(card, 'dash-loading-card px-5 py-8')}>
+      <section className={cn(card, 'dash-loading-card px-4 py-2')}>
         <div role="status" aria-live="polite" className="dash-loading-track text-zinc-600 dark:text-zinc-300">
           <span aria-hidden="true" className="inline-flex h-16 w-20 shrink-0 items-center justify-center text-zinc-600 dark:text-zinc-300">
             <RunningRabbit size={64} running={true} eyeColor="var(--dash-load-eye, #3d5875)" />
@@ -1831,9 +1882,9 @@ function DashboardGroupCard({ group: sourceGroup, view = "grid", userId }) {
     else toast.success('Group status refreshed');
   };
   const action = statusUnknown && path
-    ? <button type="button" onClick={retryStatus} disabled={checking || !userId} className={cn(linkAction,'justify-center min-h-10 disabled:opacity-60')}>{checking ? 'Checking status…' : 'Retry status'}</button>
+    ? <button type="button" onClick={retryStatus} disabled={checking || !userId} className={cn(linkAction,'justify-center min-h-10 disabled:opacity-100')}>{checking ? <><RunningRabbit size={24} running eyeColor="currentColor"/> Checking…</> : 'Retry status'}</button>
     : canOpen ? <Link to={path} aria-label={`${actionLabel}: ${title}`} className={cn(linkAction,'justify-center min-h-10 bg-white dark:bg-zinc-900')}><span>{actionLabel}</span><ArrowRight size={13}/></Link>
-    : <span aria-disabled="true" className={cn(linkAction,'min-h-10 justify-center opacity-60 cursor-not-allowed')}>{expired ? 'Expired' : 'Unavailable'}</span>;
+    : <span aria-disabled="true" className={cn(linkAction,'min-h-10 justify-center cursor-not-allowed', expired && 'border-0 bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300')}>{expired ? <><ExpiredWarning size={14}/> Expired</> : 'Unavailable'}</span>;
   const approvalRows = (
     <dl aria-label="Approval status" className="dash-group-approvals min-w-0 space-y-2 border border-zinc-200/80 bg-zinc-50/70 px-3 py-2.5 dark:border-zinc-700/60 dark:bg-zinc-950/20">
       <div className="dash-group-approval"><dt className={cn('text-xs font-medium',muted)}>Final project approval</dt><dd className="m-0 min-w-0"><StatusPill status={approval}/></dd></div>
@@ -2576,7 +2627,7 @@ export default function Dashboard() {
           {label:'Due today', value:deadlineDataReady ? weekStrip[0].count : '—', icon:CalendarDays,to:'/app/tasks'},
         ]} />
       {overdueCount > 0 && (
-        <div className={cn(card, 'flex flex-wrap items-center justify-between gap-2.5 border-amber-200 bg-amber-50/70 px-3.5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10')}>
+        <div className={cn(card, 'dash-overdue border-amber-200 bg-amber-50/70 px-3.5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10')}>
           <div className="flex min-w-0 items-center gap-3">
             <div className={cn(iconBox, 'h-10 w-10 text-amber-600 dark:text-amber-400')}>
               <Flag size={18} />
@@ -2615,8 +2666,8 @@ export default function Dashboard() {
           }
         >
           {projects.length > 0 && (
-            <div className="mb-3.5 flex min-w-0 flex-wrap items-center gap-2.5">
-              <div className="flex flex-wrap gap-1.5">
+            <div className="dash-workspace-toolbar mb-3.5 min-w-0">
+              <div className="dash-workspace-filters">
                 {[
                   { id: 'all', label: 'All' },
                   { id: 'team', label: `Team (${teamProjectsCount})` },
@@ -2638,7 +2689,7 @@ export default function Dashboard() {
               </div>
 
               <label className="flex min-h-10 min-w-[9rem] flex-1 items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-zinc-900 focus-within:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-950/60 dark:text-white">
-                <Search size={15} className="shrink-0 text-zinc-400" />
+                <Search size={15} className={cn("shrink-0", projectSearch.trim() ? "text-sky-600 dark:text-sky-300" : "text-zinc-400")} />
                 <input
                   type="search"
                   value={projectSearch}

@@ -37,15 +37,22 @@ const layoutStyles = `
     word-break: normal;
   }
 
+  .student-groups > .groups-loading-content {
+    padding-block-start: 16px !important;
+    box-sizing: border-box;
+  }
+
   @media (max-width: 1023px) {
     .student-groups {
       padding-block-start: 0 !important;
     }
-    .student-groups > .groups-loading-content {
-      padding-block-start: 16px !important;
-      box-sizing: border-box;
-    }
   }
+
+
+  .groups-expand { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 300ms cubic-bezier(.2,.75,.25,1), opacity 240ms ease, visibility 300ms; }
+  .groups-expand[data-open="true"] { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+  .groups-expand > div { min-height: 0; overflow: hidden; }
+  @media (min-width: 768px) { .groups-expand { grid-template-rows: 1fr; opacity: 1; visibility: visible; } }
 
   .student-groups * { min-inline-size: 0; }
 
@@ -103,10 +110,20 @@ const layoutStyles = `
   .groups-card-header { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
   .groups-card-header > :first-child { flex: 1 1 145px; }
   .groups-card-header > :last-child { margin-inline-start: auto; }
-  .groups-approval-row { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+  .groups-approval-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 12px; }
+  .groups-approval-row > dd { display: flex; justify-content: flex-end; margin: 0; }
+  @container group-card (max-width: 17rem) {
+    .groups-approval-row { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    .groups-approval-row > dd { justify-content: flex-start; }
+  }
   .groups-submission-buttons { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   @container group-card (min-width: 22rem) {
     .groups-submission-buttons { grid-template-columns: repeat(2,minmax(0, 1fr)); }
+  }
+  @container group-card (max-width: 22rem) {
+    .groups-card-header { flex-wrap: nowrap; align-items: flex-start; gap: 8px; }
+    .groups-card-header > :first-child { flex: 1 1 0; }
+    .groups-card-header > :last-child { flex: 0 1 auto; max-inline-size: 42%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .student-groups * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -160,7 +177,7 @@ const SolidInactiveIcon = solidIcon('rf-status-inactive.png', 'M12 2.3a9.7 9.7 0
 const SolidPendingIcon = solidIcon('rf-status-pending.png', 'M5 2.3h14a1.35 1.35 0 1 1 0 2.7h-.5v2a6.4 6.4 0 0 1-3.2 5.7 6.4 6.4 0 0 1 3.2 5.7v.6h.5a1.35 1.35 0 1 1 0 2.7H5a1.35 1.35 0 1 1 0-2.7h.5v-.6a6.4 6.4 0 0 1 3.2-5.7A6.4 6.4 0 0 1 5.5 7V5H5a1.35 1.35 0 1 1 0-2.7Zm3.2 2.7v2c0 2.1 1.4 3.2 3.8 4.7 2.4-1.5 3.8-2.6 3.8-4.7V5Zm3.8 9c-2.4 1.5-3.8 2.7-3.8 4.4v.6h7.6v-.6c0-1.7-1.4-2.9-3.8-4.4Z', 'evenodd', 'M9.2 7h5.6c-.25 1.3-1.2 2.15-2.8 3.15C10.4 9.15 9.45 8.3 9.2 7Z');
 const SolidDeclinedIcon = solidIcon('rf-status-declined.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2ZM8.65 6.9 12 10.25l3.35-3.35 1.75 1.75L13.75 12l3.35 3.35-1.75 1.75L12 13.75 8.65 17.1 6.9 15.35 10.25 12 6.9 8.65Z', 'evenodd', '');
 const SolidSubmittedIcon = solidIcon('rf-status-submitted.png', 'M21.7 2.4 2.1 10.5c-1.2.48-1.1 1.8.2 2.05l6.6 1.45 9-7.7-6.7 9.5 1.6 5.3c.32 1.05 1.55 1.1 2 .08l8-17.3c.47-1.08-.14-1.93-1.1-1.48Z', 'evenodd', 'M9 14.5 8.7 20l3.1-3.5Z');
-const SolidWarningIcon = solidIcon('rf-warning.png', 'M10.2 3.45a2.08 2.08 0 0 1 3.6 0l9.05 15.7A1.95 1.95 0 0 1 21.16 22H2.84a1.95 1.95 0 0 1-1.69-2.85Zm.45 5.9v4.4a1.35 1.35 0 1 0 2.7 0v-4.4a1.35 1.35 0 1 0-2.7 0Zm1.35 6.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z', 'evenodd', '');
+const SolidWarningIcon = solidIcon('rf-expired-warning.png', 'M10.2 3.45a2.08 2.08 0 0 1 3.6 0l9.05 15.7A1.95 1.95 0 0 1 21.16 22H2.84a1.95 1.95 0 0 1-1.69-2.85Zm.45 5.9v4.4a1.35 1.35 0 1 0 2.7 0v-4.4a1.35 1.35 0 1 0-2.7 0Zm1.35 6.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z', 'evenodd', '');
 const SolidEditIcon = solidIcon('rf-edit.png', 'M14.8 4.25 19.75 9.2 8.1 20.85 2.45 21.55l.7-5.65ZM17 2.05a1.6 1.6 0 0 1 2.25 0l2.7 2.7a1.6 1.6 0 0 1 0 2.25l-1 1-5-5Z', 'evenodd', 'M4.6 16.2 13.9 6.9l1.2 1.2-9.3 9.3Z');
 const SolidChevronDownIcon = solidIcon('rf-chevron-down.png', 'M4.1 7.3a1.5 1.5 0 0 1 2.12 0L12 13.08l5.78-5.78a1.5 1.5 0 1 1 2.12 2.12l-6.84 6.84a1.5 1.5 0 0 1-2.12 0L4.1 9.42a1.5 1.5 0 0 1 0-2.12Z', 'evenodd', '');
 const SolidCheckIcon = solidIcon('rf-check.png', 'M20.6 5.5a1.55 1.55 0 0 1 .1 2.2L10.3 19a1.55 1.55 0 0 1-2.25.05L3.3 14.3a1.55 1.55 0 1 1 2.2-2.2l3.6 3.6 9.3-10.1a1.55 1.55 0 0 1 2.2-.1Z', 'evenodd', '');
@@ -366,12 +383,23 @@ const deadlineToneText = {
    Components
 ------------------------------------------------------- */
 
-function StatusBadge({ status }) {
-  const needsAttention = ['expired', 'rejected', 'edit_declined'].includes(status);
-  const waiting = ['waiting_for_project_approval', 'waiting_for_resubmission_approval'].includes(status);
-  const completed = completedStatuses.includes(status);
-  const inactive = inactiveStatuses.includes(status) || ['not_submitted', 'not_requested', 'unavailable'].includes(status);
+const groupStatusTones = {
+  green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
+  blue: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400',
+  gray: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
+  rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400',
+};
 
+function groupStatusTone(status) {
+  if (['expired', 'rejected', 'edit_declined', 'cancelled', 'declined'].includes(status)) return 'rose';
+  if (['active', 'editing_available', ...completedStatuses].includes(status)) return 'green';
+  if (['waiting_for_project_approval', 'waiting_for_resubmission_approval', 'pending', 'under_review', 'approval_requested'].includes(status)) return 'amber';
+  if (['submitted', 'scheduled', 'in_progress'].includes(status)) return 'blue';
+  return 'gray';
+}
+
+function StatusBadge({ status }) {
   const labels = {
     waiting_for_project_approval: 'Waiting for Project Approval',
     waiting_for_resubmission_approval: 'Waiting for Resubmit Approval',
@@ -380,46 +408,8 @@ function StatusBadge({ status }) {
     not_submitted: 'Not Submitted',
     not_requested: 'Not Requested',
   };
-
-  const label =
-    labels[status] ||
-    (acceptedStatuses.includes(status)
-      ? 'Accepted'
-      : status.split(/[_\s-]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
-
-  const IconComp = status === 'expired' ? SolidWarningIcon
-    : ['rejected', 'edit_declined', 'cancelled'].includes(status) ? SolidDeclinedIcon
-    : waiting ? SolidPendingIcon
-    : completed ? SolidCheckCircleIcon
-    : status === 'archived' ? SolidArchiveIcon
-    : status === 'unavailable' ? SolidAlertCircleIcon
-    : inactive ? SolidInactiveIcon
-    : status === 'editing_available' ? SolidEditIcon
-    : status === 'active' ? SolidActiveIcon
-    : SolidShieldCheckIcon;
-
-  const badgeTone = needsAttention
-    ? 'bg-rose-50/90 text-rose-700 ring-1 ring-inset ring-rose-200/70 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20'
-    : waiting
-    ? 'bg-amber-50/90 text-amber-800 ring-1 ring-inset ring-amber-200/70 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20'
-    : completed
-    ? 'bg-emerald-50/90 text-emerald-700 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25'
-    : inactive
-    ? 'bg-zinc-100 text-zinc-600 dark:bg-zinc-700/70 dark:text-zinc-300'
-    : 'bg-sky-50/90 text-sky-700 ring-1 ring-inset ring-sky-200/70 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20';
-
-  const iconTone = needsAttention ? 'text-rose-600 dark:text-rose-400'
-    : waiting ? 'text-amber-600 dark:text-amber-400'
-    : completed ? 'text-emerald-600 dark:text-emerald-400'
-    : inactive ? 'text-zinc-400 dark:text-zinc-400'
-    : 'text-sky-600 dark:text-sky-400';
-
-  return (
-    <span className={cn('inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold leading-snug', badgeTone)}>
-      <IconComp size={13} className={cn('shrink-0', iconTone)} />
-      <span className="min-w-0 break-words">{label}</span>
-    </span>
-  );
+  const label = labels[status] || (acceptedStatuses.includes(status) ? 'Accepted' : String(status || 'Not specified').split(/[_\s-]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
+  return <span className={cn('inline-flex w-fit max-w-full items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-center text-xs font-semibold leading-4', groupStatusTones[groupStatusTone(status)])}>{status === 'submitted' && <SolidSubmittedIcon size={13} className="shrink-0" />}{status === 'expired' && <SolidWarningIcon size={13} className="shrink-0" />}{label}</span>;
 }
 
 function GroupMetricStrip({ items }) {
@@ -485,20 +475,10 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
       <span
         className={cn(
           'inline-flex h-11 w-full min-w-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm',
-          hasAcceptedSubmission
-            ? 'border border-emerald-200/90 bg-emerald-50/90 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300'
-            : hasRejectedSubmission
-            ? 'border border-rose-200/90 bg-rose-50/90 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/15 dark:text-rose-300'
-            : 'border border-sky-200/90 bg-sky-100/90 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-200',
+          groupStatusTones[hasAcceptedSubmission ? 'green' : hasRejectedSubmission ? 'rose' : 'blue'],
         )}
       >
-        {hasRejectedSubmission ? (
-          <SolidDeclinedIcon size={16} className="shrink-0" />
-        ) : hasAcceptedSubmission ? (
-          <SolidCheckCircleIcon size={16} className="shrink-0" />
-        ) : (
-          <SolidSubmittedIcon size={16} className="shrink-0" />
-        )}
+        {hasAcceptedSubmission ? <SolidCheckCircleIcon size={15} className="shrink-0" /> : hasRejectedSubmission ? <SolidDeclinedIcon size={15} className="shrink-0" /> : <SolidSubmittedIcon size={15} className="shrink-0" />}
         <span>
           {hasAcceptedSubmission ? 'Accepted' : hasRejectedSubmission ? 'Rejected' : 'Submitted'}
         </span>
@@ -547,7 +527,7 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
     return (
       <span
         aria-disabled="true"
-        className="inline-flex h-11 w-full min-w-0 cursor-not-allowed select-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-zinc-100 px-4 text-sm font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+        className="inline-flex h-11 w-full min-w-0 cursor-not-allowed select-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-rose-50 px-4 text-sm font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400"
       >
         <SolidWarningIcon size={16} className="shrink-0" />
         <span>Expired</span>
@@ -629,7 +609,7 @@ function GroupCard({ group, retrying }) {
     <article className={cn(card, 'groups-detail-card flex h-full min-w-0 flex-col p-3.5 sm:p-5')}>
       <div className="groups-card-header">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11 bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300')}>
+          <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11', groupStatusTones[groupStatusTone(headerBadgeStatus)])}>
             <SolidGroupsIcon size={18} />
           </div>
           <h3 className="min-w-0 break-words text-sm font-bold leading-snug tracking-tight text-zinc-950 dark:text-white sm:text-base">
@@ -647,18 +627,18 @@ function GroupCard({ group, retrying }) {
 
       <div className="mt-4 min-w-0 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
         <InfoRow icon={SolidSupervisorIcon} label="Supervisor" filled={supervisor!=='Not assigned'} tone="text-emerald-600 dark:text-emerald-400">{supervisor}</InfoRow>
-        <div className={cn('groups-academic-rows divide-y divide-zinc-100 dark:divide-zinc-700/60', !showDetails && 'hidden md:block')}>
+        <div className="groups-expand" data-open={showDetails}><div className="groups-academic-rows divide-y divide-zinc-100 dark:divide-zinc-700/60">
         {branch && <InfoRow icon={SolidBookIcon} label="Branch" tone="text-orange-600 dark:text-orange-400">{branch}</InfoRow>}
         {semester && <InfoRow icon={SolidGraduationIcon} label="Semester" tone="text-emerald-600 dark:text-emerald-400">Semester {semester}</InfoRow>}
         {session && <InfoRow icon={SolidSessionIcon} label="Session">{session}</InfoRow>}
         {academicYear && <InfoRow icon={SolidAcademicYearIcon} label="Academic Year" tone="text-sky-600 dark:text-sky-400">{academicYear}</InfoRow>}
-        </div>
+        </div></div>
 
-        <InfoRow icon={SolidCalendarIcon} label="Deadline" filled={!!deadline} tone={deadline?.expired?'text-rose-600 dark:text-rose-400':'text-amber-600 dark:text-amber-400'}>
+        <InfoRow icon={deadline?.expired ? SolidWarningIcon : SolidCalendarIcon} label="Deadline" filled={!!deadline} tone={deadline?.expired?'text-rose-600 dark:text-rose-400':'text-amber-600 dark:text-amber-400'}>
           {deadline ? (
             <span className="flex flex-col items-end gap-0.5">
               <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold', deadlineToneText[deadline.tone])}>
-                <SolidClockIcon size={13} className="shrink-0" />
+                {deadline.expired ? <SolidWarningIcon size={13} className="shrink-0" /> : <SolidClockIcon size={13} className="shrink-0" />}
                 <span>{deadline.label}</span>
               </span>
               {deadline.dateLabel && <span className={cn('whitespace-nowrap text-xs font-normal', muted)}>{deadline.dateLabel}</span>}
@@ -668,41 +648,34 @@ function GroupCard({ group, retrying }) {
           )}
         </InfoRow>
 
-        <div className={cn(!showDetails && 'hidden md:block')}>
+        <div className="groups-expand" data-open={showDetails}><div>
           <InfoRow icon={SolidClockIcon} label="Last updated" filled={!!updatedAt}>
             {updatedAt ? <span className="whitespace-nowrap">{formatDate(updatedAt)}</span> : 'Not available'}
           </InfoRow>
-        </div>
+        </div></div>
         <button type="button" aria-expanded={showDetails} onClick={() => setShowDetails(v => !v)}
           className="flex min-h-10 w-full items-center justify-between gap-2 rounded-full px-1 text-xs font-semibold text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-400 dark:hover:text-white md:hidden">
           <span>{showDetails ? 'Fewer details' : 'More details'}</span>
-          <SolidChevronDownIcon size={14} className={cn('transition-transform',showDetails && 'rotate-180')}/>
+          <SolidChevronDownIcon size={14} className={cn('transition-transform duration-300 ease-out',showDetails && 'rotate-180')}/>
         </button>
       </div>
 
-      {/* Rounded Approval Status Card */}
-      <dl
-        aria-label="Approval status"
-        className="mt-3.5 min-w-0 divide-y divide-zinc-100 rounded-[26px] border border-zinc-200/90 bg-zinc-50/70 px-3.5 py-1 dark:divide-zinc-700/60 dark:border-zinc-700/70 dark:bg-zinc-900/35 sm:px-4"
-      >
-        <div className="groups-approval-row py-2.5">
-          <dt className={cn('break-words text-xs font-medium leading-snug', muted)}>
-            Final Project Approval
-          </dt>
-          <dd className="max-w-full">
-            <StatusBadge status={finalApprovalStatus} />
-          </dd>
-        </div>
-        {showResubmissionApproval && (
-          <div className="groups-approval-row py-2.5">
-            <dt className={cn('break-words text-xs font-medium leading-snug', muted)}>
-              Resubmission Approval
-            </dt>
-            <dd className="max-w-full">
-              <StatusBadge status={editApprovalStatus} />
-            </dd>
+      {/* Approval stages — independent compact tiles */}
+      <dl aria-label="Approval status" className="mt-4 grid min-w-0 grid-cols-1 gap-2">
+        {[
+          { label: 'Final Project Approval', status: finalApprovalStatus, Icon: SolidShieldCheckIcon },
+          ...(showResubmissionApproval ? [{ label: 'Resubmission Approval', status: editApprovalStatus, Icon: SolidReviewIcon }] : []),
+        ].map(({ label, status, Icon }) => (
+          <div key={label} className="flex min-w-0 items-center gap-3 rounded-[28px] border border-zinc-200/70 bg-zinc-50 px-3.5 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
+            <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full', groupStatusTones[groupStatusTone(status)])}>
+              <Icon size={17} />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <dt className="break-words text-xs font-semibold leading-4 text-zinc-800 dark:text-zinc-200">{label}</dt>
+              <dd className="m-0 min-w-0"><StatusBadge status={status} /></dd>
+            </div>
           </div>
-        )}
+        ))}
       </dl>
 
       <div className="mt-auto min-w-0 pt-4">
@@ -749,7 +722,7 @@ function GroupSkeleton({ pageRef }) {
     <div ref={pageRef} className="student-groups w-full min-w-0 pb-6 sm:pb-8">
       <style>{layoutStyles}</style>
       <div className="hidden lg:contents"><StudentGroupBreadcrumb /></div>
-      <div className="groups-loading-content flex min-w-0 flex-col gap-3.5 sm:gap-5" style={{ minHeight: 'max(320px, calc(100dvh - 13rem))' }}>
+      <div className="groups-loading-content flex min-w-0 flex-col gap-3.5 sm:gap-5">
         <div aria-hidden="true" className={cn(card, 'shrink-0 overflow-hidden')}>
           <div className="flex items-center gap-3 border-b border-zinc-100 p-4 dark:border-zinc-700/60 sm:p-5">
             <div className={cn(ghost, 'h-11 w-11 shrink-0')} />
@@ -762,7 +735,7 @@ function GroupSkeleton({ pageRef }) {
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-zinc-100 bg-zinc-50/70 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/30"><div className={cn(ghost, 'h-8 w-1/3 max-w-[130px]')} /><div className={cn(ghost, 'h-8 w-24')} /></div>
         </div>
-        <div role="status" className={cn(card, 'flex min-h-[180px] flex-1 flex-col items-center justify-center gap-3 px-4 py-8 text-zinc-600 dark:text-zinc-200 sm:min-h-[240px]')}>
+        <div role="status" className={cn(card, 'flex h-[clamp(160px,calc(100dvh_-_29rem),320px)] shrink-0 flex-col items-center justify-center gap-3 px-4 py-6 text-zinc-600 dark:text-zinc-200 sm:h-[clamp(180px,calc(100dvh_-_30rem),340px)]')}>
           <span className="inline-flex h-16 w-20 items-center justify-center"><RunningRabbit size={64} running /></span>
           <p className="text-center text-sm font-semibold">Loading groups…</p>
         </div>
@@ -781,6 +754,25 @@ export default function StudentGroupsPage() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [filterOpen, setFilterOpen] = useState(false);
+  const [showAllGroups, setShowAllGroups] = useState(false);
+  const [revealingGroups, setRevealingGroups] = useState(false);
+  const revealTimer = useRef(null);
+
+  useEffect(() => {
+    setShowAllGroups(false);
+    setRevealingGroups(false);
+    return () => window.clearTimeout(revealTimer.current);
+  }, [search, filter]);
+
+  function toggleGroups() {
+    if (revealingGroups) return;
+    if (showAllGroups) { setShowAllGroups(false); return; }
+    setRevealingGroups(true);
+    revealTimer.current = window.setTimeout(() => {
+      setShowAllGroups(true);
+      setRevealingGroups(false);
+    }, 350);
+  }
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -865,7 +857,6 @@ export default function StudentGroupsPage() {
   }, [groups, search, filter]);
 
   const hasFilters = Boolean(search.trim()) || filter !== 'all';
-  const activeFilterLabel = FILTER_OPTIONS.find((opt) => opt.value === filter)?.label || 'All';
 
   function clearFilters() {
     setSearch('');
@@ -919,9 +910,62 @@ export default function StudentGroupsPage() {
 
       <GroupMetricStrip items={[
         { label: 'Total groups', value: dash ? '—' : stats.total, hint: 'Groups assigned to you', icon: SolidGroupsIcon, tone: 'text-sky-600 dark:text-sky-400' },
-        { label: 'Active groups', value: dash ? '—' : stats.active, hint: 'Currently open before deadline', icon: SolidActiveIcon, tone: 'text-sky-600 dark:text-sky-400' },
+        { label: 'Active groups', value: dash ? '—' : stats.active, hint: 'Currently open before deadline', icon: SolidActiveIcon, tone: 'text-emerald-600 dark:text-emerald-400' },
         { label: 'Completed', value: dash ? '—' : stats.completed, hint: 'Completed or accepted', icon: SolidCheckCircleIcon, tone: 'text-emerald-600 dark:text-emerald-400' },
       ]} />
+
+      {/* Compact meeting-style search and filter toolbar */}
+      <section ref={filterMenuRef} aria-label="Find a group" className={cn(card, 'relative z-20 !rounded-[24px] p-2.5 md:!rounded-full')}>
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 focus-within:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-800">
+            <SolidSearchIcon size={16} className={cn('shrink-0', search.trim() ? 'text-sky-600 dark:text-sky-400' : 'text-zinc-500 dark:text-zinc-400')} />
+            <input type="search" aria-label="Search groups" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search groups..." className="h-full min-w-0 flex-1 text-sm text-zinc-950 placeholder:text-zinc-400 dark:text-white dark:placeholder:text-zinc-500 [&::-webkit-search-cancel-button]:hidden" />
+            {search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-zinc-500"><SolidCloseIcon size={14}/></button>}
+          </div>
+          <button type="button" onClick={() => setFilterOpen(v => !v)} aria-expanded={filterOpen} aria-controls="groups-filter-panel" className={cn(buttonBase, 'h-11 shrink-0 gap-1.5 border border-zinc-200 bg-zinc-50 px-3 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 sm:px-4', (filterOpen || filter !== 'all') && 'border-zinc-400 bg-zinc-100 dark:border-zinc-500 dark:bg-zinc-700')}>
+            <SolidSlidersIcon size={15}/><span>{filter === 'all' ? 'Filter' : 'Filtered'}</span><SolidChevronDownIcon size={13} className={cn('transition-transform duration-300', filterOpen && 'rotate-180')}/>
+          </button>
+        </div>
+        <div id="groups-filter-panel" aria-hidden={!filterOpen} className={cn('absolute right-3 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw_-_2.75rem)] origin-top-right rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg transition-[opacity,transform,visibility] duration-300 ease-out dark:border-zinc-700 dark:bg-zinc-900 motion-reduce:transition-none', filterOpen ? 'visible scale-100 opacity-100' : 'invisible pointer-events-none scale-95 opacity-0')}>
+          <div className="flex items-center justify-between px-2"><span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Filter groups</span><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filters" className="grid h-8 w-8 place-items-center rounded-full text-zinc-500"><SolidCloseIcon size={14}/></button></div>
+          <p className="px-2.5 py-1 text-[11px] font-semibold text-zinc-500">Status</p>
+          {FILTER_OPTIONS.map(option => {
+            const selected = filter === option.value;
+            const count = option.value === 'all' ? stats.total : option.value === 'active' ? stats.active : stats.completed;
+            const Icon = option.value === 'all' ? SolidGroupsIcon : option.value === 'active' ? SolidActiveIcon : SolidCheckCircleIcon;
+            return <button key={option.value} type="button" aria-pressed={selected} onClick={() => { setFilter(option.value); setFilterOpen(false); }} className={cn('flex min-h-10 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition-colors', selected ? 'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white' : 'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}><Icon size={16} className={count ? option.value === 'all' ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400'}/><span className="flex-1">{option.label}</span><span className="tabular-nums text-zinc-500">{count}</span><span className="inline-flex w-4 justify-center">{selected && <SolidCheckCircleIcon size={13} className="text-emerald-600 dark:text-emerald-400"/>}</span></button>;
+          })}
+        </div>
+      </section>
+
+      {/* Groups List */}
+      <section className="min-w-0 space-y-4" aria-labelledby="your-groups-heading">
+        <div className="flex items-center gap-3">
+          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidGroupsIcon size={18} className="text-sky-600 dark:text-sky-400" /></span>
+          <div>
+            <h2 id="your-groups-heading" className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white">Your groups</h2>
+          </div>
+        </div>
+
+        {!isError && filteredGroups.length === 0 ? (
+          <EmptyState filtered={hasFilters} onClear={clearFilters} />
+        ) : !isError ? (
+          <div className="groups-grid">
+            {filteredGroups.slice(0, showAllGroups ? undefined : 6).map((group, index) => (
+              <GroupCard key={getGroupId(group) ?? index} group={group} retrying={isFetching} />
+            ))}
+          </div>
+        ) : null}
+        {!isError && filteredGroups.length > 6 && (
+          <div className="flex justify-center pt-1">
+            <button type="button" onClick={toggleGroups} disabled={revealingGroups}
+              aria-expanded={showAllGroups} aria-busy={revealingGroups}
+              className={cn(buttonBase, 'min-w-[150px] border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 disabled:opacity-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800')}>
+              {revealingGroups ? <><RunningRabbit size={26} running /><span>Loading…</span></> : <><span>{showAllGroups ? 'View less' : `View more (${filteredGroups.length - 6})`}</span><SolidChevronDownIcon size={14} className={cn('transition-transform duration-300 motion-reduce:transition-none', showAllGroups && 'rotate-180')} /></>}
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* Completion summary — desktop only. */}
       {!dash && stats.total > 0 && (
@@ -943,139 +987,6 @@ export default function StudentGroupsPage() {
           </div>
         </section>
       )}
-
-      {/* Find a Group — Search + Popover Filter Button */}
-      <section className={cn(card, 'min-w-0 space-y-3 p-3.5 sm:space-y-4 sm:p-5')}>
-        <div className="flex min-w-0 items-center gap-3">
-          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidSearchIcon size={17} /></span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold text-zinc-950 dark:text-white">Find a group</h2>
-            <p className={cn('hidden text-xs sm:block sm:text-sm', muted)}>Search by group name, group ID or supervisor.</p>
-          </div>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className={cn(actionButton, 'min-h-9 shrink-0 px-3.5 text-xs sm:text-sm')}
-            >
-              Clear all
-            </button>
-          )}
-        </div>
-
-        <div className="flex min-w-0 items-center gap-2.5">
-          {/* Search Input */}
-          <div className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-zinc-700 focus-within:border-zinc-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:focus-within:border-zinc-400">
-            <SolidSearchIcon size={16} className="pointer-events-none shrink-0 text-sky-600 dark:text-sky-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search groups, IDs or supervisors..."
-              aria-label="Search groups"
-              className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-sm text-zinc-900 outline-none ring-0 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Clear search"
-                className={cn(actionButton, 'h-8 min-h-0 w-8 shrink-0 px-0')}
-              >
-                <SolidCloseIcon size={15} />
-              </button>
-            )}
-          </div>
-
-          {/* Filter Trigger + Popover */}
-          <div ref={filterMenuRef} className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => setFilterOpen((prev) => !prev)}
-              aria-expanded={filterOpen}
-              aria-haspopup="menu"
-              aria-label="Filter groups by status"
-              className={cn(
-                'inline-flex h-11 min-w-11 touch-manipulation items-center justify-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 sm:px-4 sm:text-sm',
-                filter !== 'all'
-                  ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]'
-                  : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/80',
-              )}
-            >
-              <SolidSlidersIcon size={16} className="shrink-0" />
-              <span className="hidden sm:inline">{filter === 'all' ? 'Filter' : activeFilterLabel}</span>
-              {filter !== 'all' && (
-                <span className="h-2 w-2 rounded-full bg-white sm:hidden" aria-hidden="true" />
-              )}
-            </button>
-
-            {filterOpen && (
-              <div
-                role="menu"
-                aria-label="Status filter options"
-                className="absolute right-0 z-30 mt-2 w-48 origin-top-right rounded-[24px] border border-zinc-200/90 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
-              >
-                <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                  Filter by status
-                </p>
-                {FILTER_OPTIONS.map((option) => {
-                  const selected = filter === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={selected}
-                      onClick={() => {
-                        setFilter(option.value);
-                        setFilterOpen(false);
-                      }}
-                      className={cn(
-                        'flex w-full items-center justify-between rounded-full px-3.5 py-2.5 text-left text-xs font-semibold transition-colors sm:text-sm',
-                        selected
-                          ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
-                          : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700/70',
-                      )}
-                    >
-                      <span>{option.label}</span>
-                      {selected && <SolidCheckIcon size={15} className="shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60">
-          <span className={cn('text-sm font-medium', muted)}>
-            {filteredGroups.length} of {groups.length} groups
-          </span>
-          <span className="hidden text-xs font-medium text-zinc-400 dark:text-zinc-500 sm:inline">
-            {stats.inactive} inactive or closed
-          </span>
-        </div>
-      </section>
-
-      {/* Groups List */}
-      <section className="min-w-0 space-y-4" aria-labelledby="your-groups-heading">
-        <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidGroupsIcon size={18} className="text-sky-600 dark:text-sky-400" /></span>
-          <div>
-            <h2 id="your-groups-heading" className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white">Your groups</h2>
-          </div>
-        </div>
-
-        {!isError && filteredGroups.length === 0 ? (
-          <EmptyState filtered={hasFilters} onClear={clearFilters} />
-        ) : !isError ? (
-          <div className="groups-grid">
-            {filteredGroups.map((group, index) => (
-              <GroupCard key={getGroupId(group) ?? index} group={group} retrying={isFetching} />
-            ))}
-          </div>
-        ) : null}
-      </section>
     </div>
   );
 }

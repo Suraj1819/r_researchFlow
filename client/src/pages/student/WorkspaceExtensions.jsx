@@ -3,7 +3,8 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '../../lib/supabase';
-import { WorkspaceSelect, WorkspacePngIcon } from './ProjectWorkspaceView';
+import { WorkspaceSelect, WorkspaceMemberSelect, WorkspacePngIcon } from './ProjectWorkspaceView';
+import { WorkspaceActivityEvent, ActivityHistoryFooter } from './WorkspaceActivity';
 import RunningRabbit from '../../components/ui/RunningRabbit';
 
 /* -------------------------------------------------------
@@ -261,6 +262,7 @@ export function useWorkspaceItems(projectId, userId, enabled) {
             ).select(ITEM_COLUMNS).single()
         );
         client.setQueryData(key, old => {const rows=old||[];return rows.some(r=>r.id===row.id)?rows.map(r=>r.id===row.id?row:r):[...rows,row];});
+        if(row.task_id)void client.invalidateQueries({queryKey:['activity',projectId]});
         return row;
     };
 
@@ -276,6 +278,7 @@ export function useWorkspaceItems(projectId, userId, enabled) {
                 .single()
         );
         client.setQueryData(key, old => (old || []).filter(r => r.id !== id));
+        void client.invalidateQueries({queryKey:['activity',projectId]});
     };
 
     return { ...query, items: query.data || [], save, remove, userId };
@@ -1530,10 +1533,7 @@ export function LeaderTransfer({ members, userId, onTransfer }) {
                             }
                         }}
                     >
-                        <WorkspaceSelect aria-label="New leader" aria-required={true} disabled={busy} value={target} onChange={e => setTarget(e.target.value)} className={field}>
-                            <option value="">Select a team member</option>
-                            {others.map(m => <option value={m.student_id} key={m.student_id}>{m.student?.full_name || 'Member'}</option>)}
-                        </WorkspaceSelect>
+                        <WorkspaceMemberSelect aria-label="New leader" aria-required={true} disabled={busy} value={target} onChange={e => setTarget(e.target.value)} className={field} members={others} emptyLabel="Select a team member"/>
                         <div className="rf-dialog-actions flex flex-wrap justify-end gap-2">
                             <button type="button" className={action} disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
                             <button disabled={!target || busy} className={primary}>
@@ -1551,7 +1551,7 @@ export function LeaderTransfer({ members, userId, onTransfer }) {
    TaskDetailDialog
 ------------------------------------------------------- */
 
-export function TaskDetailDialog({ task, tasks, members, files, activity, store, canEdit, isLeader, onSave, onClose, onDownload }) {
+export function TaskDetailDialog({ task, tasks, members, files, activity, store, canEdit, isLeader, canChangeStatus = canEdit && (isLeader || task.status !== 'completed'), canClaim=false, assignmentLocked=false, taskHistory=null, onClaim, onSave, onClose, onDownload }) {
     const [draft, setDraft] = useState({
         title: task.title,
         description: task.description || '',
@@ -1610,9 +1610,9 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
     const initialLabels=Array.isArray(meta?.data?.labels)?meta.data.labels.join(', '):'';
     const metaChanged=mayEditMeta&&(startDate!==initialStart||labels!==initialLabels);
     const coreData = () => {
-        const next={title:draft.title.trim(),description:draft.description,priority:draft.priority,due_date:draft.due_date||null};
-        if (isLeader || task.status!=='completed') next.status=draft.status;
-        if (isLeader) next.assigned_to=draft.assigned_to||null;
+        const next=canEdit?{title:draft.title.trim(),description:draft.description,priority:draft.priority,due_date:draft.due_date||null}:{};
+        if (canChangeStatus) next.status=draft.status;
+        if (isLeader && canEdit && !assignmentLocked) next.assigned_to=draft.assigned_to||null;
         return Object.fromEntries(Object.entries(next).filter(([k,v])=>{
             const old=k==='due_date'?(String(task.due_date||'').slice(0,10)||null):k==='assigned_to'?(task.assigned_to||null):k==='description'?(task.description||''):k==='priority'?(task.priority||'medium'):task[k];
             return v!==old;
@@ -1631,13 +1631,18 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
         await run(async()=>{await persistMetadata();toast.success('Start date and labels saved');},'metadata');
     };
     const saveDetails = async (closeAfterSave = false) => {
-        if (!canEdit||busy||draft.title.trim().length<2||!dirty) return;
-        if (startDate && draft.due_date && startDate>draft.due_date) return toast.error('Start date must be on or before the due date');
+        if ((!canEdit&&!canChangeStatus)||busy||(canEdit&&draft.title.trim().length<2)||!dirty) return;
+        if (canEdit&&startDate && draft.due_date && startDate>draft.due_date) return toast.error('Start date must be on or before the due date');
         await run(async()=>{
             const changes=coreData();
-            if (Object.keys(changes).length) await onSave(changes);
-            if (metaChanged) await persistMetadata();
-            toast.success('Task changes saved');
+            if (Object.keys(changes).length) {
+                const result=await onSave(changes);
+                if(result?.task){
+                    const saved=result.task;
+                    setDraft({title:saved.title,description:saved.description||'',status:saved.status,priority:saved.priority||'medium',assigned_to:saved.assigned_to||'',due_date:String(saved.due_date||'').slice(0,10)});
+                }
+            }
+            if (metaChanged) {await persistMetadata();if(!Object.keys(changes).length)toast.success('Task changes saved');}
             if (closeAfterSave) onClose();
         },'update');
     };
@@ -1667,7 +1672,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
     const subtaskPct = subtaskTotal ? Math.round((subtaskDone / subtaskTotal) * 100) : 0;
 
     return (
-        <Modal title="Task details" wide taskDetails busy={busy} onClose={onClose} icon={CheckSquare} tone="emerald" footer={canEdit?(close)=><><span className="rf-task-save-status mr-auto text-xs text-zinc-500 dark:text-zinc-300" aria-live="polite"><PendingLabel pending={Boolean(busy)} label={String(busy).startsWith('delete-')?'Removing…':String(busy).startsWith('download-')?'Downloading…':busy==='update'||busy==='metadata'?'Saving…':'Processing…'}>{dirty?'Unsaved changes':'All changes saved'}</PendingLabel></span><button type="button" disabled={Boolean(busy)} className={action} onClick={close}>Close</button><button type="submit" form="rf-task-core" data-close-after-save="true" disabled={Boolean(busy)||!dirty||draft.title.trim().length<2} className={primary}><PendingLabel pending={busy==='update'} label="Saving…"><CheckCircle2 size={15}/>Save all changes</PendingLabel></button></>:null}>
+        <Modal title="Task details" wide taskDetails busy={busy} onClose={onClose} icon={CheckSquare} tone="emerald" footer={(canEdit||canChangeStatus)?(close)=><><span className="rf-task-save-status mr-auto text-xs text-zinc-500 dark:text-zinc-300" aria-live="polite"><PendingLabel pending={Boolean(busy)} label={String(busy).startsWith('delete-')?'Removing…':String(busy).startsWith('download-')?'Downloading…':busy==='update'||busy==='metadata'?'Saving…':'Processing…'}>{dirty?'Unsaved changes':'All changes saved'}</PendingLabel></span><button type="button" disabled={Boolean(busy)} className={action} onClick={close}>Close</button><button type="submit" form="rf-task-core" data-close-after-save="true" disabled={Boolean(busy)||!dirty||(canEdit&&draft.title.trim().length<2)} className={primary}><PendingLabel pending={busy==='update'} label="Saving…"><CheckCircle2 size={15}/>{canEdit?'Save all changes':'Save status'}</PendingLabel></button></>:null}>
             <div className="rf-task-details-grid">
                 <div className="rf-task-main">
                     <form
@@ -1804,7 +1809,8 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
 
                                 {section === 'history' ? (
                                     <div className="space-y-2">
-                                        {histories.length ? <LimitedList rows={histories} initial={5} render={a=><div key={a.id} className="rf-task-entry flex items-center gap-2"><DetailIcon icon={Clock} tone="neutral" small/><div className="min-w-0 flex-1"><p className="text-sm font-medium [overflow-wrap:anywhere]">{a.actor?.full_name||'Member'} · {a.action}</p><p className="text-xs text-zinc-500">{timeLabel(a.created_at)}</p></div></div>}/> : <p className={muted}>No task-specific activity recorded yet.</p>}
+                                        {histories.length ? <LimitedList rows={histories} initial={5} render={a=><WorkspaceActivityEvent key={a.id} row={a} members={members} tasks={tasks} compact/>}/>:!taskHistory?.isFetching&&<p className={muted}>No recorded task changes yet.</p>}
+                                        <ActivityHistoryFooter history={taskHistory}/>
                                     </div>
                                 ) : (
                                     <>
@@ -1841,20 +1847,24 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
 
                 <aside className={surface + ' rf-task-aside h-fit space-y-4'}>
                     <h3 className="font-bold tracking-tight text-zinc-950 dark:text-white">Details</h3>
-                    {!canEdit && <p className={muted}>Read-only task details. You can still collaborate below.</p>}
+                    {!canEdit && <p className={muted}>{canChangeStatus?'Change the status to assign this task to yourself. Other details are read-only.':'Read-only task details. You can still collaborate below.'}</p>}
                     <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         <FieldCaption icon={CheckSquare}>Status</FieldCaption>
-                        <WorkspaceSelect aria-label="Status" className={field + ' mt-1.5'} disabled={!canEdit || busy || (!isLeader && task.status === 'completed')} value={draft.status} onChange={e => patch('status', e.target.value)}>
+                        <WorkspaceSelect aria-label="Status" className={field + ' mt-1.5'} disabled={!canChangeStatus || busy} value={draft.status} onChange={e => patch('status', e.target.value)}>
                             {Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                         </WorkspaceSelect>
                     </label>
                     <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         <FieldCaption icon={User}>Assignee</FieldCaption>
-                        <WorkspaceSelect aria-label="Assignee" className={field + ' mt-1.5'} disabled={!isLeader || busy} value={draft.assigned_to} onChange={e => patch('assigned_to', e.target.value)}>
-                            <option value="">Unassigned</option>
-                            {members.map(m => <option key={m.student_id} value={m.student_id}>{m.student?.full_name || 'Member'}</option>)}
-                        </WorkspaceSelect>
+                        <WorkspaceMemberSelect aria-label="Assignee" className={field + ' mt-1.5'} disabled={!isLeader || !!busy || assignmentLocked} value={draft.assigned_to} onChange={e => patch('assigned_to', e.target.value)} members={members} fallbackMember={task.assignee}/>
                     </label>
+                    {assignmentLocked&&<p className="flex items-center gap-1.5 rounded-2xl bg-zinc-100 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">Completed task assignment is locked.</p>}
+                    {canClaim&&<button type="button" className={action+' w-full'} disabled={!!busy||dirty} aria-busy={busy==='claim'} onClick={()=>run(async()=>{
+                        const result=await onClaim();
+                        const saved=result?.task;
+                        if(saved)setDraft({title:saved.title,description:saved.description||'',status:saved.status,priority:saved.priority||'medium',assigned_to:saved.assigned_to||'',due_date:String(saved.due_date||'').slice(0,10)});
+                    },'claim')}><PendingLabel pending={busy==='claim'} label="Assigning…"><User size={15}/> Assign to me</PendingLabel></button>}
+                    {canClaim&&dirty&&<p className={muted}>Save your changes before taking ownership.</p>}
                     <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         <FieldCaption icon={Flag}>Priority</FieldCaption>
                         <WorkspaceSelect aria-label="Priority" className={field + ' mt-1.5 capitalize'} disabled={!canEdit || busy} value={draft.priority} onChange={e => patch('priority', e.target.value)}>

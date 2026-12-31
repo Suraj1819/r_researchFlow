@@ -282,7 +282,7 @@ const secondaryButton = cn(
 
 const dangerButton = cn(
   buttonBase,
-  'border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/30 sm:px-4',
+  'border-0 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 sm:px-4',
 );
 
 /* -------------------------------------------------------
@@ -323,9 +323,9 @@ function invitationNotificationChanged(previous, next, cachedInvitations) {
   return false;
 }
 
-function RefreshGlyph({ busy, colored }) {
+function RefreshGlyph({ busy, colored = false }) {
   return <span className={cn('inline-flex h-5 w-7 shrink-0 items-center justify-center', colored && 'text-emerald-600 dark:text-emerald-400')} aria-hidden="true">
-    {busy ? <RunningRabbit size={28} eyeColor="currentColor" /> : <RefreshCw size={15} className={colored ? ICON_TONE.emerald : undefined} />}
+    <RunningRabbit size={28} running={busy} eyeColor="currentColor" />
   </span>;
 }
 
@@ -503,7 +503,7 @@ function SentProjectCard({group, options, onDelete, deleting, deletingProjectId}
           aria-label={(busy?'Deleting invitations for ':'Delete all sent invitations for ')+(project.title||'this project')}
           disabled={deleting || !project.id} aria-busy={busy} onClick={()=>onDelete(project.id)}
           className={cn(dangerButton,'min-h-11 flex-1 !gap-1.5 !px-4 !text-xs sm:flex-none sm:min-w-[122px] sm:!text-sm',busy && 'disabled:opacity-100 disabled:cursor-wait')}>
-          {busy?<Loader2 size={15} className="animate-spin"/>:<Trash2 size={15} className={ICON_TONE.red}/>}
+          {busy?<RabbitBusy danger />:<Trash2 size={15} className={ICON_TONE.red}/>}
           <span aria-live="polite">{busy?'Deleting…':'Delete'}</span>
         </button>
       </div>
@@ -544,7 +544,7 @@ function SentInvitationsPanel({ items, loading, error, onRefresh, fetching, onDe
   const groups = groupSentInvitations(items,filtered);
   const clear = () => {setSearch('');setStatusFilter('all');};
   return <section className="space-y-4 sm:space-y-5" aria-label="Sent project invitations">
-    {loading && <div className={cn(card,'flex items-center justify-center gap-3 p-5 text-sm',muted)} role="status"><RefreshGlyph busy colored/><span>Loading sent invitations…</span></div>}
+    {loading && <InvitationLoading label="Loading sent invitations" />}
     {error && <div className={cn(card,'flex flex-wrap items-center justify-between gap-3 p-4')} role="alert"><div className="min-w-0"><p className="text-sm font-bold">Could not refresh sent invitations</p><p className={cn('mt-1 break-words text-xs',muted)}>{error.message || 'Please try again.'}</p></div><button type="button" className={secondaryButton} disabled={fetching} onClick={onRefresh}><RefreshCw size={15}/> Retry</button></div>}
     {!loading && (!error || items.length > 0) && <>
       <InboxMetricStrip label="Sent invitation summary" selected={statusFilter} onSelect={setStatusFilter}
@@ -606,6 +606,38 @@ function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
   );
 }
 
+function RabbitBusy({ danger = false } = {}) {
+  return <span aria-hidden="true" className={cn("inline-flex h-5 w-7 shrink-0 items-center justify-center", danger ? "text-rose-700 dark:text-rose-300" : "text-zinc-500 dark:text-zinc-300")}><RunningRabbit size={26} running eyeColor="currentColor" /></span>;
+}
+
+function InvitationLoading({ label = "Loading invitations" }) {
+  return (
+<section className="space-y-3 sm:space-y-4" role="status" aria-busy="true" aria-label={label}>
+          <div aria-hidden="true" className={cn(card, 'animate-pulse motion-reduce:animate-none overflow-hidden')}>
+            <div className="flex items-center gap-3 p-4 sm:p-5">
+              <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 w-40 max-w-full rounded-full bg-zinc-200 dark:bg-zinc-800" />
+                <div className="h-3 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+              </div>
+            </div>
+            <div className="space-y-3 border-t border-zinc-100 p-4 dark:border-zinc-800 sm:p-5">
+              <div className="flex gap-2"><div className="h-6 w-20 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-6 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
+              <div className="h-3 w-full rounded-full bg-zinc-200 dark:bg-zinc-800"/>
+              <div className="h-3 w-2/3 rounded-full bg-zinc-200 dark:bg-zinc-800"/>
+            </div>
+            <div className="flex justify-between border-t border-zinc-100 p-4 dark:border-zinc-800"><div className="h-8 w-28 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-8 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
+          </div>
+          <div className={cn(card, 'grid h-[clamp(160px,calc(100dvh_-_29rem),320px)] place-items-center px-5 py-6 sm:h-[clamp(180px,calc(100dvh_-_30rem),380px)]')}>
+            <div className="flex flex-col items-center gap-4 text-center text-zinc-600 dark:text-zinc-300">
+              <span aria-hidden="true"><RunningRabbit size={64} running eyeColor="currentColor" /></span>
+              <p className="text-sm font-medium">{label}...</p>
+            </div>
+          </div>
+        </section>
+  );
+}
+
 function InvitationSkeleton() {
   return (
     <div className={cn(card, 'animate-pulse motion-reduce:animate-none p-4 sm:p-5')}>
@@ -662,7 +694,7 @@ function RequestedPanel({ requests, refresh, fetching, initialDirection }) {
         <span>{tab.label}</span><span className={cn('inline-flex !h-6 !w-6 shrink-0 items-center justify-center !rounded-full !p-0 text-[10px] font-bold leading-none tabular-nums',tab.id==='received'&&tab.count?'bg-red-600 text-white':direction===tab.id?'bg-white/20 text-white':'bg-zinc-100 dark:bg-zinc-800')} title={String(tab.count)}>{tab.count>99?'99+':tab.count}</span>
       </button>)}
     </div>
-    {query.isLoading && <div className={cn(card,'flex items-center justify-center gap-3 p-6 text-sm',muted)} role="status"><RefreshGlyph busy colored/> Loading join requests…</div>}
+    {query.isLoading && <InvitationLoading label="Loading join requests" />}
     {query.error && <div className={cn(card,'flex flex-wrap items-center justify-between gap-3 p-4')} role="alert"><div><p className="text-sm font-bold">Could not load join requests</p><p className={cn('mt-1 text-xs',muted)}>{query.error.message}</p></div><button type="button" className={secondaryButton} disabled={fetching} onClick={refresh}><RefreshCw size={15}/> Retry</button></div>}
     {!query.isLoading && (!query.error||query.data) && <>
       <InboxMetricStrip label="Join request summary" selected={filter} onSelect={setFilter} ready={!query.isLoading} items={options}/>
@@ -677,7 +709,7 @@ function RequestedPanel({ requests, refresh, fetching, initialDirection }) {
         </div>}
         {(term||filter!=='all')&&<div className="mt-2 flex justify-between px-1 text-xs"><span className={muted}>{visible.length} of {items.length} requests</span><button type="button" onClick={clear} className="font-semibold">Clear filters</button></div>}
       </div>
-      <div className="flex flex-wrap items-center gap-2 px-1"><h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold sm:text-lg"><InvitationIcon size={18} className={pending&&incoming?ICON_TONE.amber:READ_ICON_TONE}/>{incoming?'Incoming join requests':'My join requests'}</h2><span className="shrink-0 whitespace-nowrap !rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-semibold dark:border-zinc-700">{visible.length} {visible.length===1?'item':'items'}</span><button type="button" className={cn(dangerButton,'ml-auto shrink-0 whitespace-nowrap !rounded-full px-3 disabled:cursor-wait',remove.isPending&&!remove.variables?.id&&'disabled:opacity-100')} disabled={!items.length||remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&!remove.variables?.id} onClick={()=>remove.mutate({direction})}>{remove.isPending&&!remove.variables?.id?<Loader2 size={15} className="animate-spin"/>:<Trash2 size={15}/>} {remove.isPending&&!remove.variables?.id?'Deleting…':'Delete all'}</button></div>
+      <div className="flex flex-wrap items-center gap-2 px-1"><h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold sm:text-lg"><InvitationIcon size={18} className={pending&&incoming?ICON_TONE.amber:READ_ICON_TONE}/>{incoming?'Incoming join requests':'My join requests'}</h2><span className="shrink-0 whitespace-nowrap !rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-semibold dark:border-zinc-700">{visible.length} {visible.length===1?'item':'items'}</span><button type="button" className={cn(dangerButton,'ml-auto shrink-0 whitespace-nowrap !rounded-full px-3 disabled:cursor-wait',remove.isPending&&!remove.variables?.id&&'disabled:opacity-100')} disabled={!items.length||remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&!remove.variables?.id} onClick={()=>remove.mutate({direction})}>{remove.isPending&&!remove.variables?.id?<RabbitBusy danger />:<Trash2 size={15}/>} {remove.isPending&&!remove.variables?.id?'Deleting…':'Delete all'}</button></div>
       <ul className="space-y-3">
         {visible.map(row=>{
           const option = options.find(o=>o.id===row.status)||options[0];
@@ -702,11 +734,11 @@ function RequestedPanel({ requests, refresh, fetching, initialDirection }) {
             </div>
             <div className="mt-3 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap border-t border-zinc-100 pt-3 dark:border-zinc-800">
               {incoming&&row.status==='pending'&&<>
-                <button type="button" disabled={remove.isPending||decision.isPending||!canApprove||Boolean(query.error)} onClick={()=>decision.mutate({id:row.id,action:'approve'})} className={cn(buttonBase,'min-h-11 w-full !rounded-full border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:w-auto')}>{busy&&action==='approve'?<Loader2 size={15} className="animate-spin"/>:<Check size={15}/>} {busy&&action==='approve'?'Approving…':'Approve'}</button>
-                <button type="button" disabled={remove.isPending||decision.isPending||row.already_member||Boolean(query.error)} onClick={()=>decision.mutate({id:row.id,action:'reject'})} className={cn(dangerButton,'min-h-11 w-full !rounded-full px-3 sm:w-auto')}>{busy&&action==='reject'?<Loader2 size={15} className="animate-spin"/>:<X size={15}/>} {busy&&action==='reject'?'Rejecting…':'Reject'}</button>
+                <button type="button" disabled={remove.isPending||decision.isPending||!canApprove||Boolean(query.error)} onClick={()=>decision.mutate({id:row.id,action:'approve'})} className={cn(buttonBase,'min-h-11 w-full !rounded-full border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:w-auto')}>{busy&&action==='approve'?<RabbitBusy />:<Check size={15}/>} {busy&&action==='approve'?'Approving…':'Approve'}</button>
+                <button type="button" disabled={remove.isPending||decision.isPending||row.already_member||Boolean(query.error)} onClick={()=>decision.mutate({id:row.id,action:'reject'})} className={cn(dangerButton,'min-h-11 w-full !rounded-full px-3 sm:w-auto')}>{busy&&action==='reject'?<RabbitBusy danger />:<X size={15}/>} {busy&&action==='reject'?'Rejecting…':'Reject'}</button>
               </>}
               {(incoming||row.status==='approved'&&row.already_member)&&<Link to={'/app/projects/'+encodeURIComponent(row.project_id)} className={cn(secondaryButton,'min-h-11 w-full !rounded-full whitespace-nowrap px-3 sm:ml-auto sm:w-auto')}>Open project <ExternalLink size={13}/></Link>}
-              <button type="button" className={cn(dangerButton,'min-h-11 w-full !rounded-full whitespace-nowrap px-3 sm:w-auto',remove.isPending&&remove.variables?.id===row.id&&'disabled:opacity-100 disabled:cursor-wait')} disabled={remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&remove.variables?.id===row.id} onClick={()=>remove.mutate({direction,id:row.id})}>{remove.isPending&&remove.variables?.id===row.id?<Loader2 size={15} className="animate-spin"/>:<Trash2 size={15}/>} {remove.isPending&&remove.variables?.id===row.id?'Deleting…':'Delete'}</button>
+              <button type="button" className={cn(dangerButton,'min-h-11 w-full !rounded-full whitespace-nowrap px-3 sm:w-auto',remove.isPending&&remove.variables?.id===row.id&&'disabled:opacity-100 disabled:cursor-wait')} disabled={remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&remove.variables?.id===row.id} onClick={()=>remove.mutate({direction,id:row.id})}>{remove.isPending&&remove.variables?.id===row.id?<RabbitBusy danger />:<Trash2 size={15}/>} {remove.isPending&&remove.variables?.id===row.id?'Deleting…':'Delete'}</button>
             </div>
           </li>;
         })}
@@ -1024,6 +1056,7 @@ export default function InvitationsPage() {
         <StudentGroupBreadcrumb items={[{ label: 'Invitations', icon: InvitationIcon }]} />
       </div>
 
+      {!(inboxMode === 'received' && isLoading) && <>
       {/* Header Section */}
       <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -1082,7 +1115,7 @@ export default function InvitationsPage() {
               className={cn(dangerButton, 'min-h-11 w-full px-3.5 sm:w-auto sm:min-w-[126px]',deletingAllActive && 'disabled:opacity-100 disabled:cursor-wait')}
             >
               {deletingAllActive ? (
-                <Loader2 size={15} className={cn('animate-spin', ICON_TONE.slate)} />
+                <RabbitBusy danger />
               ) : (
                 <Trash2 size={15} className={ICON_TONE.red} />
               )}
@@ -1092,7 +1125,7 @@ export default function InvitationsPage() {
               disabled={!user?.id || !sentInvitations.length || sentQuery.isFetching || clearSentMutation.isPending}
               aria-busy={clearSentMutation.isPending && clearSentMutation.variables?.all}
               className={cn(dangerButton,'min-h-11 w-full px-3.5 sm:w-auto sm:min-w-[126px]',clearSentMutation.isPending && clearSentMutation.variables?.all && 'disabled:opacity-100 disabled:cursor-wait')}>
-              {clearSentMutation.isPending && clearSentMutation.variables?.all ? <Loader2 size={15} className="animate-spin"/> : <Trash2 size={15} className={ICON_TONE.red}/>}
+              {clearSentMutation.isPending && clearSentMutation.variables?.all ? <RabbitBusy danger /> : <Trash2 size={15} className={ICON_TONE.red}/>}
               <span>{clearSentMutation.isPending && clearSentMutation.variables?.all ? 'Deleting…' : 'Delete all'}</span>
             </button>}
           </div>
@@ -1118,10 +1151,11 @@ export default function InvitationsPage() {
           })}
         </div>
       </div>
+      </>}
       {inboxMode==='requested' ? <RequestedPanel requests={joinRequests} refresh={refresh} fetching={refreshing} initialDirection={new URLSearchParams(location.search).get('direction')}/> : inboxMode==='sent' ? <>
         <SentInvitationsPanel items={sentInvitations} loading={sentQuery.isLoading} error={sentQuery.error} onRefresh={refresh} fetching={refreshing} onDelete={deleteSent} deleting={clearSentMutation.isPending} deletingProjectId={clearSentMutation.variables?.projectId}/>
       </> : <>
-      <InboxMetricStrip label="Invitation summary" selected={activeFilter} onSelect={(id) => {
+      {!isLoading && <InboxMetricStrip label="Invitation summary" selected={activeFilter} onSelect={(id) => {
         setActiveFilter(id);
         requestAnimationFrame(() => {
           const target = pageRef.current?.querySelector('#invitations-results');
@@ -1133,20 +1167,10 @@ export default function InvitationsPage() {
         { id: 'accepted', label: 'Accepted', value: counts.accepted, icon: CheckCircle2, tone: 'emerald' },
         { id: 'declined', label: 'Declined', value: counts.declined, icon: DeclinedIcon, tone: 'red' },
         { id: 'expired', label: 'Expired', value: counts.expired, icon: CalendarDays, tone: 'amber' },
-      ]}/>
+      ]}/>}
 
       {/* Loading */}
-      {isLoading && (
-        <section className="space-y-3" role="status" aria-busy="true" aria-label="Loading invitations">
-          <div className={cn('flex items-center gap-2 pb-1 text-sm', muted)}>
-            <Loader2 size={16} className={cn('animate-spin', ICON_TONE.violet)} />
-            <span>Loading invitations...</span>
-          </div>
-          <InvitationSkeleton />
-          <InvitationSkeleton />
-          <InvitationSkeleton />
-        </section>
-      )}
+      {isLoading && <InvitationLoading />}
 
       {error && data && <p role="status" className="px-2 text-xs text-amber-700 dark:text-amber-300">Refresh failed. Showing your last loaded invitations.</p>}
 
@@ -1488,10 +1512,10 @@ export default function InvitationsPage() {
                                 type="button"
                                 disabled={isResponding}
                                 onClick={() => acceptMutation.mutate(invitation.id)}
-                                className={cn(buttonBase, 'min-h-10 border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300')}
+                                className={cn(buttonBase, 'min-h-10 border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300', isAccepting && 'disabled:opacity-100 disabled:cursor-wait')}
                               >
                                 {isAccepting ? (
-                                  <Loader2 size={14} className="animate-spin" />
+                                  <RabbitBusy />
                                 ) : (
                                   <Check size={14} />
                                 )}
@@ -1504,10 +1528,10 @@ export default function InvitationsPage() {
                                 type="button"
                                 disabled={isResponding}
                                 onClick={() => declineMutation.mutate(invitation.id)}
-                                className={cn(dangerButton, 'min-h-10 px-4 py-1.5 text-xs')}
+                                className={cn(dangerButton, 'min-h-10 px-4 py-1.5 text-xs', isDeclining && 'disabled:opacity-100 disabled:cursor-wait')}
                               >
                                 {isDeclining ? (
-                                  <Loader2 size={14} className="animate-spin" />
+                                  <RabbitBusy danger />
                                 ) : (
                                   <X size={14} />
                                 )}
@@ -1536,7 +1560,7 @@ export default function InvitationsPage() {
                             className={cn(dangerButton, 'inbox-delete min-h-11 px-4 py-2 text-xs sm:text-sm sm:min-w-[104px]',isDeletingItem && 'disabled:opacity-100 disabled:cursor-wait')}
                           >
                             {isDeletingItem ? (
-                              <Loader2 size={14} className="animate-spin" />
+                              <RabbitBusy danger />
                             ) : (
                               <Trash2 size={14} className={ICON_TONE.red} />
                             )}

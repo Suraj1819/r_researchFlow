@@ -21,16 +21,11 @@ const layoutStyles = `
     .rf-fold-chevron {transition:transform .18s ease;}
     .rf-mobile-fold-summary,.rf-member-fold-summary {display:block;overflow-wrap:anywhere;white-space:normal;}
     .rf-mobile-fold-tools {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
-    [data-mobile-collapsed="true"] > .rf-mobile-section-body {display:none;}
-    [data-mobile-collapsed="true"] > .rf-section-heading {margin-bottom:0;padding-bottom:0;border-bottom:0;}
-    [data-mobile-collapsed="true"] > .rf-section-heading .rf-fold-description {display:none;}
-    [data-mobile-collapsed="true"] > .rf-section-heading .rf-fold-action:not(.rf-fold-action-persistent) {display:none;}
-    [data-member-collapsed="true"] > .rf-member-body {display:none;}
-    [data-member-collapsed="true"] > .rf-member-header {margin-bottom:0;}
+
+
     .rf-mobile-section-body,.rf-member-body {min-width:0;}
     .rf-member-header {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;}
-    .rf-member-remove {grid-column:3;justify-self:end;}
-    [data-member-collapsed="true"] .rf-member-remove {display:none;}
+    .rf-member-remove {grid-column:auto;justify-self:end;}
     .rf-member-header h3 {overflow-wrap:anywhere;}
     .rf-member-header .inline-flex {max-width:100%;overflow-wrap:anywhere;}
 
@@ -181,21 +176,44 @@ const layoutStyles = `
     .group-submission :is(input,textarea) {font-size:16px;}
   }
 
+
+  .group-submission .rf-mobile-fold-toggle {display:inline-flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;border:1px solid #e4e4e7;background:#fafafa;color:#52525b;border-radius:999px;}
+  .dark .group-submission .rf-mobile-fold-toggle {background:#27272a;border-color:#3f3f46;color:#e4e4e7;}
+  .rf-mobile-fold-toggle[aria-expanded="true"] .rf-fold-chevron {transform:rotate(180deg);}
+  .rf-fold-chevron {transition:transform .3s ease;}
+  .group-submission .rf-mobile-fold-tools {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .group-submission .rf-mobile-section-body,.group-submission .rf-member-body,.group-submission .rf-smooth-body {display:grid;grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .32s cubic-bezier(.22,.8,.26,1),opacity .22s ease,visibility 0s;min-width:0;}
+  .group-submission .rf-fold-inner {min-height:0;min-width:0;overflow:hidden;}
+  .group-submission :is(input,textarea,select):focus {outline:none;box-shadow:inset 0 0 0 1px #71717a; border-color:#71717a;}
+  .dark .group-submission :is(input,textarea,select):focus {box-shadow:inset 0 0 0 1px #a1a1aa;border-color:#a1a1aa;}
+  .group-submission select:focus-visible {outline:none;}
+
+  .group-submission :is([data-mobile-collapsed="true"] > .rf-mobile-section-body,[data-member-collapsed="true"] > .rf-member-body,[data-collapsed="true"] > .rf-smooth-body) {grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .32s cubic-bezier(.22,.8,.26,1),opacity .18s ease,visibility 0s .32s;pointer-events:none;}
+  .group-submission :is([data-mobile-collapsed="true"] > .rf-section-heading,[data-member-collapsed="true"] > .rf-member-header) {margin-bottom:0;padding-bottom:0;border-bottom:0;}
+  .group-submission .rf-section-heading,.group-submission .rf-member-header {transition:margin .32s ease,padding .32s ease;}
+  .group-submission .rf-mobile-fold-summary,.group-submission .rf-member-fold-summary {display:block;overflow-wrap:anywhere;}
+  .rf-action-rabbit {line-height:0;vertical-align:middle;}
+  .rf-rabbit-idle * {animation-play-state:paused!important;}
+  .rf-rabbit-idle .rf-running-rabbit-speed {display:none!important;}
+  .group-submission .rf-skeleton-line {animation:rfGroupGhost 1.6s ease-in-out infinite;}
+  @keyframes rfGroupGhost {0%,100%{opacity:.9}50%{opacity:.48}}
+  .group-submission .rf-refresh {min-width:132px;}
+  .group-submission .rf-refresh[aria-busy="true"] {opacity:1;}
+  .group-submission .rf-progress-track > span {transition:width .3s ease;}
+  .group-submission [aria-expanded="true"] > .rf-detail-chevron {transform:rotate(180deg);}
+  @media(max-width:767px){.group-submission .submission-header-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.group-submission .rf-refresh{min-width:0;padding-inline:8px;}.group-submission .rf-member-header{grid-template-columns:auto minmax(0,1fr) auto auto;}.group-submission .rf-mobile-fold-toggle{width:38px;height:38px;flex-basis:38px;}}
+  @media(prefers-reduced-motion:reduce){.group-submission *, .rf-action-rabbit *{animation-duration:0s!important;transition-duration:0s!important;transition-delay:0s!important;}}
+
 `;
 
 /* -------------------------------------------------------
    Solid PNG Icons
 ------------------------------------------------------- */
 
-// Resolve the user's actual PNG assets at Vite build time. No speculative 404 requests.
+// Shared public PNG assets; fallback keeps controls usable if an asset is missing.
 // Both shared-folder spellings and prior ResearchFlow header/footer directories are supported.
 const GROUP_ICON_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/researchFlowIcons`;
-// Exact filenames verified against the supplied ResearchFlow PNG archive.
-function pngIcon(name) {
-  const file = 'rf-' + name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase() + '.png';
-  return solidIcon(file, 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm-1.3 5h2.6v7h-2.6Z');
-}
-
+// Reuse existing assets; semantic SVG fallback if the matching PNG is missing.
 function solidIcon(file, path, rule = 'evenodd', accent = '') {
   return function SolidIcon({size = 16, className, style, ...props}) {
     const [status, setStatus] = useState('loading');
@@ -240,7 +258,7 @@ const SolidInactiveIcon = solidIcon('rf-status-inactive.png', 'M12 2.3a9.7 9.7 0
 const SolidPendingIcon = solidIcon('rf-status-pending.png', 'M5 2.3h14a1.35 1.35 0 1 1 0 2.7h-.5v2a6.4 6.4 0 0 1-3.2 5.7 6.4 6.4 0 0 1 3.2 5.7v.6h.5a1.35 1.35 0 1 1 0 2.7H5a1.35 1.35 0 1 1 0-2.7h.5v-.6a6.4 6.4 0 0 1 3.2-5.7A6.4 6.4 0 0 1 5.5 7V5H5a1.35 1.35 0 1 1 0-2.7Zm3.2 2.7v2c0 2.1 1.4 3.2 3.8 4.7 2.4-1.5 3.8-2.6 3.8-4.7V5Zm3.8 9c-2.4 1.5-3.8 2.7-3.8 4.4v.6h7.6v-.6c0-1.7-1.4-2.9-3.8-4.4Z', 'evenodd', 'M9.2 7h5.6c-.25 1.3-1.2 2.15-2.8 3.15C10.4 9.15 9.45 8.3 9.2 7Z');
 const SolidDeclinedIcon = solidIcon('rf-status-declined.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2ZM8.65 6.9 12 10.25l3.35-3.35 1.75 1.75L13.75 12l3.35 3.35-1.75 1.75L12 13.75 8.65 17.1 6.9 15.35 10.25 12 6.9 8.65Z', 'evenodd', '');
 const SolidSubmittedIcon = solidIcon('rf-status-submitted.png', 'M21.7 2.4 2.1 10.5c-1.2.48-1.1 1.8.2 2.05l6.6 1.45 9-7.7-6.7 9.5 1.6 5.3c.32 1.05 1.55 1.1 2 .08l8-17.3c.47-1.08-.14-1.93-1.1-1.48Z', 'evenodd', 'M9 14.5 8.7 20l3.1-3.5Z');
-const SolidWarningIcon = solidIcon('rf-warning.png', 'M10.2 3.45a2.08 2.08 0 0 1 3.6 0l9.05 15.7A1.95 1.95 0 0 1 21.16 22H2.84a1.95 1.95 0 0 1-1.69-2.85Zm.45 5.9v4.4a1.35 1.35 0 1 0 2.7 0v-4.4a1.35 1.35 0 1 0-2.7 0Zm1.35 6.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z', 'evenodd', '');
+const SolidWarningIcon = solidIcon('rf-expired-warning.png', 'M10.2 3.45a2.08 2.08 0 0 1 3.6 0l9.05 15.7A1.95 1.95 0 0 1 21.16 22H2.84a1.95 1.95 0 0 1-1.69-2.85Zm.45 5.9v4.4a1.35 1.35 0 1 0 2.7 0v-4.4a1.35 1.35 0 1 0-2.7 0Zm1.35 6.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z', 'evenodd', '');
 const SolidEditIcon = solidIcon('rf-edit.png', 'M14.8 4.25 19.75 9.2 8.1 20.85 2.45 21.55l.7-5.65ZM17 2.05a1.6 1.6 0 0 1 2.25 0l2.7 2.7a1.6 1.6 0 0 1 0 2.25l-1 1-5-5Z', 'evenodd', 'M4.6 16.2 13.9 6.9l1.2 1.2-9.3 9.3Z');
 const SolidChevronDownIcon = solidIcon('rf-chevron-down.png', 'M4.1 7.3a1.5 1.5 0 0 1 2.12 0L12 13.08l5.78-5.78a1.5 1.5 0 1 1 2.12 2.12l-6.84 6.84a1.5 1.5 0 0 1-2.12 0L4.1 9.42a1.5 1.5 0 0 1 0-2.12Z', 'evenodd', '');
 const SolidCheckIcon = solidIcon('rf-check.png', 'M20.6 5.5a1.55 1.55 0 0 1 .1 2.2L10.3 19a1.55 1.55 0 0 1-2.25.05L3.3 14.3a1.55 1.55 0 1 1 2.2-2.2l3.6 3.6 9.3-10.1a1.55 1.55 0 0 1 2.2-.1Z', 'evenodd', '');
@@ -251,75 +269,75 @@ const SolidReviewIcon = solidIcon('rf-review.png', 'M5.05 4H8v3h8V4h2.95A2.05 2.
 const AlertCircle = SolidAlertCircleIcon;
 const AlertTriangle = SolidWarningIcon;
 const Archive = SolidArchiveIcon;
-const ArrowLeft = pngIcon('ArrowLeft');
-const ArrowDownCircle = pngIcon('ArrowDownCircle');
-const Award = pngIcon('Award');
-const BadgeCheck = pngIcon('BadgeCheck');
+const ArrowLeft = solidIcon('rf-arrow-left.png', 'M21 10.5H8l5-5-2-2L2 12l9 8.5 2-2-5-5h13Z');
+const ArrowDownCircle = solidIcon('rf-arrow-down-circle.png', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.3 4h2.6v8l3.6-3.6 1.8 1.8-6.7 6.7-6.7-6.7 1.8-1.8 3.6 3.6Z');
+const Award = solidIcon('rf-award.png', 'M12 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM7 16l-2 6 7-3 7 3-2-6Z');
+const BadgeCheck = solidIcon('rf-badge-check.png', 'M12 1 15 4l5 .5.5 4.5L23 12l-2.5 3-.5 4.5-5 .5-3 3-3-3-5-.5-.5-4.5L1 12l2.5-3L4 4.5 9 4Zm-1.5 15 7-7-2-2-5 5-2-2-2 2Z');
 const BookOpen = SolidBookIcon;
-const Briefcase = pngIcon('Briefcase');
-const Building2 = pngIcon('Building2');
+const Briefcase = solidIcon('rf-briefcase.png', 'M8 3h8v4h5l2 2v4H1V9l2-2h5Zm2 2v2h4V5ZM1 15h9v2h4v-2h9v5l-2 2H3l-2-2Z');
+const Building2 = solidIcon('rf-building2.png', 'M3 2h13v20H3Zm3 3v3h3V5Zm5 0v3h3V5ZM6 10v3h3v-3Zm5 0v3h3v-3ZM6 15v3h3v-3Zm5 0v3h3v-3ZM18 9h4v13h-4Z');
 const CalendarDays = SolidSessionIcon;
 const Check = SolidCheckIcon;
 const CheckCircle2 = SolidCheckCircleIcon;
-const CheckSquare = pngIcon('CheckSquare');
+const CheckSquare = solidIcon('rf-check-square.png', 'M3 2h18v20H3Zm3 10 4 4 8-8-2-2-6 6-2-2Z');
 const ChevronDown = SolidChevronDownIcon;
 const CircleDot = SolidActiveIcon;
 const ClipboardList = SolidReviewIcon;
 const Clock3 = SolidClockIcon;
-const Code2 = pngIcon('Code2');
-const Compass = pngIcon('Compass');
-const Copy = pngIcon('Copy');
-const Crown = pngIcon('Crown');
-const Download = pngIcon('Download');
+const Code2 = solidIcon('rf-code2.png', 'M8 5 1 12l7 7 2-2-5-5 5-5Zm8 0-2 2 5 5-5 5 2 2 7-7Zm-3-3-3 20h2.5l3-20Z');
+const Compass = solidIcon('rf-compass.png', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm5.5 4.5-3 8-8 3 3-8Z');
+const Copy = solidIcon('rf-copy.png', 'M8 2h13v16H8ZM3 6h3v14h11v2H3Z');
+const Crown = solidIcon('rf-crown.png', 'M2 5l5 5 5-7 5 7 5-5-3 13H5Zm3 15h14v2H5Z');
+const Download = solidIcon('rf-download.png', 'M10.5 2h3v11l4-4 2 2-7.5 7.5L4.5 11l2-2 4 4ZM2 18h3v3h14v-3h3v5H2Z');
 const ExternalLink = SolidArrowUpRightIcon;
-const Eye = pngIcon('Eye');
-const FileArchive = pngIcon('FileArchive');
-const FileCheck2 = pngIcon('FileCheck2');
-const FileCode2 = pngIcon('FileCode2');
-const FileSpreadsheet = pngIcon('FileSpreadsheet');
-const FileText = pngIcon('FileText');
+const Eye = solidIcon('rf-eye.png', 'M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Zm11-5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z');
+const FileArchive = solidIcon('rf-file-archive.png', 'M4 2h10l6 6v14H4Zm8 2v5h5Zm-2 6h3v2h-3Zm3 2h3v2h-3Zm-3 2h3v2h-3Zm0 3v3h6v-3Z');
+const FileCheck2 = solidIcon('rf-file-check2.png', 'M4 2h10l6 6v14H4Zm9 2v5h5ZM7 15l3 3 7-7-1.8-1.8-5.2 5.2-1.2-1.2Z');
+const FileCode2 = solidIcon('rf-file-code2.png', 'M4 2h10l6 6v14H4Zm9 2v5h5ZM9 10l-4 4 4 4 1.5-1.5L8 14l2.5-2.5Zm6 0-1.5 1.5L16 14l-2.5 2.5L15 18l4-4Z');
+const FileSpreadsheet = solidIcon('rf-file-spreadsheet.png', 'M4 2h10l6 6v14H4Zm9 2v5h5ZM7 11v8h10v-8Zm2 2h2v1H9Zm4 0h2v1h-2Zm-4 3h2v1H9Zm4 0h2v1h-2Z');
+const FileText = solidIcon('rf-file-text.png', 'M4 2h10l6 6v14H4Zm9 2v5h5ZM7 11v2h10v-2Zm0 4v2h10v-2Zm0 4v1h7v-1Z');
 const FolderKanban = solidIcon('rf-projects.png', 'M2 5h8l2 2h10v14H2Z');
 const SubmissionProject = solidIcon('rf-projects.png', 'M2 5h8l2 2h10v14H2Z');
 const SubmissionApproval = solidIcon('rf-shield-check.png', 'M12 2 21 6v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z');
 const SubmissionDraft = solidIcon('rf-project-draft.png', 'M5 2h9l5 5v15H5Z');
 const SubmissionGroup = SolidGroupsIcon;
-const CodeRepoIcon = pngIcon('CodeRepoIcon');
-const Globe = pngIcon('Globe');
+const CodeRepoIcon = solidIcon('rf-code-repo-icon.png', 'M5 2a3 3 0 0 0-1 5.8v8.4A3 3 0 1 0 6 16V7.8A3 3 0 0 0 5 2Zm13 0a3 3 0 0 0-1 5.8V9c0 4-3 5-8 5H7v2h2c7 0 10-3 10-7V7.8A3 3 0 0 0 18 2Z');
+const Globe = solidIcon('rf-globe.png', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM4 11h4l1-6a8 8 0 0 0-5 6Zm0 2a8 8 0 0 0 5 6l-1-6Zm6 0c0 4 1 7 2 7s2-3 2-7Zm0-2h4c0-4-1-7-2-7s-2 3-2 7Zm6 0h4a8 8 0 0 0-5-6Zm0 2-1 6a8 8 0 0 0 5-6Z');
 const GraduationCap = SolidGraduationIcon;
-const Hash = pngIcon('Hash');
+const Hash = solidIcon('rf-hash.png', 'M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
 const RegistrationIcon = solidIcon('rf-register.png', 'M3 3h18v18H3Zm4 4v2h10V7Zm0 5v2h10v-2Zm0 5v2h6v-2Z');
 const RollNumberIcon = solidIcon('rf-badge-check.png', 'M3 4h18v16H3Zm3 3v5h5V7Zm7 1v2h5V8Zm0 4v2h5v-2ZM6 15v2h12v-2Z');
 const Hourglass = SolidPendingIcon;
-const ImageIcon = pngIcon('ImageIcon');
-const ProfileIcon = pngIcon('Student');
-const Loader2 = pngIcon('Loader2');
-const Mail = pngIcon('Mail');
-const MessageSquare = pngIcon('MessageSquare');
-const Music = pngIcon('Music');
-const Phone = pngIcon('Phone');
-const Plus = pngIcon('Plus');
+const ImageIcon = solidIcon('rf-image-icon.png', 'M2 3h20v18H2Zm5 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-3 12h16l-5-7-4 5-3-3Z');
+const ProfileIcon = solidIcon('rf-student.png', 'M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM3 22v-2a9 9 0 0 1 18 0v2Z');
+
+const Mail = solidIcon('rf-mail.png', 'M2 4h20v16H2Zm2 3 8 6 8-6V5l-8 6-8-6Z');
+const MessageSquare = solidIcon('rf-message-square.png', 'M2 3h20v15H8l-6 4Zm4 4v2h12V7Zm0 4v2h9v-2Z');
+const Music = solidIcon('rf-music.png', 'M9 3v13a4 4 0 1 0 2 3V8l9-2v8a4 4 0 1 0 2 3V1Z');
+const Phone = solidIcon('rf-phone.png', 'M4 2h5l2 6-4 2a16 16 0 0 0 7 7l2-4 6 2v5c0 2-2 2-3 2C9 22 2 15 2 5c0-2 1-3 2-3Z');
+const Plus = solidIcon('rf-plus.png', 'M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5Z');
 const RefreshCw = SolidRefreshIcon;
 const RotateCcw = SolidResetIcon;
-const Save = pngIcon('Save');
+const Save = solidIcon('rf-save.png', 'M3 2h15l3 3v17H3Zm4 2v6h9V4ZM7 14v6h10v-6Z');
 const SendHorizonal = SolidSubmittedIcon;
 const ShieldCheck = SolidShieldCheckIcon;
-const Sparkles = pngIcon('Sparkles');
-const Tag = pngIcon('Tag');
-const Target = pngIcon('Target');
-const Trash2 = pngIcon('Trash2');
-const TrendingUp = pngIcon('TrendingUp');
-const UnlockKeyhole = pngIcon('UnlockKeyhole');
-const Upload = pngIcon('Upload');
-const UploadCloud = pngIcon('UploadCloud');
+const Sparkles = solidIcon('rf-sparkles.png', 'M12 1l2.5 7.5L22 11l-7.5 2.5L12 21l-2.5-7.5L2 11l7.5-2.5ZM20 1l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z');
+const Tag = solidIcon('rf-tag.png', 'M2 2h10l10 10-10 10L2 12Zm5 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z');
+const Target = solidIcon('rf-target.png', 'M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22Zm0 3a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z');
+const Trash2 = solidIcon('rf-trash2.png', 'M8 2h8l1 3h5v2H2V5h5Zm-3 7h14l-1 13H6Zm4 2v8h2v-8Zm4 0v8h2v-8Z');
+const TrendingUp = solidIcon('rf-trending-up.png', 'M2 17l7-7 4 4 6-7h-5V4h9v9h-3V9l-7 8-4-4-6 6Z');
+const UnlockKeyhole = solidIcon('rf-unlock-keyhole.png', 'M6 10V7a6 6 0 0 1 12 0h-3a3 3 0 0 0-6 0v3h11v12H4V10Zm6 3a2 2 0 0 0-1 3.7V19h2v-2.3A2 2 0 0 0 12 13Z');
+const Upload = solidIcon('rf-upload.png', 'M10.5 19h3V8l4 4 2-2L12 2.5 4.5 10l2 2 4-4ZM2 18h3v3h14v-3h3v5H2Z');
+const UploadCloud = solidIcon('rf-upload-cloud.png', 'M6 18a5 5 0 1 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8h-4v-5l2 2 2-2-7-7-7 7 2 2 2-2v5Z');
 const UserCheck = SolidSupervisorIcon;
-const UserRound = pngIcon('Student');
+const UserRound = solidIcon('rf-student.png', 'M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM3 22v-2a9 9 0 0 1 18 0v2Z');
 const Users = SolidGroupsIcon;
-const Video = pngIcon('Video');
-const Workflow = pngIcon('Workflow');
+const Video = solidIcon('rf-video.png', 'M2 5h13v14H2Zm15 4 5-3v12l-5-3Z');
+const Workflow = solidIcon('rf-workflow.png', 'M2 2h8v7H2Zm12 13h8v7h-8ZM5 11h2v6h5v2H5ZM12 5h7v8h-2V7h-5Z');
 const X = SolidCloseIcon;
 const SessionCalendar = SolidSessionIcon;
 const AcademicYearLayers = SolidAcademicYearIcon;
-const LockClosed = pngIcon('LockClosed');
+const LockClosed = solidIcon('rf-lock-closed.png', 'M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10Zm3 0h6V7a3 3 0 0 0-6 0Zm3 3a2 2 0 0 0-1 3.7V19h2v-2.3A2 2 0 0 0 12 13Z');
 
 /* -------------------------------------------------------
    Matte-gray neutral tokens (matching GroupSubmissionDetailPage)
@@ -328,13 +346,17 @@ const LockClosed = pngIcon('LockClosed');
 const card =
   'submission-card min-w-0 border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
 
+function ActionRabbit({size=28,idle=false,danger=false,className}) {
+  return <span aria-hidden="true" className={cn('rf-action-rabbit inline-flex shrink-0 items-center justify-center',idle&&'rf-rabbit-idle',danger&&'text-rose-600 dark:text-rose-300',className)}><RunningRabbit size={size} running={!idle} eyeColor="var(--rf-rabbit-eye, #a1a1aa)"/></span>;
+}
+
 const muted = 'text-zinc-500 dark:text-zinc-400';
 
 const iconBox =
   'submission-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
 
 const fieldBase =
-  'w-full min-w-0 border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/10 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-800 dark:focus:ring-zinc-400/15 sm:text-sm';
+  'w-full min-w-0 border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-800 dark:focus:ring-0 sm:text-sm';
 
 const input = `${fieldBase} min-h-11 rounded-full`;
 const textArea = `${fieldBase} min-h-24 resize-y rounded-[28px] leading-6 sm:min-h-28 sm:rounded-[32px]`;
@@ -348,19 +370,19 @@ const buttonBase =
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324a63] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
+  'border border-[#3D5875] bg-[#3D5875] text-white  dark:border-[#6885A5] dark:bg-[#4B6582] ',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/80 sm:px-4',
+  'border border-zinc-200 bg-white text-zinc-700  dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200  sm:px-4',
 );
 
-const confirmDangerButton = cn(buttonBase,'border border-rose-700 bg-rose-700 text-white hover:bg-rose-800 dark:border-rose-600 dark:bg-rose-700 dark:hover:bg-rose-600');
+const confirmDangerButton = cn(buttonBase, 'border-0 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20');
 
 const dangerButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-rose-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-rose-300 sm:px-4',
+  'border-0 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 disabled:aria-busy:opacity-100 sm:px-4',
 );
 
 const ICON_TONE = {
@@ -1411,8 +1433,8 @@ function WorkspaceDateField({value,onChange,min,max,required=false,disabled=fals
         requestAnimationFrame(()=>panel.current?.querySelector('[data-date-focus="true"]')?.focus({preventScroll:true}));
     }
     const heading=month.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
-    const nav='grid h-8 w-8 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 disabled:opacity-35 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
-    const footerButton='min-w-0 rounded-full border border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800';
+    const nav='grid h-8 w-8 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-zinc-600  disabled:opacity-35 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ';
+    const footerButton='min-w-0 rounded-full border border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-700  disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 ';
     return <div ref={root} className="w-full min-w-0" onKeyDown={e=>{if(open&&e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);}}}>
         <button ref={trigger} data-square-btn type="button" disabled={disabled} aria-label={label+(required?' (required)':'')+': '+(selectedKey?submissionDateLabel(selectedKey):'Select date')} aria-expanded={open} aria-controls={open?id:undefined}
             className={className+' flex min-w-0 items-center justify-between gap-2 text-left'} onClick={openPicker}>
@@ -1433,7 +1455,7 @@ function WorkspaceDateField({value,onChange,min,max,required=false,disabled=fals
                     return <button data-square-btn key={key} type="button" disabled={!enabled} tabIndex={enabled&&key===focused?0:-1} data-date-focus={enabled&&key===focused?'true':undefined}
                         aria-label={submissionDateLabel(key)} aria-pressed={active} aria-current={isToday?'date':undefined}
                         onClick={()=>choose(key)} onKeyDown={e=>dayKeydown(e,key)}
-                        className={'grid min-h-[30px] min-w-0 place-items-center rounded-full px-0 py-1 text-xs tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-[#3D5875] sm:min-h-[34px] '+(active?'bg-[#3D5875] font-bold text-white':isToday&&enabled?'border border-sky-300 font-semibold text-sky-700 dark:border-sky-700 dark:text-sky-300':enabled?'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800':'text-zinc-300 dark:text-zinc-600')}>
+                        className={'grid min-h-[30px] min-w-0 place-items-center rounded-full px-0 py-1 text-xs tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-[#3D5875] sm:min-h-[34px] '+(active?'bg-[#3D5875] font-bold text-white':isToday&&enabled?'border border-sky-300 font-semibold text-sky-700 dark:border-sky-700 dark:text-sky-300':enabled?'text-zinc-700  dark:text-zinc-200 ':'text-zinc-300 dark:text-zinc-600')}>
                         {d.getDate()}
                     </button>;
                 })}
@@ -1467,12 +1489,12 @@ function safeExternalUrl(value) {
   try {const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url.href:undefined;} catch {return undefined;}
 }
 
-function LinkActions({value,copied,onCopy}) {
+function LinkActions({value,copied,onCopy,copying=false,disabled=false}) {
   const href=safeExternalUrl(value);
   return <>
-    <button type="button" onClick={onCopy} className={cn(secondaryButton,'min-h-10 px-2 text-xs',copied&&'!text-emerald-700 dark:!text-emerald-300')} aria-live="polite">
-      {copied?<Check size={15}/>:<Copy size={15} className={ICON_TONE.sky}/>}
-      {copied?'Copied':'Copy link'}
+    <button type="button" onClick={onCopy} disabled={disabled} aria-busy={copying} className={cn(secondaryButton,'min-h-10 px-2 text-xs',copied&&'!text-emerald-700 dark:!text-emerald-300')} aria-live="polite">
+      {copying?<ActionRabbit size={24}/>:copied?<Check size={15}/>:<Copy size={15} className={ICON_TONE.sky}/>}
+      {copying?'Copying…':copied?'Copied':'Copy link'}
     </button>
     {href?<a href={href} target="_blank" rel="noopener noreferrer" className={cn(secondaryButton,'min-h-10 px-2 text-xs')}><ExternalLink size={15} className={ICON_TONE.slate}/>Open link</a>:<button type="button" disabled className={cn(secondaryButton,'min-h-10 px-2 text-xs')}><ExternalLink size={15}/>Open link</button>}
   </>;
@@ -1608,7 +1630,7 @@ function TeamLeaderSelect({ members, selectedLeader, onSelect, disabled }) {
                     triggerRef.current?.focus({preventScroll:true});
                   }}
                   className={cn(
-                    'flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 py-2 text-sm text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700/70',
+                    'flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 py-2 text-sm text-zinc-700 transition-colors  dark:text-zinc-200 ',
                     isSelected && 'bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-700 dark:text-white',
                   )}
                 >
@@ -1840,7 +1862,7 @@ function ApprovalStatusPill({
 
   if (isResubmissionPending) {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
+      <span className="inline-flex items-center gap-1.5 max-w-full whitespace-normal rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
         <Hourglass size={13} className={cn('shrink-0 animate-pulse motion-reduce:animate-none', ICON_TONE.amber)} />
         Resubmit Approval Pending
       </span>
@@ -1848,7 +1870,7 @@ function ApprovalStatusPill({
   }
   if (isResubmissionApproved) {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30">
+      <span className="inline-flex items-center gap-1.5 max-w-full whitespace-normal rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
         <BadgeCheck size={13} className={cn('shrink-0', ICON_TONE.emerald)} />
         Resubmit Approval Accepted
       </span>
@@ -1856,7 +1878,7 @@ function ApprovalStatusPill({
   }
   if (isResubmissionRejected) {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30">
+      <span className="inline-flex items-center gap-1.5 max-w-full whitespace-normal rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
         <AlertCircle size={13} className={cn('shrink-0', ICON_TONE.red)} />
         Resubmit Approval Rejected
       </span>
@@ -1864,7 +1886,7 @@ function ApprovalStatusPill({
   }
   if (approvalRequested) {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
+      <span className="inline-flex items-center gap-1.5 max-w-full whitespace-normal rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
         <Hourglass size={13} className={cn('shrink-0 animate-pulse motion-reduce:animate-none', ICON_TONE.amber)} />
         Final Approval Pending
       </span>
@@ -1879,22 +1901,22 @@ function StatusBadge({ status, size = 'sm' }) {
   const isAccepted = status.key === 'accepted';
   const isSubmitted = status.key === 'submitted';
 
-  const Icon = isError
+  const Icon = status.key === 'expired' ? AlertTriangle : isError
     ? AlertCircle
     : isWaiting
       ? Clock3
-      : isAccepted || isSubmitted
+      : isSubmitted ? SendHorizonal : isAccepted
         ? CheckCircle2
         : CircleDot;
 
   const badgeTone = isError
-    ? 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30'
+    ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
     : isWaiting
-      ? 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30'
+      ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
       : isAccepted
-        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30'
+        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
         : isSubmitted
-          ? 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30'
+          ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
           : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
 
   const iconTone = isError
@@ -2048,7 +2070,7 @@ function MemberAvatar({ member, index, loading }) {
       title={member?.name || `Member ${index + 1}`}
     >
       {loading ? (
-        <Loader2 size={16} className="animate-spin text-zinc-500" />
+        <ActionRabbit size={28} />
       ) : avatarUrl && !imgError ? (
         <img
           src={avatarUrl}
@@ -2072,22 +2094,47 @@ function MemberAvatar({ member, index, loading }) {
   );
 }
 
-function LoadingState({ pageRef }) {
-  return <div ref={pageRef} className="group-submission w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8" aria-busy="true" aria-label="Loading submission">
+function LoadingState({pageRef}) {
+  const loadingRef = useRef(null);
+  useLayoutEffect(() => {
+    const node = loadingRef.current;
+    if (!node) return;
+    const locked = [];
+    for (let el = node.parentElement; el; el = el.parentElement) {
+      const css = getComputedStyle(el);
+      if (el === document.body || el === document.documentElement || /auto|scroll/.test(css.overflowY)) {
+        locked.push([el, el.style.overflowY, el.style.overscrollBehaviorY]);
+        el.style.overflowY = "hidden";
+        el.style.overscrollBehaviorY = "none";
+        el.scrollTop = 0;
+      }
+    }
+    const update = () => {
+      const viewport = window.visualViewport;
+      const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
+      const reserve = window.innerWidth < 1024 ? 96 : 40;
+      node.style.height = `${Math.max(0, bottom - node.getBoundingClientRect().top - reserve)}px`;
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('resize', update);
+    return () => {
+      for (const [el, overflow, overscroll] of locked) { el.style.overflowY = overflow; el.style.overscrollBehaviorY = overscroll; }
+      window.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('resize', update);
+    };
+  }, []);
+  return <div ref={pageRef} className="group-submission w-full min-w-0" aria-busy="true">
     <style>{layoutStyles}</style>
     <div className="hidden lg:contents"><StudentGroupBreadcrumb submission/></div>
-    <div className={cn(card,'p-4 sm:p-6')}>
-      <div className="flex items-center gap-3">
-        <span className="rf-skeleton-line h-12 w-12 shrink-0 animate-pulse"/>
-        <div className="min-w-0 flex-1 space-y-2 animate-pulse"><div className="rf-skeleton-line h-3 w-24"/><div className="rf-skeleton-line h-5 w-3/4 max-w-md"/><div className="rf-skeleton-line h-3 w-36"/></div>
-        <span className="hidden sm:block rf-skeleton-line h-11 w-40 animate-pulse"/>
-      </div>
+    <div ref={loadingRef} className="mt-4 flex min-h-0 flex-col gap-3 overflow-hidden sm:gap-4" style={{height:'calc(100dvh - 12rem)'}}>
+      <section className={cn(card,'max-h-[48%] shrink-0 overflow-hidden')} aria-hidden="true">
+        <div className="flex items-center gap-3 p-3 sm:p-5"><span className="rf-skeleton-line h-11 w-11 shrink-0 sm:h-12 sm:w-12"/><div className="min-w-0 flex-1 space-y-2"><div className="rf-skeleton-line h-4 w-3/4 max-w-[260px]"/><div className="rf-skeleton-line h-3 w-1/2 max-w-[180px]"/></div><span className="rf-skeleton-line h-6 w-6"/></div>
+        <div className="hidden space-y-3 border-t border-zinc-100 p-5 dark:border-zinc-800 sm:block"><div className="flex gap-2"><span className="rf-skeleton-line h-6 w-20"/><span className="rf-skeleton-line h-6 w-24"/></div><div className="rf-skeleton-line h-3 w-full"/><div className="rf-skeleton-line h-3 w-2/3"/><div className="rf-skeleton-line h-3 w-full"/></div>
+        <div className="flex justify-between gap-3 border-t border-zinc-100 p-3 dark:border-zinc-800 sm:p-4"><span className="rf-skeleton-line h-8 w-24"/><span className="rf-skeleton-line h-8 w-20"/></div>
+      </section>
+      <section role="status" aria-live="polite" className={cn(card,'flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden px-4 text-center')}><span aria-hidden="true" className="inline-flex h-16 w-20 shrink-0 items-center justify-center text-zinc-600 dark:text-zinc-300"><RunningRabbit size={64} running/></span><p className="text-sm font-medium leading-5 text-zinc-800 dark:text-zinc-100">Loading submission…</p></section>
     </div>
-    <div className="submission-stats">
-      {[1,2,3,4].map(i=><article key={i} className="rf-stat-skeleton p-4 sm:p-5"><div className="flex items-center justify-between gap-3 animate-pulse"><div className="space-y-3 flex-1"><div className="rf-skeleton-line w-24 max-w-full h-3"/><div className="rf-skeleton-line w-12 h-6"/></div><span className="rf-skeleton-line h-10 w-10 shrink-0"/></div></article>)}
-    </div>
-    {[1,2,3].map(i=><div key={i} className={cn(card,'p-4 sm:p-6')}><div className="flex items-center gap-3 animate-pulse"><span className="rf-skeleton-line h-10 w-10 shrink-0"/><div className="flex-1 space-y-2"><div className="rf-skeleton-line h-4 w-40 max-w-full"/><div className="rf-skeleton-line h-3 w-3/4"/></div></div><div className="mt-4 grid gap-3 sm:grid-cols-2 animate-pulse"><div className="rf-skeleton-line h-11"/><div className="rf-skeleton-line h-11"/></div></div>)}
-    <p className="sr-only" role="status">Loading project information</p>
   </div>;
 }
 
@@ -2096,18 +2143,18 @@ function LoadingState({ pageRef }) {
 ------------------------------------------------------- */
 
 const PILL_TONES = {
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
-  red: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
-  sky: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
-  gray: 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700',
+  green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  red: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
+  amber: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
+  sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
+  gray: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
 };
 
 function Pill({ tone, icon: Icon, children }) {
   return (
-    <span className={cn('inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold leading-5 ring-1 ring-inset', PILL_TONES[tone])}>
-      <Icon size={13} className="shrink-0" />
-      <span>{children}</span>
+    <span className={cn('inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold leading-5', PILL_TONES[tone])}>
+      {Icon && <Icon size={13} className="shrink-0" />}
+      <span className="min-w-0 break-words">{children}</span>
     </span>
   );
 }
@@ -2120,7 +2167,7 @@ function ApprovalPills({ accepted, rejected, submitted, draft, resub }) {
       ) : rejected ? (
         <Pill tone="red" icon={AlertCircle}>Rejected</Pill>
       ) : submitted ? (
-        <Pill tone="sky" icon={CheckCircle2}>Submitted</Pill>
+        <Pill tone="sky" icon={SendHorizonal}>Submitted</Pill>
       ) : (
         <Pill tone="gray" icon={draft ? SubmissionDraft : Clock3}>{draft ? 'Draft' : 'Not Submitted'}</Pill>
       )}
@@ -2147,7 +2194,7 @@ function AcceptedValue({label,value,icon:Icon,tone='sky',long=false}) {
   </div>;
 }
 function AcceptedSection({id,title,icon:Icon,tone,children,fold}) {
-  return <section id={id} data-mobile-collapsed={!!fold?.collapsed} className={cn(card,'scroll-mt-20 rounded-[28px] p-4 sm:rounded-[34px] sm:p-6')}><SectionHeading title={title} icon={Icon} tone={tone} fold={fold} description="Accepted submission details"/><div id={id+'-body'} className="rf-mobile-section-body">{children}</div></section>;
+  return <section id={id} data-mobile-collapsed={!!fold?.collapsed} className={cn(card,'scroll-mt-20 rounded-[28px] p-4 sm:rounded-[34px] sm:p-6')}><SectionHeading title={title} icon={Icon} tone={tone} fold={fold} description="Accepted submission details"/><div id={id+'-body'} className="rf-mobile-section-body"><div className="rf-fold-inner">{children}</div></div></section>;
 }
 
 export default function GroupSubmitPage() {
@@ -2157,9 +2204,9 @@ export default function GroupSubmitPage() {
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState(initialForm);
-  const [mobileCollapsed,setMobileCollapsed]=useState({'section-overview':true,'section-faculty':true,'section-links':true,'section-ppt':true,'section-files':true,'section-review':false});
+  const [mobileCollapsed,setMobileCollapsed]=useState(()=>typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches ? {'section-overview':true,'section-faculty':true,'section-links':true,'section-ppt':true,'section-files':true,'section-review':false} : {});
   const [memberExpanded,setMemberExpanded]=useState({});
-  const setAllSections=collapsed=>{setMobileCollapsed(Object.fromEntries(['section-team','section-overview','section-faculty','section-links','section-ppt','section-files','section-review'].map(id=>[id,collapsed])));setMemberExpanded(Object.fromEntries(form.members.map((member,index)=>[member.id||String(index),!collapsed])));};
+  const setAllSections=collapsed=>{setMobileCollapsed(Object.fromEntries(['section-team','section-overview','section-faculty','section-links','section-ppt','section-files','section-review'].map(id=>[id,collapsed])));setMemberExpanded(Object.fromEntries(form.members.flatMap((member,index)=>[member.id||String(index),(member.id||String(index))+'Academic details',(member.id||String(index))+'Contact & role'].map(key=>[key,!collapsed]))));};
   const openSection=id=>setMobileCollapsed(previous=>previous[id]?{...previous,[id]:false}:previous);
   const foldFor=(id,summary,persistentAction=false)=>({id,summary,persistentAction,collapsed:!!mobileCollapsed[id],toggle:()=>setMobileCollapsed(previous=>({...previous,[id]:!previous[id]}))});
 
@@ -2169,7 +2216,8 @@ export default function GroupSubmitPage() {
   const [saving, setSaving] = useState(false);
   const [saveMode, setSaveMode] = useState(null);
   const savingRef = useRef(false);
-  const [uploading, setUploading] = useState(false);
+  const [uploadKind, setUploadKind] = useState(null);
+  const uploading = uploadKind !== null;
   const [deleting, setDeleting] = useState(false);
   const [projectFiles, setProjectFiles] = useState([]);
   const [filesStatus,setFilesStatus]=useState("idle");
@@ -2179,8 +2227,10 @@ export default function GroupSubmitPage() {
   const [previewFile, setPreviewFile] = useState(null);
   const [previewLoadingId,setPreviewLoadingId]=useState(null);
   const [deletingFileId, setDeletingFileId] = useState(null);
-  const [fileToDelete, setFileToDelete] = useState(null);
   const [downloadingZip, setDownloadingZip] = useState(false);
+  const [downloadingPpt, setDownloadingPpt] = useState(false);
+  const [downloadingFileId, setDownloadingFileId] = useState(null);
+  const [copyingLinkKey, setCopyingLinkKey] = useState(null);
   const [joining, setJoining] = useState(false);
   const [requestingResubmission, setRequestingResubmission] = useState(false);
   const [resubmissionReason, setResubmissionReason] = useState('');
@@ -2195,7 +2245,6 @@ export default function GroupSubmitPage() {
   const copiedTimer = useRef(null);
   useEffect(()=>()=>clearTimeout(copiedTimer.current),[]);
 
-  const [showDeletePpt, setShowDeletePpt] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
@@ -2208,6 +2257,7 @@ export default function GroupSubmitPage() {
   const {
     data,
     isLoading,
+    isFetching,
     isError,
     error,
     refetch,
@@ -2230,6 +2280,7 @@ export default function GroupSubmitPage() {
     refetchInterval: false,
   });
 
+  const refreshing = manualRefreshing || (isFetching && !isLoading);
   const responseData = data?.data ?? data;
 
   const group =
@@ -2416,6 +2467,7 @@ export default function GroupSubmitPage() {
   // Keep the submitted snapshot unchanged when locked. Debounce and deduplicate requests.
   const memberLookupSignature = useMemo(()=>form.members.map(m=>[m.id,m.registration_no,m.roll_no].join('|')).join('||'),[form.members]);
   useEffect(()=>{
+    setMemberLookupLoading({});
     if(!joined||isLocked)return;
     let cancelled=false;
     const timers=form.members.map(member=>{
@@ -2628,7 +2680,8 @@ export default function GroupSubmitPage() {
 
   const copyLinkToClipboard = async (key, urlValue) => {
     const trimmed = String(urlValue || '').trim();
-    if (!trimmed) return;
+    if (!trimmed || copyingLinkKey !== null) return;
+    setCopyingLinkKey(key);
     try {
       if(navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(trimmed);
@@ -2644,7 +2697,7 @@ export default function GroupSubmitPage() {
       copiedTimer.current=setTimeout(() => setCopiedLinkKey(''), 1800);
     } catch {
       toast.error('Unable to copy link');
-    }
+    } finally { setCopyingLinkKey(null); }
   };
 
   const scrollToSection = (sectionId) => {
@@ -2698,6 +2751,7 @@ export default function GroupSubmitPage() {
   };
 
   const join = async () => {
+    if (joining) return;
     if (isExpired) {
       toast.error('The deadline for this group has passed.');
       return;
@@ -3062,7 +3116,7 @@ export default function GroupSubmitPage() {
   };
 
   const uploadPptFile = async (file) => {
-    if (!file) return;
+    if (!file || uploading || saving || deleting) return;
 
     if (isExpired) {
       toast.error('Deadline has passed. Uploads are closed.');
@@ -3079,7 +3133,7 @@ export default function GroupSubmitPage() {
       return;
     }
 
-    setUploading(true);
+    setUploadKind('ppt');
     try {
       await api.uploadGroupPpt(groupId, file);
       toast.success('Presentation uploaded successfully');
@@ -3088,7 +3142,7 @@ export default function GroupSubmitPage() {
       toast.error(errorMessage(err, 'Presentation upload failed'));
       console.error('Presentation upload failed:', err);
     } finally {
-      setUploading(false);
+      setUploadKind(null);
     }
   };
 
@@ -3099,6 +3153,8 @@ export default function GroupSubmitPage() {
   };
 
   const downloadPresentation = async () => {
+    if (downloadingPpt) return;
+    setDownloadingPpt(true);
     try {
       let url = pptUrl;
       let blob = null;
@@ -3135,6 +3191,7 @@ export default function GroupSubmitPage() {
         anchor.download = pptName || 'presentation';
         document.body.appendChild(anchor);
         anchor.click();
+        toast.success('Presentation download started');
         anchor.remove();
         URL.revokeObjectURL(objectUrl);
         return;
@@ -3152,6 +3209,7 @@ export default function GroupSubmitPage() {
       anchor.rel = 'noreferrer';
       document.body.appendChild(anchor);
       anchor.click();
+        toast.success('Presentation download started');
       anchor.remove();
     } catch (err) {
       const msg = errorMessage(err, 'Unable to download presentation');
@@ -3160,7 +3218,7 @@ export default function GroupSubmitPage() {
       } else {
         toast.error(msg);
       }
-    }
+    } finally { setDownloadingPpt(false); }
   };
 
   const allowedProjectExtensions = [
@@ -3171,7 +3229,7 @@ export default function GroupSubmitPage() {
   ];
 
   const uploadProjectFilesList = async (files) => {
-    if (!files.length) return;
+    if (!files.length || uploading || saving || deletingFileId !== null) return;
     if(filesStatus!=='ready'){toast.error('Supporting files are not available yet.');return;}
     if (isExpired) {
       toast.error('Deadline has passed. Uploads are closed.');
@@ -3198,7 +3256,7 @@ export default function GroupSubmitPage() {
       toast.error('Group file upload API is missing. Add uploadGroupFile to lib/api.js and the matching backend route.');
       return;
     }
-    setUploading(true);
+    setUploadKind('files');
     try {
       let uploaded = 0;
       for (const file of files) {
@@ -3217,7 +3275,7 @@ export default function GroupSubmitPage() {
       toast.error(errorMessage(err, 'Unable to upload project files.'), { duration: 6000 });
       console.error('Project file upload failed:', err);
     } finally {
-      setUploading(false);
+      setUploadKind(null);
     }
   };
 
@@ -3256,6 +3314,8 @@ export default function GroupSubmitPage() {
   };
 
   const downloadProjectFile = async (file) => {
+    if (downloadingFileId !== null) return;
+    setDownloadingFileId(getProjectFileId(file));
     try {
       let url = getProjectFileUrl(file);
       if (typeof api.getGroupFileUrl === 'function') {
@@ -3271,14 +3331,15 @@ export default function GroupSubmitPage() {
       anchor.rel = 'noreferrer';
       document.body.appendChild(anchor);
       anchor.click();
+      toast.success('File download started');
       anchor.remove();
     } catch (err) {
       toast.error(errorMessage(err, 'Unable to download this file.'));
-    }
+    } finally { setDownloadingFileId(null); }
   };
 
   const deleteProjectFile = async (file) => {
-    if (isLocked || deletingFileId !== null) return;
+    if (isLocked || deletingFileId !== null || uploading) return;
     if (typeof api.deleteGroupFile !== 'function') {
       toast.error('Group file delete API is missing. Add deleteGroupFile to lib/api.js and the matching backend route.');
       return;
@@ -3290,7 +3351,6 @@ export default function GroupSubmitPage() {
       setProjectFiles((current) => current.filter((item) => getProjectFileId(item) !== id));
       queryClient.setQueryData(['rf-group-files',groupId,submissionId],current=>Array.isArray(current)?current.filter(item=>getProjectFileId(item)!==id):[]);
       if (previewFile && getProjectFileId(previewFile) === id) setPreviewFile(null);
-      setFileToDelete(null);
       toast.success('Project file deleted.');
     } catch (err) {
       toast.error(errorMessage(err, 'Unable to delete project file.'));
@@ -3300,7 +3360,7 @@ export default function GroupSubmitPage() {
   };
 
   const downloadAllProjectFiles = async () => {
-    if (!projectFiles.length) return;
+    if (!projectFiles.length || downloadingZip) return;
     if (typeof api.downloadGroupFilesZip !== 'function') {
       toast.error('ZIP download API is missing. Add downloadGroupFilesZip to lib/api.js and the matching backend route.');
       return;
@@ -3322,6 +3382,7 @@ export default function GroupSubmitPage() {
         anchor.download = `group-${groupId}-project-files.zip`;
         document.body.appendChild(anchor);
         anchor.click();
+        toast.success('ZIP download started');
         anchor.remove();
         URL.revokeObjectURL(objectUrl);
       } else if (url) {
@@ -3332,6 +3393,7 @@ export default function GroupSubmitPage() {
         anchor.rel = 'noreferrer';
         document.body.appendChild(anchor);
         anchor.click();
+        toast.success('ZIP download started');
         anchor.remove();
       } else {
         throw new Error('ZIP download response did not include a file or URL.');
@@ -3346,18 +3408,16 @@ export default function GroupSubmitPage() {
   const deletePpt = async () => {
     if (!submissionId) {
       toast.error('Submission ID not found. Refresh the page and try again.');
-      setShowDeletePpt(false);
       return;
     }
 
-    if (deleting) return;
+    if (deleting || uploading || isLocked) return;
     setDeleting(true);
     try {
       if (typeof api.deleteGroupPpt !== 'function') {
         throw new Error('deleteGroupPpt is missing from your API module');
       }
       await api.deleteGroupPpt(groupId, submissionId);
-      setShowDeletePpt(false);
       toast.success('Presentation deleted');
       await refreshGroup();
     } catch (err) {
@@ -3469,9 +3529,9 @@ export default function GroupSubmitPage() {
           <p className={cn('mt-2 break-words text-sm leading-6', muted)}>
             {errorMessage(error, 'An error occurred while loading this group.')}
           </p>
-          <button type="button" onClick={() => refreshGroup(true)} disabled={manualRefreshing} aria-busy={manualRefreshing} className={cn(primaryButton, 'rf-refresh mt-5')}>
-            {manualRefreshing?<RunningRabbit size={28} eyeColor="var(--rf-rabbit-eye)"/>:<RefreshCw size={16}/>}
-            {manualRefreshing?'Refreshing…':'Try again'}
+          <button type="button" onClick={() => refreshGroup(true)} disabled={refreshing} aria-busy={refreshing} className={cn(primaryButton, 'rf-refresh mt-5')}>
+            {refreshing?<RunningRabbit size={28} running eyeColor="var(--rf-rabbit-eye)"/>:<ActionRabbit idle size={28}/>}
+            {refreshing?'Refreshing…':'Try again'}
           </button>
         </div>
       </div>
@@ -3584,13 +3644,13 @@ export default function GroupSubmitPage() {
             <button
               type="button"
               onClick={() => refreshGroup(true)}
-              disabled={manualRefreshing}
-              aria-busy={manualRefreshing}
-              aria-label={manualRefreshing?"Refreshing submission":"Refresh submission"}
-              className={cn(buttonBase, 'rf-refresh w-full lg:w-[180px] border border-zinc-200 bg-zinc-50 text-[#3D5875] hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700')}
+              disabled={refreshing}
+              aria-busy={refreshing}
+              aria-label={refreshing?"Refreshing submission":"Refresh submission"}
+              className={cn(buttonBase, 'rf-refresh w-full lg:w-[180px] border border-zinc-200 bg-zinc-50 text-[#3D5875]  dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 ')}
             >
-              <span className="rf-refresh-glyph">{manualRefreshing?<RunningRabbit size={28} eyeColor="var(--rf-rabbit-eye)"/>:<RefreshCw size={17}/>}</span>
-              <span aria-live="polite">{manualRefreshing ? 'Refreshing…' : 'Refresh'}</span>
+              <span className="rf-refresh-glyph">{refreshing?<RunningRabbit size={28} running eyeColor="var(--rf-rabbit-eye)"/>:<ActionRabbit idle size={28}/>}</span>
+              <span aria-live="polite">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
             </button>
             <button
               type="button"
@@ -3605,7 +3665,7 @@ export default function GroupSubmitPage() {
         </div>
       </section>
 
-      {isError&&group&&<div role="status" className={cn(card,'flex items-center gap-3 px-4 py-3 text-sm')}><AlertCircle size={18} className={ICON_TONE.amber}/><span className="min-w-0 flex-1">Could not refresh. Showing the last loaded submission.</span><button type="button" disabled={manualRefreshing} className={cn(secondaryButton,'shrink-0')} onClick={()=>refreshGroup(true)}>Retry</button></div>}
+      {isError&&group&&<div role="status" className={cn(card,'flex items-center gap-3 px-4 py-3 text-sm')}><AlertCircle size={18} className={ICON_TONE.amber}/><span className="min-w-0 flex-1">Could not refresh. Showing the last loaded submission.</span><button type="button" disabled={refreshing} className={cn(secondaryButton,'shrink-0')} onClick={()=>refreshGroup(true)}><ActionRabbit idle={!refreshing} size={24}/>{refreshing?'Retrying…':'Retry'}</button></div>}
       {/* Deadline Passed Banner Card */}
       {isExpired && (
         <section
@@ -3617,7 +3677,7 @@ export default function GroupSubmitPage() {
               {isAccepted ? (
                 <BadgeCheck size={20} className={ICON_TONE.emerald} />
               ) : (
-                <LockClosed size={20} className={ICON_TONE.red} />
+                <AlertTriangle size={20} className={ICON_TONE.red} />
               )}
             </span>
             <div className="min-w-0 flex-1">
@@ -3664,8 +3724,8 @@ export default function GroupSubmitPage() {
             'scroll-mt-[7rem] p-4 focus:outline-none sm:p-6 lg:scroll-mt-20',
           )}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="flex flex-col gap-4">
+            <div className="flex min-w-0 items-center gap-3">
               <span className={cn(iconBox, 'h-11 w-11 inline-flex')}>
                 {isAccepted ? (
                   <BadgeCheck size={20} className={ICON_TONE.emerald} />
@@ -3684,7 +3744,18 @@ export default function GroupSubmitPage() {
                   <h2 className="text-base font-bold text-zinc-950 dark:text-white">
                     Faculty Review &amp; Approval Status
                   </h2>
-                  <ApprovalPills {...approval} />
+                </div>
+              </div>
+            </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-[20px] border border-zinc-200/80 bg-zinc-50 px-3 py-2 dark:border-zinc-700/60 dark:bg-zinc-800/70">
+                    <p className="text-xs font-medium text-zinc-700 dark:text-zinc-200">Final Project Approval</p>
+                    <Pill tone={isAccepted ? 'green' : isRejected ? 'red' : approvalRequested ? 'amber' : isSubmitted ? 'sky' : 'gray'}>{isAccepted ? 'Accepted' : isRejected ? 'Rejected' : approvalRequested ? 'Waiting for Project Approval' : isSubmitted ? 'Submitted' : 'Not Submitted'}</Pill>
+                  </div>
+                  <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-[20px] border border-zinc-200/80 bg-zinc-50 px-3 py-2 dark:border-zinc-700/60 dark:bg-zinc-800/70">
+                    <p className="text-xs font-medium text-zinc-700 dark:text-zinc-200">Resubmission Approval</p>
+                    <Pill tone={isResubmissionPending ? 'amber' : isResubmissionApproved ? 'green' : isResubmissionRejected ? 'red' : 'gray'}>{isResubmissionPending ? 'Waiting for Approval' : isResubmissionApproved ? 'Edit request accepted' : isResubmissionRejected ? 'Edit request declined' : 'Not Requested'}</Pill>
+                  </div>
                 </div>
 
                 {isAccepted ? (
@@ -3706,7 +3777,7 @@ export default function GroupSubmitPage() {
                         : isResubmissionApproved
                           ? 'Resubmit approval accepted. You can edit and resubmit the project.'
                           : isResubmissionRejected
-                            ? 'Resubmit Approval Rejected. The submission remains locked.'
+                            ? 'Edit request declined. The submission remains locked. Review faculty feedback before requesting again.'
                             : approvalRequested
                               ? 'Final approval request sent. Waiting for faculty to review and approve the project.'
                               : isSubmitted
@@ -3714,8 +3785,6 @@ export default function GroupSubmitPage() {
                                 : statusInfo.description}
                   </p>
                 )}
-              </div>
-            </div>
 
             {!isExpired &&
               isSubmitted &&
@@ -3733,17 +3802,17 @@ export default function GroupSubmitPage() {
                     APPROVAL_ENABLED
                       ? primaryButton
                       : cn(buttonBase, 'border-2 border-dotted border-zinc-400 bg-zinc-100 text-zinc-500 disabled:opacity-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'),
-                    'w-full sm:ml-auto sm:w-auto',
+                    'w-full sm:w-fit sm:self-end',
                   )}
                 >
-                  {requestingApproval ? <Loader2 size={16} className="animate-spin" /> : <SendHorizonal size={16} />}
+                  {requestingApproval ? <ActionRabbit size={28} /> : <SendHorizonal size={16} />}
                   <span>{requestingApproval ? 'Requesting...' : 'Request for Approval'}</span>
                 </button>
               )}
           </div>
 
           {(facultyFeedback || reviewedAt) && (
-            <div className="submission-panel mt-4 border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/70 sm:p-5">
+            <div className="submission-panel mt-3 border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/70 sm:p-5">
               {facultyFeedback && (
                 <>
                   <p
@@ -3759,7 +3828,7 @@ export default function GroupSubmitPage() {
                   </p>
                   <p
                     className={cn(
-                      'mt-2 whitespace-pre-wrap text-sm leading-6',
+                      'mt-2 break-words whitespace-pre-wrap text-sm leading-6',
                       isRejected
                         ? 'text-rose-800 dark:text-rose-200'
                         : 'text-zinc-700 dark:text-zinc-200',
@@ -3775,12 +3844,6 @@ export default function GroupSubmitPage() {
                 </p>
               )}
             </div>
-          )}
-
-          {isResubmissionRejected && (
-            <p className="mt-3 text-xs font-medium text-rose-600 dark:text-rose-400 sm:text-sm">
-              Resubmit Approval Rejected. Check faculty feedback above before requesting again.
-            </p>
           )}
 
           {isResubmissionPending &&
@@ -3831,7 +3894,7 @@ export default function GroupSubmitPage() {
                 >
                   {requestingResubmission ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" />
+                      <ActionRabbit size={28} />
                       <span>Requesting...</span>
                     </>
                   ) : (
@@ -3883,17 +3946,17 @@ export default function GroupSubmitPage() {
             !isRejected &&
             !isResubmissionApproved &&
             (!isResubmissionPending && approvalRequested && !isResubmissionRejected) ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                 <Hourglass size={13} className={cn('shrink-0', ICON_TONE.amber)} />
                 Waiting for Approval
               </span>
             ) : !isExpired && isResubmissionApproved && !isAccepted && !isRejected ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <BadgeCheck size={13} className={cn('shrink-0', ICON_TONE.emerald)} />
                 Resubmit Approval Accepted
               </span>
             ) : isResubmissionRejected && !isRejected && !isAccepted ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
                 <AlertCircle size={13} className={cn('shrink-0', ICON_TONE.red)} />
                 Resubmit Approval Rejected
               </span>
@@ -3999,7 +4062,7 @@ export default function GroupSubmitPage() {
                   : 'Deadline passed'
                 : deadline?.dateLabel || 'Open'
             }
-            icon={isExpired ? LockClosed : CalendarDays}
+            icon={isExpired ? AlertTriangle : CalendarDays}
             tone={isExpired ? 'red' : 'amber'}
             filled={Boolean(deadline || isExpired)}
             valueClassName={isExpired ? 'text-rose-600 dark:text-rose-400' : undefined}
@@ -4037,7 +4100,7 @@ export default function GroupSubmitPage() {
                   key={nav.id}
                   type="button"
                   onClick={() => scrollToSection(nav.id)}
-                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 sm:flex-1"
+                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 max-w-full whitespace-normal rounded-full px-3 py-1.5 text-xs font-semibold text-zinc-600 transition-colors  dark:text-zinc-300  sm:flex-1"
                 >
                   <NavIcon
                     aria-hidden="true"
@@ -4081,7 +4144,7 @@ export default function GroupSubmitPage() {
               disabled={joining}
               className={cn(primaryButton, 'mt-5 w-full sm:w-auto')}
             >
-              {joining ? <Loader2 size={16} className="animate-spin" /> : <Users size={16} />}
+              {joining ? <ActionRabbit size={28} /> : <Users size={16} />}
               {joining ? 'Joining group...' : 'Join group'}
             </button>
           )}
@@ -4117,7 +4180,7 @@ export default function GroupSubmitPage() {
                       <div className="shrink-0 [&>div]:!h-16 [&>div]:!w-16"><MemberAvatar member={displayMember} index={index}/></div>
                       <div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Team member</p><h3 className="mt-1 text-lg font-bold text-zinc-950 [overflow-wrap:anywhere] dark:text-white">{member.name}</h3><div className="mt-2 flex flex-wrap items-center gap-2"><span className={cn('inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold',leader?'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300':'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200')}>{leader?<Crown size={14}/>:<UserRound size={14}/>} {leader?'Leader':member.role || 'Member'}</span>{roster && <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300">Profile matched</span>}</div></div>
                     </div>
-                    {[["Academic details",GraduationCap,academicRows,true],["Contact & role",Mail,contactRows,false]].map(([title,Icon,rows,initialOpen])=><details key={title} open={memberExpanded[(member.id || String(index))+title] ?? (initialOpen && typeof window !== "undefined" && window.innerWidth >= 768)} onToggle={event=>{const open=event.currentTarget.open;const key=(member.id || String(index))+title;setMemberExpanded(prev=>prev[key]===open?prev:{...prev,[key]:open});}} className="group mt-4"><summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-2 text-sm font-semibold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 [&::-webkit-details-marker]:hidden"><Icon size={17} className={adaptiveIconClass(rows.some(row=>isFilled(row[1])),'sky')}/><span className="flex-1">{title}</span><ChevronDown size={16} className="transition-transform group-open:rotate-180 motion-reduce:transition-none"/></summary>{renderRows(rows)}</details>)}
+                    {[["Academic details",GraduationCap,academicRows,true],["Contact & role",Mail,contactRows,false]].map(([title,Icon,rows,initialOpen])=><div key={title} data-collapsed={!(memberExpanded[(member.id || String(index))+title] ?? (initialOpen && typeof window !== "undefined" && window.innerWidth >= 768))} className="group mt-4"><button type="button" aria-expanded={memberExpanded[(member.id || String(index))+title] ?? (initialOpen && typeof window !== "undefined" && window.innerWidth >= 768)} onClick={()=>{const key=(member.id || String(index))+title;setMemberExpanded(prev=>({...prev,[key]:!(prev[key]??(initialOpen && typeof window !== "undefined" && window.innerWidth >= 768))}));}} className="flex w-full min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-2 text-sm font-semibold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 [&::-webkit-details-marker]:hidden"><Icon size={17} className={adaptiveIconClass(rows.some(row=>isFilled(row[1])),'sky')}/><span className="flex-1">{title}</span><ChevronDown size={16} className="rf-detail-chevron transition-transform motion-reduce:transition-none"/></button><div className="rf-smooth-body"><div className="rf-fold-inner">{renderRows(rows)}</div></div></div>)}
                     {joinedAt && Number.isFinite(new Date(joinedAt).getTime()) && <div className="mt-5 flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm dark:border-zinc-700 dark:bg-zinc-800"><SessionCalendar size={16} className={adaptiveIconClass(true,'sky')}/><span>{leader?'Leader':'Member'} since <strong>{new Date(joinedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</strong></span></div>}
                   </article>;
                 })}
@@ -4164,7 +4227,7 @@ export default function GroupSubmitPage() {
                 ) : null
               }
             />
-            <div id="section-team-body" className="rf-mobile-section-body">
+            <div id="section-team-body" className="rf-mobile-section-body"><div className="rf-fold-inner">
 
             <div className="grid gap-4 md:grid-cols-2 md:gap-5">
               <Field label="Team name" required>
@@ -4221,7 +4284,7 @@ export default function GroupSubmitPage() {
                   member.name.trim() && member.registration_no.trim() && member.roll_no.trim(),
                 );
                 const isLeader = resolvedLeader?.id === member.id;
-                const expanded=memberExpanded[memberKey]??(index===0&&!isLocked);
+                const expanded=memberExpanded[memberKey]??(typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches ? true : index===0&&!isLocked);
                 const memberBodyId='rf-member-body-'+index;
 
                 return (
@@ -4279,7 +4342,7 @@ export default function GroupSubmitPage() {
                         <button
                           type="button"
                           onClick={() => removeMember(index)}
-                          className="rf-member-remove inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-rose-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
+                          className="rf-member-remove inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-0 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                           title="Remove member"
                           aria-label={`Remove member ${index + 1}`}
                         >
@@ -4288,7 +4351,7 @@ export default function GroupSubmitPage() {
                       )}
                     </div>
 
-                    <div id={memberBodyId} className="rf-member-body">
+                    <div id={memberBodyId} className="rf-member-body"><div className="rf-fold-inner">
                     {!isLocked && lookupUnavailable&&<p role="status" className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">Profile lookup is temporarily unavailable. You can enter details manually.</p>}
                     {!isLocked && memberNotFound[memberKey] && (
                       <p role="status" className="mb-3 text-xs font-medium text-amber-700 dark:text-amber-300">
@@ -4385,13 +4448,13 @@ export default function GroupSubmitPage() {
                         memberNumber={index + 1}
                       />
                     </div>
-                    </div>
+                    </div></div>
                   </div>
                 );
               })}
             </div>
           
-            </div>
+            </div></div>
           </section>
 
           {/* 02: Project Overview */}
@@ -4405,7 +4468,7 @@ export default function GroupSubmitPage() {
               number="02"
               tone="violet"
             />
-            <div id="section-overview-body" className="rf-mobile-section-body">
+            <div id="section-overview-body" className="rf-mobile-section-body"><div className="rf-fold-inner">
 
             <div className="space-y-4 sm:space-y-5">
               <Field label="Project title" required meta={`${form.project_title.length}/200`}>
@@ -4481,7 +4544,7 @@ export default function GroupSubmitPage() {
                         <button
                           type="button"
                           onClick={() => removeTechTag(tag)}
-                          className="ml-0.5 rounded-full p-0.5 text-zinc-400 transition-colors hover:text-zinc-700"
+                          className="ml-0.5 rounded-full p-0.5 text-zinc-400 transition-colors "
                           aria-label={`Remove ${tag}`}
                         >
                           <X size={12} />
@@ -4575,7 +4638,7 @@ export default function GroupSubmitPage() {
               </div>
             </div>
           
-            </div>
+            </div></div>
           </section>
 
           {/* 03: Faculty and Department */}
@@ -4589,7 +4652,7 @@ export default function GroupSubmitPage() {
               number="03"
               tone="emerald"
             />
-            <div id="section-faculty-body" className="rf-mobile-section-body">
+            <div id="section-faculty-body" className="rf-mobile-section-body"><div className="rf-fold-inner">
 
             <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
               <Field label="Faculty supervisor">
@@ -4613,7 +4676,7 @@ export default function GroupSubmitPage() {
               </Field>
             </div>
           
-            </div>
+            </div></div>
           </section>
 
           {/* 04: Project Links */}
@@ -4627,7 +4690,7 @@ export default function GroupSubmitPage() {
               number="04"
               tone="orange"
             />
-            <div id="section-links-body" className="rf-mobile-section-body">
+            <div id="section-links-body" className="rf-mobile-section-body"><div className="rf-fold-inner">
 
             <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
               <Field label="GitHub repository">
@@ -4638,7 +4701,7 @@ export default function GroupSubmitPage() {
                   onChange={(event) => updateField('github_url', event.target.value)}
                   placeholder="https://github.com/username/project"
                   disabled={saving || isLocked}
-                  endAdornment={form.github_url.trim()?<LinkActions value={form.github_url.trim()} copied={copiedLinkKey==='github'} onCopy={()=>copyLinkToClipboard('github',form.github_url)}/>:null}
+                  endAdornment={form.github_url.trim()?<LinkActions value={form.github_url.trim()} copied={copiedLinkKey === 'github'} copying={copyingLinkKey === 'github'} disabled={copyingLinkKey !== null} onCopy={()=>copyLinkToClipboard('github',form.github_url)}/>:null}
                 />
               </Field>
 
@@ -4650,7 +4713,7 @@ export default function GroupSubmitPage() {
                   onChange={(event) => updateField('demo_url', event.target.value)}
                   placeholder="https://your-project.com"
                   disabled={saving || isLocked}
-                  endAdornment={form.demo_url.trim()?<LinkActions value={form.demo_url.trim()} copied={copiedLinkKey==='demo'} onCopy={()=>copyLinkToClipboard('demo',form.demo_url)}/>:null}
+                  endAdornment={form.demo_url.trim()?<LinkActions value={form.demo_url.trim()} copied={copiedLinkKey === 'demo'} copying={copyingLinkKey === 'demo'} disabled={copyingLinkKey !== null} onCopy={()=>copyLinkToClipboard('demo',form.demo_url)}/>:null}
                 />
               </Field>
 
@@ -4662,12 +4725,12 @@ export default function GroupSubmitPage() {
                   onChange={(event) => updateField('linkedin_url', event.target.value)}
                   placeholder="https://linkedin.com/in/username"
                   disabled={saving || isLocked}
-                  endAdornment={form.linkedin_url.trim()?<LinkActions value={form.linkedin_url.trim()} copied={copiedLinkKey==='linkedin'} onCopy={()=>copyLinkToClipboard('linkedin',form.linkedin_url)}/>:null}
+                  endAdornment={form.linkedin_url.trim()?<LinkActions value={form.linkedin_url.trim()} copied={copiedLinkKey === 'linkedin'} copying={copyingLinkKey === 'linkedin'} disabled={copyingLinkKey !== null} onCopy={()=>copyLinkToClipboard('linkedin',form.linkedin_url)}/>:null}
                 />
               </Field>
             </div>
           
-            </div>
+            </div></div>
           </section>
 
           </>}
@@ -4683,7 +4746,7 @@ export default function GroupSubmitPage() {
               number="05"
               tone="amber"
             />
-            <div id="section-ppt-body" className="rf-mobile-section-body">
+            <div id="section-ppt-body" className="rf-mobile-section-body"><div className="rf-fold-inner">
 
             <div
               onDragOver={(e) => {
@@ -4753,14 +4816,14 @@ export default function GroupSubmitPage() {
                         uploading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
                       )}
                     >
-                      {uploading ? (
-                        <Loader2 size={16} className="animate-spin" />
+                      {uploadKind === 'ppt' ? (
+                        <ActionRabbit size={28} />
                       ) : pptName ? (
                         <RefreshCw size={16} />
                       ) : (
                         <Upload size={16} />
                       )}
-                      {uploading ? 'Uploading...' : pptName ? 'Replace' : 'Choose file'}
+                      {uploadKind === 'ppt' ? 'Uploading...' : pptName ? 'Replace' : 'Choose file'}
                       <input
                         type="file"
                         className="hidden"
@@ -4775,11 +4838,11 @@ export default function GroupSubmitPage() {
                     <button
                       type="button"
                       onClick={downloadPresentation}
+                      disabled={downloadingPpt} aria-busy={downloadingPpt}
                       className={cn(secondaryButton, 'flex-1 sm:flex-initial')}
                       title="Download presentation"
                     >
-                      <Download size={16} />
-                      Download
+                      {downloadingPpt ? <ActionRabbit/> : <Download size={16}/>} {downloadingPpt ? 'Downloading…' : 'Download'}
                     </button>
                   )}
 
@@ -4799,20 +4862,21 @@ export default function GroupSubmitPage() {
                   {pptName && !isLocked && (
                     <button
                       type="button"
-                      onClick={() => setShowDeletePpt(true)}
+                      onClick={deletePpt}
                       disabled={deleting || uploading || !submissionId}
+                      aria-busy={deleting}
                       className={cn(dangerButton, 'flex-1 sm:flex-initial')}
                       title={submissionId ? 'Delete presentation' : 'Submission ID missing — refresh the page'}
                     >
-                      {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                      Delete
+                      {deleting ? <ActionRabbit size={28} danger /> : <Trash2 size={16} />}
+                      {deleting ? 'Deleting…' : 'Delete'}
                     </button>
                   )}
                 </div>
               </div>
             </div>
           
-            </div>
+            </div></div>
           </section>
 
           {/* 06: Supporting Project Files */}
@@ -4834,7 +4898,7 @@ export default function GroupSubmitPage() {
                     className={secondaryButton}
                   >
                     {downloadingZip ? (
-                      <Loader2 size={16} className="animate-spin" />
+                      <ActionRabbit size={28} />
                     ) : (
                       <Archive size={16} />
                     )}
@@ -4843,9 +4907,10 @@ export default function GroupSubmitPage() {
                 ) : null
               }
             />
-            <div id="section-files-body" className="rf-mobile-section-body">
+            <div id="section-files-body" className="rf-mobile-section-body"><div className="rf-fold-inner">
 
-            {filesStatus!=='ready'&&<div className="submission-panel border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/50 sm:p-5">
+            {filesStatus==='loading' && <div role="status" className="submission-panel flex min-h-[150px] flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700/60"><ActionRabbit size={58} className="text-zinc-600 dark:text-zinc-200"/><span className="text-sm font-medium">Loading project files…</span></div>}
+            {filesStatus!=='ready'&&filesStatus!=='loading'&&<div className="submission-panel border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-700/60 dark:bg-zinc-800/50 sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3.5">
                   <span className={cn(iconBox,'h-11 w-11')}>
@@ -4857,7 +4922,7 @@ export default function GroupSubmitPage() {
                   </div>
                 </div>
                 {submissionId&&<button type="button" className={cn(secondaryButton,'w-full shrink-0 sm:w-auto')} disabled={filesStatus==='loading'} aria-busy={filesStatus==='loading'} onClick={()=>loadProjectFiles({force:true})}>
-                  {filesStatus==='loading'?<RunningRabbit size={26}/>:<RefreshCw size={16} className={ICON_TONE.emerald}/>}
+                  {filesStatus==='loading'?<RunningRabbit size={26} running/>:<ActionRabbit idle size={26} className={ICON_TONE.emerald}/>}
                   {filesStatus==='loading'?'Loading…':filesStatus==='idle'?'Load files':'Retry'}
                 </button>}
               </div>
@@ -4909,8 +4974,8 @@ export default function GroupSubmitPage() {
                       uploading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
                     )}
                   >
-                    {uploading ? <Loader2 size={16} className="animate-spin" /> : <UploadCloud size={16} />}
-                    {uploading ? 'Uploading...' : 'Add files'}
+                    {uploadKind === 'files' ? <ActionRabbit size={28} /> : <UploadCloud size={16} />}
+                    {uploadKind === 'files' ? 'Uploading...' : 'Add files'}
                     <input
                       type="file"
                       multiple
@@ -4967,25 +5032,26 @@ export default function GroupSubmitPage() {
                             disabled={previewLoadingId!==null}
                             className={cn(secondaryButton, 'min-h-9 flex-1 px-3.5 text-xs sm:flex-initial')}
                           >
-                            {previewLoadingId===fileId?<Loader2 size={14} className="animate-spin"/>:<Eye size={14}/>} {previewLoadingId===fileId?"Opening…":"Preview"}
+                            {previewLoadingId===fileId?<ActionRabbit size={24} />:<Eye size={14}/>} {previewLoadingId===fileId?"Opening…":"Preview"}
                           </button>
                         )}
                         <button
                           type="button"
-                          onClick={() => downloadProjectFile(file)}
+                          onClick={() => downloadProjectFile(file)} disabled={downloadingFileId !== null} aria-busy={downloadingFileId === fileId}
                           className={cn(secondaryButton, 'min-h-9 flex-1 px-3.5 text-xs sm:flex-initial')}
                         >
-                          <Download size={14} /> Download
+                          {downloadingFileId === fileId ? <ActionRabbit size={24}/> : <Download size={14}/>} {downloadingFileId === fileId ? 'Downloading…' : 'Download'}
                         </button>
                         {!isLocked && filesStatus==='ready' && (
                           <button
                             type="button"
-                            onClick={() => setFileToDelete(file)}
+                            onClick={() => deleteProjectFile(file)}
                             disabled={deletingFileId !== null || uploading}
+                            aria-busy={deletingFileId === fileId}
                             className={cn(dangerButton, 'min-h-9 flex-1 px-3.5 text-xs sm:flex-initial')}
                           >
                             {deletingFileId === fileId ? (
-                              <Loader2 size={14} className="animate-spin" />
+                              <ActionRabbit size={24} danger />
                             ) : (
                               <Trash2 size={14} />
                             )}
@@ -5011,7 +5077,7 @@ export default function GroupSubmitPage() {
               </div>
             ) : null}
           
-            </div>
+            </div></div>
           </section>
 
           {/* Reset Form Section */}
@@ -5061,7 +5127,7 @@ export default function GroupSubmitPage() {
                   <StatusBadge status={headerStatusBadge} />
                 }
               />
-              <div id="section-review-body" className="rf-mobile-section-body">
+              <div id="section-review-body" className="rf-mobile-section-body"><div className="rf-fold-inner">
 
               {!isAccepted && !isLocked && (
                 <div className="mb-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -5070,7 +5136,7 @@ export default function GroupSubmitPage() {
                       key={item.label}
                       type="button"
                       onClick={() => scrollToSection(item.sectionId)}
-                      className="flex items-center gap-3 rounded-full border border-zinc-200/90 bg-zinc-50/80 px-4 py-2.5 text-left text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100/80 dark:border-zinc-700/60 dark:bg-zinc-800/60 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      className="flex items-center gap-3 rounded-full border border-zinc-200/90 bg-zinc-50/80 px-4 py-2.5 text-left text-xs font-semibold text-zinc-800 transition-colors  dark:border-zinc-700/60 dark:bg-zinc-800/60 dark:text-zinc-200 "
                     >
                       <span
                         className={cn(
@@ -5114,7 +5180,7 @@ export default function GroupSubmitPage() {
                             : 'Save a draft anytime to keep your progress saved without submitting to faculty.'}
                 </p>
               </div>
-              </div>
+              </div></div>
             </div>
 
             <div
@@ -5155,7 +5221,7 @@ export default function GroupSubmitPage() {
                     className={cn(secondaryButton, 'min-h-12 w-full sm:w-auto')}
                   >
                     {saving && saveMode === 'draft' ? (
-                      <Loader2 size={16} className="animate-spin" />
+                      <ActionRabbit size={28} />
                     ) : (
                       <Save size={16} />
                     )}
@@ -5174,7 +5240,7 @@ export default function GroupSubmitPage() {
                       )}
                     >
                       {saving && (saveMode === 'submit' || saveMode === 'resubmit') ? (
-                        <Loader2 size={18} className="animate-spin" />
+                        <ActionRabbit size={28} />
                       ) : (
                         <SendHorizonal size={18} />
                       )}
@@ -5192,18 +5258,13 @@ export default function GroupSubmitPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-                  <span
-                    data-submitted-state
-                    className={cn(
-                      'inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border px-6 text-sm font-bold sm:w-auto sm:min-w-[220px] sm:text-base',
-                      isAccepted
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
-                        : 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300',
-                    )}
-                  >
-                    <CheckCircle2 size={18} />
-                    <span>{isAccepted ? 'Project Accepted' : 'Submitted'}</span>
-                  </span>
+                  <div data-submitted-state role="status" className={cn(
+                    'inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full px-7 py-3.5 text-base font-semibold sm:min-w-[230px] sm:w-auto sm:text-lg',
+                    isAccepted ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : isRejected ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' : 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
+                  )}>
+                    {isAccepted ? <CheckCircle2 size={22} /> : isRejected ? <AlertCircle size={22} /> : <SendHorizonal size={22} />}
+                    <span>{isAccepted ? 'Project Accepted' : isRejected ? 'Rejected' : 'Submitted'}</span>
+                  </div>
                   <Link to="/app/groups" className={cn(secondaryButton, 'min-h-12 w-full sm:w-auto')}>
                     <ArrowLeft size={16} />
                     <span>Back to groups</span>
@@ -5214,29 +5275,6 @@ export default function GroupSubmitPage() {
           </section>
         </>
       )}
-
-      <Modal open={Boolean(fileToDelete)} onClose={()=>deletingFileId===null&&setFileToDelete(null)} title="Delete this file?" description={fileToDelete?getProjectFileName(fileToDelete):undefined} icon={Trash2} tone="danger" footer={<><button type="button" disabled={deletingFileId!==null} className={secondaryButton} onClick={()=>setFileToDelete(null)}>Cancel</button><button type="button" className={confirmDangerButton} disabled={deletingFileId!==null} onClick={()=>fileToDelete&&deleteProjectFile(fileToDelete)}>{deletingFileId!==null?<Loader2 size={16} className="animate-spin"/>:<Trash2 size={16}/>} {deletingFileId!==null?'Deleting...':'Delete file'}</button></>}>This permanently removes the file from the project.</Modal>
-
-      {/* Delete Presentation Confirmation Modal */}
-      <Modal
-        open={showDeletePpt}
-        onClose={() => !deleting && setShowDeletePpt(false)}
-        icon={Trash2}
-        tone="danger"
-        title="Delete presentation?"
-        description={`"${pptName}" will be permanently removed from this submission. You can upload another file anytime before submitting.`}
-        footer={
-          <>
-            <button type="button" disabled={deleting} onClick={() => setShowDeletePpt(false)} className={secondaryButton}>
-              Cancel
-            </button>
-            <button type="button" onClick={deletePpt} disabled={deleting} className={confirmDangerButton}>
-              {deleting ? <Loader2 size={16} className="animate-spin"/> : <Trash2 size={16}/>}
-              {deleting ? "Deleting..." : "Delete file"}
-            </button>
-          </>
-        }
-      />
 
       {/* Reset Form Confirmation Modal */}
       <Modal
@@ -5275,10 +5313,10 @@ export default function GroupSubmitPage() {
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => downloadProjectFile(previewFile)}
+                  onClick={() => downloadProjectFile(previewFile)} disabled={downloadingFileId !== null} aria-busy={downloadingFileId === getProjectFileId(previewFile)}
                   className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}
                 >
-                  <Download size={14} /> Download
+                  {downloadingFileId === getProjectFileId(previewFile) ? <ActionRabbit size={24}/> : <Download size={14}/>} {downloadingFileId === getProjectFileId(previewFile) ? 'Downloading…' : 'Download'}
                 </button>
                 <button
                   type="button"

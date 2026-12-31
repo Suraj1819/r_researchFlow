@@ -104,6 +104,25 @@ async function assertProjectMember(
   throw AppError(403, 'FORBIDDEN', 'You are not an active member of this project');
 }
 
+// Private project-wide rights: absent settings are off; failed reads fail closed.
+async function taskAccessEnabled(projectId, flag) {
+  const { data, error } = await supabaseAdmin.from('rf_project_task_access')
+    .select(flag).eq('project_id', projectId).maybeSingle();
+  if (error) throw AppError(503, 'TASK_ACCESS_UNAVAILABLE', 'Task access could not be verified');
+  return data?.[flag] === true;
+}
+
+// Completed tasks are protected even when the new row/setting is absent.
+async function completedAssignmentLocked(projectId) {
+  const {data,error}=await supabaseAdmin.from('rf_project_task_access')
+    .select('lock_completed_assignment').eq('project_id',projectId).maybeSingle();
+  if(error)throw AppError(503,'TASK_ACCESS_UNAVAILABLE','Completed task access could not be verified');
+  return data?.lock_completed_assignment !== false;
+}
+function completedLockError() {
+  return AppError(403,'COMPLETED_ASSIGNMENT_LOCKED','Completed task assignment is locked. The leader can reopen it or change task access.');
+}
+
 // ─── Modules ───────────────────────────────────────────────
 
 export async function listModules(projectId, userId) {
@@ -177,7 +196,10 @@ export async function updateModule(projectId, moduleId, userId, payload) {
   }
 
   const changes = workspaceChanges(before, data, ['title', 'description', 'responsible_member_id', 'start_date', 'due_date', 'status', 'expected_deliverables']);
-  if (Object.keys(changes).length) await notifyWorkspaceChange(projectId, userId, 'module_updated', data, changes);
+  if (Object.keys(changes).length) {
+    await logActivity(projectId,userId,'module.updated',{module_id:data.id,title:data.title,changes});
+    await notifyWorkspaceChange(projectId, userId, 'module_updated', data, changes);
+  }
   return data;
 }
 
@@ -227,9 +249,10 @@ export async function createTask(projectId, userId, payload) {
   if (
     payload.assigned_to &&
     payload.assigned_to !== userId &&
-    membership.team_role !== 'leader'
+    membership.team_role !== 'leader' &&
+    !(await taskAccessEnabled(projectId, 'allow_create_assign'))
   ) {
-    throw AppError(403, 'FORBIDDEN', 'Only the leader can assign tasks to others');
+    throw AppError(403, 'FORBIDDEN', 'The leader has not enabled creating tasks assigned to others');
   }
 
   const { data, error } = await supabaseAdmin
@@ -245,6 +268,7 @@ export async function createTask(projectId, userId, payload) {
       due_date: payload.due_date || null,
       estimated_effort: payload.estimated_effort || null,
       created_by: userId,
+      rf_activity_actor_id: userId,
     })
     .select(`
       *,
@@ -258,10 +282,7 @@ export async function createTask(projectId, userId, payload) {
     throw AppError(500, 'CREATE_FAILED', 'Failed to create task');
   }
 
-  await logActivity(projectId, userId, 'task.created', {
-    task_id: data.id,
-    title: data.title,
-  });
+  // Task creation is audited atomically by rf_record_task_activity.
 
   const { data: members, error: membersError } = await supabaseAdmin
     .from('project_members')
@@ -338,23 +359,84 @@ export async function updateTask(projectId, taskId, userId, payload) {
     throw AppError(404, 'NOT_FOUND', 'Task not found');
   }
 
-  if (
-    membership.team_role !== 'leader' &&
-    existing.assigned_to !== userId &&
-    existing.created_by !== userId
-  ) {
-    throw AppError(403, 'FORBIDDEN', 'You can only update tasks assigned to you');
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw AppError(400, 'INVALID_TASK_UPDATE', 'Provide a task update');
+  }
+  const isLeader = membership.team_role === 'leader';
+  const explicitClaim = Object.prototype.hasOwnProperty.call(payload, 'claim_for_me');
+  if (explicitClaim) {
+    if (payload.claim_for_me !== true ||
+        !Object.prototype.hasOwnProperty.call(payload, 'expected_assignee') ||
+        Object.keys(payload).some(key => !['claim_for_me', 'expected_assignee'].includes(key))) {
+      throw AppError(400, 'INVALID_TASK_UPDATE', 'A claim can only assign the task to yourself');
+    }
+    if (!isLeader && !(await taskAccessEnabled(projectId, 'allow_claim_assigned'))) {
+      throw AppError(403, 'FORBIDDEN', 'The leader has not enabled taking ownership of tasks');
+    }
+    if (payload.expected_assignee !== (existing.assigned_to ?? null)) {
+      throw AppError(409, 'TASK_CONFLICT', 'The assignee changed. Refresh and try again.');
+    }
+    payload = { assigned_to: userId };
+  }
+  const editableFields = new Set(['title', 'description', 'priority', 'status', 'assigned_to',
+    'due_date', 'module_id', 'estimated_effort', 'actual_effort']);
+  if (Object.keys(payload).some(key => !editableFields.has(key))) {
+    throw AppError(400, 'INVALID_TASK_UPDATE', 'Unsupported task field');
+  }
+  const hasStatus = Object.prototype.hasOwnProperty.call(payload, 'status');
+  if (hasStatus && !['todo', 'in_progress', 'blocked', 'completed'].includes(payload.status)) {
+    throw AppError(400, 'INVALID_TASK_STATUS', 'Select a valid task status');
+  }
+  const unassigned = existing.assigned_to == null;
+  const statusChanged = hasStatus && payload.status !== existing.status;
+  const claiming = unassigned && statusChanged;
+  const ownsTask = existing.assigned_to === userId || existing.created_by === userId;
+  const hasAssignment = Object.prototype.hasOwnProperty.call(payload, 'assigned_to');
+
+  // Leaders can change any task status without taking ownership.
+  // Other members must already own an assigned task before changing status.
+  if (!isLeader && statusChanged && !unassigned && existing.assigned_to !== userId) {
+    if (existing.status === 'completed' && hasAssignment && payload.assigned_to !== existing.assigned_to && await completedAssignmentLocked(projectId)) throw completedLockError();
+    throw AppError(403, 'FORBIDDEN', 'Assign this task to yourself before changing its status');
   }
 
-  if (membership.team_role !== 'leader' && Object.prototype.hasOwnProperty.call(payload, 'assigned_to') && payload.assigned_to !== existing.assigned_to) {
+  // An active member with task permission can claim a free task, but cannot
+  // edit someone else's task metadata or assign it to another person.
+  if (!isLeader && !ownsTask && !explicitClaim) {
+    const statusOnly = Object.keys(payload).every(key => key === 'status' || key === 'assigned_to');
+    if (!claiming || !statusOnly) {
+      throw AppError(403, 'FORBIDDEN', 'You can only edit your own tasks or change the status of an unassigned task');
+    }
+  }
+  if (!isLeader && !explicitClaim && hasAssignment && payload.assigned_to !== existing.assigned_to &&
+      !(claiming && payload.assigned_to === userId)) {
     throw AppError(403, 'FORBIDDEN', 'Only the leader can reassign tasks');
   }
-  if (payload.assigned_to) {
+  if (!isLeader && !unassigned && existing.status === 'completed' && statusChanged) {
+    throw AppError(403, 'FORBIDDEN', 'Only the leader can reopen an assigned completed task');
+  }
+
+  const updates = { ...payload };
+  // Leader status changes preserve the existing assignment unless explicitly changed.
+  // Normal members retain the existing automatic claim behavior for free tasks.
+  if (claiming && !isLeader) {
+    updates.assigned_to = userId;
+  }
+  if (existing.status === 'completed' &&
+      Object.prototype.hasOwnProperty.call(updates,'assigned_to') &&
+      (updates.assigned_to ?? null) !== (existing.assigned_to ?? null) &&
+      await completedAssignmentLocked(projectId)) {
+    // A leader may reopen an unassigned completed task without claiming it;
+    // any explicitly requested assignment must wait until after reopening.
+    if (isLeader && claiming && !hasAssignment && !explicitClaim) delete updates.assigned_to;
+    else throw completedLockError();
+  }
+  if (updates.assigned_to && updates.assigned_to !== userId) {
     const { data: assignee, error: assigneeError } = await supabaseAdmin
       .from('project_members')
       .select('id')
       .eq('project_id', projectId)
-      .eq('student_id', payload.assigned_to)
+      .eq('student_id', updates.assigned_to)
       .eq('membership_status', 'active')
       .maybeSingle();
 
@@ -367,34 +449,35 @@ export async function updateTask(projectId, taskId, userId, payload) {
     }
   }
 
-  const { data, error } = await supabaseAdmin
+  // Compare-and-set: a member who claimed it first cannot be overwritten by
+  // another stale request. The status and assignment change in one UPDATE.
+  let updateQuery = supabaseAdmin
     .from('tasks')
-    .update({
-      ...payload,
-      updated_at: new Date().toISOString(),
-    })
+    .update({ ...updates, rf_activity_actor_id: userId, updated_at: new Date().toISOString() })
     .eq('id', taskId)
-    .eq('project_id', projectId)
+    .eq('project_id', projectId);
+  updateQuery = unassigned
+    ? updateQuery.is('assigned_to', null)
+    : updateQuery.eq('assigned_to', existing.assigned_to);
+  if (hasStatus || explicitClaim || Object.prototype.hasOwnProperty.call(updates,'assigned_to')) updateQuery = updateQuery.eq('status', existing.status);
+  const { data, error } = await updateQuery
     .select(`
       *,
       assignee:profiles!tasks_assigned_to_fkey(id, full_name),
       module:project_modules(id, title)
     `)
-    .single();
+    .maybeSingle();
 
   if (error) {
+    if(error.message?.includes('COMPLETED_ASSIGNMENT_LOCKED')) throw completedLockError();
     throw AppError(500, 'UPDATE_FAILED', 'Failed to update task');
   }
-
-  if (payload.status && payload.status !== existing.status) {
-    await logActivity(projectId, userId, 'task.status_changed', {
-      task_id: taskId,
-      from: existing.status,
-      to: payload.status,
-    });
+  if (!data) {
+    throw AppError(409, 'TASK_CONFLICT', 'This task changed while you were editing. Refresh and try again.');
   }
 
-  const changes = workspaceChanges(existing, data, ['title','description','assigned_to','priority','status','due_date','module_id','estimated_effort']);
+  // All task changes, including ordinary reassignment, are now audited inside the DB transaction.
+  const changes = workspaceChanges(existing, data, ['title','description','assigned_to','priority','status','due_date','module_id','estimated_effort','actual_effort']);
   if (Object.keys(changes).length) {
     const event = changes.due_date ? 'task_deadline_updated' : changes.status ? 'task_status_updated' : 'task_updated';
     await notifyWorkspaceChange(projectId, userId, event, data, changes, Boolean(changes.assigned_to));
@@ -477,7 +560,10 @@ export async function updateMilestone(projectId, milestoneId, userId, payload) {
   }
 
   const changes = workspaceChanges(before, data, ['title', 'description', 'planned_date', 'status', 'completed_at']);
-  if (Object.keys(changes).length) await notifyWorkspaceChange(projectId, userId, 'milestone_updated', data, changes);
+  if (Object.keys(changes).length) {
+    await logActivity(projectId,userId,'milestone.updated',{milestone_id:data.id,title:data.title,changes});
+    await notifyWorkspaceChange(projectId, userId, 'milestone_updated', data, changes);
+  }
   return data;
 }
 
@@ -709,7 +795,7 @@ export async function confirmUpload(
 
   await logActivity(projectId, userId, 'file.uploaded', {
     file_id: data.id,
-    name: data.original_name,
+    name: data.original_name, size_bytes:data.size_bytes, file_kind:data.file_kind,
   });
 
   return data;
@@ -852,6 +938,7 @@ export async function createLink(projectId, userId, payload) {
     throw AppError(500, 'CREATE_FAILED', 'Failed to create link');
   }
 
+  await logActivity(projectId,userId,'link.created',{link_id:data.id,title:data.label,link_type:data.link_type});
   return data;
 }
 

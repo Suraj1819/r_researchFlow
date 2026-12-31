@@ -1,6 +1,7 @@
 import { Children, isValidElement, createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { createPortal } from 'react-dom';
+import { WorkspaceActivityEvent, ActivityHistoryFooter, activitySearchText, activityCategory } from './WorkspaceActivity';
 import RunningRabbit from '../../components/ui/RunningRabbit';
 
 /*
@@ -1191,7 +1192,7 @@ function getNavModel(store,personal){
 /** Replaces WorkspaceTopNav while honoring existing shared navigation metadata. */
 export default function ProjectWorkspaceView({
   tab,onSelect,store,personal,isLeader=false,canCreateShared=true,
-  onCreateTask,taskBusy=false,members=[],projectName='Project',
+  onCreateTask,canCreateTask=canCreateShared,canCreateAssign=isLeader,taskBusy=false,members=[],projectName='Project',
 }){
   const [dialog,setDialogValue]=useState(null);
   const [closing,setClosing]=useState(false);
@@ -1260,7 +1261,7 @@ export default function ProjectWorkspaceView({
   };
   const choose=item=>{
     if(busyRef.current)return;
-    if(item.action==='task'){setTaskTitle('');setPriority('medium');setAssignee('');setDialog('task');return;}
+    if(item.action==='task'){if(!canCreateTask)return;setTaskTitle('');setPriority('medium');setAssignee('');setDialog('task');return;}
     setSelected(item.key);setName(item.label);setPin(false);setMobileDetail(true);
     setPrivateView(!item.legacy&&(!canCreateShared||store.isError));
   };
@@ -1402,7 +1403,7 @@ export default function ProjectWorkspaceView({
       applyTemplate(json.keys);
     }catch(err){report(err);}
   };
-  const filterItems=PROJECT_WORKSPACE_CATALOG.filter(item=>(category==='all'||category===item.group)&&search.toLowerCase().trim().split(/\s+/).filter(Boolean).every(w=>(item.label+' '+item.description+' '+item.group).toLowerCase().includes(w)));
+  const filterItems=PROJECT_WORKSPACE_CATALOG.filter(item=>(item.action!=='task'||canCreateTask)&&(category==='all'||category===item.group)&&search.toLowerCase().trim().split(/\s+/).filter(Boolean).every(w=>(item.label+' '+item.description+' '+item.group).toLowerCase().includes(w)));
   const themes=['neutral','glacier','sage','warm','lavender'];
   const currentTheme=model.theme?.data?.preset||'neutral';
   const themeChange=preset=>run(async()=>{
@@ -1576,10 +1577,10 @@ export default function ProjectWorkspaceView({
       <div className="wv-divider"/><div className="wv-actions"><Btn onClick={exportLayout}><I.download size={14}/>Export layout</Btn><Btn disabled={busy} onClick={()=>fileRef.current?.click()}><I.upload size={14}/>Import layout</Btn><input ref={fileRef} hidden type="file" accept=".json,application/json" onChange={importLayout}/></div>
     </Modal>}
     {dialog==='task'&&<Modal title="Create project task" closing={closing} icon={I.check} tone="green" busy={busy||taskBusy} onClose={()=>setDialog(null)} narrow>
-      <form className="wv-stack" onSubmit={async e=>{e.preventDefault();if(busyRef.current||taskBusy||!trim(taskTitle)||await onSelect('tasks',{checkOnly:true})===false)return;run(async()=>{if(!trim(taskTitle))return;if(!canCreateShared)throw Error('Only active project members can create tasks.');await withRabbit(()=>onCreateTask({title:trim(taskTitle),priority,assigned_to:assignee||undefined}));setDialog(null);await onSelect('tasks',{force:true});});}}>
+      <form className="wv-stack" onSubmit={async e=>{e.preventDefault();if(busyRef.current||taskBusy||!trim(taskTitle)||await onSelect('tasks',{checkOnly:true})===false)return;run(async()=>{if(!trim(taskTitle))return;if(!canCreateTask)throw Error('Task creation is restricted by the project leader.');await withRabbit(()=>onCreateTask({title:trim(taskTitle),priority,assigned_to:canCreateAssign?assignee||undefined:undefined}));setDialog(null);await onSelect('tasks',{force:true});});}}>
         <label><span className="wv-label">Task title</span><input required className="wv-field" value={taskTitle} maxLength={200} onChange={e=>setTaskTitle(e.target.value)} placeholder="What needs to be done?"/></label>
-        {isLeader&&<><label><span className="wv-label">Priority</span><WorkspaceSelect aria-label="Task priority" className="wv-field" value={priority} onChange={e=>setPriority(e.target.value)}>{['low','medium','high','urgent'].map(x=><option key={x} value={x}>{x}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Assign to</span><WorkspaceSelect aria-label="Assign to" className="wv-field" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Unassigned</option>{members.map(m=><option key={m.student_id} value={m.student_id}>{m.student?.full_name||'Member'}</option>)}</WorkspaceSelect></label></>}
-        <Btn type="submit" primary disabled={busy||taskBusy||!trim(taskTitle)||!canCreateShared} aria-busy={busy||taskBusy}>{busy||taskBusy?<><Spinner/>Creating…</>:'Create task'}</Btn>
+        {canCreateAssign&&<><label><span className="wv-label">Priority</span><WorkspaceSelect aria-label="Task priority" className="wv-field" value={priority} onChange={e=>setPriority(e.target.value)}>{['low','medium','high','urgent'].map(x=><option key={x} value={x}>{x}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Assign to</span><WorkspaceMemberSelect aria-label="Assign to" className="wv-field" members={members} value={assignee} onChange={e=>setAssignee(e.target.value)} disabled={busy||taskBusy}/></label></>}
+        <Btn type="submit" primary disabled={busy||taskBusy||!trim(taskTitle)||!canCreateTask} aria-busy={busy||taskBusy}>{busy||taskBusy?<><Spinner/>Creating…</>:'Create task'}</Btn>
       </form>
     </Modal>}
     {dialog==='appearance'&&<Modal title="Workspace appearance" closing={closing} busy={busy} onClose={()=>setDialog(null)} narrow>
@@ -1627,11 +1628,40 @@ function ViewMetric({icon,tone,label,value}){return <div className="wv-stat"><Gl
 function useVisibleRows(rows,initial=8){const [limit,setLimit]=useState(initial);return {items:rows.slice(0,limit),remaining:Math.max(0,rows.length-limit),showMore:()=>setLimit(n=>n+initial),showLess:()=>setLimit(initial),expanded:limit>initial};}
 function MoreRows({remaining,expanded,showMore,showLess}){return (remaining>0||expanded)&&<div className="wv-more-rows">{remaining>0&&<Btn onClick={showMore}>See more <span className="wv-count">{remaining}</span><I.chevron size={13}/></Btn>}{expanded&&<Btn onClick={showLess}>Show less <I.chevron size={13} className="wv-up"/></Btn>}</div>;}
 function TaskRows({tasks,members,onOpen,initial=8}){const shown=useVisibleRows(tasks,initial);return <><div className="wv-list">{shown.items.map(task=><TaskRow key={task.id} task={task} members={members} onOpen={onOpen}/>)}</div><MoreRows {...shown}/></>;}
+// One person selector for task creation, filters, details and leadership.
+function memberAvatarUrl(m) {
+  const find = p => p && (p.avatar_url || p.avatarUrl || p.profile_picture || p.profilePicture ||
+    p.profile_image || p.profileImage || p.profile_photo || p.profilePhoto || p.photo_url ||
+    p.photoUrl || p.photo || p.image_url || p.imageUrl || p.image || p.avatar || p.picture ||
+    p.user?.avatar_url || p.profile?.avatar_url || p.user_metadata?.avatar_url);
+  const url = find(m?.student) || find(m) || find(m?.profile);
+  return typeof url === 'string' ? url : '';
+}
+function WorkspaceOptionAvatar({option}) {
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>setFailed(false),[option.avatar]);
+  const initials=option.label.trim().split(/\s+/).slice(0,2).map(word=>word[0]?.toUpperCase()).join('')||'?';
+  return <span aria-hidden="true" className="rf-person-avatar" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',width:27,height:27,flex:'0 0 27px',borderRadius:'50%',overflow:'hidden',background:'#a1a1aa22',fontSize:10,fontWeight:700,color:'inherit'}}>
+    {option.kind==='person'?(option.avatar&&!failed?<img src={option.avatar} alt="" onError={()=>setFailed(true)} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:initials):option.kind==='all'?<I.users size={15}/>:<I.user size={15}/>}
+  </span>;
+}
+export function WorkspaceMemberSelect({members=[],value,emptyLabel='Unassigned',emptyValue='',includeAll=false,allLabel='All assignees',fallbackMember,onChange,...props}) {
+  const people=members.filter(m=>m.student_id&&(m.membership_status==null||m.membership_status==='active'));
+  const unknown=value!=null&&String(value)!==String(emptyValue)&&!(includeAll&&String(value)==='all')&&!people.some(m=>String(m.student_id)===String(value));
+  return <WorkspaceSelect {...props} value={value} onChange={onChange}>
+    {includeAll&&<option value="all" data-person-kind="all">{allLabel}</option>}
+    <option value={emptyValue} data-person-kind="empty">{emptyLabel}</option>
+    {people.map(m=><option key={m.student_id} value={m.student_id} data-person-kind="person" data-avatar={memberAvatarUrl(m)}>{m.student?.full_name||m.full_name||m.profile?.full_name||'Member'}</option>)}
+    {unknown&&<option value={value} disabled data-person-kind="person" data-avatar={memberAvatarUrl(fallbackMember)}>{fallbackMember?.full_name||'Assigned member'}</option>}
+  </WorkspaceSelect>;
+}
+
 export function WorkspaceSelect({ id: controlId, value, onChange, children, disabled, label, className = '', style, 'aria-label': ariaLabel, 'aria-required': required, 'aria-invalid': invalid, 'aria-describedby': describedBy }) {
   const options = Children.toArray(children).filter((option) => isValidElement(option) && option.type === 'option').map((option) => ({
     value: String(option.props.value ?? ''),
     label: Children.toArray(option.props.children).map((part) => String(part)).join(''),
     disabled: Boolean(option.props.disabled),
+    kind: option.props['data-person-kind'], avatar: option.props['data-avatar'],
   }));
   const fieldLabel = ariaLabel || label || 'Choose option';
   const id = useId();
@@ -1778,6 +1808,7 @@ export function WorkspaceSelect({ id: controlId, value, onChange, children, disa
         onBlur={(event) => { if (event.relatedTarget && !rootRef.current?.contains(event.relatedTarget) && !listRef.current?.contains(event.relatedTarget)) setOpen(false); }}
       >
         
+        {options[selected]?.kind&&<WorkspaceOptionAvatar option={options[selected]}/>}
         <span className="rf-workspace-select-value" title={options[selected]?.label}>{options[selected]?.label || String(value || fieldLabel)}</span>
         <WorkspacePngIcon file="rf-chevron-down.png" path="M5.3 8.3a1.3 1.3 0 0 1 1.84 0L12 13.16l4.86-4.86a1.3 1.3 0 0 1 1.84 1.84l-5.78 5.78a1.3 1.3 0 0 1-1.84 0L5.3 10.14a1.3 1.3 0 0 1 0-1.84Z" size={15} className="rf-workspace-select-chevron"/>
       </button>
@@ -1790,8 +1821,8 @@ export function WorkspaceSelect({ id: controlId, value, onChange, children, disa
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(index)}
             >
-              <span>{option.label}</span>
-              {option.value === String(value ?? "") && <I.check size={15} className="shrink-0" />}
+              <span style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}>{option.kind&&<WorkspaceOptionAvatar option={option}/>}<span style={{minWidth:0,overflowWrap:'anywhere'}}>{option.label}</span></span>
+              {option.value === String(value ?? "") && <I.check size={15} className={option.kind?"shrink-0 text-emerald-600 dark:text-emerald-400":"shrink-0"} />}
             </div>
           ))}
         </div>, portalRoot
@@ -1815,24 +1846,30 @@ function TaskCollection({tasks,members,onOpen,table=true}){
   const reset=()=>{setStatus('all');setAssignee('all');setPriority('all');setSort('due');setQuery('');setPage(1);};
   return <div className="wv-stack">
     <div className="wv-toolbar"><Search value={query} onChange={change(setQuery)} placeholder="Search project tasks…"/><Btn aria-expanded={filtersOpen} className={filtersOpen?'wv-filter-active':''} onClick={()=>setFiltersOpen(v=>!v)}><I.filter size={16}/>Filter {filterCount>0&&<span className="wv-count">{filterCount}</span>}<I.chevron size={13} className={filtersOpen?'wv-up':''}/></Btn></div>
-    <Collapse open={filtersOpen}><div className="wv-filter-panel"><div className="wv-filter-grid"><label><span className="wv-label">Status</span><WorkspaceSelect aria-label="Task status" value={status} onChange={e=>change(setStatus)(e.target.value)}><option value="all">All statuses</option>{STATUSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Assignee</span><WorkspaceSelect aria-label="Assignee" value={assignee} onChange={e=>change(setAssignee)(e.target.value)}><option value="all">All assignees</option><option value="none">Unassigned</option>{members.map(m=><option key={m.student_id} value={m.student_id}>{m.student?.full_name||m.full_name||'Member'}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Priority</span><WorkspaceSelect aria-label="Priority" value={priority} onChange={e=>change(setPriority)(e.target.value)}><option value="all">All priorities</option>{['low','medium','high','urgent'].map(p=><option key={p} value={p}>{p[0].toUpperCase()+p.slice(1)}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Sort by</span><WorkspaceSelect aria-label="Sort tasks" value={sort} onChange={e=>change(setSort)(e.target.value)}><option value="due">Due date</option><option value="name">Name</option><option value="priority">Priority</option></WorkspaceSelect></label></div><div className="wv-filter-footer"><Btn onClick={reset}><I.reset size={14}/>Reset</Btn><Btn primary onClick={()=>setFiltersOpen(false)}>Done</Btn></div></div></Collapse>
+    <Collapse open={filtersOpen}><div className="wv-filter-panel"><div className="wv-filter-grid"><label><span className="wv-label">Status</span><WorkspaceSelect aria-label="Task status" value={status} onChange={e=>change(setStatus)(e.target.value)}><option value="all">All statuses</option>{STATUSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Assignee</span><WorkspaceMemberSelect aria-label="Assignee" value={assignee} onChange={e=>change(setAssignee)(e.target.value)} members={members} includeAll emptyValue="none"/></label><label><span className="wv-label">Priority</span><WorkspaceSelect aria-label="Priority" value={priority} onChange={e=>change(setPriority)(e.target.value)}><option value="all">All priorities</option>{['low','medium','high','urgent'].map(p=><option key={p} value={p}>{p[0].toUpperCase()+p.slice(1)}</option>)}</WorkspaceSelect></label><label><span className="wv-label">Sort by</span><WorkspaceSelect aria-label="Sort tasks" value={sort} onChange={e=>change(setSort)(e.target.value)}><option value="due">Due date</option><option value="name">Name</option><option value="priority">Priority</option></WorkspaceSelect></label></div><div className="wv-filter-footer"><Btn onClick={reset}><I.reset size={14}/>Reset</Btn><Btn primary onClick={()=>setFiltersOpen(false)}>Done</Btn></div></div></Collapse>
     <div className="wv-section-title wv-result-heading"><h3>Project tasks</h3><span className="wv-chip"><I.task size={13}/>{shown.length} of {tasks.length}</span></div>
     {!shown.length?<Empty title="No matching tasks" description={tasks.length?'Change your search or filters.':'Create tasks in the project workspace.'} icon={I.task}/>:table?<div className="wv-scroll wv-table-shell"><table className="wv-table wv-responsive-table"><thead><tr><th>Task</th><th>Status</th><th>Assignee</th><th>Priority</th><th>Due date</th></tr></thead><tbody>{visible.map(t=><tr key={t.id}><td data-label="Task"><div className="wv-table-title"><Glyph icon={I.task} tone={t.status==='completed'?'green':'slate'} small/><TaskTitle task={t} onOpen={onOpen}/></div></td><td data-label="Status"><Status value={t.status}/></td><td data-label="Assignee"><span className="wv-inline-meta"><I.user size={14}/>{assigneeName(t,members)}</span></td><td data-label="Priority"><Priority value={t.priority}/></td><td data-label="Due date"><span className={'wv-inline-meta '+(isOverdue(t)?'wv-overdue':'')}><I.calendar size={14}/>{displayDay(t.due_date)}</span></td></tr>)}</tbody></table></div>:<div className="wv-list">{visible.map(t=><TaskRow key={t.id} task={t} members={members} onOpen={onOpen}/>)}</div>}
     {pages>1&&<div className="wv-pagination"><span className="wv-muted">{(current-1)*size+1}–{Math.min(current*size,shown.length)} of {shown.length}</span><div className="wv-actions"><IconBtn icon={I.arrow} label="Previous page" disabled={current===1} onClick={()=>setPage(current-1)}/><span className="wv-small">{current} / {pages}</span><IconBtn icon={I.right} label="Next page" disabled={current===pages} onClick={()=>setPage(current+1)}/></div></div>}
   </div>;
 }
-function Board({tasks,members,onOpen,onMove,canMove}){
-  const [query,setQuery]=useState(''),[moving,setMoving]=useState(null),[limits,setLimits]=useState({});
+function Board({tasks,members,onOpen,onMove,canMove,onClaim,canClaim=()=>false,assignmentLocked=()=>false}){
+  const [query,setQuery]=useState(''),[moving,setMoving]=useState(null),[claiming,setClaiming]=useState(false),[limits,setLimits]=useState({});
   const busyRef=useRef(false);
   const filtered=tasks.filter(t=>taskMatches(t,query,members));
   const stages=[...STATUSES];if(filtered.some(t=>!LABELS[t.status]))stages.push(['other','Other','#64748b']);
+  const claim=async task=>{
+    if(!canClaim(task)||busyRef.current)return;
+    busyRef.current=true;setMoving(task.id);setClaiming(true);
+    try{await withRabbit(()=>onClaim(task));}catch(e){/* Shared mutation displays the error. */}
+    finally{busyRef.current=false;setMoving(null);setClaiming(false);}
+  };
   const move=async(task,status)=>{
     if(!canMove(task)||busyRef.current||status===task.status)return;
     busyRef.current=true;setMoving(task.id);
     try{await withRabbit(()=>onMove(task,status));}catch(e){/* Existing mutation shows its own error. */}
     finally{busyRef.current=false;setMoving(null);}
   };
-  return <div className="wv-stack"><div className="wv-toolbar"><Search value={query} onChange={v=>{setQuery(v);setLimits({});}} placeholder="Search board…"/><span className="wv-chip"><I.task size={14}/>{filtered.length} tasks</span></div><div className="wv-scroll wv-board-scroll" role="region" aria-label="Task board" tabIndex={0}>{stages.map(([key,label,color])=>{const items=filtered.filter(t=>key==='other'?!LABELS[t.status]:t.status===key);const limit=limits[key]||6;return <section className="wv-board-col" key={key}><div className="wv-board-heading"><span className="wv-status-dot" style={{background:color}}/><h3>{label}</h3><span className="wv-count">{items.length}</span></div>{items.slice(0,limit).map(t=><article className="wv-task-card" key={t.id}><div className="wv-table-title"><Glyph icon={I.task} tone={t.status==='completed'?'green':'slate'} small/><TaskTitle task={t} onOpen={onOpen}/></div><TaskMeta task={t} members={members}/>{canMove(t)&&(moving===t.id?<div className="wv-moving-status" role="status" aria-busy="true"><Spinner/>Moving…</div>:<WorkspaceSelect aria-label={'Move '+t.title} value={t.status} disabled={moving!==null} onChange={e=>move(t,e.target.value)}>{!LABELS[t.status]&&<option value={t.status||''}>Other</option>}{STATUSES.map(([status,label])=><option key={status} value={status}>{label}</option>)}</WorkspaceSelect>)}</article>)}{items.length>limit&&<Btn className="wv-board-more" onClick={()=>setLimits(v=>({...v,[key]:limit+6}))}>See more ({items.length-limit})</Btn>}{limit>6&&<Btn className="wv-board-more" onClick={()=>setLimits(v=>({...v,[key]:6}))}>Show less</Btn>}{!items.length&&<p className="wv-board-empty">No tasks</p>}</section>;})}</div></div>;
+  return <div className="wv-stack"><div className="wv-toolbar"><Search value={query} onChange={v=>{setQuery(v);setLimits({});}} placeholder="Search board…"/><span className="wv-chip"><I.task size={14}/>{filtered.length} tasks</span></div><div className="wv-scroll wv-board-scroll" role="region" aria-label="Task board" tabIndex={0}>{stages.map(([key,label,color])=>{const items=filtered.filter(t=>key==='other'?!LABELS[t.status]:t.status===key);const limit=limits[key]||6;return <section className="wv-board-col" key={key}><div className="wv-board-heading"><span className="wv-status-dot" style={{background:color}}/><h3>{label}</h3><span className="wv-count">{items.length}</span></div>{items.slice(0,limit).map(t=><article className="wv-task-card" key={t.id}><div className="wv-table-title"><Glyph icon={I.task} tone={t.status==='completed'?'green':'slate'} small/><TaskTitle task={t} onOpen={onOpen}/></div><TaskMeta task={t} members={members}/>{assignmentLocked(t)&&<span className="wv-chip">Assignment locked</span>}{canClaim(t)&&<Btn disabled={moving!==null} aria-busy={moving===t.id&&claiming} onClick={()=>claim(t)}>{moving===t.id&&claiming?<Spinner/>:<I.user size={14}/>} {moving===t.id&&claiming?'Assigning…':'Assign to me'}</Btn>}{canMove(t)&&(moving===t.id&&!claiming?<div className="wv-moving-status" role="status" aria-busy="true"><Spinner/>Moving…</div>:<WorkspaceSelect aria-label={(memberId(t)?'Move ':'Assign to me and move ')+t.title} value={t.status} disabled={moving!==null} onChange={e=>move(t,e.target.value)}>{!LABELS[t.status]&&<option value={t.status||''}>Other</option>}{STATUSES.map(([status,label])=><option key={status} value={status}>{label}</option>)}</WorkspaceSelect>)}</article>)}{items.length>limit&&<Btn className="wv-board-more" onClick={()=>setLimits(v=>({...v,[key]:limit+6}))}>See more ({items.length-limit})</Btn>}{limit>6&&<Btn className="wv-board-more" onClick={()=>setLimits(v=>({...v,[key]:6}))}>Show less</Btn>}{!items.length&&<p className="wv-board-empty">No tasks</p>}</section>;})}</div></div>;
 }
 function CalendarView({tasks,members,onOpen}){
   const [month,setMonth]=useState(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);});
@@ -2048,13 +2085,15 @@ function MindMap({tasks,project,onOpen}){
     </div>
   </div>;
 }
-function ActivityView({activity,activityReady,activityFailed}){
-  const [query,setQuery]=useState('');
-  const rows=activity.filter(r=>[r.actor?.full_name,r.action,r.metadata?.title].filter(Boolean).join(' ').toLowerCase().includes(query.toLowerCase().trim())).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+function ActivityView({activity,activityReady,activityFailed,activityHistory,members,tasks,onOpenTask}){
+  const [query,setQuery]=useState(''),[category,setCategory]=useState('all');
+  const rows=activity.filter(r=>(category==='all'||activityCategory(r)===category)&&activitySearchText(r,members,tasks).includes(query.trim().toLowerCase()));
   const shown=useVisibleRows(rows,10);
-  const formatTime=v=>{const d=new Date(v);return v&&!Number.isNaN(d.getTime())?d.toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'Unknown time';};
-  return <div className="wv-stack"><div className="wv-toolbar"><Search value={query} onChange={v=>{setQuery(v);shown.showLess();}} placeholder="Search project activity…"/><span className="wv-chip"><I.activity size={14}/>{rows.length} {rows.length===1?'update':'updates'}</span></div>{activityFailed?<Notice>Activity could not be loaded. Refresh the workspace.</Notice>:!activityReady?<ViewLoading>Loading activity…</ViewLoading>:!rows.length?<Empty title="No matching activity" icon={I.activity}/>:<div className="wv-timeline">{shown.items.map(r=><div className="wv-row wv-activity-row" key={r.id}><Glyph icon={I.activity} tone="blue" small/><div className="wv-row-main"><h3>{r.actor?.full_name||'Project member'}</h3><p className="wv-muted">{String(r.action||'Update').replace(/[._]/g,' ')}{r.metadata?.title?' · '+r.metadata.title:''}</p><span className="wv-inline-meta wv-small"><I.clock size={13}/>{formatTime(r.created_at)}</span></div></div>)}</div>}{activityReady&&!activityFailed&&<MoreRows {...shown}/>}</div>;
+  return <div className="wv-stack"><div className="wv-toolbar"><Search value={query} onChange={v=>{setQuery(v);shown.showLess();}} placeholder="Search actor, task, assignee…"/><WorkspaceSelect aria-label="Activity category" style={{width:'auto',minWidth:140}} value={category} onChange={e=>{setCategory(e.target.value);shown.showLess();}}>{[['all','All activity'],['task','Tasks'],['technology','Technologies'],['file','Files'],['link','Links'],['workspace','Workspace'],['member','Members'],['module','Modules'],['milestone','Milestones']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</WorkspaceSelect><span className="wv-chip"><I.activity size={14}/>{rows.length} {rows.length===1?'update':'updates'}</span></div>
+    {activityFailed?<Notice>Activity could not be loaded. Refresh the workspace.</Notice>:!activityReady?<ViewLoading>Loading activity…</ViewLoading>:!rows.length?<Empty title="No matching activity" icon={I.activity}/>:<div className="wv-timeline">{shown.items.map(r=><WorkspaceActivityEvent key={r.id} row={r} members={members} tasks={tasks} onOpenTask={onOpenTask} compact/>)}</div>}
+    {activityReady&&!activityFailed&&<MoreRows {...shown}/>}<ActivityHistoryFooter history={activityHistory}/></div>;
 }
+
 function Gallery({files,filesReady,filesFailed,onDownload,onNavigate,downloadingIds=[]}){
   const [query,setQuery]=useState('');
   const rows=files.filter(f=>String(f.original_name||'').toLowerCase().includes(query.toLowerCase().trim()));
@@ -2262,8 +2301,8 @@ function Channel({row,save,store,personal,canCreateShared,members}){
 /** Actual content for the newly added rf-* views. Existing legacy views keep WorkspaceExtraView. */
 export function ProjectWorkspaceViewContent({
   row,store,personal,tasks=[],tasksReady=true,tasksFailed=false,members=[],project,
-  files=[],filesReady=false,filesFailed=false,activity=[],activityReady=false,activityFailed=false,
-  isLeader=false,canCreateShared=false,onOpenTask,onMoveTask,canMoveTask=()=>false,canEditTask=()=>false,onNavigate,onDownload,downloadingIds=[],onDirtyChange,
+  files=[],filesReady=false,filesFailed=false,activity=[],activityReady=false,activityFailed=false,activityHistory=null,
+  isLeader=false,canCreateShared=false,onOpenTask,onMoveTask,canMoveTask=()=>false,canEditTask=()=>false,canClaimTask=()=>false,onClaimTask,assignmentLocked=()=>false,onNavigate,onDownload,downloadingIds=[],onDirtyChange,
 }){
   const item=getWorkspaceCatalogEntry(row);
   if(!item)return null;
@@ -2286,14 +2325,14 @@ export function ProjectWorkspaceViewContent({
   if(isTaskView&&tasksFailed)content=<Notice>Project tasks could not be loaded. Use Refresh and try again.</Notice>;
   else switch(item.renderer){
     case 'table':content=item.key==='tracker'?<Tracker {...taskProps}/>:<TaskCollection {...taskProps} table={item.key!=='list'}/>;break;
-    case 'board':content=<Board {...taskProps} onMove={onMoveTask} canMove={canMoveTask}/>;break;
+    case 'board':content=<Board {...taskProps} onMove={onMoveTask} canMove={canMoveTask} onClaim={onClaimTask} canClaim={canClaimTask} assignmentLocked={assignmentLocked}/>;break;
     case 'calendar':content=item.key==='planner'?<Planner {...taskProps}/>:<CalendarView {...taskProps}/>;break;
     case 'gantt':content=<Gantt {...taskProps} store={store} project={project} onNavigate={onNavigate} canEditTask={canEditTask}/>;break;
     case 'timeline':content=<Timeline {...taskProps} tasks={timelineTasks} store={store}/>;break;
     case 'dashboard':content=item.key==='chart'?<ChartView tasks={tasks}/>:item.key==='report'?<ReportView tasks={tasks} members={members} project={project}/>:<Dashboard tasks={tasks} members={members} project={project}/>;break;
     case 'team':case 'workload':content=<TeamView tasks={tasks} members={members} workload={item.renderer==='workload'} directory={item.key==='directory'} onNavigate={onNavigate}/>;break;
     case 'mindmap':content=<MindMap {...taskProps} project={project}/>;break;
-    case 'activity':content=<ActivityView activity={activity} activityReady={activityReady} activityFailed={activityFailed}/>;break;
+    case 'activity':content=<ActivityView activity={activity} activityReady={activityReady} activityFailed={activityFailed} activityHistory={activityHistory} members={members} tasks={tasks} onOpenTask={onOpenTask}/>;break;
     case 'gallery':content=<Gallery {...galleryProps}/>;break;
     case 'portfolio':content=<div className="wv-stack"><div className="wv-card" style={{borderRadius:24}}><h2>{project?.title||'Project'}</h2><p className="wv-muted" style={{marginTop:6,whiteSpace:'pre-wrap'}}>{project?.short_description||'No project description provided.'}</p></div><Gallery {...galleryProps}/></div>;break;
     case 'document':case 'prompt':content=<DocumentEditor row={row} save={save} canEdit={canEdit} prompt={item.renderer==='prompt'} meta={item}/>;break;

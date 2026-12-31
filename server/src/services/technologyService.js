@@ -20,7 +20,7 @@ function escapeLike(value) {
    PROJECT LEADER AUTHORIZATION
 ============================================= */
 
-async function ensureProjectLeader(projectId, userId) {
+async function ensureProjectLeader(projectId, userId, { allowAdd = false } = {}) {
   const { data, error } = await supabaseAdmin
     .from('project_members')
     .select('team_role')
@@ -37,13 +37,25 @@ async function ensureProjectLeader(projectId, userId) {
     );
   }
 
-  if (!data || data.team_role !== 'leader') {
-    throw AppError(
-      403,
-      'FORBIDDEN',
-      'Only the leader can manage technologies'
-    );
+  if (data?.team_role === 'leader') return data;
+  if (!data || !allowAdd) {
+    throw AppError(403, 'FORBIDDEN', 'Only the leader can manage technologies');
   }
+  // Project-scoped grant stored in the existing leader-controlled settings.
+  // Fail closed on a missing grant, a read-only project or failed lookup.
+  const { data: project, error: projectError } = await supabaseAdmin
+    .from('projects').select('visibility, created_by').eq('id', projectId).maybeSingle();
+  if (projectError) throw AppError(500, 'QUERY_FAILED', 'Failed to verify project visibility');
+  if (!project || (project.visibility === 'private' && project.created_by !== userId)) {
+    throw AppError(403, 'FORBIDDEN', 'Project is unavailable');
+  }
+  const { data: settings, error: settingsError } = await supabaseAdmin
+    .from('rf_project_settings').select('read_only,member_permissions').eq('project_id', projectId).maybeSingle();
+  if (settingsError) throw AppError(500, 'QUERY_FAILED', 'Failed to verify technology permissions');
+  if (settings?.read_only || settings?.member_permissions?.[userId]?.technologies !== true) {
+    throw AppError(403, 'FORBIDDEN', 'Your project leader has not enabled Add technologies');
+  }
+  return data;
 }
 
 /* =============================================
@@ -210,17 +222,38 @@ async function findOrCreateTechnology({
    ADD PROJECT TECHNOLOGY
 ============================================= */
 
+async function logTechnologyActivity(projectId,userId,action,metadata) {
+  try {
+    const {error}=await supabaseAdmin.from('audit_logs').insert({
+      actor_id:userId,action,entity_type:'project',entity_id:projectId,metadata
+    });
+    if(error)console.warn('[technology activity]',error.message);
+  } catch(error){console.warn('[technology activity]',error.message);}
+}
+function technologyChanges(before,after) {
+  return Object.fromEntries(['usage_status','purpose'].filter(key=>(before?.[key]??null)!==(after?.[key]??null)).map(key=>[key,{from:before?.[key]??null,to:after?.[key]??null}]));
+}
+async function getTechnologyBefore(projectId,technologyId) {
+  const {data,error}=await supabaseAdmin.from('project_technologies')
+    .select('id,usage_status,purpose,technology:technologies(id,name)')
+    .eq('project_id',projectId).eq('technology_id',technologyId).maybeSingle();
+  if(error)throw AppError(500,'QUERY_FAILED','Failed to read existing technology');
+  return data;
+}
+
 export async function addProjectTechnology(
   projectId,
   userId,
   payload = {}
 ) {
-  await ensureProjectLeader(
-    projectId,
-    userId
-  );
+  const membership = await ensureProjectLeader(projectId, userId, { allowAdd: true });
+  const isLeader = membership.team_role === 'leader';
 
   let technologyId = payload.technology_id;
+  // Delegation permits adding catalog items, not creating global custom technologies.
+  if (!isLeader && !technologyId) {
+    throw AppError(400, 'TECHNOLOGY_REQUIRED', 'Select an existing technology from the catalog');
+  }
 
   // Supports old and new frontend payloads.
   const customName = normalizeName(
@@ -269,21 +302,17 @@ export async function addProjectTechnology(
     }
   }
 
-  const { data, error } = await supabaseAdmin
-    .from('project_technologies')
-    .upsert(
-      {
-        project_id: projectId,
-        technology_id: technologyId,
-        usage_status:
-          payload.usage_status || 'planned',
-        purpose: payload.purpose || null,
-      },
-      {
-        onConflict: 'project_id,technology_id',
-      }
-    )
-    .select(`
+  const row = {
+    project_id: projectId,
+    technology_id: technologyId,
+    usage_status: payload.usage_status || 'planned',
+    purpose: payload.purpose || null,
+  };
+  // An add-only grant must not let a member edit an existing stack entry via upsert.
+  const before=isLeader?await getTechnologyBefore(projectId,technologyId):null;
+  const table = supabaseAdmin.from('project_technologies');
+  const write = isLeader ? table.upsert(row, { onConflict: 'project_id,technology_id' }) : table.insert(row);
+  const { data, error } = await write.select(`
       id,
       usage_status,
       purpose,
@@ -296,6 +325,7 @@ export async function addProjectTechnology(
     .single();
 
   if (error) {
+    if (error.code === '23505') throw AppError(409, 'TECHNOLOGY_EXISTS', 'This technology is already in the project stack');
     console.error(
       '[addProjectTechnology]',
       error
@@ -308,6 +338,11 @@ export async function addProjectTechnology(
     );
   }
 
+  const changes=before?technologyChanges(before,data):{};
+  if(!before||Object.keys(changes).length)await logTechnologyActivity(projectId,userId,before?'technology.updated':'technology.added',{
+    technology_id:technologyId,title:data.technology?.name||before?.technology?.name||'Technology',
+    usage_status:data.usage_status,changes,
+  });
   return data;
 }
 
@@ -325,6 +360,7 @@ export async function removeProjectTechnology(
     userId
   );
 
+  const before=await getTechnologyBefore(projectId,technologyId);
   const { error } = await supabaseAdmin
     .from('project_technologies')
     .delete()
@@ -339,6 +375,7 @@ export async function removeProjectTechnology(
     );
   }
 
+  if(before)await logTechnologyActivity(projectId,userId,'technology.removed',{technology_id:technologyId,title:before.technology?.name||'Technology',usage_status:before.usage_status});
   return {
     success: true,
   };
@@ -359,6 +396,8 @@ export async function updateProjectTechnology(
     userId
   );
 
+  const before=await getTechnologyBefore(projectId,technologyId);
+  if(!before)throw AppError(404,'NOT_FOUND','Technology not found');
   const updates = {
     updated_at: new Date().toISOString(),
   };
@@ -396,5 +435,9 @@ export async function updateProjectTechnology(
     );
   }
 
+  const changes=technologyChanges(before,data);
+  if(Object.keys(changes).length)await logTechnologyActivity(projectId,userId,'technology.updated',{
+    technology_id:technologyId,title:data.technology?.name||before.technology?.name||'Technology',changes,
+  });
   return data;
 }

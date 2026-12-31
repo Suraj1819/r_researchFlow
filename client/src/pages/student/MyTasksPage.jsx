@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -215,7 +214,7 @@ const secondaryButton = cn(
 
 const dangerButton = cn(
   buttonBase,
-  'border border-rose-200 bg-white text-rose-700 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 sm:px-4',
+  'border-0 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 sm:px-4',
 );
 
 const fieldClass =
@@ -389,7 +388,7 @@ function canDeleteTask(task, userId) {
   return Boolean(userId && task?.id && task.assigned_to === userId);
 }
 
-function TaskCard({ task, canDelete, selectMode, selected, onSelect, onDelete, busy }) {
+function TaskCard({ task, canDelete, selectMode, selected, onSelect, onDelete, busy, removing }) {
   const statusKey = normalizeStatus(task.status);
   const status = STATUS[statusKey] || { label: statusKey.replaceAll('_', ' '), tone: 'neutral' };
   const StatusIcon = status.icon || CheckSquare;
@@ -434,8 +433,8 @@ function TaskCard({ task, canDelete, selectMode, selected, onSelect, onDelete, b
           <Link to={`/app/projects/${task.project_id}?tab=tasks`} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#3D5875] px-3 text-xs font-semibold text-white hover:bg-[#324b65] dark:bg-[#4B6582] dark:hover:bg-[#577697]">
             Open <ArrowUpRight size={13} />
           </Link>
-          {canDelete && <button type="button" disabled={busy} onClick={() => onDelete([task.id])} aria-label={`Remove ${task.title || 'task'} from My Tasks`} title="Remove from My Tasks" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-rose-200 px-3 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-950/30">
-            <Trash2 size={14} /> Remove
+          {canDelete && <button type="button" disabled={busy} onClick={() => onDelete([task.id])} aria-label={`Remove ${task.title || 'task'} from My Tasks`} title="Remove from My Tasks" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border-0 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20">
+            {removing ? <RabbitBusy /> : <Trash2 size={14} />} {removing ? 'Removing…' : 'Remove'}
           </button>}
         </div>
       </div>
@@ -497,6 +496,15 @@ function formatTaskEventTime(value) {
   };
 }
 
+function SmoothCollapse({ open, id, children }) {
+  return (
+    <div id={id} aria-hidden={!open} inert={open ? undefined : ''}
+      className={cn('grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', open ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible pointer-events-none')}>
+      <div className="min-h-0 overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
 function TaskActivity({ items, loading, error, userId, onRemove, removingId, removing }) {
   const [expanded, setExpanded] = useState(false);
   const [scope, setScope] = useState('all');
@@ -511,22 +519,22 @@ function TaskActivity({ items, loading, error, userId, onRemove, removingId, rem
     { id:'project', label:'Project updates', count:items.length - personalCount },
   ];
   return (
-    <section className={cn(card, 'p-3 sm:p-4')} aria-label="Recent task updates">
-      <button type="button" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} aria-controls="task-activity-panel" className="flex w-full items-center gap-2.5 text-left">
+    <section className={cn(card, 'overflow-hidden p-3.5 sm:p-4')} aria-label="Recent task updates">
+      <button type="button" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} aria-controls="task-activity-panel" className="flex w-full min-w-0 items-center gap-3 text-left">
         <span className={cn(iconBox, 'h-11 w-11')}><InProgressIcon size={18} className={items.length ? ICON.sky : 'text-zinc-400 dark:text-zinc-500'} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-zinc-950 dark:text-white">Task updates</span>
           <span className="block text-xs text-zinc-500 dark:text-zinc-400">{items.length ? `${items.length} recent ${items.length === 1 ? 'update' : 'updates'}` : loading ? 'Loading updates…' : error ? 'Could not load updates' : 'No recent updates'}</span>
         </span>
         {unread > 0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{unread > 99 ? '99+' : unread}</span>}
-        <ChevronDown size={14} className={cn('shrink-0 text-zinc-500 transition-transform', expanded && 'rotate-180')} />
+        <ChevronDown size={14} className={cn('shrink-0 text-zinc-500 transition-transform duration-300 ease-out motion-reduce:transition-none', expanded && 'rotate-180')} />
       </button>
-      {expanded && <div id="task-activity-panel" className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-        <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Task update scope">
+      <SmoothCollapse open={expanded} id="task-activity-panel"><div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+        <div className="mb-3 flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Task update scope">
           {tabs.map(tab => <button key={tab.id} type="button" aria-pressed={scope === tab.id} onClick={() => {setScope(tab.id);setShowAll(false);}}
-            className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs',
-              scope === tab.id ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#4B6582] dark:bg-[#4B6582]' : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
-            {tab.label}<span className={cn('rounded-full px-1.5 py-0.5 text-[10px] tabular-nums', scope === tab.id ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400')}>{tab.count}</span>
+            className={cn('inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-semibold transition-colors sm:min-h-10 sm:px-3 sm:text-xs',
+              scope === tab.id ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#4B6582] dark:bg-[#4B6582]' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
+            <span className="whitespace-nowrap">{tab.label}</span><span className={cn('rounded-full px-1.5 py-0.5 text-[10px] tabular-nums', scope === tab.id ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400')}>{tab.count}</span>
           </button>)}
         </div>
         <div className="space-y-2">
@@ -558,20 +566,24 @@ function TaskActivity({ items, loading, error, userId, onRemove, removingId, rem
                   <Clock size={13} className={ICON.neutral}/><span>{timestamp.date}</span><span aria-hidden="true">·</span><span>{timestamp.time}</span>
                 </time> : <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Time unavailable</span>}
                 {item.id && <button type="button" disabled={removing} onClick={() => onRemove(item.id)} aria-label={`Remove update: ${item.title || label}`} title="Remove only this notification"
-                  className="ml-auto inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-white px-3 text-[11px] font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-950/30">
-                  {deleting ? <Loader2 size={13} className="animate-spin"/> : <Trash2 size={13}/>}
+                  className="ml-auto inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-0 bg-rose-50 px-3 text-[11px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20">
+                  {deleting ? <RabbitBusy /> : <Trash2 size={13}/>}
                   {deleting ? 'Removing…' : 'Remove'}
                 </button>}
               </div>
             </article>;
           })}
         </div>
-        {!visible.length && <p className={cn('rounded-[20px] border border-dashed border-zinc-200 px-3 py-4 text-center text-xs dark:border-zinc-700', muted)}>{loading ? 'Loading updates…' : error ? 'Unable to load task updates.' : 'No updates in this view.'}</p>}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <Link to="/app/notifications" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-zinc-200 px-3 text-xs font-semibold text-[#3D5875] dark:border-zinc-700 dark:text-sky-300">All notifications <ArrowUpRight size={13} /></Link>
+        {!visible.length && <div role="status" className="flex min-w-0 flex-col items-center justify-center rounded-[22px] bg-zinc-50 px-3 py-6 text-center dark:bg-zinc-800/40">
+          {loading ? <RunningRabbit size={44} running eyeColor="currentColor" /> : <span className={cn(iconBox, 'mb-2 h-10 w-10')}><InProgressIcon size={18} className="text-zinc-400 dark:text-zinc-500" /></span>}
+          <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{loading ? 'Loading updates…' : error ? 'Unable to load updates' : 'No task updates'}</p>
+          <p className={cn('mt-1 max-w-xs text-xs leading-5', muted)}>{loading ? 'Checking recent activity.' : error ? 'Refresh the page to try again.' : 'New activity will appear here.'}</p>
+        </div>}
+        <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <Link to="/app/notifications" className="inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-full bg-zinc-100 px-4 text-xs font-semibold text-[#3D5875] hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:w-auto">All notifications <ArrowUpRight size={13} /></Link>
           {visible.length > 8 && <button type="button" onClick={() => setShowAll(v => !v)} className="min-h-10 px-3 text-xs font-semibold text-zinc-600 dark:text-zinc-300">{showAll ? 'Show less' : `Show all ${visible.length}`}</button>}
         </div>
-      </div>}
+      </div></SmoothCollapse>
     </section>
   );
 }
@@ -612,38 +624,38 @@ function EmptyState({ filtered = false, onClear }) {
   );
 }
 
-function TaskSkeleton({ pageRef }) {
-  return (
-    <div ref={pageRef} className={pageClass}>
-      <style>{layoutStyles}</style>
-      <div className="hidden lg:contents">
-        <StudentGroupBreadcrumb items={breadcrumbItems} />
-      </div>
+function RabbitBusy() {
+  return <span aria-hidden="true" className="inline-flex h-5 w-7 shrink-0 items-center justify-center text-rose-700 dark:text-rose-300"><RunningRabbit size={26} running eyeColor="currentColor" /></span>;
+}
 
-      <div className={cn(card, 'animate-pulse p-4 sm:p-6')}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3.5">
-            <div className="h-12 w-12 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="h-5 w-36 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
-              <div className="h-3.5 w-56 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
+function TaskSkeleton({ pageRef }) {
+  return <div ref={pageRef} className={pageClass}>
+    <style>{layoutStyles}</style>
+    <div className="hidden lg:contents"><StudentGroupBreadcrumb items={breadcrumbItems} /></div>
+        <section className="space-y-3 sm:space-y-4" role="status" aria-busy="true" aria-label="Loading tasks">
+          <div aria-hidden="true" className={cn(card, 'animate-pulse motion-reduce:animate-none overflow-hidden')}>
+            <div className="flex items-center gap-3 p-4 sm:p-5">
+              <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 w-40 max-w-full rounded-full bg-zinc-200 dark:bg-zinc-800" />
+                <div className="h-3 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+              </div>
+            </div>
+            <div className="space-y-3 border-t border-zinc-100 p-4 dark:border-zinc-800 sm:p-5">
+              <div className="flex gap-2"><div className="h-6 w-20 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-6 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
+              <div className="h-3 w-full rounded-full bg-zinc-200 dark:bg-zinc-800"/>
+              <div className="h-3 w-2/3 rounded-full bg-zinc-200 dark:bg-zinc-800"/>
+            </div>
+            <div className="flex justify-between border-t border-zinc-100 p-4 dark:border-zinc-800"><div className="h-8 w-28 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-8 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
+          </div>
+          <div className={cn(card, 'grid h-[clamp(160px,calc(100dvh_-_29rem),320px)] place-items-center px-5 py-6 sm:h-[clamp(180px,calc(100dvh_-_30rem),380px)]')}>
+            <div className="flex flex-col items-center gap-4 text-center text-zinc-600 dark:text-zinc-300">
+              <span aria-hidden="true"><RunningRabbit size={64} running eyeColor="currentColor" /></span>
+              <p className="text-sm font-medium">Loading tasks...</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:flex">
-            <div className="h-11 w-full rounded-full sm:w-28 bg-zinc-100 dark:bg-zinc-800" />
-            <div className="h-11 w-full rounded-full sm:w-32 bg-zinc-100 dark:bg-zinc-800" />
-          </div>
-        </div>
-      </div>
-
-      <div className="tasks-metrics h-[58px] animate-pulse rounded-full border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900" />
-      <div className="tasks-grid gap-4">
-        {[1, 2, 3, 4].map((item) => (
-          <div key={item} className={cn(card, 'h-36 animate-pulse p-3.5')} />
-        ))}
-      </div>
-    </div>
-  );
+        </section>
+  </div>;
 }
 
 /* -------------------------------------------------------
@@ -686,86 +698,6 @@ function TaskMetricStrip({ stats }) {
   );
 }
 
-function DeleteTasksDialog({ count, clearAll, pending, error, onClose, onConfirm }) {
-  const dialogRef = useRef(null);
-  const cancelRef = useRef(null);
-  const isOpen = clearAll || count > 0;
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-
-    const dialog = dialogRef.current;
-    dialog.showModal();
-    cancelRef.current?.focus();
-    return () => dialog.close();
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  return createPortal(
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="delete-tasks-title"
-      aria-describedby="delete-tasks-description"
-      aria-busy={pending}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!pending) onClose();
-      }}
-      style={{ borderRadius: '28px' }}
-      className="task-dialog fixed inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto border border-zinc-200/90 bg-white p-5 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/45 backdrop:backdrop-blur-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white sm:p-6"
-    >
-      <div className="flex flex-col items-center gap-3.5 text-center sm:flex-row sm:items-start sm:text-left">
-        <span className={cn(iconBox, 'h-12 w-12')}>
-          <Trash2 size={19} className={ICON.red} />
-        </span>
-        <div className="min-w-0">
-          <h2 id="delete-tasks-title" className="text-lg font-bold">
-            {clearAll ? 'Clear My Tasks?' : `Remove ${count} ${count === 1 ? 'task' : 'tasks'}?`}
-          </h2>
-          <p id="delete-tasks-description" className={cn('mt-1 text-sm leading-5', muted)}>
-            {clearAll ? 'All currently assigned tasks will be removed from your personal task inbox, including tasks not displayed on this page.' : 'The selected tasks will be removed from your personal task inbox only.'} The original project tasks, status and faculty records will remain unchanged.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-5 space-y-3">
-        {error && (
-          <p
-            role="alert"
-            className="break-words rounded-[24px] border border-zinc-200 bg-zinc-50 p-3.5 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-          >
-            {error}
-          </p>
-        )}
-        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:justify-end">
-          <button
-            ref={cancelRef}
-            type="button"
-            onClick={onClose}
-            disabled={pending}
-            className={secondaryButton}
-          >
-            <span>Cancel</span>
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={pending}
-            className={cn(buttonBase, "border border-red-600 bg-red-600 text-white hover:bg-red-700 dark:bg-red-600")}
-          >
-            {pending && <Loader2 size={15} className="animate-spin" />}
-            <span>
-              {pending ? 'Removing...' : error ? 'Retry' : clearAll ? 'Clear inbox' : 'Remove'}
-            </span>
-          </button>
-        </div>
-      </div>
-    </dialog>,
-    document.body,
-  );
-}
-
 /* -------------------------------------------------------
    Main Page
 ------------------------------------------------------- */
@@ -774,10 +706,7 @@ export default function MyTasksPage() {
   const pageRef = useRef(null);
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [pendingDeleteIds, setPendingDeleteIds] = useState([]);
-  const [pendingClearAll, setPendingClearAll] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
-  const [lastDeletion, setLastDeletion] = useState(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -899,28 +828,17 @@ export default function MyTasksPage() {
         ? old.filter(task => !remove.has(task.id))
         : Array.isArray(old?.tasks) ? { ...old, tasks: old.tasks.filter(task => !remove.has(task.id)) } : old);
       setSelectedIds(old => old.filter(id => !remove.has(id)));
-      setLastDeletion({ count: removedIds.length, requested: clearAll ? null : ids.length });
-      setPendingDeleteIds([]);
-      setPendingClearAll(false);
       await queryClient.invalidateQueries({ queryKey: ['my-tasks'], exact: true }, { cancelRefetch: false });
       if (removedIds.length) toast.success(`${removedIds.length} ${removedIds.length === 1 ? 'task' : 'tasks'} removed from My Tasks.`);
       else toast.info('No matching tasks in your inbox.');
     },
+    onError: error => toast.error(error?.message || 'Could not remove tasks.'),
   });
 
-  const deleteError = bulkDelete.error;
-  const deleteErrorDetails = deleteError
-    ? [deleteError.status ? `HTTP ${deleteError.status}` : null, deleteError.code, deleteError.message]
-        .filter(Boolean)
-        .join(' · ')
-    : '';
-
-  function openDeleteDialog(ids, clearAll = false) {
+  function removeTasks(ids, clearAll = false) {
     const safeIds = [...new Set(Array.isArray(ids) ? ids : [])].filter(id => deletableIds.has(id));
-    if ((!clearAll && !safeIds.length) || bulkDelete.isPending) return;
-    bulkDelete.reset();
-    setPendingClearAll(clearAll);
-    setPendingDeleteIds(safeIds);
+    if (!safeIds.length || bulkDelete.isPending) return;
+    bulkDelete.mutate({ ids: safeIds, clearAll });
   }
   function toggleTaskSelection(id) {
     if (!deletableIds.has(id) || bulkDelete.isPending) return;
@@ -1123,30 +1041,26 @@ export default function MyTasksPage() {
             <button
               type="button"
               onClick={refreshTasks}
-              disabled={isFetching || bulkDelete.isPending}
-              aria-busy={isFetching}
+              disabled={isFetching || noticeQuery.isFetching || bulkDelete.isPending}
+              aria-busy={isFetching || noticeQuery.isFetching}
               className={cn(secondaryButton, 'min-h-10 w-full px-3.5 text-sm sm:w-auto')}
             >
-              {isFetching ? (
-                <RunningRabbit size={28} eyeColor="currentColor" />
-              ) : (
-                <RefreshCw size={15} className={ICON.emerald} />
-              )}
-              <span>{isFetching ? 'Refreshing' : 'Refresh'}</span>
+              <RunningRabbit size={28} running={isFetching || noticeQuery.isFetching} eyeColor="currentColor" />
+              <span>{isFetching || noticeQuery.isFetching ? 'Refreshing' : 'Refresh'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => openDeleteDialog(deletableTaskIds, true)}
+              onClick={() => removeTasks(deletableTaskIds, true)}
               disabled={!deletableTaskIds.length || isFetching || bulkDelete.isPending}
               className={cn(dangerButton, 'min-h-10 w-full px-3.5 text-sm sm:w-auto')}
             >
-              {bulkDelete.isPending ? (
-                <Loader2 size={15} className={cn('animate-spin', ICON.neutral)} />
+              {bulkDelete.isPending && bulkDelete.variables?.clearAll ? (
+                <RabbitBusy />
               ) : (
                 <Trash2 size={15} className={ICON.red} />
               )}
-              <span>{bulkDelete.isPending ? 'Removing...' : 'Clear all tasks'}</span>
+              <span>{bulkDelete.isPending && bulkDelete.variables?.clearAll ? 'Removing…' : 'Clear all tasks'}</span>
             </button>
           </div>
         </div>
@@ -1171,7 +1085,7 @@ export default function MyTasksPage() {
               disabled={isFetching}
               className={cn(secondaryButton, 'mt-3 min-h-9 text-xs')}
             >
-              <RotateCcw size={13} className={isFetching ? 'animate-spin' : ''} />
+              <RunningRabbit size={28} running={isFetching || noticeQuery.isFetching} eyeColor="currentColor" />
               <span>Try again</span>
             </button>
           </div>
@@ -1181,11 +1095,7 @@ export default function MyTasksPage() {
       {/* Desktop statistics strip */}
       {!dash && <TaskMetricStrip stats={stats} />}
       <TaskActivity items={activity} loading={noticeQuery.isLoading} error={noticeQuery.isError} userId={user?.id} onRemove={id => {if (!removeActivity.isPending) removeActivity.mutate(id);}} removingId={removeActivity.variables} removing={removeActivity.isPending} />
-      {lastDeletion && <div role="status" className="flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-3 text-xs dark:border-zinc-700 dark:bg-zinc-900">
-        <Trash2 size={15} className={ICON.red} />
-        <span className="flex-1">{lastDeletion.count} {lastDeletion.count === 1 ? 'task' : 'tasks'} removed from My Tasks. Project tasks unchanged.</span>
-        <button type="button" aria-label="Dismiss removal update" onClick={() => setLastDeletion(null)} className="grid h-8 w-8 place-items-center"><X size={13} /></button>
-      </div>}
+
 
       {/* Search and compact notification-style filter */}
       <section ref={filterRef} className={cn(card, 'relative z-20 p-3 sm:px-4 sm:py-3')} aria-label="Search and filter tasks">
@@ -1202,7 +1112,7 @@ export default function MyTasksPage() {
             className={cn(secondaryButton, 'shrink-0 gap-1.5 px-3 sm:px-4', (filterDrawerOpen || filterCount > 0) && 'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white')}>
             <FilterIcon size={15} className={filterCount ? ICON.sky : ICON.neutral} />
             <span>Filter</span>
-            {filterCount > 0 ? <span className="rounded-full bg-[#3D5875] px-1.5 py-0.5 text-[10px] font-bold text-white">{filterCount}</span> : <ChevronDown size={13} className={cn('transition-transform', filterDrawerOpen && 'rotate-180')} />}
+            {filterCount > 0 ? <span className="rounded-full bg-[#3D5875] px-1.5 py-0.5 text-[10px] font-bold text-white">{filterCount}</span> : <ChevronDown size={13} className={cn('transition-transform duration-300 ease-out motion-reduce:transition-none', filterDrawerOpen && 'rotate-180')} />}
           </button>
         </div>
         {hasFilters && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
@@ -1230,9 +1140,9 @@ export default function MyTasksPage() {
               <div className="mt-1 border-t border-zinc-100 pt-1 dark:border-zinc-800">
                 <button type="button" aria-expanded={advancedFilterOpen} onClick={() => setAdvancedFilterOpen(v => !v)}
                   className="flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800">
-                  <FilterIcon size={15} className={ICON.neutral} /><span className="flex-1">More filters &amp; sort</span><ChevronDown size={13} className={cn('transition-transform', advancedFilterOpen && 'rotate-180')}/>
+                  <FilterIcon size={15} className={ICON.neutral} /><span className="flex-1">More filters &amp; sort</span><ChevronDown size={13} className={cn('transition-transform duration-300 ease-out motion-reduce:transition-none', advancedFilterOpen && 'rotate-180')}/>
                 </button>
-                {advancedFilterOpen && <div className="space-y-2.5 px-2 pb-2 pt-1">
+                <SmoothCollapse open={advancedFilterOpen}><div className="space-y-2.5 px-2 pb-2 pt-1">
                   <SelectFilter label="Priority" icon={Flag} value={priorityFilter} onChange={setPriorityFilter} options={[{ value:'all',label:'All priorities' },...Object.entries(PRIORITY).map(([value,item]) => ({value,label:item.label}))]} />
                   <SelectFilter label="Project" icon={ProjectIcon} value={projectFilter} onChange={setProjectFilter} options={[{value:'all',label:'All projects'},...projects.map(project => ({value:String(project.id),label:project.title || project.code}))]} />
                   <SelectFilter label="Sort within groups" icon={ArrowDownUp} value={sort} onChange={setSort} options={[
@@ -1240,7 +1150,7 @@ export default function MyTasksPage() {
                     {value:'priority_desc',label:'Highest priority'}, {value:'created_desc',label:'Recently created'}, {value:'created_asc',label:'Oldest first'}
                   ]} />
                   <label className="flex min-h-9 items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300"><input type="checkbox" checked={showCompleted} onChange={event => {setShowCompleted(event.target.checked);if(!event.target.checked && statusFilter==='completed') setStatusFilter('all');}} className="h-4 w-4 accent-[#3D5875]" /> Show completed tasks</label>
-                </div>}
+                </div></SmoothCollapse>
               </div>
             </div>
             <div className="mt-1 flex items-center justify-between gap-2 border-t border-zinc-100 px-2 pt-2 dark:border-zinc-800">
@@ -1286,8 +1196,8 @@ export default function MyTasksPage() {
               Select visible
             </label>
             <span className="text-xs text-zinc-500 dark:text-zinc-400">{validSelectedIds.length} selected</span>
-            <button type="button" onClick={() => openDeleteDialog(validSelectedIds)} disabled={!validSelectedIds.length || bulkDelete.isPending} className={cn(dangerButton, 'min-h-9 px-3 text-xs')}>
-              <Trash2 size={13} /> Remove selected
+            <button type="button" onClick={() => removeTasks(validSelectedIds)} disabled={!validSelectedIds.length || bulkDelete.isPending} className={cn(dangerButton, 'min-h-9 px-3 text-xs')}>
+              {bulkDelete.isPending && !bulkDelete.variables?.clearAll ? <RabbitBusy /> : <Trash2 size={13} />} {bulkDelete.isPending && !bulkDelete.variables?.clearAll ? 'Removing…' : 'Remove selected'}
             </button>
           </div>
         )}
@@ -1322,7 +1232,7 @@ export default function MyTasksPage() {
 
                   <div className="tasks-grid min-w-0 gap-2.5 sm:gap-3">
                     {groupTasks.map((task) => (
-                      <TaskCard key={task.id} task={task} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={openDeleteDialog} busy={bulkDelete.isPending || isFetching} />
+                      <TaskCard key={task.id} task={task} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={removeTasks} busy={bulkDelete.isPending || isFetching} removing={bulkDelete.isPending && (bulkDelete.variables?.clearAll || bulkDelete.variables?.ids?.includes(task.id))} />
                     ))}
                   </div>
                 </div>
@@ -1345,7 +1255,7 @@ export default function MyTasksPage() {
                   {filteredTasks
                     .filter((task) => !STATUS[normalizeStatus(task.status)])
                     .map((task) => (
-                      <TaskCard key={task.id} task={task} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={openDeleteDialog} busy={bulkDelete.isPending || isFetching} />
+                      <TaskCard key={task.id} task={task} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={removeTasks} busy={bulkDelete.isPending || isFetching} removing={bulkDelete.isPending && (bulkDelete.variables?.clearAll || bulkDelete.variables?.ids?.includes(task.id))} />
                     ))}
                 </div>
               </div>
@@ -1354,16 +1264,7 @@ export default function MyTasksPage() {
         ) : null}
       </section>
 
-      <DeleteTasksDialog
-        count={pendingDeleteIds.length}
-        clearAll={pendingClearAll}
-        pending={bulkDelete.isPending}
-        error={deleteErrorDetails}
-        onClose={() => { setPendingDeleteIds([]); setPendingClearAll(false); }}
-        onConfirm={() => {
-          if ((pendingClearAll || pendingDeleteIds.length) && !bulkDelete.isPending) bulkDelete.mutate({ ids: pendingDeleteIds, clearAll: pendingClearAll });
-        }}
-      />
+
     </div>
   );
 }

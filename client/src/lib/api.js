@@ -1045,6 +1045,9 @@ export const api = {
       body: jsonBody({ response }),
     }),
 
+  findSupervisionMeetingByCode: (code) =>
+    request('/supervision/meetings/find-by-code', { method: 'POST', body: jsonBody({ code: code.trim().toUpperCase() }) }),
+
   joinSupervisionMeetingByCode: (code) =>
     request('/supervision/meetings/join-by-code', {
       method: 'POST',
