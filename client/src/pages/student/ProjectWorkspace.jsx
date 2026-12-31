@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, useId } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import RunningRabbit from '../../components/ui/RunningRabbit';
+import RunningRabbit, { RabbitRefreshButton } from '../../components/ui/RunningRabbit';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
@@ -12,6 +13,7 @@ import { cn, formatDate } from '../../lib/utils';
 import { useWorkspaceItems, useWorkspaceAcademics, transferLeadership, WorkspaceExtraView, LeaderTransfer, TaskDetailDialog, workspaceThemes } from './WorkspaceExtensions';
 import ProjectWorkspaceView, {
   ProjectWorkspaceViewContent,
+  UnsavedViewDialog,
   WorkspaceSelect,
   WorkspacePngIcon,
   usePrivateWorkspaceViews,
@@ -36,8 +38,6 @@ function solid(path, rule = 'evenodd', file) {
 }
 
 const ArrowLeft = solid('M21 10.5H9l5-5-2-2L3 12l9 8.5 2-2-5-5h12Z');
-const Loader2 = solid('M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7Z', 'evenodd', 'rf-loader.png');
-const RefreshCw = solid('M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z', 'evenodd', 'rf-refresh.png');
 const FolderKanban = solid('M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z', 'evenodd', 'rf-projects.png');
 const LayoutDashboard = solid('M3 3h8v10H3zm10 0h8v6h-8zM3 15h8v6H3zm10-4h8v10h-8z');
 const CheckSquare = solid('M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm12 5-6.5 6.5L7 10l-1.5 1.5 5 5L18.5 8.5Z');
@@ -107,6 +107,168 @@ const WorkspacePanelOpen = solid('M4.8 3.6h14.4a2.4 2.4 0 0 1 2.4 2.4v12a2.4 2.4
 const WORKSPACE_SIDEBAR_KEY = 'rf:workspace-sidebar:v1';
 
 const workspaceStyles = `
+  .ws-res-panel { min-width:0; overflow:hidden; }
+  .ws-res-actions .ws-task-select-trigger[data-tone=amber] { color:#92400e; background:#fffbeb; border-color:#fde7b1; }
+  .dark .ws-res-actions .ws-task-select-trigger[data-tone=amber] { color:#fcd34d; background:#342b18; border-color:#594924; }
+  .ws-res-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.7rem; padding:1rem; }
+  .ws-res-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
+  .ws-res-toolbar button { min-height:38px; }
+  .ws-res-controls { padding:0 1rem 1rem; }
+  .ws-res-form { display:grid; gap:.7rem; align-items:end; padding:1rem; background:#fafafa; border-radius:22px; border:1px solid #e4e4e7; }
+  .dark .ws-res-form { background:#202023; border-color:#3f3f46; }
+  .ws-res-collection { display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; padding:0 1rem 1rem; }
+  .ws-res-row { display:flex; flex-direction:column; gap:.65rem; min-width:0; border:1px solid #e4e4e7; border-radius:22px; padding:.75rem; background:#fff; }
+  .dark .ws-res-row { border-color:#3f3f46; background:#202023; }
+  .ws-res-identity { display:flex; gap:.65rem; align-items:center; min-width:0; flex:1; }
+  .ws-res-copy { flex:1; min-width:0; }
+  .ws-res-name { overflow-wrap:anywhere; font-size:.875rem; line-height:1.35; font-weight:650; }
+  .ws-res-actions { display:flex; min-width:0; align-items:center; flex-wrap:wrap; gap:.4rem; }
+  .ws-res-actions > button,.ws-res-actions > a { min-height:38px; }
+  .ws-res-actions > .ws-task-select-trigger { flex:1; min-width:104px; max-width:155px; }
+  .ws-res-actions .ws-res-icon-action { flex:0 0 38px; min-width:38px; width:38px; padding:0!important; }
+  .ws-res-collection.is-cards .ws-res-row { height:100%; }
+  .ws-res-collection.is-cards .ws-res-actions { margin-top:auto; padding-top:.5rem; border-top:1px solid #ededee; }
+  .dark .ws-res-collection.is-cards .ws-res-actions { border-color:#3f3f46; }
+  .ws-res-collection.is-list { gap:0; padding:0 1rem .65rem; }
+  .ws-res-collection.is-list .ws-res-row { border:0; border-radius:0; background:transparent; padding:.8rem .15rem; }
+  .ws-res-collection.is-list .ws-res-row + .ws-res-row { border-top:1px solid #ededee; }
+  .dark .ws-res-collection.is-list .ws-res-row + .ws-res-row { border-color:#35353a; }
+  .ws-res-collection.is-list .ws-res-actions { padding-left:2.9rem; }
+  .ws-res-pager { padding:0 .25rem; }
+  @container workspace-content (min-width:28rem) {
+    .ws-res-collection.is-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .ws-res-form.is-tech { grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr); }
+    .ws-res-form.is-tech > button { grid-column:1/-1; }
+    .ws-res-form.is-link { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .ws-res-form.is-link .ws-res-submit { grid-column:1/-1; justify-self:end; }
+  }
+  @container workspace-content (min-width:38rem) {
+    .ws-res-collection.is-list .ws-res-row { flex-direction:row; align-items:center; }
+    .ws-res-collection.is-list .ws-res-actions { padding-left:0; justify-content:flex-end; flex-shrink:0; }
+    .ws-res-header { padding:1rem 1.2rem; }
+    .ws-res-form.is-tech { grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) auto; }
+    .ws-res-form.is-tech > button { grid-column:auto; }
+  }
+  @container workspace-content (min-width:60rem) {
+    .ws-res-collection.is-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  }
+
+  /* Task board: bounded independent columns, compact responsive list rows. */
+  .project-workspace .ws-task-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; padding:.85rem 1rem; }
+  .ws-task-toolbar-title { min-width:0; flex:1 1 10rem; }
+  .ws-task-toolbar-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; max-width:100%; }
+  .ws-task-view-toggle { display:flex; gap:.15rem; border:1px solid #e4e4e7; border-radius:999px; padding:.22rem; background:#fafafa; }
+  .dark .ws-task-view-toggle { background:#232326; border-color:#3f3f46; }
+  .ws-task-view-toggle button { border-radius:999px; min-height:36px; padding:.45rem .7rem; display:inline-flex; gap:.35rem; align-items:center; white-space:nowrap; }
+  .ws-task-view-toggle button[aria-pressed=true] { background:#dedee1; color:#18181b; }
+  .dark .ws-task-view-toggle button[aria-pressed=true] { background:#49494e; color:white; }
+  .ws-task-filter-inner { padding:1rem; border-top:1px solid #f0f0f1; }
+  .dark .ws-task-filter-inner { border-color:#3f3f46; }
+  .ws-task-status-nav { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+  .ws-task-status-nav button { min-height:36px; padding:.38rem .7rem; font-size:.75rem; }
+  .ws-task-board { display:grid; grid-template-columns:minmax(0,1fr); gap:.75rem; align-items:start; }
+  .ws-task-column { min-width:0; overflow:hidden; display:flex; flex-direction:column; }
+  .ws-task-column-body { display:flex; flex-direction:column; gap:.55rem; padding:.65rem; max-height:440px; max-height:min(440px,55dvh); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#d4d4d8 transparent; overscroll-behavior:auto; }
+  .ws-task-column-body > * { flex-shrink:0; min-width:0; }
+  .dark .ws-task-column-body { scrollbar-color:#52525b transparent; }
+  .ws-task-column-empty { min-height:116px; display:flex; flex-direction:column; gap:.55rem; align-items:center; justify-content:center; padding:1rem .5rem; text-align:center; }
+  .ws-task-column-body.is-focused { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; }
+  .ws-task-list-panel { overflow:hidden; }
+  .ws-task-list-head { display:none; }
+  .ws-task-list-body { display:flex; flex-direction:column; }
+  .ws-task-list-item { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:.65rem; padding:1rem; }
+  .ws-task-list-item + .ws-task-list-item { border-top:1px solid #ededee; }
+  .dark .ws-task-list-item + .ws-task-list-item { border-color:#35353a; }
+  .ws-task-name,.ws-task-meta,.ws-task-person,.ws-task-status { min-width:0; }
+  .ws-task-name { display:flex; align-items:center; gap:.65rem; }
+  .ws-task-name-copy { min-width:0; flex:1; }
+  .ws-task-title-button { max-width:100%; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; line-height:1.4; }
+  .ws-task-desc { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; overflow-wrap:anywhere; line-height:1.35; margin-top:.22rem; }
+  .ws-task-meta { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
+  .ws-task-person,.ws-task-status { display:flex; align-items:center; }
+  .ws-task-select-trigger { display:flex; align-items:center; gap:.5rem; min-width:0; width:100%; min-height:40px; padding:.38rem .7rem; border:1px solid #e4e4e7; border-radius:999px; background:#fff; color:#27272a; font-size:.78rem; font-weight:600; text-align:left; }
+  .dark .ws-task-select-trigger { border-color:#424247; background:#202023; color:#e4e4e7; }
+  .ws-task-select-trigger[aria-expanded=true] { border-color:#8c9bab; box-shadow:0 0 0 3px #3d58751a; }
+  .ws-task-select-trigger:disabled { cursor:default; opacity:.7; }
+  .ws-task-select-trigger .ws-task-chevron { margin-left:auto; flex-shrink:0; color:#92929b; transition:transform .2s ease; }
+  .ws-task-select-trigger[aria-expanded=true] .ws-task-chevron { transform:rotate(180deg); }
+  .ws-task-select-trigger .ws-task-option-label,.ws-task-option-label { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ws-task-select-trigger[data-tone=sky] { color:#036994; background:#f0f9ff; border-color:#d6edf8; }
+  .ws-task-select-trigger[data-tone=red] { color:#be123c; background:#fff1f2; border-color:#fde0e5; }
+  .ws-task-select-trigger[data-tone=green] { color:#047857; background:#ecfdf5; border-color:#d0f1e3; }
+  .dark .ws-task-select-trigger[data-tone=sky] { color:#7dd3fc; background:#142833; border-color:#264453; }
+  .dark .ws-task-select-trigger[data-tone=red] { color:#fda4af; background:#34212a; border-color:#58333f; }
+  .dark .ws-task-select-trigger[data-tone=green] { color:#6ee7b7; background:#162f29; border-color:#285046; }
+  .ws-task-menu { position:fixed; z-index:10000; overflow-y:auto; overscroll-behavior:contain; padding:6px; border:1px solid #e4e4e7; border-radius:20px; background:#fff; color:#27272a; box-shadow:0 12px 36px #18181b20; scrollbar-width:thin; animation:ws-task-menu-in .15s ease-out; }
+  .ws-task-menu.is-dark { background:#202023; border-color:#424247; color:#f4f4f5; box-shadow:0 12px 36px #0006; }
+  @keyframes ws-task-menu-in { from { opacity:0; } to { opacity:1; } }
+  .ws-task-menu-option { display:flex; align-items:center; gap:.6rem; width:100%; min-height:40px; border:0; border-radius:14px; background:transparent; color:inherit; padding:.45rem .65rem; font-size:.8rem; font-weight:500; text-align:left; cursor:pointer; }
+  .ws-task-menu-option[aria-selected=true] { background:#f1f2f4; font-weight:600; }
+  .ws-task-menu.is-dark .ws-task-menu-option[aria-selected=true] { background:#333338; }
+  .ws-task-menu-option:focus-visible { outline:2px solid #8498ab; outline-offset:-2px; }
+  .ws-task-menu-option > :last-child:not(.ws-task-option-label) { flex-shrink:0; }
+  .ws-task-menu .ws-task-menu-check { color:#059669; }
+  .ws-task-menu.is-dark .ws-task-menu-check { color:#6ee7b7; }
+  .project-workspace .ws-task-select-trigger:focus-visible { outline:2px solid #8498ab; outline-offset:2px; border-radius:999px; }
+  @media(prefers-reduced-motion:reduce) { .ws-task-menu { animation:none; } .ws-task-chevron { transition:none!important; } }
+  .ws-task-pager { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.35rem; padding:.65rem .75rem; border-top:1px solid #f0f0f1; }
+  .dark .ws-task-pager { border-color:#3f3f46; }
+  .ws-task-list-panel > .ws-task-pager { padding:.75rem 1rem; }
+  @container workspace-content (min-width:20rem) {
+    .ws-task-list-item { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .ws-task-list-item .ws-task-name,.ws-task-list-item .ws-task-meta { grid-column:1/-1; }
+  }
+  @container workspace-content (min-width:28rem) {
+    .ws-task-column-body.is-focused { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @container workspace-content (min-width:34rem) {
+    .ws-task-board:not(.is-focused) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .ws-task-list-item .ws-task-name { grid-column:1; }
+    .ws-task-list-item .ws-task-meta { grid-column:2; }
+  }
+  @container workspace-content (min-width:52rem) {
+    .ws-task-list-item,.ws-task-list-head { grid-template-columns:minmax(0,1.5fr) minmax(0,.85fr) minmax(0,1fr) minmax(0,.85fr); gap:1.1rem; padding:.95rem 1.15rem; }
+    .ws-task-list-item :is(.ws-task-name,.ws-task-meta,.ws-task-person,.ws-task-status) { grid-column:auto; }
+    .ws-task-list-head { display:grid; align-items:center; color:#71717a; font-size:.72rem; font-weight:600; background:#fafafa; border-bottom:1px solid #ededee; }
+    .dark .ws-task-list-head { color:#a1a1aa; background:#202023; border-color:#35353a; }
+    .ws-task-column-body.is-focused { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  }
+  @container workspace-content (min-width:65rem) {
+    .ws-task-board:not(.is-focused) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  }
+
+
+  /* Dashboard loading language: one ghost header, one rounded rabbit card. */
+  .project-workspace, .rf-workspace-file-dialog { --rf-workspace-rabbit-eye:#fff; }
+  .dark .project-workspace, .dark .rf-workspace-file-dialog { --rf-workspace-rabbit-eye:#18181b; }
+  .project-workspace .workspace-card { box-shadow:none; }
+  .project-workspace .workspace-card:hover { transform:none; box-shadow:none; }
+  .ws-rabbit-inline { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; vertical-align:middle; }
+  .ws-loading-layout { min-width:0; display:flex; flex-direction:column; gap:.875rem; }
+  .ws-loading-layout.is-page { min-height:max(320px,calc(100dvh - 11rem)); }
+  .ws-ghost-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; padding:1rem; min-height:100px; }
+  .ws-ghost-identity { display:flex; align-items:center; gap:.875rem; flex:1 1 14rem; min-width:0; }
+  .ws-ghost-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; flex:1 1 100%; }
+  .ws-ghost-shape { display:block; background:#e7e7ea; border-radius:9999px; animation:wsGhostPulse 1.65s ease-in-out infinite; }
+  .dark .ws-ghost-shape { background:#343438; }
+  @keyframes wsGhostPulse { 0%,100% { opacity:.65; } 50% {opacity:1;} }
+  .ws-rabbit-card { display:flex; align-items:center; justify-content:center; flex:1 0 auto; min-height:190px; width:100%; padding:1.5rem; }
+  .ws-rabbit-status { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.8rem; text-align:center; }
+  .ws-rabbit-status > span { display:flex; align-items:center; justify-content:center; min-height:54px; }
+  .ws-loading-layout:not(.is-page) .ws-rabbit-card { min-height:clamp(190px,34dvh,340px); }
+  .ws-loading-layout.is-page .ws-rabbit-card { min-height:240px; }
+  @media(min-width:768px) {
+    .ws-ghost-header { padding:1.25rem; min-height:120px; }
+    .ws-ghost-actions { display:flex; flex:0 1 auto; width:auto; }
+    .ws-ghost-actions > span { width:116px; }
+    .ws-loading-layout.is-page .ws-rabbit-card { min-height:320px; }
+  }
+  @media(prefers-reduced-motion:reduce) { .ws-ghost-shape {animation:none!important;} }
+  .project-workspace [aria-busy="true"]:disabled { cursor:wait; }
+  .project-workspace .ws-rabbit-refresh { gap:.4rem; }
+  .project-workspace .ws-rabbit-refresh[aria-busy="true"] { opacity:1; }
+  .ws-tab-error { min-height:180px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.8rem; padding:1.25rem; text-align:center; }
+
 
   /* Compact request cards: status and actions never compete for the same row. */
   .rf-team-request-row { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:10px; padding:12px; }
@@ -170,10 +332,6 @@ const workspaceStyles = `
     transition:transform 180ms var(--rf-sidebar-ease),opacity 180ms ease;
   }
   .workspace-sidebar-toggle:active .rf-sidebar-toggle-icon { transform:scale(.92); }
-  @media (hover:hover) {
-    .workspace-sidebar-toggle:hover .rf-sidebar-toggle-icon { transform:translateX(1px); }
-    .workspace-sidebar-toggle[aria-expanded="true"]:hover .rf-sidebar-toggle-icon { transform:translateX(-1px); }
-  }
   @media(min-width:640px) { .workspace-quick-nav-shell { padding-bottom:20px; } }
   @container workspace (min-width: 60rem) {
     .project-workspace .workspace-quick-nav-shell {
@@ -494,10 +652,8 @@ const workspaceStyles = `
     min-width:136px;min-height:44px;gap:6px;background:#fff;border-color:#e1e4e8;color:#3d5875;
     --rf-workspace-refresh-eye:#fff;
   }
-  .project-workspace .workspace-hero-refresh:hover:not(:disabled){background:#f6f8fa;border-color:#cdd5dd;}
   .project-workspace .workspace-hero-refresh[aria-busy=true]{opacity:1;cursor:wait;background:#fff;border-color:#d7dfe7;color:#3d5875;}
   .dark .project-workspace .workspace-hero-refresh{background:#232326;border-color:#3f3f46;color:#c8d8e9;--rf-workspace-refresh-eye:#232326;}
-  .dark .project-workspace .workspace-hero-refresh:hover:not(:disabled){background:#2c2c30;border-color:#52525b;}
   .dark .project-workspace .workspace-hero-refresh[aria-busy=true]{background:#232326;border-color:#455365;color:#c8d8e9;}
   .workspace-refresh-glyph{display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px;width:26px;height:24px;}
   .workspace-refresh-label{min-width:0;white-space:nowrap;font-weight:600;line-height:1.2;}
@@ -611,13 +767,13 @@ const workspaceStyles = `
    Design tokens — identical to the Group Submit page
 ------------------------------------------------------- */
 
-const cardRadius = 'rounded-[28px] sm:rounded-[34px]';
-const panelRadius = 'rounded-[26px] sm:rounded-[30px]';
+const cardRadius = 'rounded-[26px] sm:rounded-[32px]';
+const panelRadius = 'rounded-[22px] sm:rounded-[26px]';
 const insetCardRadius = panelRadius;
 
 const card = cn(
   cardRadius,
-  'workspace-card min-w-0 border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none',
+  'workspace-card min-w-0 border border-zinc-200 bg-white shadow-none dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none',
 );
 
 const insetSurface = 'border-zinc-200/90 bg-zinc-50/70 dark:border-zinc-700/60 dark:bg-zinc-800/40';
@@ -652,18 +808,18 @@ const buttonBase =
 const primaryButton = cn(
   buttonBase,
   focus,
-  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324a63] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
+  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582] ',
 );
 
 const neutralButton =
-  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/80';
+  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ';
 
 const secondaryButton = cn(buttonBase, focus, neutralButton, 'sm:px-4');
 
 const dangerButton = cn(
   buttonBase,
   focus,
-  'border border-zinc-200 bg-white text-rose-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-rose-300 sm:px-4',
+  'border border-zinc-200 bg-white text-rose-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-rose-300 sm:px-4',
 );
 
 const selectedButton =
@@ -855,6 +1011,7 @@ const KANBAN = [
 const TECH_STATUSES = [
   { value: 'planned', label: 'Planned' },
   { value: 'in_use', label: 'In use' },
+  { value: 'replaced', label: 'Replaced' },
 ];
 
 const LINK_TYPES = {
@@ -947,6 +1104,47 @@ function Avatar({ name, src, size = 28 }) {
   );
 }
 
+
+function WorkspaceBusy({ size=24, className='', eyeColor='var(--rf-workspace-rabbit-eye, #3d5875)' }) {
+  return <span aria-hidden="true" className={cn('ws-rabbit-inline',className)}><RunningRabbit size={size} running={true} eyeColor={eyeColor}/></span>;
+}
+
+function WorkspaceRefresh({ refreshing=false, onClick, disabled=false, iconOnly=false, label='Refresh', className='' }) {
+  return <RabbitRefreshButton refreshing={refreshing} disabled={disabled} onClick={onClick} label={label} busyLabel={label==='Retry'?'Retrying…':'Refreshing…'} refreshingLabel={label==='Retry'?'Retrying…':'Refreshing…'} iconOnly={iconOnly} size={iconOnly?24:28} eyeColor="var(--rf-workspace-rabbit-eye, #3d5875)" className={cn(secondaryButton,'ws-rabbit-refresh',iconOnly&&'!h-10 !w-10 !min-h-0 !shrink-0 !p-0',className)}/>;
+}
+
+function WorkspaceLoading({ label='Opening workspace…', page=false, ghost=page }) {
+  return <div className={cn('ws-loading-layout',page&&'is-page')} aria-busy="true">
+    {ghost&&<div aria-hidden="true" className={cn(card,'ws-ghost-header')}>
+      <div className="ws-ghost-identity">
+        <span className="ws-ghost-shape h-12 w-12 shrink-0 sm:h-16 sm:w-16"/>
+        <div className="min-w-0 flex-1 space-y-2.5"><span className="ws-ghost-shape h-5 w-4/5 max-w-[280px]"/><span className="ws-ghost-shape h-3 w-full max-w-[360px]"/></div>
+      </div>
+      <div className="ws-ghost-actions"><span className="ws-ghost-shape h-10"/><span className="ws-ghost-shape h-10"/></div>
+    </div>}
+    <section className={cn(card,'ws-rabbit-card')}>
+      <div className="ws-rabbit-status" role="status" aria-live="polite">
+        <WorkspaceBusy size={64} className="text-zinc-600 dark:text-zinc-300"/>
+        <p className={cn(heading,'text-sm leading-5')}>{label}</p>
+      </div>
+    </section>
+  </div>;
+}
+
+function WorkspaceLoadError({ label, onRetry, refreshing=false }) {
+  return <section className={cn(card,'ws-tab-error')} role="alert">
+    <AlertCircle size={26} className={ICON.red}/>
+    <p className={cn(heading,'text-sm')}>{label}</p>
+    <WorkspaceRefresh label="Retry" onClick={onRetry} refreshing={refreshing}/>
+  </section>;
+}
+
+async function refreshWorkspaceQueries(queries, successMessage='Workspace refreshed') {
+  const results=await Promise.allSettled(queries.map(run=>Promise.resolve().then(run)));
+  if(results.some(r=>r.status==='rejected'||r.value?.isError)) toast.error('Some data could not be refreshed. Please try again.');
+  else toast.success(successMessage);
+}
+
 function EmptyState({ icon: StateIcon, title, hint, tone = 'neutral' }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
@@ -1014,7 +1212,7 @@ function WorkspaceMetricStrip({ items, label }) {
       aria-label={label}
       className="workspace-desktop-stats min-w-0 border-t border-zinc-100 px-4 py-3 dark:border-zinc-700/60 sm:px-5"
     >
-      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
+      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-none dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
         <div
           className="workspace-metric-scroll rounded-[inherit] py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
           tabIndex={0}
@@ -1339,7 +1537,7 @@ function SidebarNavItem({ item, active, onClick, count, mobile }) {
           ? 'border-zinc-300 bg-zinc-100 font-semibold text-zinc-950 ring-1 ring-inset ring-zinc-200 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:ring-zinc-700'
           : mobile
             ? neutralButton
-            : 'border-transparent text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-800/60',
+            : 'border-transparent text-zinc-600 dark:text-zinc-400 ',
         focus,
       )}
     >
@@ -1437,74 +1635,6 @@ function WorkspaceSidebar({ activeTab, onSelect, counts, mobile = false, project
    Dialog
 ------------------------------------------------------- */
 
-function FileActionDialog({ action, onClose, onDelete, closing = false }) {
-  const dialogRef = useRef(null);
-  const isOpen = Boolean(action);
-
-  useLayoutEffect(() => {
-    if (!isOpen) return undefined;
-    const dialog = dialogRef.current;
-    const previous = document.activeElement;
-    const overflow = document.body.style.overflow;
-    if (dialog && !dialog.open) dialog.showModal();
-    document.body.style.overflow = 'hidden';
-    return () => {
-      if (dialog?.open) dialog.close();
-      document.body.style.overflow = overflow;
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
-    };
-  }, [isOpen]);
-
-  if (!action) return null;
-  const pending = action.status === 'pending';
-  const deleting = action.kind === 'delete';
-  const failed = action.status === 'error';
-  const title = pending
-    ? deleting ? 'Deleting file…' : 'Uploading file…'
-    : failed ? deleting ? 'Could not delete file' : 'Could not upload file'
-      : 'Delete this file?';
-
-  return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="workspace-file-action-title"
-      aria-describedby="workspace-file-action-message"
-      aria-busy={pending || closing}
-      data-closing={closing}
-      onCancel={(event) => { event.preventDefault(); if (!pending && !closing) onClose(); }}
-      onClick={(event) => { if (pending || closing || event.target !== event.currentTarget) return; const r=event.currentTarget.getBoundingClientRect(); if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)onClose(); }}
-      className="rf-workspace-file-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-[32px] border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/60 backdrop:backdrop-blur-[2px] dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white"
-    >
-      <div className="flex items-start gap-3 border-b border-zinc-100 px-5 py-4 dark:border-zinc-700/60 sm:px-6">
-        <span className={cn(iconBox, 'h-11 w-11')}>
-          {pending ? <Loader2 size={20} className="animate-spin" />
-            : deleting || failed ? <Trash2 size={20} className={ICON.red} /> : <AlertCircle size={20} className={ICON.violet} />}
-        </span>
-        <div className="min-w-0">
-          <h2 id="workspace-file-action-title" className="text-base font-bold text-zinc-950 dark:text-white">{title}</h2>
-          <p className={cn('mt-0.5 break-words text-sm', muted)}>{action.name}</p>
-        </div>
-      </div>
-      <div className="p-5 sm:p-6">
-        <p id="workspace-file-action-message" role={failed ? 'alert' : 'status'} className={cn('break-words text-sm leading-6', muted)}>
-          {action.message || (pending ? 'Please wait while the workspace finishes this action.' : 'This permanently removes the file from the project.')}
-        </p>
-        {!pending && (
-          <div className="workspace-file-actions mt-5 flex flex-wrap justify-end gap-2">
-            <button type="button" className={secondaryButton} disabled={closing} onClick={onClose}>{failed ? 'Close' : 'Cancel'}</button>
-            {deleting && (
-              <button type="button" onClick={onDelete} disabled={closing} className={cn(buttonBase, focus, 'border border-rose-600 bg-rose-600 text-white hover:bg-rose-700')}>
-                <Trash2 size={16} />
-                {failed ? 'Retry delete' : 'Delete file'}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </dialog>
-  );
-}
-
 function taskMovePayload(task, status, moverId) {
   const currentAssignee = task.assignee?.id ?? task.assigned_to;
   if (!currentAssignee && moverId && ['blocked', 'in_progress', 'completed'].includes(status)) {
@@ -1527,13 +1657,363 @@ const COLUMN_BORDER = {
 
 // Shared animated disclosure: content stays mounted during closing.
 function WorkspaceCollapse({ open, children, className = '' }) {
-  return <div className={cn('grid min-w-0 transition-[grid-template-rows,opacity,visibility] duration-300 ease-in-out motion-reduce:transition-none', className)} style={{gridTemplateRows:open?'1fr':'0fr',opacity:open?1:0,visibility:open?'visible':'hidden',transitionDelay:open?'0ms':'0ms,0ms,300ms'}} aria-hidden={!open}>
+  return <div className={cn('grid min-w-0 transition-[grid-template-rows,opacity,visibility] duration-300 ease-in-out motion-reduce:transition-none', className)} style={{gridTemplateRows:open?'1fr':'0fr',opacity:open?1:0,visibility:open?'visible':'hidden',transitionDelay:open?'0ms':'0ms,0ms,300ms'}} aria-hidden={!open} ref={node=>{if(node)node.inert=!open;}}>
     <div className="min-h-0 min-w-0 overflow-hidden">{children}</div>
   </div>;
 }
 function WorkspaceDisclosure({ className, triggerClassName, trigger, children }) {
   const [open,setOpen]=useState(false);
   return <div className={className}><button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className={cn(triggerClassName,'w-full text-left')}>{trigger}<ChevronDown size={15} className={cn('shrink-0 transition-transform duration-300 motion-reduce:transition-none',open&&'rotate-180')}/></button><WorkspaceCollapse open={open}>{children}</WorkspaceCollapse></div>;
+}
+
+/* Shared compact task presentation: both views keep the same task permissions,
+   mutation callbacks and status information. No network requests for pagination. */
+const TASK_LIST_PAGE_SIZE = 10;
+const TASK_COLUMN_PAGE_SIZE = 5;
+
+function WorkspaceTaskPager({ total, page, size, onChange }) {
+  const pages = Math.max(1, Math.ceil(total / size));
+  if (pages <= 1) return null;
+  const current = Math.min(page, pages - 1);
+  return <div className="ws-task-pager">
+    <span className={cn('text-xs tabular-nums',muted)} aria-live="polite">{current * size + 1}–{Math.min((current+1)*size,total)} of {total}</span>
+    <div className="flex shrink-0 items-center gap-1.5">
+      <button type="button" aria-label="Previous task page" disabled={current===0} className={cn(iconButton,'!h-9 !w-9')} onClick={()=>onChange(current-1)}><ChevronDown size={14} className="rotate-90"/></button>
+      <button type="button" aria-label="Next task page" disabled={current>=pages-1} className={cn(iconButton,'!h-9 !w-9')} onClick={()=>onChange(current+1)}><ChevronDown size={14} className="-rotate-90"/></button>
+    </div>
+  </div>;
+}
+
+// A single, accessible button and a floating option menu: no native select nested in a pill.
+function WorkspaceTaskSelect({ value, options, onChange, disabled, busy, label, busyLabel, tone }) {
+  const [open,setOpen]=useState(false);
+  const [placement,setPlacement]=useState(null);
+  const trigger=useRef(null),menu=useRef(null);
+  const id=useId();
+  const selected=options.find(option=>String(option.value)===String(value));
+  const close=(restore=false)=>{setOpen(false);if(restore)trigger.current?.focus({preventScroll:true});};
+  useEffect(()=>{
+    if(!open)return;
+    const position=()=>{
+      const r=trigger.current?.getBoundingClientRect();
+      if(!r)return;
+      if(r.bottom<0||r.top>window.innerHeight){close();return;}
+      const margin=10, gap=6, width=Math.min(Math.max(r.width,210),window.innerWidth-margin*2);
+      const below=window.innerHeight-r.bottom-gap-margin,above=r.top-gap-margin;
+      const up=below<Math.min(300,options.length*44+12)&&above>below;
+      const maxHeight=Math.min(300,Math.max(40,up?above:below));
+      setPlacement({left:Math.max(margin,Math.min(r.left,window.innerWidth-width-margin)),width,maxHeight,
+        ...(up?{bottom:window.innerHeight-r.top+gap}:{top:r.bottom+gap}),dark:Boolean(trigger.current?.closest('.dark'))});
+    };
+    position();
+    const outside=e=>{if(!trigger.current?.contains(e.target)&&!menu.current?.contains(e.target))close();};
+    window.addEventListener('resize',position);window.addEventListener('scroll',position,true);
+    document.addEventListener('pointerdown',outside);document.addEventListener('focusin',outside);
+    return()=>{window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside);};
+  },[open,options.length]);
+  useEffect(()=>{if(open&&placement&&menu.current&&!menu.current.contains(document.activeElement)) {
+    (menu.current.querySelector('[aria-selected="true"]')||menu.current.querySelector('[role="option"]'))?.focus();
+  }},[open,Boolean(placement)]);
+  useEffect(()=>{if(disabled||busy)setOpen(false);},[disabled,busy]);
+  const show=()=>{setPlacement(null);setOpen(true);};
+  const keydown=e=>{
+    const nodes=Array.from(menu.current?.querySelectorAll('[role="option"]')||[]);
+    const active=nodes.indexOf(document.activeElement);
+    if(e.key==='Escape'){e.preventDefault();close(true);}
+    else if(e.key==='Tab'){close(true);}
+    else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+      e.preventDefault();
+      const next=e.key==='Home'?0:e.key==='End'?nodes.length-1:(active+(e.key==='ArrowDown'?1:-1)+nodes.length)%nodes.length;
+      nodes[next]?.focus();
+    }
+  };
+  return <>
+    <button ref={trigger} type="button" className="ws-task-select-trigger" data-tone={tone} aria-label={`${label} · ${busy?(busyLabel||'Updating…'):(selected?.label||'Select')}`} title={selected?.label||label}
+      aria-haspopup="listbox" aria-expanded={open} aria-controls={open?id:undefined} disabled={disabled||busy} aria-busy={Boolean(busy)}
+      onClick={()=>open?close():show()} onKeyDown={e=>{if(!open&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();show();}}}>
+      {busy?<WorkspaceBusy size={22}/>:selected?.visual}
+      <span className="ws-task-option-label">{busy?(busyLabel||'Updating…'):(selected?.label||label)}</span>
+      <ChevronDown size={14} className="ws-task-chevron"/>
+    </button>
+    {open&&placement&&createPortal(
+      <div ref={menu} id={id} role="listbox" aria-label={label} onKeyDown={keydown}
+        className={cn('ws-task-menu',placement.dark&&'is-dark dark')}
+        style={{left:placement.left,width:placement.width,maxHeight:placement.maxHeight,top:placement.top,bottom:placement.bottom}}>
+        {options.map(option=><button type="button" key={option.value} role="option" tabIndex={-1}
+          aria-selected={String(option.value)===String(value)} className="ws-task-menu-option"
+          onClick={()=>{close(true);if(String(option.value)!==String(value))onChange(option.value);}}>
+          {option.visual}<span className="ws-task-option-label">{option.label}</span>
+          {String(option.value)===String(value)&&<CheckCircle2 size={15} className="ws-task-menu-check"/>}
+        </button>)}
+      </div>,document.body)}
+  </>;
+}
+
+function WorkspaceTaskItem({ task, members, isLeader, canMove, avatarFor, updateTaskMutation, onOpen, onMove }) {
+  const pr=PRIORITY[task.priority]||PRIORITY.medium, due=relativeDue(task.due_date);
+  const pending=updateTaskMutation.isPending&&updateTaskMutation.variables?.taskId===task.id?updateTaskMutation.variables.data:null;
+  const assigning=Boolean(pending&&!pending.status&&Object.prototype.hasOwnProperty.call(pending,'assigned_to'));
+  const moving=Boolean(pending?.status);
+  const status=KANBAN.find(c=>c.id===task.status);
+  const statusStyle=TASK_STATUS_STYLE[task.status]||TASK_STATUS_STYLE.todo;
+  const statusTone=task.status==='completed'?'green':task.status==='in_progress'?'sky':task.status==='blocked'?'red':'gray';
+  const assigneeId=String(task.assignee?.id??task.assigned_to??'');
+  const assigneeMember=members.find(m=>String(m.student_id)===assigneeId);
+  const assigneeName=task.assignee?.full_name||assigneeMember?.student?.full_name||(assigneeId?'Assigned member':'Unassigned');
+  const unassignedVisual=<span className={cn(iconBox,'h-6 w-6')}><UserPlus size={13} className={EMPTY_ICON}/></span>;
+  const avatar=<Avatar name={assigneeName} src={avatarFor(assigneeId,task.assignee||assigneeMember?.student)} size={24}/>;
+  const assigneeOptions=[{value:'',label:'Unassigned',visual:unassignedVisual},
+    ...members.map(m=>({value:String(m.student_id),label:m.student?.full_name||'Member',visual:<Avatar name={m.student?.full_name} src={avatarFor(m.student_id,m.student)} size={24}/>})),
+    ...(assigneeId&&!assigneeMember?[{value:assigneeId,label:assigneeName,visual:avatar}]:[])];
+  const statusOptions=[...(!status?[{value:task.status||'',label:String(task.status||'Unknown')}]:[]),
+    ...KANBAN.map(col=>{const style=TASK_STATUS_STYLE[col.id];const Glyph=style.icon;return {value:col.id,label:col.label,visual:<Glyph size={15} className={ICON[style.tone]}/>};})];
+  return <article className="ws-task-list-item">
+    <div className="ws-task-name">
+      <span className={cn(iconBox,'h-9 w-9')}><CheckSquare size={16} className={ICON[statusStyle.tone]}/></span>
+      <div className="ws-task-name-copy">
+        <button type="button" title={task.title} onClick={()=>onOpen(task.id)} className="ws-task-title-button text-left text-sm font-semibold text-zinc-950 dark:text-white">{task.title||'Untitled task'}</button>
+        {task.description&&<p className={cn('ws-task-desc text-xs',muted)} title={task.description}>{task.description}</p>}
+      </div>
+    </div>
+    <div className="ws-task-meta">
+      <Pill tone={pr.tone} className="!ring-0 !px-2.5 !py-1 text-[10px] uppercase">{pr.label}</Pill>
+      {due&&<Pill tone={task.status==='completed'?'gray':due.tone} icon={Clock} className="!ring-0 !px-2 !py-1 text-[10px]">{task.status==='completed'?formatDate(task.due_date):due.text}</Pill>}
+    </div>
+    <div className="ws-task-person">
+      {isLeader?<WorkspaceTaskSelect value={assigneeId} options={assigneeOptions} label={`Assign: ${task.title}`} disabled={updateTaskMutation.isPending} busy={assigning} busyLabel="Assigning…" onChange={value=>updateTaskMutation.mutate({taskId:task.id,data:{assigned_to:value||null}})}/>
+      :<div className="flex min-w-0 items-center gap-2">{assigneeId?avatar:unassignedVisual}<span title={assigneeName} className="min-w-0 truncate text-xs font-medium">{assigneeName}</span></div>}
+    </div>
+    <div className="ws-task-status">
+      {canMove?<WorkspaceTaskSelect value={task.status||''} options={statusOptions} tone={statusTone} label={`Change status: ${task.title}`} disabled={updateTaskMutation.isPending} busy={moving} busyLabel="Moving…" onChange={value=>onMove(task,value)}/>
+      :<Pill tone={statusTone} icon={statusStyle.icon} className="!ring-0">{status?.label||String(task.status||'Unknown')}</Pill>}
+    </div>
+  </article>;
+}
+
+// Restore the original Kanban card actions instead of forcing list dropdowns into cards.
+function WorkspaceTaskCardItem({task:t,members,isLeader,canMove,avatarFor,updateTaskMutation,onOpen,onMove}) {
+  const [menuOpen,setMenuOpen]=useState(false);
+  const pr=PRIORITY[t.priority]||PRIORITY.medium;
+  const due=relativeDue(t.due_date);
+  const pendingUpdate=updateTaskMutation.isPending&&updateTaskMutation.variables?.taskId===t.id?updateTaskMutation.variables.data:null;
+  const assigning=Boolean(pendingUpdate&&!pendingUpdate.status&&'assigned_to' in pendingUpdate);
+  const assigneeId=t.assignee?.id??t.assigned_to;
+  const assigneeMember=members.find(m=>String(m.student_id)===String(assigneeId));
+  const assigneeName=t.assignee?.full_name||assigneeMember?.student?.full_name||'Assigned member';
+  return (
+    <div
+      className={cn(
+        insetCardRadius,
+        'relative border p-3.5',
+        menuOpen
+          ? 'z-10 border-zinc-400 bg-white shadow-lg ring-4 ring-zinc-500/10 dark:border-zinc-500 dark:bg-zinc-800'
+          : cn(insetSurface),
+      )}
+    >
+      <div className="flex items-start justify-between gap-2 border-b border-zinc-200/80 pb-2.5 dark:border-zinc-700/60">
+        <button type="button" onClick={() => onOpen(t.id)} className="min-w-0 [overflow-wrap:anywhere] text-left text-sm font-bold leading-snug text-zinc-950 dark:text-white">{t.title}</button>
+        <Pill tone={pr.tone} className="shrink-0 px-2 py-0.5 text-[10px] uppercase">{pr.label}</Pill>
+      </div>
+      {t.description && <p className={cn('mt-2 line-clamp-2 text-xs leading-5', muted)}>{t.description}</p>}
+      {due && (
+        <div className="mt-2">
+          <Pill tone={due.tone} icon={Clock} className="px-2.5 py-0.5 text-[10px]">{due.text}</Pill>
+        </div>
+      )}
+      <div className="mt-3 flex flex-col gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {assigneeId ? (
+            <>
+              <Avatar name={assigneeName} src={avatarFor(assigneeId, t.assignee || assigneeMember?.student)} size={24} />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{assigneeName}</span>
+            </>
+          ) : (
+            <>
+              <span className={cn(iconBox, 'h-6 w-6')}><UserPlus size={12} className={EMPTY_ICON} /></span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-400">Unassigned</span>
+            </>
+          )}
+        </div>
+        {isLeader && (
+          <button
+            type="button"
+            onClick={() => setMenuOpen(open=>!open)}
+            disabled={updateTaskMutation.isPending}
+            aria-expanded={menuOpen}
+            aria-busy={Boolean(assigning)}
+            className={cn(buttonBase, focus, menuOpen ? selectedButton : neutralButton, 'min-h-9 w-full px-3.5 text-xs')}
+          >
+            {assigning && menuOpen ? null : assigning ? <WorkspaceBusy size={20}/> : <UserPlus size={14} />}
+            {assigning ? 'Assigning…' : assigneeId ? 'Reassign' : 'Assign'}
+          </button>
+        )}
+      </div>
+
+      {/* Assign panel */}
+      {isLeader && <WorkspaceCollapse open={menuOpen}>
+        <div className="mt-3 rounded-[24px] border border-zinc-200 bg-zinc-50/80 p-1.5 dark:border-zinc-700/60 dark:bg-zinc-900/60">
+          <div className="mb-1 flex items-center justify-between px-2 py-1">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">Assign to</span>
+            <button type="button" aria-label="Close assignment options" className={cn(iconButton, 'h-7 w-7')} onClick={() => setMenuOpen(false)}>
+              <X size={12} className="text-zinc-400" />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: null } }, {onSuccess:()=>setMenuOpen(false)})}
+            disabled={updateTaskMutation.isPending}
+            className={cn(buttonBase, focus, 'min-h-10 w-full justify-start border border-transparent px-2.5 text-left text-xs ')}
+          >
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-200 text-[10px] dark:bg-zinc-700">—</span>
+            Unassigned
+            {assigning && pendingUpdate.assigned_to === null && <WorkspaceBusy size={20} className="ml-auto"/>}
+          </button>
+          {members.map((m) => (
+            <button
+              key={m.student_id}
+              type="button"
+              onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: m.student_id } }, {onSuccess:()=>setMenuOpen(false)})}
+              disabled={updateTaskMutation.isPending}
+              className={cn(buttonBase, focus, 'min-h-10 w-full justify-start border border-transparent px-2.5 text-left text-xs ')}
+            >
+              <Avatar name={m.student?.full_name} src={avatarFor(m.student_id, m.student)} size={24} />
+              <span className="truncate">{m.student?.full_name || 'Member'}</span>
+              {assigning && pendingUpdate.assigned_to === m.student_id ? (
+                <WorkspaceBusy size={20} className="ml-auto"/>
+              ) : String(assigneeId) === String(m.student_id) && (
+                <CheckCircle2 size={13} className={cn('ml-auto', ICON.emerald)} />
+              )}
+            </button>
+          ))}
+        </div>
+      </WorkspaceCollapse>}
+
+      {canMove && (
+        <div className="mt-3 border-t border-zinc-200/80 pt-2.5 dark:border-zinc-700/60">
+          <p className={cn('mb-1.5 text-[10px] font-semibold uppercase tracking-wide', muted)}>Move to</p>
+          <div className="flex flex-wrap gap-1.5">
+            {KANBAN.filter((status) => status.id !== t.status).map((status) => {
+              const { icon: StatusIcon, tone } = TASK_STATUS_STYLE[status.id];
+              const moving = pendingUpdate?.status === status.id;
+              return (
+                <button
+                  key={status.id}
+                  type="button"
+                  aria-label={`Move to ${status.label}`}
+                  aria-busy={moving}
+                  disabled={updateTaskMutation.isPending}
+                  onClick={() => onMove(t,status.id)}
+                  className={cn(buttonBase, focus, neutralButton, 'min-h-8 gap-1.5 px-3 py-1 text-[11px] sm:px-3 sm:text-xs')}
+                >
+                  {moving ? <WorkspaceBusy size={20}/> : <StatusIcon size={12} className={ICON[tone]} />}
+                  {status.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WorkspaceTaskColumn({ column, tasks, focused, taskProps }) {
+  const [page,setPage] = useState(0);
+  const scrollRef = useRef(null);
+  const pages=Math.max(1,Math.ceil(tasks.length/TASK_COLUMN_PAGE_SIZE));
+  const current=Math.min(page,pages-1);
+  useEffect(()=>{if(page!==current)setPage(current);},[page,current]);
+  const ColIcon=COLUMN_ICON[column.id]||ListChecks;
+  const changePage=next=>{setPage(next);scrollRef.current?.scrollTo({top:0,behavior:'auto'});};
+  return <section className={cn('ws-task-column min-w-0 border bg-white dark:bg-zinc-900',cardRadius,COLUMN_BORDER[column.id]||'border-zinc-200 dark:border-zinc-700')}>
+    <header className="flex items-center gap-2 border-b border-zinc-100 px-3 py-3 dark:border-zinc-700/60">
+      <span className={cn(iconBox,'h-9 w-9')}><ColIcon size={17} className={ICON[column.tone]}/></span>
+      <div className="min-w-0 flex-1"><h3 className="truncate text-xs font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100">{column.label}</h3><p className={cn('text-[10px] font-medium',muted)}>{tasks.length} {tasks.length===1?'task':'tasks'}</p></div>
+      <span aria-label={`${tasks.length} tasks`} className={cn('rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums',neutralBadge)}>{tasks.length}</span>
+    </header>
+    {tasks.length?<div ref={scrollRef} className={cn('ws-task-column-body',focused&&'is-focused')} tabIndex={0} aria-label={`${column.label} tasks`}>
+      {tasks.slice(current*TASK_COLUMN_PAGE_SIZE,(current+1)*TASK_COLUMN_PAGE_SIZE).map(task=><WorkspaceTaskCardItem key={task.id} {...taskProps} task={task} canMove={taskProps.canMoveTask(task)}/>)}
+    </div>:<div className="ws-task-column-empty"><span className={cn(iconBox,'h-9 w-9')}><ColIcon size={16} className={ICON[column.tone]}/></span><p className={cn('text-xs',muted)}>{column.empty}</p></div>}
+    <WorkspaceTaskPager total={tasks.length} page={current} size={TASK_COLUMN_PAGE_SIZE} onChange={changePage}/>
+  </section>;
+}
+
+function WorkspaceTaskList({ tasks, taskProps }) {
+  const [page,setPage]=useState(0);
+  const pages=Math.max(1,Math.ceil(tasks.length/TASK_LIST_PAGE_SIZE));
+  const current=Math.min(page,pages-1);
+  useEffect(()=>{if(page!==current)setPage(current);},[page,current]);
+  return <section className={cn(card,'ws-task-list-panel')}>
+    <div className="ws-task-list-head" aria-hidden="true"><span>Task name</span><span>Priority / due</span><span>Assignee</span><span>Status</span></div>
+    <div className="ws-task-list-body">
+      {tasks.slice(current*TASK_LIST_PAGE_SIZE,(current+1)*TASK_LIST_PAGE_SIZE).map(task=><WorkspaceTaskItem key={task.id} {...taskProps} task={task} canMove={taskProps.canMoveTask(task)}/>)}
+    </div>
+    <WorkspaceTaskPager total={tasks.length} page={current} size={TASK_LIST_PAGE_SIZE} onChange={setPage}/>
+  </section>;
+}
+
+// Keep short requests visible for a moment without delaying their start or
+// adding another network request. Errors follow the same inline feedback path.
+async function withResourceFeedback(request,minMs=320) {
+  const started=Date.now();
+  try{return await request();}
+  finally{const remaining=minMs-(Date.now()-started);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));}
+}
+function ResourceRemoveButton({name,busy,disabled,onClick}) {
+  return <button type="button" className={cn(dangerButton,'ws-res-icon-action',busy&&'!opacity-100 !cursor-wait')}
+    aria-label={busy?'Removing '+name:'Remove '+name} title={busy?'Removing…':'Remove '+name} aria-busy={Boolean(busy)}
+    disabled={disabled||busy} onClick={onClick}>
+    {busy?<WorkspaceBusy size={25}/>:<Trash2 size={15}/>}
+  </button>;
+}
+const RESOURCE_PAGE_SIZE=6;
+const EMPTY_LINK={label:'',url:'',link_type:'github',description:''};
+const technologyName=item=>item?.technology?.name||item?.custom_name||'Unknown technology';
+const technologyId=item=>item?.technology?.id??item?.technology_id; // API expects catalog ID, not the project join-row ID.
+const technologyTone=status=>status==='planned'?'amber':status==='in_use'||status==='used'?'green':'gray';
+const technologyLabel=status=>TECH_STATUSES.find(option=>option.value===status)?.label||String(status||'Unknown').replaceAll('_',' ');
+const validResourceUrl=value=>{try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)&&Boolean(url.hostname)&&!url.username&&!url.password?url.href:null;}catch{return null;}};
+function ResourceIdentity({icon:Glyph,tone,title,subtitle,children}) {
+  return <div className="ws-res-identity"><span className={cn(iconBox,'h-9 w-9')}><Glyph size={17} className={ICON[tone]||ICON.neutral}/></span><div className="ws-res-copy"><p className="ws-res-name text-zinc-950 dark:text-white" title={title}>{title}</p>{subtitle&&<p className={cn('mt-0.5 break-words text-xs',muted)}>{subtitle}</p>}{children}</div></div>;
+}
+function ResourcePanel({title,icon:Glyph,tone='violet',total,rows,renderRow,filter,filterKey='',filterActive=false,onClear,compose,composeLabel='Add',composePending=false,action,emptyTitle,emptyHint,allowCards=true,pageSize=RESOURCE_PAGE_SIZE}) {
+  const [view,setView]=useState('list'),[filtersOpen,setFiltersOpen]=useState(false),[composeOpen,setComposeOpen]=useState(false),[page,setPage]=useState(0);
+  useEffect(()=>setPage(0),[filterKey,view]);
+  const current=Math.min(page,Math.max(0,Math.ceil(rows.length/pageSize)-1));
+  return <section className={cn(card,'ws-res-panel')}>
+    <header className="ws-res-header">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5"><span className={cn(iconBox,'h-10 w-10')}><Glyph size={19} className={ICON[tone]}/></span><div className="min-w-0"><h2 className={cn('text-base',heading)}>{title}</h2><p className={cn('text-xs tabular-nums',muted)}>{rows.length===total?total:`${rows.length} of ${total}`} {total===1?'item':'items'}</p></div></div>
+      <div className="ws-res-toolbar">
+        {allowCards&&<div className="ws-task-view-toggle" role="group" aria-label={title+' layout'}><button type="button" aria-pressed={view==='list'} onClick={()=>setView('list')} className={cn('text-xs font-semibold',focus)}><ListChecks size={14}/> List</button><button type="button" aria-pressed={view==='cards'} onClick={()=>setView('cards')} className={cn('text-xs font-semibold',focus)}><Layers size={14}/> Cards</button></div>}
+        {filter&&<button type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(v=>!v)} className={cn(secondaryButton,'!min-h-9 !px-3')}><SettingsSliders size={14} className={ICON.sky}/> Filter{filterActive&&<span className="h-2 w-2 rounded-full bg-sky-500"/>}<ChevronDown size={12} className={cn('transition-transform duration-300',filtersOpen&&'rotate-180')}/></button>}
+        {compose&&<button type="button" aria-expanded={composeOpen} disabled={composePending} onClick={()=>setComposeOpen(v=>!v)} className={cn(composeOpen?secondaryButton:primaryButton,'!min-h-9 !px-3')}>{composeOpen?<X size={15}/>:<Plus size={15}/>} {composeOpen?'Close':composeLabel}</button>}
+        {action}
+      </div>
+    </header>
+    {compose&&<WorkspaceCollapse open={composeOpen}><div className="ws-res-controls">{compose}</div></WorkspaceCollapse>}
+    {filter&&<WorkspaceCollapse open={filtersOpen}><div className="ws-res-controls"><div className="grid gap-2 sm:grid-cols-2">{filter}</div>{filterActive&&<button type="button" onClick={onClear} className={cn(secondaryButton,'mt-2 !min-h-9 !px-3')}><X size={13}/> Clear filters</button>}</div></WorkspaceCollapse>}
+    {filterActive&&!filtersOpen&&<div className="px-4 pb-2"><button type="button" onClick={onClear} className={cn(secondaryButton,'!min-h-8 !px-3')}><X size={13}/> Clear filters</button></div>}
+    {rows.length?<div className={cn('ws-res-collection',view==='cards'?'is-cards':'is-list')}>{rows.slice(current*pageSize,(current+1)*pageSize).map(item=><article key={item.id} className="ws-res-row">{renderRow(item)}</article>)}</div>:<div className="px-4 pb-3"><EmptyState icon={Glyph} tone={tone} title={emptyTitle} hint={emptyHint}/></div>}
+    <div className="ws-res-pager"><WorkspaceTaskPager total={rows.length} page={current} size={pageSize} onChange={setPage}/></div>
+  </section>;
+}
+function ResourceLinkFields({value,onChange,pending,disabled=false,onSubmit,editing=false}) {
+  const field=(key,label,placeholder,maxLength,type='text')=><label className="min-w-0"><span className={fieldLabel}>{label}</span><input type={type} className={workspaceField} value={value[key]||''} onChange={e=>onChange({...value,[key]:e.target.value})} placeholder={placeholder} maxLength={maxLength} disabled={pending} required={key==='label'||key==='url'}/></label>;
+  return <form className={cn('ws-res-form',!editing&&'is-link',editing&&'!border-0 !bg-transparent !p-0')} onSubmit={e=>{e.preventDefault();onSubmit();}}>
+    {field('label','Label','e.g. Source code',150)}
+    {field('url','URL','https://…',2048,'url')}
+    <label className="min-w-0"><span className={fieldLabel}>Type</span><select className={workspaceField} value={value.link_type} disabled={pending} onChange={e=>onChange({...value,link_type:e.target.value})}>{Object.entries(LINK_TYPES).map(([key,cfg])=><option key={key} value={key}>{cfg.label}</option>)}</select></label>
+    {field('description','Description','Optional',500)}
+    <button type="submit" className={cn(primaryButton,'ws-res-submit',pending&&'!opacity-100 !cursor-wait')} disabled={disabled||pending||!value.label.trim()||!validResourceUrl(value.url)} aria-busy={pending}>{pending?<WorkspaceBusy size={22}/>:editing?<Check size={15}/>:<Plus size={15}/>} {pending?(editing?'Saving…':'Adding…'):(editing?'Save changes':'Add link')}</button>
+  </form>;
+}
+function ResourceLinkEditDialog({value,onChange,onSave,onClose,pending}) {
+  const ref=useRef(null);
+  useLayoutEffect(()=>{const el=ref.current;const prior=document.activeElement;el.showModal();return()=>{if(el.open)el.close();prior?.focus?.({preventScroll:true});};},[]);
+  return <dialog ref={ref} aria-label="Edit project link" onCancel={e=>{e.preventDefault();if(!pending)onClose();}} className="rf-workspace-file-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[32px] border border-zinc-200 bg-white p-5 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/60 dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white">
+    <div className="mb-4 flex items-center gap-3"><span className={cn(iconBox,'h-10 w-10')}><PencilLine size={18} className={ICON.violet}/></span><h2 className="flex-1 font-bold">Edit project link</h2><button type="button" disabled={pending} onClick={onClose} className={iconButton} aria-label="Close"><X size={17}/></button></div>
+    <ResourceLinkFields value={value} onChange={onChange} pending={pending} onSubmit={onSave} editing/>
+  </dialog>;
 }
 
 function WorkspaceTeamRequests({ projectId, userId, members }) {
@@ -1624,14 +2104,14 @@ function WorkspaceTeamRequests({ projectId, userId, members }) {
   const displayed = rows.filter(r=>filter==='all'||(filter==='rejected'?rejected(r):filter==='closed'?r.status!=='pending'&&!rejected(r):r.status===filter));
   const pending = rows.filter(r=>r.status==='pending').length;
   const loading = accessQuery.isLoading || requests.query.isLoading || (canListInvites && invitations.isLoading);
-  const failed = requests.query.isError || (canListInvites && invitations.isError);
+  const failed = accessQuery.isError || requests.query.isError || (canListInvites && invitations.isError);
   const refreshing = accessQuery.isFetching || requests.query.isFetching || (canListInvites && invitations.isFetching);
   const tone = s => s === 'pending' ? 'amber' : ['accepted','approved'].includes(s) ? 'green' : ['rejected','declined','cancelled'].includes(s) ? 'red' : 'gray';
   const date = v => v && Number.isFinite(new Date(v).getTime()) ? new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : '—';
   return <section className={cn(card,'overflow-hidden px-4 py-3.5 sm:px-5 sm:py-4')}>
-    <div className="flex items-center gap-2 sm:gap-3"><span className={cn(iconBox,'h-10 w-10 shrink-0')}><UserPlus size={20} className={pending?ICON.sky:EMPTY_ICON}/></span><button type="button" aria-expanded={open} onClick={()=>{setOpen(!open);if(open)setInviteOpen(false);}} className="flex min-w-0 flex-1 items-center gap-2 text-left"><span className="min-w-0 flex-1"><span className="block font-bold text-zinc-950 dark:text-white">Team requests</span><span className={cn('block text-xs',muted)}>{rows.length} {rows.length===1?'request':'requests'} · {pending} pending</span></span><ChevronDown size={16} className={cn(muted,'transition-transform duration-300',open&&'rotate-180')}/></button><button type="button" aria-label="Refresh team requests" disabled={refreshing} onClick={()=>{accessQuery.refetch();requests.query.refetch();if(canListInvites) invitations.refetch();client.invalidateQueries({queryKey:['project',projectId]});}} className={cn(secondaryButton,'!h-10 !w-10 !min-h-0 !shrink-0 !p-0')}>{refreshing?<RunningRabbit size={26} eyeColor="var(--rf-workspace-refresh-eye)"/>:<RefreshCw size={17} className={ICON.emerald}/>}</button></div>
+    <div className="flex items-center gap-2 sm:gap-3"><span className={cn(iconBox,'h-10 w-10 shrink-0')}><UserPlus size={20} className={pending?ICON.sky:EMPTY_ICON}/></span><button type="button" aria-expanded={open} onClick={()=>{setOpen(!open);if(open)setInviteOpen(false);}} className="flex min-w-0 flex-1 items-center gap-2 text-left"><span className="min-w-0 flex-1"><span className="block font-bold text-zinc-950 dark:text-white">Team requests</span><span className={cn('block text-xs',muted)}>{rows.length} {rows.length===1?'request':'requests'} · {pending} pending</span></span><ChevronDown size={16} className={cn(muted,'transition-transform duration-300',open&&'rotate-180')}/></button><WorkspaceRefresh iconOnly label="Refresh team requests" refreshing={refreshing&&(!loading||!open)} disabled={loading||refreshing} onClick={()=>refreshWorkspaceQueries([()=>accessQuery.refetch(),()=>requests.query.refetch(),...(canListInvites?[()=>invitations.refetch()]:[]),()=>client.invalidateQueries({queryKey:['project',projectId]})],'Team requests refreshed')}/></div>
     <WorkspaceCollapse open={open}><div className="mt-2 space-y-3 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
-    {accessQuery.isError&&<div className="flex flex-wrap items-center justify-between gap-2"><p role="alert" className={cn('text-xs',muted)}>Unable to verify team permissions.</p><button type="button" onClick={()=>accessQuery.refetch()} className={cn(secondaryButton,'text-xs')}><RefreshCw size={15}/> Retry access</button></div>}
+    {accessQuery.isError&&<div className="flex flex-wrap items-center justify-between gap-2"><p role="alert" className={cn('text-xs',muted)}>Unable to verify team permissions.</p><WorkspaceRefresh label="Retry" refreshing={accessQuery.isFetching} onClick={()=>refreshWorkspaceQueries([()=>accessQuery.refetch()], "Access refreshed")}/></div>}
     {permissionReady&&canListInvites&&<div className={cn('flex items-center gap-2 text-xs leading-relaxed',muted)}>
       <Users size={16} className={canViewAllInvites?ICON.sky:EMPTY_ICON}/>
       <span>{canViewAllInvites?'Showing invitations sent by the whole team.':'Showing only your sent invitations.'}</span>
@@ -1643,11 +2123,11 @@ function WorkspaceTeamRequests({ projectId, userId, members }) {
       </button>
     </div>}
     {canInvite&&<>
-    <WorkspaceCollapse open={inviteOpen}><form className="space-y-3 rounded-[28px] border border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-700 dark:bg-zinc-800/30" onSubmit={e=>{e.preventDefault();setCandidate(null);lookup.mutate({reg:reg.trim(),roll:roll.trim()});}}><div className="grid gap-2 sm:grid-cols-2">{[[reg,setReg,'Registration number',UserCircle],[roll,setRoll,'Roll number',Hash]].map(([value,set,label,Glyph])=><label key={label} className="min-w-0 text-xs font-medium">{label}<span className="relative mt-1.5 block"><Glyph size={18} className={cn("pointer-events-none absolute left-4 top-1/2 -translate-y-1/2",value.trim()?ICON.sky:EMPTY_ICON)}/><input placeholder={label==='Roll number'?'Enter roll number':'Enter registration number'} required disabled={lookup.isPending||send.isPending} value={value} onChange={e=>{set(e.target.value);setCandidate(null);}} className={cn(workspaceField,"!pl-11 !pr-4")}/></span></label>)}</div><button disabled={lookup.isPending||send.isPending||!reg.trim()||!roll.trim()} className={cn(secondaryButton,'w-full sm:w-auto')} type="submit">{lookup.isPending?<RunningRabbit size={22} eyeColor="var(--rf-workspace-refresh-eye)"/>:<Search size={16} className={reg.trim()&&roll.trim()?ICON.sky:EMPTY_ICON}/>} {lookup.isPending?'Searching…':'Find member'}</button>{candidate&&<div className="flex flex-wrap items-center gap-3"><Avatar name={candidate.full_name} src={extractAvatarUrl(candidate)} size={42}/><div className="min-w-0 flex-1"><p className="font-semibold break-words">{candidate.full_name}</p><p className={cn('text-xs',muted)}>{reg} · {roll}</p></div><button type="button" disabled={send.isPending||String(candidate.id)===String(userId)||activeIds.has(String(candidate.id))||invites.some(r=>r.status==='pending'&&(!r.expires_at||new Date(r.expires_at).getTime()>Date.now())&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))} onClick={()=>send.mutate(candidate)} className={cn(secondaryButton,'!text-sky-600')}>{send.isPending?'Sending…':activeIds.has(String(candidate.id))?'Already a member':invites.some(r=>r.status==='pending'&&(!r.expires_at||new Date(r.expires_at).getTime()>Date.now())&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))?'Already invited':'Send invitation'}</button></div>}</form></WorkspaceCollapse></>}
+    <WorkspaceCollapse open={inviteOpen}><form className="space-y-3 rounded-[28px] border border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-700 dark:bg-zinc-800/30" onSubmit={e=>{e.preventDefault();setCandidate(null);lookup.mutate({reg:reg.trim(),roll:roll.trim()});}}><div className="grid gap-2 sm:grid-cols-2">{[[reg,setReg,'Registration number',UserCircle],[roll,setRoll,'Roll number',Hash]].map(([value,set,label,Glyph])=><label key={label} className="min-w-0 text-xs font-medium">{label}<span className="relative mt-1.5 block"><Glyph size={18} className={cn("pointer-events-none absolute left-4 top-1/2 -translate-y-1/2",value.trim()?ICON.sky:EMPTY_ICON)}/><input placeholder={label==='Roll number'?'Enter roll number':'Enter registration number'} required disabled={lookup.isPending||send.isPending} value={value} onChange={e=>{set(e.target.value);setCandidate(null);}} className={cn(workspaceField,"!pl-11 !pr-4")}/></span></label>)}</div><button disabled={lookup.isPending||send.isPending||!reg.trim()||!roll.trim()} className={cn(secondaryButton,'w-full sm:w-auto')} type="submit">{lookup.isPending?<WorkspaceBusy size={24}/>:<Search size={16} className={reg.trim()&&roll.trim()?ICON.sky:EMPTY_ICON}/>} {lookup.isPending?'Searching…':'Find member'}</button>{candidate&&<div className="flex flex-wrap items-center gap-3"><Avatar name={candidate.full_name} src={extractAvatarUrl(candidate)} size={42}/><div className="min-w-0 flex-1"><p className="font-semibold break-words">{candidate.full_name}</p><p className={cn('text-xs',muted)}>{reg} · {roll}</p></div><button type="button" disabled={send.isPending||String(candidate.id)===String(userId)||activeIds.has(String(candidate.id))||invites.some(r=>r.status==='pending'&&(!r.expires_at||new Date(r.expires_at).getTime()>Date.now())&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))} onClick={()=>send.mutate(candidate)} className={cn(secondaryButton,'!text-sky-600')}>{send.isPending?<><WorkspaceBusy size={24}/>Sending…</>:activeIds.has(String(candidate.id))?'Already a member':invites.some(r=>r.status==='pending'&&(!r.expires_at||new Date(r.expires_at).getTime()>Date.now())&&String(r.invitee_id??r.invitee?.id)===String(candidate.id))?'Already invited':'Send invitation'}</button></div>}</form></WorkspaceCollapse></>}
     <div className="min-w-0 max-w-full overflow-hidden rounded-full border border-zinc-200 dark:border-zinc-700"><div className="min-w-0 w-full overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{overflowX:"auto",touchAction:"pan-x pan-y"}}><div className="divide-x divide-zinc-200 py-1 dark:divide-zinc-700" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(160px,1fr))",width:"100%",minWidth:640}}>{[['all','Total',rows.length,Users,'sky'],['pending','Pending',pending,Clock,'amber'],['rejected','Rejected',rows.filter(rejected).length,X,'red'],['closed','Closed',rows.filter(r=>r.status!=='pending'&&!rejected(r)).length,CheckCircle2,'neutral']].map(([id,label,count,Glyph,t])=><button key={id} type="button" data-square-btn="true" aria-pressed={filter===id} onClick={()=>{setFilter(id);setLimit(3);}} className="flex items-center gap-2 whitespace-nowrap !rounded-none !border-0 !bg-transparent px-4 py-3 text-sm !shadow-none hover:!bg-transparent" style={{minWidth:160,borderRadius:0}}><Glyph size={17} className={count?ICON[t]:EMPTY_ICON}/><span className="shrink-0">{label}</span><span className="ml-auto shrink-0 font-semibold tabular-nums">{count}</span></button>)}</div></div></div>
-    {failed?<p role="alert" className="text-sm text-rose-600">Unable to load requests. Refresh to retry.</p>:loading?<div role="status" className={cn('flex items-center justify-center gap-2 py-6 text-sm',muted)}><RunningRabbit size={26} eyeColor="var(--rf-workspace-refresh-eye)"/> Loading requests…</div>:!displayed.length?<p className={cn('text-sm',muted)}>{filter==='pending'?'No pending requests.': 'No requests in this view.'}</p>:displayed.slice(0,limit).map(r=>{const person=r.kind==='invite'?r.invitee:r.kind==='sent'?r.owner:r.requester;const busy=requests.decision.isPending&&requests.decision.variables?.id===r.id;return <article key={r.kind+":"+r.id} className="rf-team-request-row rounded-[24px] border border-zinc-200 dark:border-zinc-700"><div className="rf-team-request-person"><Avatar name={person?.full_name||'Student'} src={extractAvatarUrl(person)} size={40}/><div className="min-w-0 flex-1"><div className="rf-team-request-name"><p className="break-words text-sm font-semibold leading-snug">{person?.full_name||'Student'}</p><span className="rf-team-request-status"><Pill className="!ring-0" tone={tone(r.status)} icon={r.status==='pending'?AlertCircle:['accepted','approved'].includes(r.status)?CheckCircle2:['rejected','declined'].includes(r.status)?X:Clock}>{String(r.status||'Unknown').replace(/^./,c=>c.toUpperCase())}</Pill></span></div><p className={cn('text-xs',muted)}>{[r.kind==='invite'?'Sent invitation':r.kind==='sent'?'My request':'Join request',person?.registration_number,person?.roll_number,person?.branch].filter(Boolean).join(' · ')}</p><div className={cn("mt-1 flex flex-wrap gap-x-3 text-xs",muted)}>{r.kind==='invite'&&<span className="min-w-0 break-words">Invited by: <strong className="font-semibold text-zinc-700 dark:text-zinc-200">{inviterName(r)}</strong></span>}<span>{r.kind==='invite'?'Invited':'Requested'}: {date(r.created_at)}</span>{r.responded_at&&<span>Responded: {date(r.responded_at)}</span>}</div></div></div><div className="rf-team-request-actions">{canDecide&&r.can_decide!==false&&r.kind==='incoming'&&r.status==='pending'&&!r.already_member&&<div className="rf-team-request-buttons"><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'approve'})} className={cn(secondaryButton,'flex-1 !text-emerald-600')}>{busy&&requests.decision.variables?.action==='approve'?'Approving…':'Approve'}</button><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'reject'})} className={cn(secondaryButton,'flex-1 !text-rose-600')}>{busy&&requests.decision.variables?.action==='reject'?'Rejecting…':'Reject'}</button></div>}{(r.kind==='sent'||(r.kind==='incoming'&&isCurrentLeader)||(r.kind==='invite'&&canManageOwnInvites&&ownsInvitation(r)&&!['accepted','approved'].includes(r.status)))&&<div className="rf-team-request-delete"><button type="button" disabled={hideInvite.isPending||requests.remove?.isPending||requests.decision.isPending|| (r.kind==='invite'?false:!requests.remove)} onClick={()=>r.kind==='invite'?hideInvite.mutate(r):requests.remove.mutate({id:r.id,direction:r.kind==='incoming'?'received':'sent'})} className={cn(secondaryButton,'!text-xs !text-rose-600')}>{(r.kind==='invite'?hideInvite.isPending&&hideInvite.variables?.id===r.id:requests.remove?.isPending&&requests.remove.variables?.id===r.id)?<><Loader2 size={15} className="animate-spin"/> Deleting…</>:<><Trash2 size={15}/> Delete</>}</button></div>}</div></article>})}
+    {failed?<p role="alert" className="text-sm text-rose-600">Unable to load requests. Refresh to retry.</p>:loading?<WorkspaceLoading label="Loading requests…" ghost={false}/>:!displayed.length?<p className={cn('text-sm',muted)}>{filter==='pending'?'No pending requests.': 'No requests in this view.'}</p>:displayed.slice(0,limit).map(r=>{const person=r.kind==='invite'?r.invitee:r.kind==='sent'?r.owner:r.requester;const busy=requests.decision.isPending&&requests.decision.variables?.id===r.id;return <article key={r.kind+":"+r.id} className="rf-team-request-row rounded-[24px] border border-zinc-200 dark:border-zinc-700"><div className="rf-team-request-person"><Avatar name={person?.full_name||'Student'} src={extractAvatarUrl(person)} size={40}/><div className="min-w-0 flex-1"><div className="rf-team-request-name"><p className="break-words text-sm font-semibold leading-snug">{person?.full_name||'Student'}</p><span className="rf-team-request-status"><Pill className="!ring-0" tone={tone(r.status)} icon={r.status==='pending'?AlertCircle:['accepted','approved'].includes(r.status)?CheckCircle2:['rejected','declined'].includes(r.status)?X:Clock}>{String(r.status||'Unknown').replace(/^./,c=>c.toUpperCase())}</Pill></span></div><p className={cn('text-xs',muted)}>{[r.kind==='invite'?'Sent invitation':r.kind==='sent'?'My request':'Join request',person?.registration_number,person?.roll_number,person?.branch].filter(Boolean).join(' · ')}</p><div className={cn("mt-1 flex flex-wrap gap-x-3 text-xs",muted)}>{r.kind==='invite'&&<span className="min-w-0 break-words">Invited by: <strong className="font-semibold text-zinc-700 dark:text-zinc-200">{inviterName(r)}</strong></span>}<span>{r.kind==='invite'?'Invited':'Requested'}: {date(r.created_at)}</span>{r.responded_at&&<span>Responded: {date(r.responded_at)}</span>}</div></div></div><div className="rf-team-request-actions">{canDecide&&r.can_decide!==false&&r.kind==='incoming'&&r.status==='pending'&&!r.already_member&&<div className="rf-team-request-buttons"><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'approve'})} className={cn(secondaryButton,'flex-1 !text-emerald-600')}>{busy&&requests.decision.variables?.action==='approve'?<><WorkspaceBusy size={20}/>Approving…</>:'Approve'}</button><button type="button" disabled={requests.decision.isPending} onClick={()=>requests.decision.mutate({id:r.id,action:'reject'})} className={cn(secondaryButton,'flex-1 !text-rose-600')}>{busy&&requests.decision.variables?.action==='reject'?<><WorkspaceBusy size={20}/>Rejecting…</>:'Reject'}</button></div>}{(r.kind==='sent'||(r.kind==='incoming'&&isCurrentLeader)||(r.kind==='invite'&&canManageOwnInvites&&ownsInvitation(r)&&!['accepted','approved'].includes(r.status)))&&<div className="rf-team-request-delete"><button type="button" disabled={hideInvite.isPending||requests.remove?.isPending||requests.decision.isPending|| (r.kind==='invite'?false:!requests.remove)} onClick={()=>r.kind==='invite'?hideInvite.mutate(r):requests.remove.mutate({id:r.id,direction:r.kind==='incoming'?'received':'sent'})} className={cn(secondaryButton,'!text-xs !text-rose-600')}>{(r.kind==='invite'?hideInvite.isPending&&hideInvite.variables?.id===r.id:requests.remove?.isPending&&requests.remove.variables?.id===r.id)?<><WorkspaceBusy size={21}/> Deleting…</>:<><Trash2 size={15}/> Delete</>}</button></div>}</div></article>})}
     {canViewRequests&&!canDecide&&incoming.some(r=>r.status==='pending')&&<p className={cn('text-xs',muted)}>Join request decisions are currently disabled.</p>}
-    {displayed.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+3)} className={cn(secondaryButton,'w-full')}>See more ({displayed.length-limit}) <ChevronDown size={14}/></button>}
+    {displayed.length>3&&<div className="flex flex-wrap items-center justify-between gap-2"><span className={cn('text-xs tabular-nums',muted)}>Showing {Math.min(limit,displayed.length)} of {displayed.length}</span><div className="ml-auto flex flex-wrap gap-2">{limit>3&&<button type="button" onClick={()=>setLimit(3)} className={secondaryButton}>Show less <ChevronDown size={14} className="rotate-180"/></button>}{displayed.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+3)} className={secondaryButton}>See more <ChevronDown size={14}/></button>}</div></div>}
     </div></WorkspaceCollapse>
   </section>;
 }
@@ -1706,17 +2186,40 @@ export default function ProjectWorkspace() {
       window.removeEventListener('resize',schedule);
     };
   },[projectId]);
-  const workspaceDirtyRef = useRef(false);
-  const setWorkspaceDirty = useCallback((dirty) => { workspaceDirtyRef.current = dirty; }, []);
+  const workspaceEditorRef = useRef(null);
+  const guardRef = useRef(null);
+  const [unsavedRequest,setUnsavedRequest] = useState(null);
+  const setWorkspaceDirty = useCallback((dirty, editor) => {
+    workspaceEditorRef.current = dirty ? (editor || {dirty:true}) : null;
+  }, []);
+  useEffect(()=>()=>{guardRef.current?.resolve(false);guardRef.current=null;},[projectId]);
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const resolvedTab = ALL_NAV_ITEMS.some(({ id }) => id === requestedTab) || ['list','forms','timeline','docs','reports','attachments','calendar','releases','archived','backlog','noticeboard'].includes(requestedTab) || requestedTab?.startsWith('view-') ? requestedTab : 'overview';
   const tab = resolvedTab;
-  const setTab = (nextTab, options = {}) => {
-    if (nextTab !== tab && workspaceDirtyRef.current && !options.force &&
-        !window.confirm('This workspace view has unsaved changes. Leave without saving?')) return false;
+  // Internal tab navigation uses an accessible app dialog, not window.confirm.
+  // checkOnly is an authorization step: the caller must still finish its mutation
+  // before switching tabs. Discard leaves the draft intact if that mutation fails.
+  const askUnsaved = () => {
+    const editor=workspaceEditorRef.current;
+    if(!editor?.dirty) return Promise.resolve(true);
+    if(guardRef.current) return Promise.resolve(false);
+    if(editor.isSaving?.()){toast.info('Please wait for the current save to finish.');return Promise.resolve(false);}
+    return new Promise(resolve=>{
+      const request={resolve,save:editor.save};
+      guardRef.current=request;setUnsavedRequest(request);
+    });
+  };
+  const finishUnsaved = useCallback((allowed)=>{
+    const request=guardRef.current;
+    if(!request)return;
+    guardRef.current=null;setUnsavedRequest(null);request.resolve(allowed);
+  },[]);
+  const setTab = async (nextTab, options = {}) => {
+    if (nextTab !== tab && !options.force && !(await askUnsaved())) return false;
     if (options.checkOnly) return true;
-    if (nextTab !== tab) workspaceDirtyRef.current = false;
+    if (nextTab === tab) return true;
+    workspaceEditorRef.current = null;
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
       if (nextTab === 'overview') next.delete('tab');
@@ -1747,12 +2250,14 @@ export default function ProjectWorkspace() {
   const [taskSearch, setTaskSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [taskView,setTaskView] = useState('list');
+  const [taskFiltersOpen,setTaskFiltersOpen] = useState(false);
+  const taskFiltersId=useId();
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskAssignee, setNewTaskAssignee] = useState('');
   const [newTaskPriority, setNewTaskPriority] = useState('medium');
-  const [assignMenuTaskId, setAssignMenuTaskId] = useState(null);
   const [focusedColumn, setFocusedColumn] = useState('all');
+  useEffect(()=>{setTaskFiltersOpen(false);},[projectId,tab]);
   const [refreshing, setRefreshing] = useState(false);
   const [copiedKey, setCopiedKey] = useState(null);
 
@@ -1782,23 +2287,27 @@ export default function ProjectWorkspace() {
   const [techStatus, setTechStatus] = useState('');
   const [newTech, setNewTech] = useState({ name: '', usage_status: 'planned' });
   const [linkType, setLinkType] = useState('');
-  const [activitySearch, setActivitySearch] = useState('');
-  const [fileAction, setFileAction] = useState(null);
-  const [fileActionClosing,setFileActionClosing]=useState(false);
-  const fileCloseTimer=useRef(null);
-  const closeFileDialog=()=>{
-    clearTimeout(fileCloseTimer.current);setFileActionClosing(true);
-    fileCloseTimer.current=setTimeout(()=>{setFileAction(null);setFileActionClosing(false);},window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:150);
+  const [linkSearch,setLinkSearch]=useState('');
+  const [editingLink,setEditingLink]=useState(null);
+  const resourceLock=useRef(null);
+  const [resourceBusy,setResourceBusy]=useState(null);
+  const beginResourceAction=(kind,id=null)=>{
+    if(resourceLock.current)return null;
+    const token={kind,id,projectId};
+    resourceLock.current=token;setResourceBusy(token);return token;
   };
-  useEffect(()=>{clearTimeout(fileCloseTimer.current);setFileActionClosing(false);setFileAction(null);return()=>clearTimeout(fileCloseTimer.current);},[projectId]);
-  const fileActionBusy = useRef(false);
-  const uploading = fileAction?.kind === 'upload' && fileAction.status === 'pending';
-  const linkBusy = useRef(false);
-  const [addingLink,setAddingLink] = useState(false);
+  const finishResourceAction=token=>{
+    if(resourceLock.current!==token)return;
+    resourceLock.current=null;setResourceBusy(null);
+  };
+  useEffect(()=>{setEditingLink(null);setLinkSearch('');},[projectId]);
+  const [activitySearch, setActivitySearch] = useState('');
+  const uploading=resourceBusy?.kind==='file-upload'&&resourceBusy.projectId===projectId;
+  const addingLink=resourceBusy?.kind==='link-add'&&resourceBusy.projectId===projectId;
   const [newLink, setNewLink] = useState({ label: '', url: '', link_type: 'github', description: '' });
 
   /* Queries */
-  const { data: projectRes, isLoading } = useQuery({
+  const { data: projectRes, isLoading, isError: projectFailed, isFetching: projectFetching, refetch: refetchProject } = useQuery({
     queryKey: ['project', projectId],
     queryFn: () => api.getProject(projectId),
     enabled: !!projectId,
@@ -1820,29 +2329,185 @@ export default function ProjectWorkspace() {
   });
 
   /* Tasks are needed on every tab now (hero stats: Open / Overdue / Unassigned / Done) */
-  const { data: tasksRes, isError: tasksFailed, refetch: refetchTasks } = useQuery({
+  const { data: tasksRes, isError: tasksFailed, isFetching: tasksFetching, refetch: refetchTasks } = useQuery({
     queryKey: ['tasks', projectId],
     queryFn: () => api.listTasks(projectId),
     enabled: !!projectId,
   });
 
-  const { data: filesRes, isError: filesFailed, refetch: refetchFiles } = useQuery({
+  const { data: filesRes, isError: filesFailed, isFetching: filesFetching, refetch: refetchFiles } = useQuery({
     queryKey: ['files', projectId],
+    staleTime:60000, refetchOnWindowFocus:false,
     queryFn: () => api.listFiles(projectId),
     enabled: !!projectId && (tab === 'files' || !!selectedTaskId || workspaceViewNeedsFiles(customView)),
   });
 
-  const { data: linksRes, isError: linksFailed, refetch: refetchLinks } = useQuery({
+  const { data: linksRes, isError: linksFailed, isFetching: linksFetching, refetch: refetchLinks } = useQuery({
     queryKey: ['links', projectId],
+    staleTime:60000, refetchOnWindowFocus:false,
     queryFn: () => api.listLinks(projectId),
     enabled: !!projectId && tab === 'links',
   });
 
-  const { data: activityRes, isError: activityFailed } = useQuery({
-    queryKey: ['activity', projectId],
-    queryFn: () => api.listActivity(projectId),
-    enabled: !!projectId && (tab === 'activity' || !!selectedTaskId || workspaceViewNeedsActivity(customView)),
+  // Use a distinct user-scoped cache key so the older project-detail
+  // activity query cannot overwrite the filtered workspace timeline.
+  const activityKey=['activity',projectId,'workspace-visible',user?.id];
+  const { data: activityRes, isError: activityFailed, isFetching: activityFetching, refetch: refetchActivity } = useQuery({
+    queryKey:activityKey,
+    staleTime:60000, refetchOnWindowFocus:false,
+    queryFn:async()=>{
+      const {data,error}=await supabase.rpc('rf_get_workspace_activity',{p_project:projectId});
+      if(error){
+        // Preserve the existing read-only timeline before the new migration
+        // is installed. Do not bypass real authorization/other errors.
+        if(error.code==='PGRST202'||error.code==='42883'){
+          const existing=await api.listActivity(projectId);
+          return {...existing,can_remove:false};
+        }
+        throw error;
+      }
+      if(!data||!Array.isArray(data.activity))throw new Error('Invalid activity response');
+      return data;
+    },
+    enabled: Boolean(projectId&&user?.id&&(tab==='activity'||selectedTaskId||workspaceViewNeedsActivity(customView))),
   });
+
+  // Reuse the existing settings cache. Member-only resource actions fail closed
+  // while permissions are unknown; leaders use their verified project membership.
+  const resourceMembership=p?.members?.find(m=>m.student_id===user?.id&&m.membership_status==='active');
+  const resourceLeader=resourceMembership?.team_role==='leader';
+  const resourceAccess=useQuery({
+    queryKey:['rf-project-settings',projectId,user?.id],
+    enabled:Boolean(projectId&&user?.id&&resourceMembership&&!resourceLeader&&['files','links'].includes(tab)),
+    staleTime:60000,refetchOnWindowFocus:true,
+    queryFn:async()=>{const {data,error}=await supabase.rpc('rf_get_project_access_settings',{p_project:projectId});if(error)throw error;if(!data)throw new Error('Access unavailable');return data;},
+  });
+  const canResourceWrite=key=>Boolean(resourceLeader||(resourceMembership&&resourceAccess.data&&!resourceAccess.isError&&resourceAccess.data.active_member!==false&&resourceAccess.data.read_only===false&&permissionEnabled(resourceAccess.data.member_permissions,String(user?.id),key)));
+  const canUploadFile=canResourceWrite('upload');
+  const canDeleteFile=file=>Boolean(resourceLeader||(canResourceWrite('delete_files')&&String(file.uploaded_by??file.uploader?.id??'')===String(user?.id)));
+  const canAddLink=canResourceWrite('links');
+  const canManageLink=link=>Boolean(resourceLeader||(canAddLink&&String(link.created_by??link.creator?.id??'')===String(user?.id)));
+  const markResourceActivity=()=>queryClient.invalidateQueries({queryKey:['activity',projectId],refetchType:'none'});
+  // Update exactly the cached list after the server confirms the write.
+  const patchResourceList=async(key,update,fallback)=>{
+    await queryClient.cancelQueries({queryKey:key,exact:true});
+    if(queryClient.getQueryData(key))queryClient.setQueryData(key,update);
+    else if(fallback)await fallback();
+  };
+  const upsertRow=(rows,row)=>[row,...(rows||[]).filter(item=>String(item.id)!==String(row.id))];
+  const patchTech=async(row,removeId)=>{
+    if(!row?.id&&!removeId){await refetchProject();return;}
+    await patchResourceList(['project',projectId],old=>({...old,project:{...old.project,technologies:removeId?(old.project.technologies||[]).filter(item=>String(item.id)!==String(removeId)):upsertRow(old.project.technologies,row)}}),refetchProject);
+  };
+  const patchLink=async(row,removeId)=>{
+    if(!row?.id&&!removeId){await refetchLinks();return;}
+    await patchResourceList(['links',projectId],old=>({...old,links:removeId?(old.links||[]).filter(item=>String(item.id)!==String(removeId)):upsertRow(old.links,row)}),refetchLinks);
+  };
+  const patchFile=async(row,removeId)=>{
+    if(!row?.id&&!removeId){await refetchFiles();return;}
+    await patchResourceList(['files',projectId],old=>({...old,files:removeId?(old.files||[]).filter(item=>String(item.id)!==String(removeId)):upsertRow(old.files,row)}),refetchFiles);
+  };
+  const changeTechnologyStatus=async(item,status)=>{
+    if(!resourceLeader||!technologyId(item)||item.usage_status===status)return;
+    const token=beginResourceAction('tech',item.id);
+    if(!token)return;
+    try{
+      const result=await withResourceFeedback(()=>api.updateProjectTechnology(projectId,technologyId(item),{usage_status:status}));
+      await patchTech(result?.technology?.id?result.technology:{...item,usage_status:status});
+      markResourceActivity();toast.success('Technology status updated');
+    }catch(e){toast.error(e?.message||'Could not update technology');}
+    finally{finishResourceAction(token);}
+  };
+  // The companion SQL migration provides a project-scoped, permission-checked
+  // RPC for add/edit/delete, returning one row rather than the entire project.
+  const writeLink=async(action,link)=>{
+    const {data,error}=await supabase.rpc('rf_manage_workspace_link',{
+      p_project:projectId,p_action:action,p_link_id:link?.id??null,p_label:link?.label?.trim()??null,
+      p_url:link?.url??null,p_link_type:link?.link_type??null,p_description:link?.description?.trim()??null,
+    });
+    if(error){if(error.code==='PGRST202'||error.code==='42883')throw new Error('Apply the ResearchFlow link actions SQL migration first.');throw error;}
+    return data;
+  };
+  const handleSaveLink=async()=>{
+    if(!editingLink||!canManageLink(editingLink)||resourceLock.current)return;
+    const url=validResourceUrl(editingLink.url);
+    if(!url||!editingLink.label.trim()){toast.error('Enter a valid HTTP or HTTPS link');return;}
+    const original=links.find(item=>item.id===editingLink.id);
+    if(!original||!canManageLink(original))return;
+    const token=beginResourceAction('link-edit',editingLink.id);
+    if(!token)return;
+    try{
+      const row=await withResourceFeedback(()=>writeLink('update',{...editingLink,url}));
+      await patchLink(row);markResourceActivity();setEditingLink(null);toast.success('Link updated');
+    }catch(e){toast.error(e?.message||'Could not update link');}
+    finally{finishResourceAction(token);}
+  };
+  // One click removes only this resource after the API confirms success.
+  // A failed removal keeps its row and restores the normal action button.
+  const handleRemoveResource=async(entity,id)=>{
+    const tech=entity==='technology';
+    const item=(tech?technologies:links).find(row=>String(row.id)===String(id));
+    if(!item||(tech?(!resourceLeader||!technologyId(item)):!canManageLink(item))){
+      toast.error('You do not have permission to remove this item');return;
+    }
+    const token=beginResourceAction(tech?'tech-remove':'link-remove',item.id);
+    if(!token)return;
+    try{
+      if(tech){
+        await withResourceFeedback(()=>api.removeProjectTechnology(projectId,technologyId(item)));
+        await patchTech(null,item.id);
+      }else{
+        await withResourceFeedback(()=>writeLink('delete',item));
+        await patchLink(null,item.id);
+      }
+      markResourceActivity();toast.success(tech?'Technology removed':'Link removed');
+    }catch(e){toast.error(e?.message||'Could not remove item');}
+    finally{finishResourceAction(token);}
+  };
+
+  // A leader can remove a timeline entry for the whole team. The database
+  // records its visibility separately; the original audit record stays intact.
+  const canRemoveActivity=Boolean(resourceLeader&&activityRes?.can_remove===true);
+  const handleRemoveActivity=async(id)=>{
+    if(!canRemoveActivity||!activity.some(row=>String(row.id)===String(id))){
+      toast.error('You do not have permission to remove this activity');return;
+    }
+    const token=beginResourceAction('activity-remove',id);
+    if(!token)return;
+    try{
+      const result=await withResourceFeedback(async()=>{
+        const {data,error}=await supabase.rpc('rf_remove_workspace_activity',{p_project:projectId,p_activity:id});
+        if(error)throw error;
+        if(!data?.success)throw new Error('Activity could not be removed');
+        return data;
+      });
+      await patchResourceList(activityKey,old=>({...old,activity:(old.activity||[]).filter(row=>String(row.id)!==String(result.id))}),refetchActivity);
+      toast.success('Activity removed');
+    }catch(e){toast.error(e?.message||'Could not remove activity');}
+    finally{finishResourceAction(token);}
+  };
+
+  const handleClearActivity=async()=>{
+    if(!canRemoveActivity){toast.error('Only the project leader can clear activity');return;}
+    if(!activity.length)return;
+    const token=beginResourceAction('activity-clear');
+    if(!token)return;
+    try{
+      const result=await withResourceFeedback(async()=>{
+        const {data,error}=await supabase.rpc('rf_clear_workspace_activity',{p_project:projectId});
+        if(error)throw error;
+        if(!data?.success||!Array.isArray(data.activity))throw new Error('Activity could not be cleared');
+        return data;
+      });
+      // One RPC clears the complete project timeline, not just the current
+      // page or search results. Keep any newly arrived events returned by it.
+      await patchResourceList(activityKey,old=>({...old,activity:result.activity,can_remove:result.can_remove}),refetchActivity);
+      setActivitySearch('');
+      toast.success(result.cleared_count>0?'Activity cleared':'Activity is already clear');
+    }catch(e){
+      toast.error(e?.code==='PGRST202'?'Apply the updated activity SQL migration first.':e?.message||'Could not clear activity');
+    }finally{finishResourceAction(token);}
+  };
 
   /* Mutations */
   const removeMemberMutation = useMutation({
@@ -1885,7 +2550,6 @@ export default function ProjectWorkspace() {
       queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
       queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
-      setAssignMenuTaskId(null);
 
       if (vars.data?.status) {
         const label = KANBAN.find(({ id }) => id === vars.data.status)?.label || vars.data.status;
@@ -1900,14 +2564,14 @@ export default function ProjectWorkspace() {
 
   /* Use the existing project technology API and its validated payload. */
   const addTechMutation = useMutation({
-    mutationFn: (data) => api.addProjectTechnology(projectId, { custom_name: data.name, usage_status: data.usage_status }),
-    onSuccess: (_d, vars) => {
+    mutationFn: (data) => {if(!resourceLeader)throw new Error('Only the leader can manage technologies');return withResourceFeedback(()=>api.addProjectTechnology(projectId, { custom_name: data.name, usage_status: data.usage_status }));},
+    onSuccess: async (result, vars) => {
+      await patchTech(result?.technology);markResourceActivity();
       toast.success(`Added “${vars.name}”`);
       setNewTech({ name: '', usage_status: 'planned' });
-      queryClient.invalidateQueries({ queryKey: ['project', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
     },
     onError: (e) => toast.error(e?.message || 'Could not add technology'),
+    onSettled: (_data,_error,vars)=>finishResourceAction(vars?.token),
   });
 
   /* NOTE: add `requestProjectApproval(projectId)` to lib/api.js (+ backend route) if it does not exist yet. */
@@ -1958,7 +2622,7 @@ export default function ProjectWorkspace() {
     refreshLock.current = true;
     setRefreshing(true);
     try {
-      const keys = ['project','progress','tasks','files','links','activity','workspace-items','workspace-academics'];
+      const keys = ['project','progress','tasks','files','links','activity','workspace-items','workspace-academics','rf-project-settings','project-invitations'];
       const results = await Promise.allSettled(keys.map(key => queryClient.refetchQueries(
         { queryKey: [key, projectId], type: 'active' }, { throwOnError: true, cancelRefetch: false }
       )));
@@ -1970,50 +2634,31 @@ export default function ProjectWorkspace() {
     }
   };
 
-  const handleFileUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file || fileActionBusy.current) return;
-    if (file.size > 20 * 1024 * 1024) {
-      setFileAction({ kind: 'upload', status: 'error', name: file.name, message: 'Choose a file no larger than 20 MB.' });
-      toast.error('Choose a file no larger than 20 MB.');
-      e.target.value = '';
-      return;
-    }
-    fileActionBusy.current = true;
-    setFileAction({ kind: 'upload', status: 'pending', name: file.name });
-    try {
-      const urlRes = await api.getUploadUrl(projectId, {
-        filename: file.name,
-        mime_type: file.type,
-        size_bytes: file.size,
-        file_kind: 'other',
+  const handleFileUpload=async(e)=>{
+    const input=e.currentTarget;
+    const file=input.files?.[0];
+    if(!file||!canUploadFile){input.value='';return;}
+    if(file.size>20*1024*1024){toast.error('Choose a file no larger than 20 MB.');input.value='';return;}
+    const token=beginResourceAction('file-upload');
+    if(!token){input.value='';return;}
+    try{
+      const result=await withResourceFeedback(async()=>{
+        const urlRes=await api.getUploadUrl(projectId,{
+          filename:file.name,mime_type:file.type,size_bytes:file.size,file_kind:'other',
+        });
+        if(!urlRes.signed_url)throw new Error(urlRes.error||'Storage not ready');
+        const up=await fetch(urlRes.signed_url,{method:'PUT',body:file,headers:{'Content-Type':file.type}});
+        if(!up.ok)throw new Error('Upload failed');
+        return api.confirmUpload(projectId,{
+          storage_path:urlRes.storage_path,original_name:file.name,mime_type:file.type,size_bytes:file.size,file_kind:'other',
+        });
       });
-      if (!urlRes.signed_url) throw new Error(urlRes.error || 'Storage not ready');
-      const up = await fetch(urlRes.signed_url, {
-        method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': file.type },
-      });
-      if (!up.ok) throw new Error('Upload failed');
-      await api.confirmUpload(projectId, {
-        storage_path: urlRes.storage_path,
-        original_name: file.name,
-        mime_type: file.type,
-        size_bytes: file.size,
-        file_kind: 'other',
-      });
-      closeFileDialog();
+      const uploaded=result?.file;
+      await patchFile(uploaded?.id?{...uploaded,uploader:uploaded.uploader||{id:user?.id,full_name:members.find(m=>m.student_id===user?.id)?.student?.full_name||'You'}}:null);
+      markResourceActivity();queryClient.invalidateQueries({queryKey:['notifications'],refetchType:'none'});
       toast.success(`Uploaded “${file.name}”`);
-      refetchFiles();
-      queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    } catch (err) {
-      setFileAction({ kind: 'upload', status: 'error', name: file.name, message: err?.message || 'Upload failed' });
-      toast.error(err?.message || 'Upload failed');
-    } finally {
-      fileActionBusy.current = false;
-      e.target.value = '';
-    }
+    }catch(err){toast.error(err?.message||'Upload failed');}
+    finally{finishResourceAction(token);input.value='';}
   };
 
   const handleDownload = async (id) => {
@@ -2038,42 +2683,36 @@ export default function ProjectWorkspace() {
     }
   };
 
-  const handleDeleteFile = async () => {
-    if (fileActionBusy.current || fileAction?.kind !== 'delete') return;
-    const action = fileAction;
-    fileActionBusy.current = true;
-    setFileAction({ ...action, status: 'pending', message: undefined });
-    try {
-      await api.deleteFile(projectId, action.id);
-      closeFileDialog();
-      toast.success('File deleted');
-      refetchFiles();
-      queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
-    } catch (error) {
-      setFileAction({ ...action, status: 'error', message: error?.message || 'Delete failed' });
-      toast.error(error?.message || 'Delete failed');
-    } finally {
-      fileActionBusy.current = false;
-    }
+  const handleDeleteFile=async(id)=>{
+    const file=files.find(item=>String(item.id)===String(id));
+    if(!file||!canDeleteFile(file)){toast.error('You do not have permission to delete this file');return;}
+    const token=beginResourceAction('file-remove',file.id);
+    if(!token)return;
+    try{
+      await withResourceFeedback(()=>api.deleteFile(projectId,file.id));
+      await patchFile(null,file.id);markResourceActivity();toast.success('File deleted');
+    }catch(error){toast.error(error?.message||'Delete failed');}
+    finally{finishResourceAction(token);}
   };
 
-  const handleAddLink = async () => {
-    if (!newLink.label.trim() || !newLink.url.trim() || linkBusy.current) return;
-    linkBusy.current = true; setAddingLink(true);
-    try {
-      await api.createLink(projectId, newLink);
-      toast.success(`Link “${newLink.label}” added`);
-      setNewLink({ label: '', url: '', link_type: 'github', description: '' });
-      refetchLinks();
-      queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
-    } catch (e) {
-      toast.error(e?.message || 'Could not add link');
-    } finally { linkBusy.current = false; setAddingLink(false); }
+  const handleAddLink=async()=>{
+    if(!canAddLink||!newLink.label.trim()||resourceLock.current)return;
+    const url=validResourceUrl(newLink.url);
+    if(!url){toast.error('Enter a valid HTTP or HTTPS link');return;}
+    if(links.some(link=>validResourceUrl(link.url)===url)){toast.error('This link is already saved');return;}
+    const token=beginResourceAction('link-add');
+    if(!token)return;
+    try{
+      const row=await withResourceFeedback(()=>writeLink('create',{...newLink,url}));
+      await patchLink(row);markResourceActivity();
+      toast.success('Link added');setNewLink({...EMPTY_LINK});
+    }catch(e){toast.error(e?.message||'Could not add link');}
+    finally{finishResourceAction(token);}
   };
 
   const handleAddTech = () => {
     const name = newTech.name.trim();
-    if (!name || addTechMutation.isPending) return;
+    if (!resourceLeader || !name || addTechMutation.isPending || resourceLock.current) return;
     const exists = (projectRes?.project?.technologies || []).some(
       (item) => (item.technology?.name || item.custom_name || '').trim().toLowerCase() === name.toLowerCase(),
     );
@@ -2081,7 +2720,9 @@ export default function ProjectWorkspace() {
       toast.error(`“${name}” is already in the stack`);
       return;
     }
-    addTechMutation.mutate({ name, usage_status: newTech.usage_status });
+    const token=beginResourceAction('tech-add');
+    if(!token)return;
+    addTechMutation.mutate({ name, usage_status: newTech.usage_status,token });
   };
 
   /* Derived */
@@ -2126,18 +2767,24 @@ export default function ProjectWorkspace() {
   const filteredTasks = useMemo(() => {
     return allTasks.filter((t) => {
       if (taskSearch) {
-        const q = taskSearch.toLowerCase();
+        const q = taskSearch.trim().toLowerCase();
         if (!t.title?.toLowerCase().includes(q) && !t.description?.toLowerCase().includes(q)) return false;
       }
       if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
       if (assigneeFilter !== 'all') {
         const assigneeId = t.assignee?.id ?? t.assigned_to;
-        if (assigneeFilter === 'unassigned' ? Boolean(assigneeId) : assigneeId !== assigneeFilter) return false;
+        if (assigneeFilter === 'unassigned' ? Boolean(assigneeId) : String(assigneeId??'') !== String(assigneeFilter)) return false;
       }
-      if (statusFilter !== 'all' && t.status !== statusFilter) return false;
       return true;
     });
-  }, [allTasks, taskSearch, priorityFilter, assigneeFilter, statusFilter]);
+  }, [allTasks, taskSearch, priorityFilter, assigneeFilter]);
+
+  const visibleBoardTasks=focusedColumn==='all'?filteredTasks:filteredTasks.filter(task=>task.status===focusedColumn);
+  const taskFilterCount=Number(Boolean(taskSearch.trim()))+Number(priorityFilter!=='all')+Number(assigneeFilter!=='all')+Number(focusedColumn!=='all');
+  const taskPageKey=JSON.stringify([projectId,taskSearch,priorityFilter,assigneeFilter,focusedColumn]);
+  const resetTaskFilters=()=>{setTaskSearch('');setPriorityFilter('all');setAssigneeFilter('all');setFocusedColumn('all');};
+  const taskItemProps={members,isLeader,avatarFor,updateTaskMutation,onOpen:setSelectedTaskId,canMoveTask:canMoveWorkspaceTask,
+    onMove:(task,status)=>updateTaskMutation.mutate({taskId:task.id,data:taskMovePayload(task,status,user?.id)})};
 
   const daysLeft = useMemo(() => {
     if (!p?.end_date) return null;
@@ -2182,10 +2829,10 @@ export default function ProjectWorkspace() {
     (file.original_name || '').toLowerCase().includes(fileSearch.trim().toLowerCase()),
   );
   const links = linksRes?.links || [];
-  const visibleLinks = links.filter((link) => !linkType || (link.link_type || 'other') === linkType);
+  const visibleLinks = links.filter(link=>(!linkType||(link.link_type||'other')===linkType)&&[link.label,link.url,link.description].filter(Boolean).join(' ').toLowerCase().includes(linkSearch.trim().toLowerCase()));
   const activity = activityRes?.activity || [];
   const visibleActivity = activity.filter((event) =>
-    [event.actor?.full_name, event.action?.replace(/[._]/g, ' '), event.metadata?.title]
+    [event.actor?.full_name, event.action?.replace(/[._]/g, ' '), event.metadata?.title,event.metadata?.name]
       .filter(Boolean).join(' ').toLowerCase().includes(activitySearch.trim().toLowerCase()),
   );
 
@@ -2216,17 +2863,14 @@ export default function ProjectWorkspace() {
   }, [projectId]);
 
   /* Loading / Not found */
-  if (isLoading) {
+  if (isLoading || (!projectRes && projectFetching && !projectFailed)) {
     return (
       <div ref={workspaceRef} className="project-workspace w-full min-w-0 space-y-3 pb-6 sm:space-y-5 sm:pb-8" aria-busy="true">
         <style>{workspaceStyles}</style>
         <div className="hidden lg:contents">
           <StudentGroupBreadcrumb items={[{ label: 'Projects', to: '/app/projects', icon: FolderKanban }, { label: 'Loading…', icon: FileText }]} />
         </div>
-        <div className={cn(card, 'h-52 animate-pulse bg-zinc-100 dark:bg-zinc-800')} />
-        <div className="workspace-desktop-stats">
-          <div className="h-14 animate-pulse rounded-full border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800" />
-        </div>
+        <WorkspaceLoading page/>
       </div>
     );
   }
@@ -2242,8 +2886,9 @@ export default function ProjectWorkspace() {
           <div className={cn(iconBox, 'mx-auto h-12 w-12')}>
             <AlertCircle size={22} className={ICON.red} />
           </div>
-          <h1 className="mt-4 text-base font-bold text-zinc-950 dark:text-white">Project not found</h1>
-          <p className={cn('mt-2 text-sm', muted)}>You may no longer have access.</p>
+          <h1 className="mt-4 text-base font-bold text-zinc-950 dark:text-white">{projectFailed?'Unable to load project':'Project not found'}</h1>
+          <p className={cn('mt-2 text-sm', muted)}>{projectFailed?'Check your connection and try again.':'You may no longer have access.'}</p>
+          {projectFailed&&<div className="mt-4 flex justify-center"><WorkspaceRefresh label="Retry" refreshing={projectFetching} onClick={()=>refreshWorkspaceQueries([()=>refetchProject()], 'Project refreshed')}/></div>}
           <Link to="/app/projects" className={cn(primaryButton, 'mt-5')}>
             <ArrowLeft size={16} /> Back to projects
           </Link>
@@ -2439,19 +3084,7 @@ export default function ProjectWorkspace() {
                 {isRejected || isChangesRequested ? 'Edit & fix project' : isApproved ? 'Edit project' : 'Edit setup'}
               </Link>
             )}
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              aria-busy={refreshing}
-              aria-label={refreshing ? 'Refreshing workspace' : 'Refresh workspace'}
-              className={cn(secondaryButton, 'workspace-hero-refresh')}
-            >
-              <span className="workspace-refresh-glyph">
-                {refreshing ? <RunningRabbit size={26} eyeColor="var(--rf-workspace-refresh-eye)"/> : <RefreshCw size={17}/>}
-              </span>
-              <span className="workspace-refresh-label" aria-live="polite">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
-            </button>
+            <WorkspaceRefresh refreshing={refreshing} onClick={handleRefresh} className="workspace-hero-refresh"/>
           </div>
         </div>
 
@@ -2525,10 +3158,10 @@ export default function ProjectWorkspace() {
             <button
               type="button"
               onClick={() => requestApprovalMutation.mutate()}
-              disabled={requestApprovalMutation.isPending}
+              aria-busy={requestApprovalMutation.isPending} disabled={requestApprovalMutation.isPending}
               className={cn(primaryButton, 'w-full sm:ml-auto sm:w-auto')}
             >
-              {requestApprovalMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <SendHorizonal size={16} />}
+              {requestApprovalMutation.isPending ? <WorkspaceBusy size={22}/> : <SendHorizonal size={16} />}
               <span>{requestApprovalMutation.isPending
                 ? (isRejected || isChangesRequested ? 'Resubmitting…' : 'Requesting…')
                 : (isRejected || isChangesRequested ? 'Resubmit for review' : 'Request for Approval')}</span>
@@ -2612,7 +3245,8 @@ export default function ProjectWorkspace() {
             taskBusy={createTaskMutation.isPending}
             onCreateTask={(data) => createTaskMutation.mutateAsync(data)}
           />
-          {newWorkspaceView && (
+          {newWorkspaceView && ((!tasksRes&&tasksFetching)||(workspaceViewNeedsFiles(customView)&&!filesRes&&filesFetching)||(workspaceViewNeedsActivity(customView)&&!activityRes&&activityFetching)) && <WorkspaceLoading label="Loading workspace view…"/>}
+          {newWorkspaceView && !((!tasksRes&&tasksFetching)||(workspaceViewNeedsFiles(customView)&&!filesRes&&filesFetching)||(workspaceViewNeedsActivity(customView)&&!activityRes&&activityFetching)) && (
             <ProjectWorkspaceViewContent
               key={tab}
               row={customView}
@@ -2641,17 +3275,18 @@ export default function ProjectWorkspace() {
               onDirtyChange={setWorkspaceDirty}
             />
           )}
-          {extensionType && <WorkspaceExtraView key={tab} type={extensionType} title={customView?.title} store={workspaceItems} tasks={extensionType === 'archived' ? rawTasks : allTasks} members={members} isLeader={isLeader} onOpen={setSelectedTaskId} onCreate={(data) => createTaskMutation.mutateAsync(data)} filter={customView?.data?.status_filter || 'all'} failed={tasksFailed} />}
+          {extensionType && !tasksRes && tasksFetching && <WorkspaceLoading label="Loading workspace view…"/>}
+          {extensionType && (!!tasksRes || !tasksFetching) && <WorkspaceExtraView key={tab} type={extensionType} title={customView?.title} store={workspaceItems} tasks={extensionType === 'archived' ? rawTasks : allTasks} members={members} isLeader={isLeader} onOpen={setSelectedTaskId} onCreate={(data) => createTaskMutation.mutateAsync(data)} filter={customView?.data?.status_filter || 'all'} failed={tasksFailed} />}
           {tab.startsWith('view-') && !newWorkspaceView && !extensionType && (
-            <div className="rf-ws-surface rounded-[28px] border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900 sm:rounded-[34px] sm:p-5" role="status">
-              <p className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-                {workspaceItems.isLoading || workspaceItems.isFetching ? <><span aria-hidden="true" className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-zinc-300 border-r-transparent dark:border-zinc-600 dark:border-r-transparent"/>Loading view…</> : 'View unavailable. Select another view.'}
-              </p>
-            </div>
+            workspaceItems.isLoading || workspaceItems.isFetching
+              ? <WorkspaceLoading label="Loading view…"/>
+              : <section className={cn(card,'ws-tab-error')} role="status"><AlertCircle size={23} className={ICON.neutral}/><p className={muted}>View unavailable. Select another view.</p></section>
           )}
 
           {/* ═══════════════ OVERVIEW ═══════════════ */}
-          {tab === 'overview' && (
+          {tab === 'overview' && !tasksRes && tasksFetching && <WorkspaceLoading label="Loading overview…"/>}
+          {tab === 'overview' && !tasksRes && !tasksFetching && tasksFailed && <WorkspaceLoadError label="Could not load tasks" onRetry={()=>refreshWorkspaceQueries([()=>refetchTasks()], 'Tasks refreshed')}/>}
+          {tab === 'overview' && (!!tasksRes || (!tasksFetching && !tasksFailed)) && (
             <div className="space-y-3 sm:space-y-5">
               <div className="workspace-overview grid items-stretch gap-3 sm:gap-5">
                 <WorkspaceClock startDate={p.start_date} endDate={p.end_date} openTasks={openTasks} tasksReady={Boolean(tasksRes)} />
@@ -2678,7 +3313,9 @@ export default function ProjectWorkspace() {
           )}
 
           {/* ═══════════════ TASKS ═══════════════ */}
-          {tab === 'tasks' && (
+          {tab === 'tasks' && !tasksRes && tasksFetching && <WorkspaceLoading label="Loading tasks…"/>}
+          {tab === 'tasks' && !tasksRes && !tasksFetching && tasksFailed && <WorkspaceLoadError label="Could not load tasks" onRetry={()=>refreshWorkspaceQueries([()=>refetchTasks()], 'Tasks refreshed')}/>}
+          {tab === 'tasks' && (!!tasksRes || (!tasksFetching && !tasksFailed)) && (
             <div className="space-y-3 sm:space-y-5">
               <SectionCard title="New task" description="Add work to the board." icon={Plus} tone="emerald">
                 <div className={cn('workspace-task-composer grid items-end gap-3', isLeader && 'has-assignment')}>
@@ -2716,7 +3353,7 @@ export default function ProjectWorkspace() {
                   )}
                   <button
                     type="button"
-                    disabled={!newTaskTitle.trim() || createTaskMutation.isPending}
+                    aria-busy={createTaskMutation.isPending} disabled={!newTaskTitle.trim() || createTaskMutation.isPending}
                     onClick={() =>
                       createTaskMutation.mutate({
                         title: newTaskTitle.trim(),
@@ -2726,294 +3363,68 @@ export default function ProjectWorkspace() {
                     }
                     className={cn(primaryButton, 'workspace-composer-action w-full whitespace-nowrap')}
                   >
-                    {createTaskMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                    {createTaskMutation.isPending ? <WorkspaceBusy size={22}/> : <Plus size={16} />}
                     {createTaskMutation.isPending ? 'Creating…' : isLeader && newTaskAssignee ? 'Create & assign' : 'Create task'}
                   </button>
                 </div>
               </SectionCard>
 
-              <SectionCard
-                title="Search & filter tasks"
-                description={`${filteredTasks.length} of ${allTasks.length} tasks`}
-                icon={Search}
-                tone="sky"
-                action={
-                  (taskSearch || priorityFilter !== 'all' || assigneeFilter !== 'all' || statusFilter !== 'all' || focusedColumn !== 'all') ? (
-                    <button
-                      type="button"
-                      className={cn(secondaryButton, 'min-h-9 px-3.5 text-xs')}
-                      onClick={() => {
-                        setTaskSearch('');
-                        setPriorityFilter('all');
-                        setAssigneeFilter('all');
-                        setStatusFilter('all');
-                        setFocusedColumn('all');
-                      }}
-                    >
-                      <X size={14} /> Clear filters
-                    </button>
-                  ) : null
-                }
-              >
-                <div aria-label="Task filters" role="group">
-                  <div className="mb-3 flex flex-wrap items-center gap-2">
-                    {user?.id && (
-                      <button
-                        type="button"
-                        aria-pressed={assigneeFilter === user.id}
-                        onClick={() => setAssigneeFilter(assigneeFilter === user.id ? 'all' : user.id)}
-                        className={cn(buttonBase, focus, assigneeFilter === user.id ? selectedButton : neutralButton)}
-                      >
-                        <UserCircle size={16} className={assigneeFilter === user.id ? '' : ICON.violet} /> My tasks
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      aria-pressed={assigneeFilter === 'unassigned'}
-                      onClick={() => setAssigneeFilter(assigneeFilter === 'unassigned' ? 'all' : 'unassigned')}
-                      className={cn(buttonBase, focus, assigneeFilter === 'unassigned' ? selectedButton : neutralButton)}
-                    >
-                      <UserPlus size={16} className={assigneeFilter === 'unassigned' ? '' : ICON.amber} /> Unassigned
+              <section className={cn(card,'overflow-hidden')}>
+                <div className="ws-task-toolbar">
+                  <div className="ws-task-toolbar-title flex items-center gap-2.5">
+                    <span className={cn(iconBox,'h-10 w-10')}><CheckSquare size={18} className={ICON.emerald}/></span>
+                    <div className="min-w-0"><h2 className={cn('text-sm sm:text-base',heading)}>Project tasks</h2><p className={cn('text-xs tabular-nums',muted)} aria-live="polite">{visibleBoardTasks.length} of {allTasks.length} tasks</p></div>
+                  </div>
+                  <div className="ws-task-toolbar-actions">
+                    <div className="ws-task-view-toggle" role="group" aria-label="Task layout">
+                      <button type="button" aria-pressed={taskView==='list'} className={cn('text-xs font-semibold',focus)} onClick={()=>setTaskView('list')}><ListChecks size={15}/> List</button>
+                      <button type="button" aria-pressed={taskView==='cards'} className={cn('text-xs font-semibold',focus)} onClick={()=>setTaskView('cards')}><Layers size={15}/> Cards</button>
+                    </div>
+                    <button type="button" aria-expanded={taskFiltersOpen} aria-controls={taskFiltersId} onClick={()=>setTaskFiltersOpen(open=>!open)} className={cn(secondaryButton,'!min-h-10 !px-3')}>
+                      <SettingsSliders size={16} className={ICON.sky}/> Filter {taskFilterCount>0&&<span className={cn('rounded-full px-1.5 text-[10px] tabular-nums',neutralBadge)}>{taskFilterCount}</span>}
+                      <ChevronDown size={13} className={cn('transition-transform duration-300',taskFiltersOpen&&'rotate-180')}/>
                     </button>
                   </div>
-                  <div className="workspace-task-filters grid items-center gap-2.5">
-                    <WorkspaceSearch
-                      label="Search tasks"
-                      placeholder="Search tasks…"
-                      value={taskSearch}
-                      onChange={(event) => setTaskSearch(event.target.value)}
-                      className="workspace-task-search"
-                    />
-                    <Select aria-label="Filter by priority" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
-                      <option value="all">All priorities</option>
-                      <option value="urgent">Urgent</option>
-                      <option value="high">High</option>
-                      <option value="medium">Medium</option>
-                      <option value="low">Low</option>
-                    </Select>
-                    <Select aria-label="Filter by assignee" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)}>
-                      <option value="all">Anyone</option>
-                      <option value="unassigned">Unassigned</option>
-                      {user?.id && !members.some((member) => member.student_id === user.id) && <option value={user.id}>Me</option>}
-                      {members.map((m) => (
-                        <option key={m.student_id} value={m.student_id}>{m.student?.full_name || 'Member'}</option>
-                      ))}
-                    </Select>
-                    <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                      <option value="all">All statuses</option>
-                      {KANBAN.map((c) => (
-                        <option key={c.id} value={c.id}>{c.label}</option>
-                      ))}
-                    </Select>
-                  </div>
-                  <p className="sr-only" aria-live="polite">{filteredTasks.length} of {allTasks.length} tasks</p>
                 </div>
-              </SectionCard>
-
-              {/* Status navigation */}
-              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => setFocusedColumn('all')}
-                  aria-pressed={focusedColumn === 'all'}
-                  className={cn(buttonBase, focus, 'shrink-0', focusedColumn === 'all' ? selectedButton : neutralButton)}
-                >
-                  All
-                  <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', focusedColumn === 'all' ? 'bg-white/20' : 'bg-zinc-100 dark:bg-zinc-700')}>
-                    {filteredTasks.length}
-                  </span>
-                </button>
-                {KANBAN.map((col) => {
-                  const n = filteredTasks.filter((t) => t.status === col.id).length;
-                  return (
-                    <button
-                      key={col.id}
-                      type="button"
-                      onClick={() => setFocusedColumn(col.id)}
-                      aria-pressed={focusedColumn === col.id}
-                      className={cn(buttonBase, focus, 'shrink-0', focusedColumn === col.id ? selectedButton : neutralButton)}
-                    >
-                      <span className={cn('h-2 w-2 rounded-full', col.accent)} />
-                      {col.label}
-                      <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums', focusedColumn === col.id ? 'bg-white/20' : 'bg-zinc-100 dark:bg-zinc-700')}>
-                        {n}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Kanban board */}
-              <div className={cn('grid gap-3 sm:gap-4', focusedColumn === 'all' ? 'workspace-board' : 'grid-cols-1')}>
-                {KANBAN.filter((col) => focusedColumn === 'all' || focusedColumn === col.id).map((col) => {
-                  const colTasks = filteredTasks.filter((t) => t.status === col.id);
-                  const ColIcon = COLUMN_ICON[col.id];
-                  return (
-                    <div
-                      key={col.id}
-                      className={cn(cardRadius, 'flex min-h-[240px] min-w-0 flex-col border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-zinc-900 sm:min-h-[300px]', COLUMN_BORDER[col.id])}
-                    >
-                      <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-3.5 py-3 dark:border-zinc-700/60">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className={cn(iconBox, 'h-9 w-9')}>
-                            <ColIcon size={16} className={ICON[col.tone]} />
-                          </span>
-                          <div className="min-w-0">
-                            <h3 className="truncate text-xs font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100">{col.label}</h3>
-                            <p className={cn('text-[10px] font-medium', muted)}>
-                              {colTasks.length} {colTasks.length === 1 ? 'task' : 'tasks'}
-                            </p>
-                          </div>
+                <div id={taskFiltersId}>
+                  <WorkspaceCollapse open={taskFiltersOpen}>
+                    <div className="ws-task-filter-inner">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap gap-2">
+                          {user?.id&&<button type="button" aria-pressed={assigneeFilter===user.id} onClick={()=>setAssigneeFilter(assigneeFilter===user.id?'all':user.id)} className={cn(buttonBase,focus,assigneeFilter===user.id?selectedButton:neutralButton,'!min-h-9 !px-3')}><UserCircle size={15}/> My tasks</button>}
+                          <button type="button" aria-pressed={assigneeFilter==='unassigned'} onClick={()=>setAssigneeFilter(assigneeFilter==='unassigned'?'all':'unassigned')} className={cn(buttonBase,focus,assigneeFilter==='unassigned'?selectedButton:neutralButton,'!min-h-9 !px-3')}><UserPlus size={15}/> Unassigned</button>
                         </div>
-                        <span className={cn('inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums', neutralBadge)}>
-                          {colTasks.length}
-                        </span>
+                        {taskFilterCount>0&&<button type="button" onClick={resetTaskFilters} className={cn(secondaryButton,'!min-h-9 !px-3')}><X size={14}/> Clear filters</button>}
                       </div>
-
-                      <div className="flex flex-1 flex-col gap-2.5 p-2.5">
-                        {colTasks.map((t) => {
-                          const pr = PRIORITY[t.priority] || PRIORITY.medium;
-                          const due = relativeDue(t.due_date);
-                          const pendingUpdate = updateTaskMutation.isPending && updateTaskMutation.variables?.taskId === t.id
-                            ? updateTaskMutation.variables.data
-                            : null;
-                          const assigning = pendingUpdate && !pendingUpdate.status && 'assigned_to' in pendingUpdate;
-                          const menuOpen = assignMenuTaskId === t.id;
-                          /* Completed tasks can only be re-opened by the group leader */
-                          const canMove = isLeader || (col.id !== 'completed' && (t.assigned_to === user?.id || t.created_by === user?.id));
-                          return (
-                            <div
-                              key={t.id}
-                              className={cn(
-                                insetCardRadius,
-                                'relative border p-3.5',
-                                menuOpen
-                                  ? 'z-10 border-zinc-400 bg-white shadow-lg ring-4 ring-zinc-500/10 dark:border-zinc-500 dark:bg-zinc-800'
-                                  : cn(insetSurface),
-                              )}
-                            >
-                              <div className="flex items-start justify-between gap-2 border-b border-zinc-200/80 pb-2.5 dark:border-zinc-700/60">
-                                <button type="button" onClick={() => setSelectedTaskId(t.id)} className="break-words text-left text-sm font-bold leading-snug text-zinc-950 hover:underline dark:text-white">{t.title}</button>
-                                <Pill tone={pr.tone} className="shrink-0 px-2 py-0.5 text-[10px] uppercase">{pr.label}</Pill>
-                              </div>
-                              {t.description && <p className={cn('mt-2 line-clamp-2 text-xs leading-5', muted)}>{t.description}</p>}
-                              {due && (
-                                <div className="mt-2">
-                                  <Pill tone={due.tone} icon={Clock} className="px-2.5 py-0.5 text-[10px]">{due.text}</Pill>
-                                </div>
-                              )}
-                              <div className="mt-3 flex flex-col gap-2">
-                                <div className="flex min-w-0 items-center gap-2">
-                                  {t.assignee ? (
-                                    <>
-                                      <Avatar name={t.assignee.full_name} src={avatarFor(t.assignee.id ?? t.assigned_to, t.assignee)} size={24} />
-                                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t.assignee.full_name}</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <span className={cn(iconBox, 'h-6 w-6')}><UserPlus size={12} className={EMPTY_ICON} /></span>
-                                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-400">Unassigned</span>
-                                    </>
-                                  )}
-                                </div>
-                                {isLeader && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setAssignMenuTaskId((id) => (id === t.id ? null : t.id))}
-                                    disabled={updateTaskMutation.isPending}
-                                    aria-expanded={menuOpen}
-                                    aria-busy={Boolean(assigning)}
-                                    className={cn(buttonBase, focus, menuOpen ? selectedButton : neutralButton, 'min-h-9 w-full px-3.5 text-xs')}
-                                  >
-                                    {assigning ? <Loader2 size={14} className="animate-spin" /> : <UserPlus size={14} />}
-                                    {assigning ? 'Assigning…' : t.assignee ? 'Reassign' : 'Assign'}
-                                  </button>
-                                )}
-                              </div>
-
-                              {/* Assign panel */}
-                              {isLeader && menuOpen && (
-                                <div className="mt-3 rounded-[24px] border border-zinc-200 bg-zinc-50/80 p-1.5 dark:border-zinc-700/60 dark:bg-zinc-900/60">
-                                  <div className="mb-1 flex items-center justify-between px-2 py-1">
-                                    <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">Assign to</span>
-                                    <button type="button" aria-label="Close assignment options" className={cn(iconButton, 'h-7 w-7')} onClick={() => setAssignMenuTaskId(null)}>
-                                      <X size={12} className="text-zinc-400" />
-                                    </button>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: null } })}
-                                    disabled={updateTaskMutation.isPending}
-                                    className={cn(buttonBase, focus, 'min-h-10 w-full justify-start border border-transparent px-2.5 text-left text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800')}
-                                  >
-                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-200 text-[10px] dark:bg-zinc-700">—</span>
-                                    Unassigned
-                                    {assigning && pendingUpdate.assigned_to === null && <Loader2 size={14} className="ml-auto animate-spin" />}
-                                  </button>
-                                  {members.map((m) => (
-                                    <button
-                                      key={m.student_id}
-                                      type="button"
-                                      onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: { assigned_to: m.student_id } })}
-                                      disabled={updateTaskMutation.isPending}
-                                      className={cn(buttonBase, focus, 'min-h-10 w-full justify-start border border-transparent px-2.5 text-left text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800')}
-                                    >
-                                      <Avatar name={m.student?.full_name} src={avatarFor(m.student_id, m.student)} size={24} />
-                                      <span className="truncate">{m.student?.full_name || 'Member'}</span>
-                                      {assigning && pendingUpdate.assigned_to === m.student_id ? (
-                                        <Loader2 size={14} className="ml-auto animate-spin" />
-                                      ) : t.assignee?.id === m.student_id && (
-                                        <CheckCircle2 size={13} className={cn('ml-auto', ICON.emerald)} />
-                                      )}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-
-                              {canMove && (
-                                <div className="mt-3 border-t border-zinc-200/80 pt-2.5 dark:border-zinc-700/60">
-                                  <p className={cn('mb-1.5 text-[10px] font-semibold uppercase tracking-wide', muted)}>Move to</p>
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {KANBAN.filter((status) => status.id !== col.id).map((status) => {
-                                      const { icon: StatusIcon, tone } = TASK_STATUS_STYLE[status.id];
-                                      const moving = pendingUpdate?.status === status.id;
-                                      return (
-                                        <button
-                                          key={status.id}
-                                          type="button"
-                                          aria-label={`Move to ${status.label}`}
-                                          aria-busy={moving}
-                                          disabled={updateTaskMutation.isPending}
-                                          onClick={() => updateTaskMutation.mutate({ taskId: t.id, data: taskMovePayload(t, status.id, user?.id) })}
-                                          className={cn(buttonBase, focus, neutralButton, 'min-h-8 gap-1.5 px-3 py-1 text-[11px] sm:px-3 sm:text-xs')}
-                                        >
-                                          {moving ? <Loader2 size={12} className="animate-spin" /> : <StatusIcon size={12} className={ICON[tone]} />}
-                                          {status.label}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                        {colTasks.length === 0 && (
-                          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-zinc-200 px-3 py-8 dark:border-zinc-700/60">
-                            <span className={cn(iconBox, 'h-10 w-10')}>
-                              <ColIcon size={17} className={ICON[col.tone]} />
-                            </span>
-                            <p className={cn('text-xs font-medium', muted)}>{col.empty}</p>
-                            {col.id === 'todo' && isLeader && (
-                              <p className={cn('text-center text-[10px]', muted)}>Use the form above to create a task</p>
-                            )}
-                          </div>
-                        )}
+                      <div className="workspace-task-filters grid items-center gap-2.5" role="group" aria-label="Task filters">
+                        <WorkspaceSearch label="Search tasks" placeholder="Search tasks…" value={taskSearch} onChange={e=>setTaskSearch(e.target.value)} className="workspace-task-search"/>
+                        <WorkspaceTaskSelect label="Filter by priority" value={priorityFilter} onChange={setPriorityFilter} options={[{value:'all',label:'All priorities'},...Object.entries(PRIORITY).reverse().map(([value,pr])=>({value,label:pr.label}))]}/>
+                        <WorkspaceTaskSelect label="Filter by assignee" value={assigneeFilter} onChange={setAssigneeFilter} options={[{value:'all',label:'Anyone'},{value:'unassigned',label:'Unassigned'},...(user?.id&&!members.some(m=>m.student_id===user.id)?[{value:user.id,label:'Me'}]:[]),...members.map(m=>({value:m.student_id,label:m.student?.full_name||'Member',visual:<Avatar name={m.student?.full_name} src={avatarFor(m.student_id,m.student)} size={24}/>}))]}/>
+                        <WorkspaceTaskSelect label="Filter by status" value={focusedColumn} onChange={setFocusedColumn} options={[{value:'all',label:'All statuses'},...KANBAN.map(col=>({value:col.id,label:col.label}))]}/>
                       </div>
                     </div>
-                  );
+                  </WorkspaceCollapse>
+                </div>
+              </section>
+
+              <nav className="ws-task-status-nav" aria-label="Task status">
+                {[{id:'all',label:'All'},...KANBAN].map(col=>{
+                  const count=col.id==='all'?filteredTasks.length:filteredTasks.filter(task=>task.status===col.id).length;
+                  const active=focusedColumn===col.id;
+                  return <button type="button" key={col.id} aria-pressed={active} onClick={()=>setFocusedColumn(col.id)} className={cn(buttonBase,focus,active?selectedButton:neutralButton)}>
+                    {col.accent&&<span className={cn('h-2 w-2 shrink-0 rounded-full',col.accent)}/>}
+                    {col.label}<span className={cn('rounded-full px-1.5 py-0.5 text-[10px] tabular-nums',active?'bg-white/20':neutralBadge)}>{count}</span>
+                  </button>;
                 })}
-              </div>
+                {taskFilterCount>0&&!taskFiltersOpen&&<button type="button" onClick={resetTaskFilters} className={cn(buttonBase,focus,neutralButton)}><X size={13}/> Clear</button>}
+              </nav>
+
+              {taskView==='list'?(visibleBoardTasks.length
+                ? <WorkspaceTaskList key={taskPageKey} tasks={visibleBoardTasks} taskProps={taskItemProps}/>
+                : <section className={card}><EmptyState icon={CheckSquare} title={allTasks.length?'No matching tasks':'No tasks yet'} hint={allTasks.length?'Change or clear your filters.':'Create a task to get started.'}/></section>)
+                : <div className={cn('ws-task-board',focusedColumn!=='all'&&'is-focused')}>
+                  {KANBAN.filter(col=>focusedColumn==='all'||focusedColumn===col.id).map(col=><WorkspaceTaskColumn key={taskPageKey+col.id} column={col} tasks={filteredTasks.filter(task=>task.status===col.id)} focused={focusedColumn!=='all'} taskProps={taskItemProps}/>)}
+                </div>}
             </div>
           )}
 
@@ -3101,8 +3512,8 @@ export default function ProjectWorkspace() {
                         </span>
                       </div>
                       {isTeamProject && isLeader && !memberIsLeader && m.student_id !== p.created_by && m.student_id !== user?.id && (
-                        <button type="button" disabled={removeMemberMutation.isPending} onClick={() => removeMemberMutation.mutate(m.student_id)} className={cn(secondaryButton,'ml-auto shrink-0 !min-h-8 !px-2.5 !py-1 !text-xs !text-rose-600')}>
-                          {removeMemberMutation.isPending && removeMemberMutation.variables === m.student_id ? <><Loader2 size={15} className="animate-spin"/> Removing…</> : <><Trash2 size={15}/> Remove member</>}
+                        <button type="button" aria-busy={removeMemberMutation.isPending&&removeMemberMutation.variables===m.student_id} disabled={removeMemberMutation.isPending} onClick={() => removeMemberMutation.mutate(m.student_id)} className={cn(secondaryButton,'ml-auto shrink-0 !min-h-8 !px-2.5 !py-1 !text-xs !text-rose-600')}>
+                          {removeMemberMutation.isPending && removeMemberMutation.variables === m.student_id ? <><WorkspaceBusy size={21}/> Removing…</> : <><Trash2 size={15}/> Remove member</>}
                         </button>
                       )}
                       </div>
@@ -3119,322 +3530,42 @@ export default function ProjectWorkspace() {
             </div>
           )}
 
-          {/* ═══════════════ TECH ═══════════════ */}
-          {tab === 'tech' && (
-            <div className="space-y-3 sm:space-y-5">
-              <SectionCard title="Add a technology" description="Languages, frameworks, tools and services used in this project." icon={Plus} tone="emerald">
-                <div className="workspace-tech-form grid items-end gap-3">
-                  <div className="min-w-0">
-                    <label htmlFor="workspace-tech-name" className={fieldLabel}>Technology name</label>
-                    <input
-                      id="workspace-tech-name"
-                      className={workspaceField}
-                      placeholder="e.g. React, Supabase, Tailwind CSS"
-                      value={newTech.name}
-                      maxLength={60}
-                      onChange={(event) => setNewTech({ ...newTech, name: event.target.value })}
-                      onKeyDown={(event) => { if (event.key === 'Enter') handleAddTech(); }}
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <label htmlFor="workspace-tech-status" className={fieldLabel}>Usage status</label>
-                    <Select id="workspace-tech-status" value={newTech.usage_status} onChange={(event) => setNewTech({ ...newTech, usage_status: event.target.value })}>
-                      {TECH_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
-                    </Select>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddTech}
-                    disabled={!newTech.name.trim() || addTechMutation.isPending}
-                    className={cn(primaryButton, 'w-full whitespace-nowrap sm:w-auto')}
-                  >
-                    {addTechMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-                    {addTechMutation.isPending ? 'Adding…' : 'Add technology'}
-                  </button>
-                </div>
-              </SectionCard>
+          {/* Resources: one compact panel, local filters, six rows per page. */}
+          {tab==='tech'&&<ResourcePanel key={projectId+'-tech'} title="Technology stack" icon={Code2} tone="violet" total={technologies.length} rows={visibleTechnologies}
+            filterKey={techSearch+'|'+techStatus} filterActive={Boolean(techSearch||techStatus)} onClear={()=>{setTechSearch('');setTechStatus('');}}
+            filter={<><WorkspaceSearch label="Search technologies" placeholder="Search technologies…" value={techSearch} onChange={e=>setTechSearch(e.target.value)}/><WorkspaceTaskSelect label="Usage status" value={techStatus} options={[{value:'',label:'All usage statuses'},...Array.from(new Set([...TECH_STATUSES.map(t=>t.value),...technologyStatuses])).map(value=>({value,label:technologyLabel(value)}))]} onChange={setTechStatus}/></>}
+            composeLabel="Add technology" composePending={addTechMutation.isPending} compose={resourceLeader?<form className="ws-res-form is-tech" onSubmit={e=>{e.preventDefault();handleAddTech();}}><label className="min-w-0"><span className={fieldLabel}>Technology name</span><input className={workspaceField} placeholder="e.g. React, Supabase" value={newTech.name} maxLength={60} onChange={e=>setNewTech(v=>({...v,name:e.target.value}))} disabled={addTechMutation.isPending} required/></label><label className="min-w-0"><span className={fieldLabel}>Usage status</span><select className={workspaceField} value={newTech.usage_status} disabled={addTechMutation.isPending} onChange={e=>setNewTech(v=>({...v,usage_status:e.target.value}))}>{TECH_STATUSES.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select></label><button type="submit" disabled={!newTech.name.trim()||addTechMutation.isPending||Boolean(resourceBusy)} className={cn(primaryButton,'!min-h-11',addTechMutation.isPending&&'!opacity-100 !cursor-wait')} aria-busy={addTechMutation.isPending}>{addTechMutation.isPending?<WorkspaceBusy size={22}/>:<Plus size={15}/>} {addTechMutation.isPending?'Adding…':'Add technology'}</button></form>:null}
+            emptyTitle={technologies.length?'No matching technologies':'No technologies added'} emptyHint={technologies.length?'Try a different filter.':resourceLeader?'Add the first technology to your stack.':'The leader can add project technologies.'}
+            renderRow={item=>{const status=item.usage_status,tone=technologyTone(status),busy=resourceBusy?.kind==='tech'&&resourceBusy.id===item.id;return <><ResourceIdentity icon={Code2} tone={tone==='green'?'emerald':tone==='amber'?'amber':'violet'} title={technologyName(item)} subtitle={item.technology?.category||'Other'}/><div className="ws-res-actions">{resourceLeader&&technologyId(item)?<><WorkspaceTaskSelect label={technologyName(item)+' status'} value={status} options={[...(!TECH_STATUSES.some(t=>t.value===status)?[{value:status,label:technologyLabel(status)}]:[]),...TECH_STATUSES.map(t=>({value:t.value,label:t.label,visual:<span className={cn('h-2 w-2 shrink-0 rounded-full',t.value==='in_use'?'bg-emerald-500':t.value==='planned'?'bg-amber-500':'bg-zinc-400')}/>}))]} tone={tone} disabled={Boolean(resourceBusy)||addTechMutation.isPending} busy={busy} busyLabel="Updating…" onChange={v=>changeTechnologyStatus(item,v)}/><ResourceRemoveButton name={technologyName(item)} busy={resourceBusy?.kind==='tech-remove'&&resourceBusy.id===item.id} disabled={Boolean(resourceBusy)||addTechMutation.isPending} onClick={()=>handleRemoveResource('technology',item.id)}/></>:<Pill tone={tone}>{technologyLabel(status)}</Pill>}</div></>;}}
+          />}
 
-              <SectionCard
-                title="Technology stack"
-                description={`${technologies.length} ${technologies.length === 1 ? 'technology' : 'technologies'} in this project.`}
-                icon={Code2}
-                tone="violet"
-              >
-                {technologies.length > 0 ? (
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    <WorkspaceSearch label="Search technologies" placeholder="Search technologies…" value={techSearch} onChange={(event) => setTechSearch(event.target.value)} />
-                    <Select aria-label="Technology usage status" value={techStatus} onChange={(event) => setTechStatus(event.target.value)}>
-                      <option value="">All usage statuses</option>
-                      {technologyStatuses.map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
-                    </Select>
-                  </div>
-                ) : (
-                  <p className={cn('text-sm', muted)}>Nothing here yet — add your first technology above.</p>
-                )}
-              </SectionCard>
+          {tab==='files'&&!filesRes&&filesFetching&&<WorkspaceLoading label="Loading files…"/>}
+          {tab==='files'&&!filesRes&&!filesFetching&&filesFailed&&<WorkspaceLoadError label="Could not load files" onRetry={()=>refreshWorkspaceQueries([()=>refetchFiles()],'Files refreshed')}/>}
+          {tab==='files'&&!!filesRes&&<ResourcePanel key={projectId+'-files'} title="Project files" icon={FileText} tone="amber" total={files.length} rows={visibleFiles} filterKey={fileSearch} filterActive={Boolean(fileSearch)} onClear={()=>setFileSearch('')}
+            filter={<WorkspaceSearch label="Search files" placeholder="Search files…" value={fileSearch} onChange={e=>setFileSearch(e.target.value)}/>}
+            action={canUploadFile?<label aria-busy={uploading} className={cn(primaryButton,'ws-pill-control relative !min-h-9 !px-3',resourceBusy?'cursor-not-allowed':'cursor-pointer',uploading&&'!opacity-100 !cursor-wait')}>{uploading?<WorkspaceBusy size={23}/>:<Upload size={15}/>} {uploading?'Uploading…':'Upload'}<input type="file" className="sr-only" onChange={handleFileUpload} disabled={Boolean(resourceBusy)}/></label>:null}
+            emptyTitle={files.length?'No matching files':'No files yet'} emptyHint={files.length?'Try a different file name.':'Project attachments will appear here.'}
+            renderRow={f=>{const {Icon:Glyph,tone}=getFileIcon(f.mime_type);const busy=downloadingIds.includes(f.id);return <><ResourceIdentity icon={Glyph} tone={tone} title={f.original_name||'Project file'} subtitle={[f.uploader?.full_name||'Unknown',formatDate(f.created_at),f.size_bytes?formatBytes(f.size_bytes):null].filter(Boolean).join(' · ')}/><div className="ws-res-actions"><button type="button" onClick={()=>handleDownload(f.id)} disabled={busy} aria-busy={busy} className={cn(secondaryButton,'!min-h-9 !px-3')}>{busy?<WorkspaceBusy size={20}/>:<Download size={14}/>} {busy?'Opening…':'Download'}</button>{canDeleteFile(f)&&<ResourceRemoveButton name={f.original_name||'file'} busy={resourceBusy?.kind==='file-remove'&&resourceBusy.id===f.id} disabled={Boolean(resourceBusy)} onClick={()=>handleDeleteFile(f.id)}/>}</div></>;}}
+          />}
 
-              {visibleTechnologies.length ? (
-                <ul className="workspace-tech grid gap-3 sm:gap-4">
-                  {visibleTechnologies.map((item) => {
-                    const status = item.usage_status;
-                    const tone = status === 'planned' ? 'amber' : status === 'in_use' || status === 'used' ? 'green' : 'gray';
-                    return (
-                      <li key={item.id} className={cn(card, 'flex min-w-0 items-start gap-3 p-4 sm:p-5')}>
-                        <span className={cn(iconBox, 'h-11 w-11')}>
-                          <Code2 size={18} className={tone === 'amber' ? ICON.amber : tone === 'green' ? ICON.emerald : ICON.violet} />
-                        </span>
-                        <div className="min-w-0">
-                          <h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">{item.technology?.name || item.custom_name || 'Unknown technology'}</h3>
-                          {item.technology?.category && typeof item.technology.category === 'string' && (
-                            <p className={cn('mt-0.5 break-words text-xs', muted)}>{item.technology.category}</p>
-                          )}
-                          {status && <Pill tone={tone} className="mt-2 capitalize">{status.replaceAll('_', ' ')}</Pill>}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : technologies.length > 0 ? (
-                <section className={cn(card, 'px-4')}>
-                  <EmptyState icon={Code2} tone="sky" title="No matching technologies" hint="Try a different search or usage status." />
-                </section>
-              ) : null}
-              {technologies.length === 0 && (
-                <section className={cn(card, 'px-4')}>
-                  <EmptyState icon={Code2} tone="violet" title="No technologies added" hint="Use the form above to add your tech stack." />
-                </section>
-              )}
-            </div>
-          )}
+          {tab==='links'&&!linksRes&&linksFetching&&<WorkspaceLoading label="Loading links…"/>}
+          {tab==='links'&&!linksRes&&!linksFetching&&linksFailed&&<WorkspaceLoadError label="Could not load links" onRetry={()=>refreshWorkspaceQueries([()=>refetchLinks()],'Links refreshed')}/>}
+          {tab==='links'&&!!linksRes&&<ResourcePanel key={projectId+'-links'} title="Project links" icon={Link2} tone="violet" total={links.length} rows={visibleLinks} filterKey={linkSearch+'|'+linkType} filterActive={Boolean(linkSearch||linkType)} onClear={()=>{setLinkSearch('');setLinkType('');}}
+            filter={<><WorkspaceSearch label="Search project links" placeholder="Search links…" value={linkSearch} onChange={e=>setLinkSearch(e.target.value)}/><WorkspaceTaskSelect label="Link type" value={linkType} options={[{value:'',label:'All link types'},...Object.entries(LINK_TYPES).map(([value,cfg])=>({value,label:cfg.label}))]} onChange={setLinkType}/></>}
+            composeLabel="Add link" composePending={addingLink} compose={canAddLink?<ResourceLinkFields value={newLink} onChange={setNewLink} pending={addingLink} disabled={Boolean(resourceBusy)} onSubmit={handleAddLink}/>:null}
+            emptyTitle={links.length?'No matching links':'No links yet'} emptyHint={links.length?'Try a different filter.':'Repositories, demos and references will appear here.'}
+            renderRow={l=>{const cfg=LINK_TYPES[l.link_type]||LINK_TYPES.other,key='link-'+l.id,url=validResourceUrl(l.url);return <><ResourceIdentity icon={cfg.icon} tone={cfg.tone} title={l.label||'Untitled link'} subtitle={[cfg.label,url?new URL(url).hostname:'Invalid URL',l.created_at?formatDate(l.created_at):null].filter(Boolean).join(' · ')}>{l.description&&<p title={l.description} className={cn('mt-1 line-clamp-2 break-words text-xs',muted)}>{l.description}</p>}</ResourceIdentity><div className="ws-res-actions">{url&&<a href={url} target="_blank" rel="noopener noreferrer" className={cn(secondaryButton,'!min-h-9 !px-3')}><ExternalLink size={14}/> Open</a>}<button type="button" title="Copy link" aria-label="Copy link" onClick={()=>copyText(key,l.url)} className={cn(secondaryButton,'ws-res-icon-action')}>{copiedKey===key?<Check size={15} className={ICON.emerald}/>:<Copy size={15}/>}</button>{canManageLink(l)&&<><button type="button" aria-label={'Edit '+l.label} title="Edit link" className={cn(secondaryButton,'ws-res-icon-action')} disabled={addingLink||Boolean(resourceBusy)} onClick={()=>setEditingLink({...l,description:l.description||'',link_type:l.link_type||'other'})}><PencilLine size={15} className={ICON[cfg.tone]}/></button><ResourceRemoveButton name={l.label||'link'} busy={resourceBusy?.kind==='link-remove'&&resourceBusy.id===l.id} disabled={Boolean(resourceBusy)} onClick={()=>handleRemoveResource('link',l.id)}/></>}</div></>;}}
+          />}
 
-          {/* ═══════════════ FILES ═══════════════ */}
-          {tab === 'files' && (
-            <div className="space-y-3 sm:space-y-5">
-              <SectionCard
-                title="Project files"
-                description={`${formatBytes(totalFileSize)} · ${visibleFiles.length} of ${files.length} files`}
-                icon={FileText}
-                tone="amber"
-                action={
-                  <label className={cn(primaryButton, 'ws-pill-control relative cursor-pointer', uploading && 'cursor-not-allowed opacity-50')}>
-                    {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
-                    {uploading ? 'Uploading…' : 'Upload file'}
-                    <input type="file" className="sr-only" onChange={handleFileUpload} disabled={uploading} />
-                  </label>
-                }
-              >
-                <WorkspaceSearch label="Search project files" placeholder="Search files…" value={fileSearch} onChange={(event) => setFileSearch(event.target.value)} />
-              </SectionCard>
+          {tab==='activity'&&!activityRes&&activityFetching&&<WorkspaceLoading label="Loading activity…"/>}
+          {tab==='activity'&&!activityRes&&!activityFetching&&activityFailed&&<WorkspaceLoadError label="Could not load activity" onRetry={()=>refreshWorkspaceQueries([()=>refetchActivity()],'Activity refreshed')}/>}
+          {tab==='activity'&&!!activityRes&&<ResourcePanel key={projectId+'-activity'} title="Activity timeline" icon={Activity} tone="orange" total={activity.length} rows={visibleActivity} filterKey={activitySearch} filterActive={Boolean(activitySearch)} onClear={()=>setActivitySearch('')} allowCards={false} pageSize={8}
+            action={canRemoveActivity?<button type="button" title="Clear all activity for this project, including older and filtered entries" aria-busy={resourceBusy?.kind==='activity-clear'} disabled={!activity.length||Boolean(resourceBusy)} onClick={handleClearActivity} className={cn(dangerButton,'!min-h-9 !px-3 min-w-[108px]',resourceBusy?.kind==='activity-clear'&&'!opacity-100 !cursor-wait')}>{resourceBusy?.kind==='activity-clear'?<><WorkspaceBusy size={23}/> Clearing…</>:<><Trash2 size={15}/> Clear all</>}</button>:null}
+            filter={<WorkspaceSearch label="Search activity" placeholder="Search names or events…" value={activitySearch} onChange={e=>setActivitySearch(e.target.value)}/>}
+            emptyTitle={activity.length?'No matching events':'No activity yet'} emptyHint="Workspace updates appear here."
+            renderRow={a=>{const {Icon:Glyph,tone}=activityIcon(a.action);const eventName=String(a.action||'Update').replace(/[._]/g,' ');return <><ResourceIdentity icon={Glyph} tone={tone} title={`${a.actor?.full_name||'Someone'} · ${eventName}`} subtitle={[a.metadata?.title||a.metadata?.name,formatDate(a.created_at)].filter(Boolean).join(' · ')}/>{canRemoveActivity&&<div className="ws-res-actions"><ResourceRemoveButton name="activity" busy={resourceBusy?.kind==='activity-remove'&&resourceBusy.id===a.id} disabled={Boolean(resourceBusy)} onClick={()=>handleRemoveActivity(a.id)}/></div>}</>;}}
+          />}
 
-              {visibleFiles.length > 0 ? (
-                <ul className="space-y-2.5">
-                  {visibleFiles.map((f) => {
-                    const { Icon: TypeIcon, tone } = getFileIcon(f.mime_type);
-                    return (
-                      <li
-                        key={f.id}
-                        className="flex flex-col gap-3 rounded-[28px] border border-zinc-200/90 bg-white p-4 dark:border-zinc-700/60 dark:bg-zinc-900 sm:flex-row sm:items-center sm:rounded-full sm:px-5 sm:py-3.5"
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <span className={cn(iconBox, 'h-10 w-10')}>
-                            <TypeIcon size={18} className={ICON[tone]} />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="break-words text-sm font-semibold text-zinc-950 dark:text-white">{f.original_name}</p>
-                            <p className={cn('mt-0.5 text-xs', muted)}>
-                              {f.uploader?.full_name || 'Unknown'} · {formatDate(f.created_at)}
-                              {f.size_bytes ? ` · ${formatBytes(f.size_bytes)}` : ''}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <button type="button" onClick={() => handleDownload(f.id)} disabled={downloadingIds.includes(f.id)} aria-busy={downloadingIds.includes(f.id)} className={cn(secondaryButton, 'min-h-10 flex-1 px-3 text-xs sm:flex-initial')}>
-                            {downloadingIds.includes(f.id) ? <><Loader2 size={14} className="motion-safe:animate-spin"/> Opening…</> : <><Download size={14}/> Download</>}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setFileAction({ kind: 'delete', status: 'confirm', id: f.id, name: f.original_name || 'Project file' })}
-                            className={cn(dangerButton, 'min-h-9 flex-1 px-3.5 text-xs sm:flex-initial')}
-                          >
-                            <Trash2 size={14} /> Delete
-                          </button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <section className={cn(card, 'px-4')}>
-                  <EmptyState
-                    icon={FileText}
-                    tone="amber"
-                    title={filesFailed ? 'Could not load files' : !filesRes ? 'Loading files…' : files.length ? 'No matching files' : 'No files yet'}
-                    hint={filesFailed ? 'Use Refresh to try again.' : files.length ? 'Try a different file name.' : filesRes ? 'Upload PDFs, images, docs or zips (max 20 MB).' : undefined}
-                  />
-                </section>
-              )}
-            </div>
-          )}
-
-          {/* ═══════════════ LINKS ═══════════════ */}
-          {tab === 'links' && (
-            <div className="space-y-3 sm:space-y-5">
-              <SectionCard title="Add a project link" description="Repos, demos, docs and design files." icon={Link2} tone="violet">
-                <div className="workspace-link-form grid gap-3">
-                  <div className="min-w-0">
-                    <label className={fieldLabel} htmlFor="workspace-link-label">Label</label>
-                    <input id="workspace-link-label" className={workspaceField} placeholder="e.g. Source code" value={newLink.label} onChange={(e) => setNewLink({ ...newLink, label: e.target.value })} />
-                  </div>
-                  <div className="min-w-0">
-                    <label className={fieldLabel} htmlFor="workspace-link-url">URL</label>
-                    <input id="workspace-link-url" type="url" className={workspaceField} placeholder="https://…" value={newLink.url} onChange={(e) => setNewLink({ ...newLink, url: e.target.value })} />
-                  </div>
-                  <div className="min-w-0">
-                    <label className={fieldLabel} htmlFor="workspace-link-type">Type</label>
-                    <Select id="workspace-link-type" value={newLink.link_type} onChange={(e) => setNewLink({ ...newLink, link_type: e.target.value })}>
-                      {Object.entries(LINK_TYPES).map(([value, { label }]) => (
-                        <option key={value} value={value}>{label}</option>
-                      ))}
-                    </Select>
-                  </div>
-                  <div className="min-w-0">
-                    <label className={fieldLabel} htmlFor="workspace-link-description">Description</label>
-                    <input id="workspace-link-description" className={workspaceField} placeholder="Optional" value={newLink.description} onChange={(e) => setNewLink({ ...newLink, description: e.target.value })} />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddLink}
-                    disabled={addingLink || !newLink.label.trim() || !newLink.url.trim()} aria-busy={addingLink}
-                    className={cn(primaryButton, 'workspace-link-action w-full lg:self-end')}
-                  >
-                    {addingLink ? <><Loader2 size={15} className="motion-safe:animate-spin"/> Adding…</> : <><Plus size={15}/> Add link</>}
-                  </button>
-                </div>
-              </SectionCard>
-
-              {links.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <p className={cn('text-sm tabular-nums', muted)}>{visibleLinks.length} of {links.length} links</p>
-                  <Select
-                    aria-label="Filter project links by type"
-                    wrapperClassName="w-full sm:w-52"
-                    value={linkType}
-                    onChange={(event) => setLinkType(event.target.value)}
-                  >
-                    <option value="">All link types</option>
-                    {Object.entries(LINK_TYPES).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
-                  </Select>
-                </div>
-              )}
-
-              {visibleLinks.length === 0 ? (
-                <section className={cn(card, 'px-4')}>
-                  <EmptyState
-                    icon={Link2}
-                    tone="violet"
-                    title={linksFailed ? 'Could not load links' : !linksRes ? 'Loading links…' : links.length ? 'No links of this type' : 'No links yet'}
-                    hint={linksFailed ? 'Use Refresh to try again.' : links.length ? 'Choose another link type.' : linksRes ? 'Add GitHub repos, demos, docs or design files.' : undefined}
-                  />
-                </section>
-              ) : (
-                <div className="workspace-resource-grid grid gap-3 sm:gap-4">
-                  {visibleLinks.map((l) => {
-                    const cfg = LINK_TYPES[l.link_type] || LINK_TYPES.other;
-                    const LinkIcon = cfg.icon;
-                    const key = `link-${l.id}`;
-                    return (
-                      <article key={l.id} className={cn(card, 'flex min-w-0 flex-col gap-3.5 p-4 sm:p-5')}>
-                        <div className="flex min-w-0 items-start gap-3.5">
-                          <span className={cn(iconBox, 'h-12 w-12')}>
-                            <LinkIcon size={20} className={ICON[cfg.tone]} />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <Pill tone={cfg.tone === 'violet' ? 'violet' : cfg.tone === 'emerald' ? 'green' : cfg.tone === 'red' ? 'red' : cfg.tone}>{cfg.label}</Pill>
-                            <p className="mt-1.5 break-words text-base font-bold leading-snug text-zinc-950 dark:text-white">{l.label}</p>
-                            <p className={cn('mt-0.5 break-all text-xs', muted)}>{(() => { try { return new URL(l.url).hostname.replace(/^www\./, ''); } catch { return l.url; } })()}</p>
-                            {l.description && <p className={cn('mt-1.5 break-words text-xs leading-5', muted)}>{l.description}</p>}
-                          </div>
-                        </div>
-                        <div className="flex min-w-0 items-center gap-2.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 dark:border-zinc-700 dark:bg-zinc-800">
-                          <Link2 size={14} className={ICON.sky} />
-                          <span className="min-w-0 flex-1 break-all text-xs font-medium leading-5 text-sky-700 dark:text-sky-400">{l.url}</span>
-                        </div>
-                        {(l.created_at || l.creator?.full_name || l.added_by?.full_name) && (
-                          <p className={cn('flex items-center gap-1.5 text-xs', muted)}>
-                            <CalendarDays size={13} className={ICON.sky} />
-                            {l.creator?.full_name || l.added_by?.full_name ? `Added by ${l.creator?.full_name || l.added_by?.full_name}` : 'Added'}
-                            {l.created_at ? ` · ${formatDate(l.created_at)}` : ''}
-                          </p>
-                        )}
-                        <div className="mt-auto grid grid-cols-2 gap-2.5">
-                          <button type="button" onClick={() => copyText(key, l.url)} className={cn(secondaryButton, 'w-full')}>
-                            {copiedKey === key ? <Check size={15} className={ICON.emerald} /> : <Copy size={15} />}
-                            {copiedKey === key ? 'Copied' : 'Copy'}
-                          </button>
-                          <a href={l.url} target="_blank" rel="noopener noreferrer" className={cn(primaryButton, 'w-full')}>
-                            <ExternalLink size={15} /> Open
-                          </a>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ═══════════════ ACTIVITY ═══════════════ */}
-          {tab === 'activity' && (
-            <SectionCard
-              title="Activity timeline"
-              description="Everything that happened in this project."
-              icon={Activity}
-              tone="orange"
-              action={activity.length > 0 ? (
-                <WorkspaceSearch
-                  label="Search project activity"
-                  placeholder="Search names or events…"
-                  value={activitySearch}
-                  onChange={(event) => setActivitySearch(event.target.value)}
-                  className="sm:w-64"
-                />
-              ) : null}
-            >
-              {visibleActivity.length === 0 ? (
-                <EmptyState
-                  icon={Activity}
-                  tone="orange"
-                  title={activityFailed ? 'Could not load activity' : !activityRes ? 'Loading activity…' : activity.length ? 'No matching events' : 'No activity yet'}
-                  hint={activityFailed ? 'Use Refresh to try again.' : activity.length ? 'Try a different name or event.' : activityRes ? 'Updates to tasks, files, members and reviews will appear here.' : undefined}
-                />
-              ) : (
-                <ul className="space-y-2.5">
-                  {visibleActivity.map((a) => {
-                    const { Icon: ActIcon, tone } = activityIcon(a.action);
-                    const actionText = (a.action || '').replace(/[._]/g, ' ');
-                    return (
-                      <li key={a.id} className={cn(panelRadius, 'flex min-w-0 items-start gap-3 border p-3.5 sm:items-center sm:p-4', insetSurface)}>
-                        <span className={cn(iconBox, 'h-10 w-10 bg-white dark:bg-zinc-900')}>
-                          <ActIcon size={17} className={ICON[tone]} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="break-words text-sm leading-5 text-zinc-700 dark:text-zinc-200">
-                            <span className="font-bold text-zinc-950 dark:text-white">{a.actor?.full_name || 'Someone'}</span>{' '}
-                            <span className="capitalize">{actionText}</span>
-                            {a.metadata?.title && <span className="font-semibold"> — {a.metadata.title}</span>}
-                          </p>
-                          <p className={cn('mt-1 inline-flex items-center gap-1.5 text-xs', muted)}>
-                            <Clock size={12} />
-                            {formatDate(a.created_at)}
-                          </p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </SectionCard>
-          )}
         </div>
       </div>
 
@@ -3442,7 +3573,8 @@ export default function ProjectWorkspace() {
         const task = rawTasks.find(t => t.id === selectedTaskId);
         return <div className="rf-task-dialog-wrap"><TaskDetailDialog key={task.id} task={task} tasks={allTasks} members={members} files={files} activity={activity} store={workspaceItems} canEdit={isLeader || task.assigned_to === user?.id || task.created_by === user?.id} isLeader={isLeader} onSave={(data) => updateTaskMutation.mutateAsync({taskId:task.id,data})} onClose={()=>setSelectedTaskId(null)} onDownload={handleDownload}/></div>;
       })()}
-      <FileActionDialog action={fileAction} closing={fileActionClosing} onClose={closeFileDialog} onDelete={handleDeleteFile} />
+      {unsavedRequest&&<UnsavedViewDialog onSave={unsavedRequest.save} onDecision={finishUnsaved}/>}
+      {editingLink&&<ResourceLinkEditDialog value={editingLink} onChange={setEditingLink} pending={resourceBusy?.kind==='link-edit'} onClose={()=>setEditingLink(null)} onSave={handleSaveLink}/>}
     </div>
   );
 }
@@ -3537,7 +3669,7 @@ function SettingsMemberSelect({members,value,onChange,disabled=false}) {
     <button ref={triggerRef} type="button" disabled={disabled} aria-label={'Select member: '+current.name} aria-haspopup="listbox" aria-expanded={open} aria-controls={open?listId:undefined}
       onClick={()=>setOpen(previous=>!previous)}
       onKeyDown={event=>{if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();setOpen(true);}else if(event.key==='Escape'&&open){event.preventDefault();close();}}}
-      className={cn(focus,'flex min-h-[52px] w-full items-center gap-3 rounded-full border bg-white px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-900 sm:px-4',open?'border-[#3D5875] ring-2 ring-[#3D5875]/10 dark:border-[#6885A5]':'border-zinc-200 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800/70')}>
+      className={cn(focus,'flex min-h-[52px] w-full items-center gap-3 rounded-full border bg-white px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-900 sm:px-4',open?'border-[#3D5875] ring-2 ring-[#3D5875]/10 dark:border-[#6885A5]':'border-zinc-200 dark:border-zinc-700 ')}>
       {optionIcon(current)}
       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{current.name}</span>
       {current.id==='all'&&<span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums',neutralBadge)}>{current.count}</span>}
@@ -3548,7 +3680,7 @@ function SettingsMemberSelect({members,value,onChange,disabled=false}) {
         const selected=option.id===current.id;
         return <button key={option.id} ref={element=>{optionRefs.current[index]=element;}} type="button" role="option" aria-selected={selected}
           tabIndex={selected?0:-1} onClick={()=>choose(option.id)} onKeyDown={event=>handleOptionKey(event,index)}
-          className={cn('flex min-h-11 w-full items-center gap-3 rounded-[18px] px-3 py-2 text-left text-sm transition-colors',selected?'bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white':'text-zinc-700 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800/80')}>
+          className={cn('flex min-h-11 w-full items-center gap-3 rounded-[18px] px-3 py-2 text-left text-sm transition-colors',selected?'bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white':'text-zinc-700 dark:text-zinc-200 ')}>
           {optionIcon(option)}<span className="min-w-0 flex-1 truncate">{option.name}</span>
           {option.id==='all'&&<span className={cn('rounded-full px-2 py-0.5 text-xs tabular-nums',neutralBadge)}>{option.count}</span>}
           {selected&&<Check size={16} className={ICON.emerald}/>}
@@ -3650,16 +3782,14 @@ function ProjectAccessSettings({projectId,userId,members=[]}) {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {roleVerified&&<span className={cn('hidden items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold sm:inline-flex',isLeader?'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400':neutralBadge)}>{isLeader?<Crown size={14}/>:<UserCircle size={14}/>} {isLeader?'Leader':'Member'}</span>}
-          <button type="button" aria-label={saving?'Saving settings':'Refresh settings'} disabled={saving||query.isFetching} onClick={()=>query.refetch()} className={cn(secondaryButton,'!h-10 !w-10 !min-h-0 !shrink-0 !p-0')}>
-            {saving||query.isFetching?<RunningRabbit size={25} eyeColor="var(--rf-workspace-refresh-eye)"/>:<RefreshCw size={17} className={ICON.emerald}/>}
-          </button>
+          <WorkspaceRefresh iconOnly label="Refresh settings" refreshing={Boolean(data)&&(saving||query.isFetching)} disabled={!data||saving||query.isFetching} onClick={()=>refreshWorkspaceQueries([()=>query.refetch()], "Settings refreshed")}/>
         </div>
       </div>
       {roleVerified&&<div className="mt-3 flex items-center justify-between gap-2 sm:hidden"><span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold',isLeader?'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400':neutralBadge)}>{isLeader?<Crown size={14}/>:<UserCircle size={14}/>} {isLeader?'Leader':'Member'}</span>{saving&&<span role="status" className={cn('text-xs',muted)}>Saving…</span>}</div>}
       {saving&&<p role="status" className={cn('mt-2 hidden text-right text-xs sm:block',muted)}>Saving changes…</p>}
     </section>
-    {query.isError?<section className={panel}><div className="flex flex-wrap items-center justify-between gap-3"><p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Unable to load settings.</p><button type="button" onClick={()=>query.refetch()} className={secondaryButton}><RefreshCw size={16}/> Retry</button></div></section>
-    :!data?<section className={cn(panel,'flex items-center justify-center gap-3 py-8')}><RunningRabbit size={32}/><span role="status" className={muted}>Loading permissions…</span></section>
+    {query.isError?<section className={panel}><div className="flex flex-wrap items-center justify-between gap-3"><p role="alert" className="text-sm text-rose-600 dark:text-rose-400">Unable to load settings.</p><WorkspaceRefresh label="Retry" refreshing={query.isFetching} onClick={()=>refreshWorkspaceQueries([()=>query.refetch()], "Settings refreshed")}/></div></section>
+    :!data?<WorkspaceLoading label="Loading permissions…" ghost={false}/>
     :!roleVerified?<section className={panel}><p role="alert" className={cn('text-sm',muted)}>Your project access could not be verified. Refresh to try again.</p></section>
     :isLeader?<div className="min-w-0 space-y-3 sm:space-y-4">
       <section className={panel}>

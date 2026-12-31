@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useIsFetching } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   Activity as SvgActivity, AlertCircle as SvgAlertCircle, ArrowRight as SvgArrowRight, Bell as SvgBell, CalendarDays as SvgCalendarDays, CheckCircle2 as SvgCheckCircle2,
   ChevronLeft as SvgChevronLeft, ChevronRight as SvgChevronRight, Clock as SvgClock, ClipboardList as SvgClipboardList, FileText as SvgFileText, FolderKanban as SvgFolderKanban,
-  FolderOpen as SvgFolderOpen, Flag as SvgFlag, GraduationCap as SvgGraduationCap, Loader2 as SvgLoader2, LayoutDashboard as SvgLayoutDashboard, Pause as SvgPause, Play as SvgPlay, Plus as SvgPlus,
-  RefreshCw as SvgRefreshCw, RotateCcw as SvgRotateCcw, Search as SvgSearch, Timer as SvgTimerIcon, Users as SvgUsers, UserRound as SvgUserRound,
+  FolderOpen as SvgFolderOpen, Flag as SvgFlag, GraduationCap as SvgGraduationCap, LayoutDashboard as SvgLayoutDashboard, Pause as SvgPause, Play as SvgPlay, Plus as SvgPlus,
+  RotateCcw as SvgRotateCcw, Search as SvgSearch, Timer as SvgTimerIcon, Users as SvgUsers, UserRound as SvgUserRound,
   Settings as SvgSettings, TrendingUp as SvgTrendingUp, BookOpen as SvgBookOpen, Hash as SvgHash, Lightbulb as SvgLightbulb, Mail as SvgMail, Layers as SvgLayers,
 } from './DashboardSolidIcons';
-import RunningRabbit from '../../components/ui/RunningRabbit';
+import RunningRabbit, { RabbitRefreshButton } from '../../components/ui/RunningRabbit';
 
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 import { api } from '../../lib/api';
@@ -42,12 +43,10 @@ const FolderKanban = pngIcon('rf-folder-kanban.png', SvgFolderKanban);
 const FolderOpen = pngIcon('rf-projects.png', SvgFolderOpen);
 const Flag = pngIcon('rf-deadline.png', SvgFlag);
 const GraduationCap = pngIcon('rf-graduation-cap.png', SvgGraduationCap);
-const Loader2 = pngIcon('rf-loader2.png', SvgLoader2);
 const LayoutDashboard = pngIcon('rf-dashboard.png', SvgLayoutDashboard);
 const Pause = pngIcon('rf-pause.png', SvgPause);
 const Play = pngIcon('rf-play.png', SvgPlay);
 const Plus = pngIcon('rf-plus.png', SvgPlus);
-const RefreshCw = pngIcon('rf-refresh-cw.png', SvgRefreshCw);
 const RotateCcw = pngIcon('rf-rotate-ccw.png', SvgRotateCcw);
 const Search = pngIcon('rf-search.png', SvgSearch);
 const TimerIcon = pngIcon('rf-clock.png', SvgTimerIcon);
@@ -80,28 +79,68 @@ const dashboardStyles = `
     overflow-wrap: break-word;
     word-break: normal;
   }
-  .student-dashboard { --dash-card-radius: 22px; --dash-inner-radius: 16px; }
+  .student-dashboard { --dash-card-radius: 26px; --dash-inner-radius: 22px; }
   @media (min-width: 640px) {
-    .student-dashboard { --dash-card-radius: 26px; --dash-inner-radius: 18px; }
+    .student-dashboard { --dash-card-radius: 32px; --dash-inner-radius: 26px; }
   }
   .student-dashboard :is(.dash-card,.dash-panel) {
     border-radius: var(--dash-card-radius);
-    transition: border-color 200ms ${EASE};
+    box-shadow:none;
   }
   .student-dashboard .dash-inner-card { border-radius: var(--dash-inner-radius); }
+  .dash-header-main { flex: 1 1 16rem; min-width: 0; overflow-wrap: break-word; }
+  .dash-header-actions {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: .5rem; width: 100%; min-width: 0;
+  }
+  .dash-header-actions > :is(button,a) { width:100%; min-width:0; }
+  .dash-header-actions .dash-new-project { grid-column: 1 / -1; }
+  .dash-header-actions .dash-auto-refresh { display: none; }
+  @container student-dashboard (min-width: 44rem) {
+    .dash-header-actions { display:flex; flex-wrap:wrap; align-items:center; width:auto; max-width:100%; }
+    .dash-header-actions > :is(button,a) { width:auto; }
+    .dash-ghost-actions > span { width: 112px; }
+    .dash-ghost-actions > .dash-new-project { width: 136px; }
+  }
+  @media (min-width: 1024px) {
+    @container student-dashboard (min-width: 52rem) {
+      .dash-header-actions .dash-auto-refresh { display:block; }
+    }
+  }
+  .dash-rabbit-button {
+    --dash-rabbit-eye: #fff;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .dark .dash-rabbit-button { --dash-rabbit-eye: #27272a; }
+  .dash-rabbit-button.dash-rabbit-retry { --dash-rabbit-eye: #3d5875; }
+  .dark .dash-rabbit-button.dash-rabbit-retry { --dash-rabbit-eye: #4b6582; }
+  .dash-loading-layout {
+    display:flex; flex-direction:column; gap:.75rem; width:100%; min-width:0;
+    min-height:max(280px,calc(100vh - 12rem));
+    min-height:max(280px,calc(100dvh - 12rem));
+  }
+  .dash-ghost-header { min-height:106px; }
+  .dash-ghost-profile { flex:1 1 15rem; min-width:0; }
+  .dash-loading-card {
+    flex:1 0 auto; min-height:180px;
+    display:flex; align-items:center; justify-content:center; width:100%; min-width:0;
+  }
+  .dash-loading-track { --dash-load-eye:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.9rem; text-align:center; }
+  .dark .dash-loading-track { --dash-load-eye:#18181b; }
+  .dash-ghost-shape { display:block; background:#e7e7ea; border-radius:9999px; animation:rfDashboardGhostPulse 1.65s ease-in-out infinite; }
+  .dark .dash-ghost-shape { background:#343438; }
+  @keyframes rfDashboardGhostPulse { 0%,100% { opacity:.65; } 50% { opacity:1; } }
+  @media (prefers-reduced-motion:reduce) { .dash-ghost-shape { animation:none!important; } }
+  @container student-dashboard (min-width:44rem) {
+    .dash-loading-layout { gap:1rem; }
+    .dash-ghost-header { min-height:124px; }
+    .dash-loading-card { min-height:240px; }
+  }
+
   .student-dashboard .dash-detail-row { min-width:0; }
   .student-dashboard .dash-detail-row + .dash-detail-row { border-top:1px solid #f4f4f5; }
   .dark .student-dashboard .dash-detail-row + .dash-detail-row { border-top-color:#27272a; }
-  .student-dashboard .dash-interactive:focus-within { border-color:#a1a1aa; }
-  @media (hover:hover) and (pointer:fine) {
-    .student-dashboard .dash-interactive:hover {
-      transform: none;
-      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
-    }
-    .dark .student-dashboard .dash-interactive:hover {
-      box-shadow: none;
-    }
-  }
   .student-dashboard .dash-icon { border-radius: 9999px; }
   .student-dashboard svg { flex-shrink: 0; }
   .student-dashboard :is(button,a) { -webkit-tap-highlight-color: transparent; }
@@ -119,17 +158,83 @@ const dashboardStyles = `
     background: transparent !important;
   }
   .dash-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-  .dash-primary-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-items:start; }
-  .dash-recent-projects { container: dash-recent / inline-size; }
-  .dash-project-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0.875rem; }
-  @container dash-recent (min-width: 36rem) {
-    .dash-project-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .dash-primary-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.875rem; align-items:stretch; }
+  .dash-recent-projects { container:dash-recent / inline-size; grid-column:1 / -1; }
+  .dash-project-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.875rem; align-items:stretch; }
+  .dash-list-view { display:flex; flex-direction:column; gap:.65rem; min-width:0; }
+  .student-dashboard .dash-list-row {
+    display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:.75rem;
+    padding:.875rem; border-radius:var(--dash-card-radius); min-width:0;
+    transition:background-color 180ms ease,border-color 180ms ease;
   }
-  @container dash-recent (min-width: 58rem) {
-    .dash-project-grid { grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .dash-list-row .dash-list-main { display:flex; align-items:center; gap:.75rem; min-width:0; }
+  .dash-list-row .dash-list-meta { display:flex; flex-direction:column; gap:.5rem; min-width:0; }
+  .dash-list-row .dash-list-actions {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    gap:.5rem; min-width:0; padding-top:.625rem; border-top:1px solid #f4f4f5;
   }
-  @container student-dashboard (min-width: 56rem) {
-    .dash-primary-grid { grid-template-columns:minmax(0, 1.85fr) minmax(0, 1fr); gap:0.875rem; }
+  .dark .dash-list-row .dash-list-actions { border-top-color:#3f3f46; }
+  .dash-list-row .dash-list-actions > button { min-width:0; flex:0 1 auto; }
+  .dash-list-row .dash-list-main h3 { overflow-wrap:anywhere; }
+  .dash-group-extra { min-width:0; }
+  .dash-group-extra[data-open="true"] { margin-top:.75rem !important; }
+  .dash-group-approval { display:flex; align-items:center; justify-content:space-between; gap:.4rem .65rem; flex-wrap:wrap; }
+  .dash-group-approval > dt { flex:1 1 7rem; min-width:0; }
+  .dash-group-approval > dd { max-width:100%; margin-left:auto; }
+  .student-dashboard .dash-group-approvals { border-radius:22px; }
+  .student-dashboard .dash-group-list-row { display:block; padding:.875rem; border-radius:var(--dash-card-radius); }
+  .dash-group-list-core { display:grid; grid-template-columns:minmax(0,1fr); gap:.875rem; align-items:start; }
+  .dash-group-list-title { display:flex; align-items:center; gap:.625rem; min-width:0; }
+  .dash-group-list-title > :first-child { flex:1; min-width:0; }
+  .dash-group-list-core .dash-detail-row { padding:.35rem 0; }
+  .dash-group-list-core .dash-list-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; padding-top:.65rem; }
+  .dash-group-list-core .dash-list-actions > :is(a,button,span) { min-width:0; width:100%; justify-content:center; text-align:center; padding-inline:.6rem; }
+  .dash-group-list-core .dash-list-actions > :nth-child(3) { grid-column:1 / -1; }
+  .dash-group-details-grid { display:grid; grid-template-columns:minmax(0,1fr); }
+  .dash-group-details-grid .dash-detail-row { border-top:0; }
+  .dark .student-dashboard .dash-group-details-grid .dash-detail-row + .dash-detail-row { border-top:0; }
+  @container dash-groups (min-width:34rem) {
+    .dash-group-details-grid { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1.25rem; }
+  }
+  @container dash-groups (min-width:42rem) {
+    .dash-group-list-core { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:.75rem 1.25rem; }
+    .dash-group-list-core .dash-list-actions { border-top:0; padding-top:0; }
+  }
+  @container dash-groups (min-width:68rem) {
+    .dash-group-list-core { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.25fr) minmax(8rem,.55fr); gap:1rem; }
+    .dash-group-list-core .dash-list-actions { grid-template-columns:minmax(0,1fr); }
+  }
+  .dash-view-tools { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.5rem; max-width:100%; }
+  @container dash-recent (min-width:58rem) {
+    .student-dashboard .dash-project-list-row { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto; gap:1rem; padding:1rem; }
+    .dash-project-list-row .dash-list-actions { justify-content:flex-end; padding-top:0; border:0; flex-wrap:nowrap; }
+  }
+  @container dash-recent (min-width:34rem) and (max-width:57.99rem) {
+    .student-dashboard .dash-project-list-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+    .dash-project-list-row .dash-list-actions { grid-column:1 / -1; }
+  }
+  .student-dashboard .dash-project-card { height:100%; min-width:0; border-radius:var(--dash-card-radius); }
+  .dash-project-card .dash-project-title { line-height:1.4; overflow-wrap:anywhere; }
+  .dash-project-footer { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; justify-content:space-between; }
+  .dash-project-footer > button { flex:0 1 auto; min-width:0; }
+  .dash-project-footer > a { flex:none; }
+  .dash-project-card .dash-detail-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.5rem; }
+  .dash-project-card .dash-detail-row > span { min-width:0; overflow-wrap:anywhere; }
+  @container dash-recent (min-width:36rem) {
+    .dash-project-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .dash-project-card .dash-project-head { min-height:88px; }
+    .student-dashboard .dash-project-card { border-radius:28px; }
+    .dash-project-grid > :only-child { grid-column:1 / -1; }
+  }
+  @container dash-recent (min-width:36rem) and (max-width:53.99rem) {
+    .dash-project-grid > :last-child:nth-child(odd):not(:only-child) { grid-column:1 / -1; width:calc((100% - .875rem) / 2); justify-self:center; }
+  }
+  @container dash-recent (min-width:54rem) {
+    .dash-project-grid:has(> :nth-child(3)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .dash-project-grid:has(> :nth-child(3)) > :last-child:nth-child(3n + 1) { grid-column:2; }
+  }
+  @container student-dashboard (min-width:48rem) {
+    .dash-primary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .dash-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }
   .dashboard-stats { display:block; }
@@ -208,15 +313,48 @@ const dashboardStyles = `
   @container student-dashboard (min-width: 48rem) { .dashboard-insights { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   @container student-dashboard (min-width: 65rem) { .dashboard-insights { grid-template-columns:repeat(4,minmax(0,1fr)); } }
   @container student-dashboard (min-width: 80rem) { .dashboard-insights { grid-template-columns:repeat(5,minmax(0,1fr)); } }
-  .dash-module-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0.875rem; align-items:start; }
-  .dash-group-preview { container:dash-groups / inline-size; }
-  .dash-group-preview-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0.75rem; align-items:stretch; }
-  @container dash-groups (min-width:36rem) {
-    .dash-group-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  }
+  .dash-module-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.875rem; align-items:start; }
+  .dash-group-preview { container:dash-groups / inline-size; grid-column:1 / -1; }
+  .dash-group-preview-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.875rem; align-items:stretch; }
   .student-dashboard .dash-preview-card { display:flex; flex-direction:column; height:100%; min-width:0; }
+  .student-dashboard .dash-group-card { min-height:226px; border-radius:var(--dash-card-radius); overflow:hidden; }
+  .dash-group-card .dash-group-head { min-height:92px; }
+  .dash-group-card .dash-group-head h3 { overflow-wrap:anywhere; }
+  .dash-group-card .dash-group-head > :first-child { flex:1 1 8rem; }
+  .dash-group-card .dash-group-head > :last-child { flex:0 0 auto; }
+  .dash-group-card .dash-group-body .dash-detail-row { padding:.5rem 0; }
+  .dash-group-card .dash-group-body .dash-detail-row > :last-child { overflow-wrap:anywhere; }
+  .dash-group-card .dash-group-approvals { min-height:0; }
+  .dash-group-footer { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+  .dash-group-footer > :is(button,a,span) { min-width:0; width:100%; justify-content:center; text-align:center; padding-inline:.5rem; }
+  .dash-group-footer > :nth-child(3) { grid-column:1 / -1; }
+  @container dash-groups (min-width:42rem) {
+    .dash-group-card .dash-group-head { min-height:100px; }
+    .dash-group-card .dash-group-approvals { min-height:88px; }
+  }
+  .student-dashboard .dash-inbox-card { border-radius:var(--dash-inner-radius); padding:1rem; }
+  .dash-inbox-card .dash-detail-row { padding:.65rem 0; }
+  .dash-inbox-card .dash-detail-row > :last-child { font-variant-numeric:tabular-nums; min-width:2rem; text-align:right; }
+  .dash-inbox-head { padding-bottom:.5rem; margin-bottom:.125rem; }
+  .dash-group-card .dash-group-meta { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr); align-items:center; gap:.5rem; font-size:.8125rem; }
+  .dash-group-card .dash-group-meta > span { min-width:0; overflow-wrap:anywhere; }
+  .dash-group-body { flex:1; }
   .student-dashboard .dash-preview-meta { display:flex; min-width:0; align-items:flex-start; gap:0.5rem; font-size:0.75rem; line-height:1.25rem; }
-  @container student-dashboard (min-width: 44rem) {
+  @container dash-groups (min-width:42rem) {
+    .dash-group-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .dash-group-preview-grid > :only-child { grid-column:1 / -1; }
+    .student-dashboard .dash-group-card { min-height:246px; border-radius:var(--dash-card-radius); }
+  }
+  @container dash-groups (min-width:42rem) and (max-width:67.99rem) {
+    .dash-group-preview-grid > :last-child:nth-child(odd):not(:only-child) { grid-column:1 / -1; width:calc((100% - .875rem) / 2); justify-self:center; }
+  }
+  @container dash-groups (min-width:68rem) {
+    .dash-group-preview-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .dash-group-preview-grid:has(> :nth-child(2):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .dash-group-preview-grid > :only-child { grid-column:1 / -1; }
+    .dash-group-preview-grid:has(> :nth-child(4)) > :last-child:nth-child(3n + 1) { grid-column:2; }
+  }
+  @container student-dashboard (min-width:44rem) {
     .dash-module-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }
   .dash-status-grid { display:none; }
@@ -229,10 +367,33 @@ const dashboardStyles = `
     min-height:0; justify-self:center; border-radius:9999px;
   }
   .student-dashboard .dash-week-day { border-radius:9999px; }
-  .dash-analytics:not([hidden]) :is(.dash-desktop-grid,.dash-status-grid) { display:grid; }
-  .dash-analytics[hidden] { display:none; }
+  .dash-analytics :is(.dash-desktop-grid,.dash-status-grid) { display:grid; }
+  .dash-disclosure {
+    display:grid; grid-template-rows:0fr; opacity:0;
+    margin-top:0 !important;
+    transition:grid-template-rows 340ms ${EASE}, opacity 240ms ease, margin-top 340ms ${EASE};
+  }
+  .dash-disclosure[data-open="true"] { grid-template-rows:1fr; opacity:1; margin-top:.75rem !important; }
+  .dash-disclosure-inner { min-height:0; min-width:0; overflow:hidden; }
+  .dash-disclosure[data-open="false"] { pointer-events:none; visibility:hidden; transition-property:grid-template-rows,opacity,margin-top,visibility; transition-duration:340ms,240ms,340ms,0s; transition-delay:0s,0s,0s,340ms; }
+  .dash-chevron { transition:transform 300ms ${EASE}; }
+  .dash-menu-motion { opacity:0; visibility:hidden; transform:translateY(-5px) scale(.97); transform-origin:top right; pointer-events:none; transition:opacity 180ms ease,transform 220ms ${EASE},visibility 0s 220ms; }
+  .dash-menu-motion[data-open="true"] { opacity:1; visibility:visible; transform:translateY(0) scale(1); pointer-events:auto; transition-delay:0s; }
+  .dash-size-motion { min-width:0; }
+  .dash-ideas-panel { container:dash-ideas / inline-size; }
+  .student-dashboard .dash-idea-total { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem .75rem; align-items:center; border-radius:22px; }
+  .student-dashboard .dash-idea-counts { display:flex; flex-wrap:wrap; gap:.375rem; min-width:0; grid-column:1 / -1; }
+  .student-dashboard .dash-idea-number { grid-column:2; grid-row:1; }
+  .student-dashboard .dash-idea-card { border-radius:var(--dash-card-radius); overflow:hidden; }
+  .dash-idea-card a:focus-visible { outline-offset:-3px; border-radius:var(--dash-card-radius); }
+  @container dash-ideas (min-width:30rem) {
+    .student-dashboard .dash-idea-total { grid-template-columns:auto minmax(0,1fr) auto; border-radius:28px; }
+    .student-dashboard .dash-idea-counts { grid-column:2; grid-row:1; }
+    .student-dashboard .dash-idea-number { grid-column:3; grid-row:1; }
+    .student-dashboard .dash-idea-card { border-radius:var(--dash-card-radius); }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .student-dashboard * { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+    .student-dashboard * { animation-duration:0.01ms !important; transition-duration:0.01ms !important; transition-delay:0ms !important; }
   }
 `;
 
@@ -253,12 +414,12 @@ const buttonBase =
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324962] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
+  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582] ',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700/80',
+  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ',
 );
 
 const pillButton = (selected) =>
@@ -267,11 +428,11 @@ const pillButton = (selected) =>
     'min-h-9 min-w-0 whitespace-nowrap border px-3 text-xs sm:min-h-10 sm:px-3.5 sm:text-sm',
     selected
       ? 'border-[#3D5875] bg-[#3D5875]/10 text-[#3D5875] dark:border-[#6885A5] dark:bg-[#4B6582]/20 dark:text-sky-200'
-      : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800/70',
+      : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ',
   );
 
 const linkAction =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
+  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-semibold text-zinc-700 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ';
 
 const dashTones = {
   sky: 'text-sky-700 dark:text-sky-300',
@@ -282,6 +443,9 @@ const dashTones = {
   neutral: 'text-zinc-500 dark:text-zinc-400',
 };
 const iconSurfaces = {
+  yellow: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300',
+  orange: 'bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300',
+  red: 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300',
   sky: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
@@ -347,24 +511,59 @@ function getProjectCategory(project) {
 function getProjectUpdatedDate(project) {
   return project?.updated_at || project?.last_updated || project?.created_at || null;
 }
-function isTeamProject(project) {
+function getProjectStatus(project) {
+  const raw = normalizeStatus(project?.status || project?.project_status, 'draft').replace(/\s+/g, ' ');
+  const aliases = {
+    accept: 'approved', accepted: 'approved', 'final approved': 'approved', 'approved final': 'approved', 'accepted final': 'approved',
+    submit: 'submitted', submission: 'submitted', 'project submitted': 'submitted',
+    reject: 'rejected', declined: 'rejected', denied: 'rejected',
+    review: 'under review', 'in review': 'under review', reviewing: 'under review',
+    'change requested': 'changes requested', changes: 'changes requested', rework: 'changes requested',
+    private: 'personal', finalized: 'personal', finalize: 'personal', 'private final': 'personal',
+    team: 'team project', 'team only': 'team project', 'team finalized': 'team project',
+  };
+  const status = aliases[raw] || raw;
   const ownership = normalizeStatus(project?.ownership_mode, '');
   const visibility = normalizeStatus(project?.visibility, '');
-  const status = normalizeStatus(project?.status || project?.project_status, '');
-  const membersCount = Number(project?.members_count ?? project?.team_size ?? project?.members?.length ?? 0);
-  return (
-    ownership === 'team' ||
-    ['team', 'team only', 'team_only'].includes(visibility) ||
-    ['team', 'team project', 'team finalized'].includes(status) ||
-    membersCount > 1
-  );
+  if (status === 'personal' && !['solo', 'personal'].includes(ownership) &&
+      (ownership === 'team' || ['team', 'team only'].includes(visibility))) return 'team project';
+  return status;
 }
-function getProjectStatus(project) {
-  const status = normalizeStatus(project?.status || project?.project_status, 'in progress');
-  if (['personal', 'private', 'finalized'].includes(status)) {
-    return isTeamProject(project) ? 'team project' : 'personal';
-  }
-  return ['team', 'team only', 'team finalized'].includes(status) ? 'team project' : status;
+function isPersonalProject(project) {
+  const ownership = normalizeStatus(project?.ownership_mode, '');
+  if (['solo', 'personal'].includes(ownership)) return true;
+  if (ownership === 'team') return false;
+  const status = getProjectStatus(project);
+  if (status === 'team project') return false;
+  return status === 'personal' || normalizeStatus(project?.visibility, '') === 'private';
+}
+function isTeamProject(project) {
+  const ownership = normalizeStatus(project?.ownership_mode, '');
+  if (['solo', 'personal'].includes(ownership)) return false;
+  if (ownership === 'team') return true;
+  return getProjectStatus(project) === 'team project' ||
+    (!isPersonalProject(project) && ['team', 'team only'].includes(normalizeStatus(project?.visibility, '')));
+}
+function projectStatusMeta(status) {
+  const statuses = {
+    draft: ['neutral', FileText, 'Draft'],
+    personal: ['violet', UserRound, 'Personal project'],
+    'team project': ['yellow', Users, 'Team project'],
+    'awaiting members': ['orange', Clock, 'Awaiting members'],
+    submitted: ['sky', FileText, 'Submitted'],
+    'under review': ['sky', Activity, 'Under review'],
+    'changes requested': ['orange', AlertCircle, 'Changes requested'],
+    approved: ['emerald', CheckCircle2, 'Approved'],
+    rejected: ['red', AlertCircle, 'Rejected'],
+    archived: ['neutral', FileText, 'Archived'],
+    pending: ['amber', Clock, 'Pending'],
+    'awaiting approval': ['amber', Clock, 'Awaiting approval'],
+    'in progress': ['sky', Activity, 'In progress'],
+    completed: ['emerald', CheckCircle2, 'Completed'],
+    blocked: ['rose', AlertCircle, 'Blocked'],
+    cancelled: ['rose', AlertCircle, 'Cancelled'],
+  };
+  return statuses[status] || ['neutral', FileText, status];
 }
 function getTaskStatus(task) {
   return normalizeStatus(task?.status || task?.state, 'pending');
@@ -490,15 +689,88 @@ function readTodayFocusCount() {
    Reusable Sub-components
 ------------------------------------------------------- */
 
+// Smooth natural-height changes for lists and grids. No fixed max-height,
+// external animation dependency, or extra data fetching.
+function SmoothList({ as: Inner = 'div', className = '', children }) {
+  const host = useRef(null);
+  const content = useRef(null);
+  const size = useRef(null);
+  const animation = useRef(null);
+
+  const measure = useCallback(() => {
+    const node = host.current;
+    const inner = content.current;
+    if (!node || !inner) return;
+    const next = inner.getBoundingClientRect().height;
+    const previous = size.current;
+    if (previous !== null && Math.abs(previous - next) < .5) return;
+    size.current = next;
+    const from = animation.current ? node.getBoundingClientRect().height : previous;
+    if (animation.current) {
+      animation.current.cancel();
+      animation.current = null;
+    }
+    node.style.overflow = '';
+    if (from === null || Math.abs(from - next) < 1 ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        typeof node.animate !== 'function') return;
+    node.style.overflow = 'hidden';
+    const active = node.animate(
+      [{ height: from + 'px' }, { height: next + 'px' }],
+      { duration: 340, easing: EASE },
+    );
+    animation.current = active;
+    active.onfinish = () => {
+      if (animation.current !== active) return;
+      animation.current = null;
+      node.style.overflow = '';
+    };
+  }, []);
+
+  // Measure after a React update, before paint; observe later responsive changes.
+  useLayoutEffect(() => { measure(); });
+  useLayoutEffect(() => {
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (content.current) observer?.observe(content.current);
+    return () => {
+      observer?.disconnect();
+      animation.current?.cancel();
+      animation.current = null;
+      size.current = null;
+      if (host.current) host.current.style.overflow = '';
+    };
+  }, [measure]);
+
+  return (
+    <div ref={host} className="dash-size-motion">
+      <Inner ref={content} className={className}>{children}</Inner>
+    </div>
+  );
+}
+
 function SeeMore({ total, limit, setLimit, initial = 3 }) {
   if (total <= initial) return null;
-  return <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
-    <span className={cn('text-xs tabular-nums', muted)}>Showing {Math.min(limit,total)} of {total}</span>
-    <div className="flex flex-wrap gap-2">
-      {limit > initial && <button type="button" className={linkAction} onClick={() => setLimit(initial)}>Show less</button>}
-      {limit < total && <button type="button" className={linkAction} onClick={() => setLimit(n => n + initial)}>See more <ArrowRight size={13}/></button>}
+  return <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+    <span aria-live="polite" className={cn('text-xs tabular-nums', muted)}>Showing {Math.min(limit,total)} of {total}</span>
+    <div className="ml-auto flex flex-wrap items-center gap-2">
+      {limit > initial && <button type="button" className={cn(linkAction,'min-h-10 whitespace-nowrap')} onClick={() => setLimit(initial)}>Show less <ChevronRight size={13} className="-rotate-90"/></button>}
+      {limit < total && <button type="button" className={cn(linkAction,'min-h-10 whitespace-nowrap')} onClick={() => setLimit(n => Math.min(total,n + initial))}>Show more <ChevronRight size={13} className="rotate-90"/></button>}
     </div>
   </div>;
+}
+
+function DashboardViewToggle({ view, onChange, name }) {
+  return (
+    <div role="group" aria-label={`${name} layout`} className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800">
+      {[{ id:'list', label:'List', Icon:ClipboardList },{ id:'grid', label:'Cards', Icon:Layers }].map(({id,label,Icon}) => (
+        <button key={id} type="button" aria-pressed={view === id} aria-label={`${name}: ${label} view`} onClick={() => onChange(id)}
+          className={cn('inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:px-3',
+            view === id ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white' : 'text-zinc-500 dark:text-zinc-400')}>
+          <Icon size={14}/><span>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function InfoRow({ icon: Icon, label, children, filled = true }) {
@@ -615,10 +887,10 @@ function StatusPill({ status }) {
   const tone = isCompletedStatus(normalized) ? 'emerald'
     : ['rejected','declined','cancelled','blocked','overdue','changes requested','expired','edit declined'].includes(normalized) ? 'rose'
     : ['pending','awaiting','awaiting response','awaiting approval','awaiting members','submitted','under review','in review','waiting for project approval','waiting for resubmission approval','approval requested'].includes(normalized) ? 'amber'
-    : ['in progress','active','ongoing','scheduled'].includes(normalized) ? 'sky'
+    : ['in progress','active','ongoing','scheduled','editing available'].includes(normalized) ? 'sky'
     : ['private','personal','personal project'].includes(normalized) ? 'violet'
     : normalized === 'team project' ? 'amber' : 'neutral';
-  const label = normalized === 'personal' ? 'Personal project' : normalized;
+  const label = normalized === 'personal' ? 'Personal project' : normalized === 'waiting for resubmission approval' ? 'Waiting for resubmit approval' : normalized;
   const Icon = tone === 'emerald' ? CheckCircle2 : tone === 'rose' ? AlertCircle : tone === 'amber' ? Clock : tone === 'sky' ? Activity : FileText;
   return (
     <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize', iconSurfaces[tone])}>
@@ -643,7 +915,8 @@ function DifficultyPill({ level }) {
 }
 
 function WorkspaceStatusBadge({ status }) {
-  return <StatusPill status={status} />;
+  const [tone, Icon, label] = projectStatusMeta(status);
+  return <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize', iconSurfaces[tone])}><Icon size={12}/><span className="break-words">{label}</span></span>;
 }
 
 function EmptyState({ icon: Icon = FolderOpen, title, description, action }) {
@@ -659,26 +932,63 @@ function EmptyState({ icon: Icon = FolderOpen, title, description, action }) {
   );
 }
 
+function DashboardRefreshButton({ busy = false, disabled = false, onClick, retry = false, className = '' }) {
+  return (
+    <RabbitRefreshButton
+      onClick={onClick}
+      refreshing={busy}
+      disabled={disabled || busy}
+      label={retry ? 'Try again' : 'Refresh'}
+      busyLabel={retry ? 'Retrying workspace…' : 'Refreshing workspace…'}
+      refreshingLabel={retry ? 'Retrying…' : 'Refreshing…'}
+      aria-label={retry ? 'Retry dashboard' : 'Refresh dashboard'}
+      size={28}
+      eyeColor="var(--dash-rabbit-eye)"
+      className={cn(
+        retry ? primaryButton : secondaryButton,
+        'dash-rabbit-button min-h-11 min-w-0 gap-1.5 whitespace-nowrap px-2.5 text-xs sm:px-4 sm:text-sm',
+        retry && 'dash-rabbit-retry',
+        busy && 'disabled:cursor-wait disabled:opacity-100',
+        className,
+      )}
+    />
+  );
+}
+
 function LoadingState() {
   return (
-    <div className="space-y-3 sm:space-y-5" aria-busy="true" aria-label="Loading dashboard">
-      <div className="dashboard-stats h-14 animate-pulse rounded-full border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900" />
-      <div className="dash-grid-2">
-        {[1, 2].map((i) => (
-          <div key={i} className={cn(card, 'h-56 animate-pulse bg-zinc-100 dark:bg-zinc-800 sm:h-64')} />
-        ))}
+    <div className="dash-loading-layout" aria-busy="true">
+      <div aria-hidden="true" className={cn(card, 'dash-ghost-header flex items-center p-4 sm:p-5')}>
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3.5">
+          <div className="dash-ghost-profile flex items-center gap-3.5">
+            <span className="dash-ghost-shape h-12 w-12 shrink-0 sm:h-16 sm:w-16" />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <div className="dash-ghost-shape h-5 w-4/5 max-w-[280px]" />
+              <div className="dash-ghost-shape h-3.5 w-full max-w-[350px]" />
+            </div>
+          </div>
+          <div className="dash-header-actions dash-ghost-actions">
+            <span className="dash-ghost-shape h-10 min-w-0 sm:h-11" />
+            <span className="dash-ghost-shape h-10 min-w-0 sm:h-11" />
+            <span className="dash-new-project dash-ghost-shape h-10 min-w-0 sm:h-11" />
+          </div>
+        </div>
       </div>
-      <div className={cn(card, 'flex min-h-16 items-center justify-center gap-3 p-4')}>
-        <Loader2 size={18} className="animate-spin text-zinc-400" />
-        <span className={cn('text-sm', muted)}>Loading your workspace...</span>
-      </div>
+      <section className={cn(card, 'dash-loading-card px-5 py-8')}>
+        <div role="status" aria-live="polite" className="dash-loading-track text-zinc-600 dark:text-zinc-300">
+          <span aria-hidden="true" className="inline-flex h-16 w-20 shrink-0 items-center justify-center text-zinc-600 dark:text-zinc-300">
+            <RunningRabbit size={64} running={true} eyeColor="var(--dash-load-eye, #3d5875)" />
+          </span>
+          <p className={cn('text-center text-sm leading-5',heading)}>Opening workspace…</p>
+        </div>
+      </section>
     </div>
   );
 }
 
-function ErrorState({ error, onRetry }) {
+function ErrorState({ error, onRetry, refreshing }) {
   return (
-    <div className={cn(card, 'mx-auto max-w-xl p-6 text-center sm:p-8')}>
+    <div className={cn(card, 'mx-auto w-full max-w-xl p-6 text-center sm:p-8')}>
       <div className={cn(iconBox, 'mx-auto h-12 w-12 text-rose-600 dark:text-rose-400')}>
         <AlertCircle size={22} />
       </div>
@@ -686,10 +996,7 @@ function ErrorState({ error, onRetry }) {
       <p className={cn('mx-auto mt-2 max-w-md text-xs leading-5 sm:text-sm sm:leading-6', muted)}>
         {error?.message || 'Something went wrong while loading your data.'}
       </p>
-      <button type="button" onClick={onRetry} className={cn(primaryButton, 'mt-5')}>
-        <RefreshCw size={15} />
-        Try again
-      </button>
+      <DashboardRefreshButton retry busy={refreshing} onClick={onRetry} className="mt-5 min-w-[142px]" />
     </div>
   );
 }
@@ -801,8 +1108,10 @@ function TimerCard() {
       const left = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
       setRemaining(left);
       if (left === 0) {
+        clearInterval(id);
         setRunning(false);
         setFinished(true);
+        toast.success(mode === 'focus' ? 'Focus session completed' : 'Break completed');
         playBeep();
         if (mode === 'focus') {
           setSessionsToday((prev) => {
@@ -838,24 +1147,36 @@ function TimerCard() {
   }, []);
 
   const switchMode = (nextMode) => {
+    const changed = mode !== nextMode.id || duration !== nextMode.minutes * 60 || running || remaining !== duration;
     setMode(nextMode.id);
     applyDuration(nextMode.minutes * 60);
+    if (changed) toast.info(`${nextMode.label} timer selected`);
   };
 
   const toggle = () => {
-    if (running) { setRunning(false); return; }
+    if (running) {
+      setRunning(false);
+      toast.info('Timer paused');
+      return;
+    }
     const start = remaining > 0 ? remaining : duration;
-    if (start <= 0) return;
+    if (start <= 0) {
+      toast.error('Set a timer duration first');
+      return;
+    }
+    const resuming = remaining > 0 && remaining < duration;
     setRemaining(start);
     setFinished(false);
     endAtRef.current = Date.now() + start * 1000;
     setRunning(true);
+    toast.success(resuming ? 'Timer resumed' : 'Timer started');
   };
 
   const reset = () => {
     setRunning(false);
     setFinished(false);
     setRemaining(duration);
+    toast.info('Timer reset');
   };
 
   const elapsedPercent = duration > 0 ? ((duration - remaining) / duration) * 100 : 0;
@@ -913,7 +1234,10 @@ function TimerCard() {
               <button
                 key={preset}
                 type="button"
-                onClick={() => applyDuration(preset * 60)}
+                onClick={() => {
+                  applyDuration(preset * 60);
+                  toast.info(`Timer set to ${preset} minutes`);
+                }}
                 className={pillButton(duration === preset * 60)}
               >
                 {preset}m
@@ -983,7 +1307,7 @@ function CalendarCard({ events }) {
   const goToday = () => { setCursor(new Date(today.getFullYear(), today.getMonth(), 1)); setSelected(todayKey); };
 
   const navButton =
-    'flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700';
+    'flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 ';
 
   return (
     <SectionCard
@@ -1031,7 +1355,7 @@ function CalendarCard({ events }) {
                   : isSelected
                     ? 'border-[#3D5875] bg-white font-semibold text-[#3D5875] dark:border-[#6885A5] dark:bg-zinc-900 dark:text-sky-200'
                     : inMonth
-                      ? 'text-zinc-800 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800'
+                      ? 'text-zinc-800 dark:text-zinc-200 '
                       : 'text-zinc-300 dark:text-zinc-600',
               )}
             >
@@ -1049,7 +1373,7 @@ function CalendarCard({ events }) {
           {formatDate(selected)} · {selectedEvents.length} deadline{selectedEvents.length === 1 ? '' : 's'}
         </p>
         {selectedEvents.length ? (
-          <ul className="mt-2.5 space-y-2">
+          <div className="mt-2.5"><SmoothList as="ul" className="space-y-2">
             {selectedEvents.slice(0,eventLimit).map((event, index) => (
               <li
                 key={`${event.kind}-${event.title}-${index}`}
@@ -1064,7 +1388,7 @@ function CalendarCard({ events }) {
                 </div>
               </li>
             ))}
-          </ul>
+          </SmoothList></div>
         ) : (
           <p className={cn('mt-2 text-xs', muted)}>No deadlines on this day.</p>
         )}
@@ -1078,8 +1402,8 @@ function CalendarCard({ events }) {
    ProjectCard (Matches "Your workspaces" Cards)
 ------------------------------------------------------- */
 
-function ProjectCard({ project }) {
-  const [copyState, setCopyState] = useState('idle');
+function ProjectCard({ project, view = "grid" }) {
+  const [copyDone, setCopyDone] = useState(false);
   const copyTimer = useRef(null);
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
   const title = getProjectTitle(project);
@@ -1087,10 +1411,9 @@ function ProjectCard({ project }) {
   const description = project?.short_description || project?.description || project?.summary;
   const status = getProjectStatus(project);
   const teamProject = isTeamProject(project);
-  const ownership = normalizeStatus(project?.ownership_mode, '');
-  const personal = !teamProject && (['solo', 'personal'].includes(ownership) || ['personal', 'private'].includes(status));
+  const personal = isPersonalProject(project);
   const faculty = ['faculty', 'faculty visible'].includes(normalizeStatus(project?.visibility, ''));
-  const ownershipTone = teamProject ? 'amber' : personal ? 'violet' : faculty ? 'sky' : 'neutral';
+  const [ownershipTone] = projectStatusMeta(status);
   const projectId = project?.id || project?.project_id;
   const membersCount = project?.members_count ?? project?.team_size ?? project?.members?.length;
   const updatedAt = getProjectUpdatedDate(project);
@@ -1099,40 +1422,82 @@ function ProjectCard({ project }) {
   const showProgress = rawProgress != null && rawProgress !== '' && Number.isFinite(Number(rawProgress));
   const progressColor = progress === 100 || isCompletedStatus(status) ? 'bg-emerald-500' : status === 'rejected' || status === 'blocked' ? 'bg-rose-500' : ['pending','awaiting members','awaiting approval','under review','in review','submitted'].includes(status) ? 'bg-amber-500' : personal ? 'bg-violet-500' : 'bg-sky-500';
 
-  async function copyCode() {
+  async function copyCode(event) {
+    event.preventDefault();
+    event.stopPropagation();
     if (!code) return;
     window.clearTimeout(copyTimer.current);
     try {
       await navigator.clipboard.writeText(String(code));
-      setCopyState('copied');
+      setCopyDone(true);
+      toast.success('Project ID copied');
+      copyTimer.current = window.setTimeout(() => setCopyDone(false), 1500);
     } catch {
-      setCopyState('error');
+      setCopyDone(false);
+      toast.error('Could not copy Project ID');
     }
-    copyTimer.current = window.setTimeout(() => setCopyState('idle'), 2000);
+  }
+
+  const projectPath = projectId ? `/app/projects/${encodeURIComponent(projectId)}` : null;
+  const copyButton = code && (
+    <button type="button" onClick={copyCode} aria-label="Copy project ID" title="Copy project ID"
+      className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 font-mono text-xs font-medium text-zinc-700 transition-colors dark:bg-zinc-800 dark:text-zinc-200 ">
+      <Hash size={12} className={dashTones.violet}/><span className="truncate">{code}</span>
+      {copyDone ? <CheckCircle2 size={13} className={dashTones.emerald}/> : <span className={dashTones.sky}><CopyGlyph/></span>}
+    </button>
+  );
+  const badges = (
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <WorkspaceStatusBadge status={status}/>
+      {teamProject && status !== 'team project' && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.yellow)}><Users size={12}/>Team project</span>}
+      {personal && !['personal','private'].includes(status) && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.violet)}><UserRound size={12}/>Personal project</span>}
+      {faculty && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.sky)}><GraduationCap size={12}/>Faculty</span>}
+    </div>
+  );
+  if (view === 'list') {
+    const ProjectTitle = projectPath ? Link : 'div';
+    return (
+      <article className={cn(card,'dash-list-row dash-project-list-row')}>
+        <ProjectTitle {...(projectPath ? {to:projectPath} : {})} className="dash-list-main">
+          <span className={cn(iconBox,'h-11 w-11',iconSurfaces[ownershipTone])}><FolderOpen size={20}/></span>
+          <div className="min-w-0 flex-1">
+            <h3 title={title} className={cn('line-clamp-2 break-words text-sm sm:text-base',heading)}>{title}</h3>
+            {description && <p className={cn('mt-1 truncate text-xs',muted)}>{description}</p>}
+          </div>
+        </ProjectTitle>
+        <div className="dash-list-meta">
+          {badges}
+          <div className={cn('flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs',muted)}>
+            <span className="inline-flex min-w-0 items-center gap-1.5"><Layers size={13} className={dashTones.violet}/><span className="break-words">{getProjectCategory(project)}</span></span>
+            {membersCount != null && <span className="inline-flex items-center gap-1.5"><Users size={13} className={dashTones.emerald}/>{membersCount} {membersCount === 1 ? 'member' : 'members'}</span>}
+            {updatedAt && <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className={dashTones.sky}/>{formatDate(updatedAt)}</span>}
+          </div>
+          {showProgress && <div className="flex min-w-0 items-center gap-2"><div className="w-24 max-w-full"><ProgressBar value={progress} barClass={progressColor} label={`${title} progress`}/></div><span className={cn('text-xs tabular-nums',muted)}>{progress}%</span></div>}
+        </div>
+        <div className="dash-list-actions">
+          {copyButton}
+          {projectPath && <Link to={projectPath} className={cn(linkAction,'ml-auto min-h-10 whitespace-nowrap bg-white dark:bg-zinc-900')}>Open <ArrowRight size={13}/></Link>}
+        </div>
+      </article>
+    );
   }
 
   return (
-    <article className={cn(card, 'dash-interactive flex min-w-0 flex-col overflow-hidden')}>
-      <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
-        <div className="flex min-w-0 items-center gap-3">
+    <article className={cn(card, 'dash-project-card dash-interactive flex min-w-0 flex-col overflow-hidden')}>
+      <div className="dash-project-head flex items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className={cn(iconBox, 'h-11 w-11', iconSurfaces[ownershipTone])}>
             <FolderOpen size={21} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h3 className="break-words text-base font-semibold text-zinc-950 dark:text-white">{title}</h3>
-            {code && <p className={cn('mt-0.5 break-all font-mono text-[11px]', muted)}>{code}</p>}
+            <h3 title={title} className="dash-project-title line-clamp-2 break-words text-base font-semibold text-zinc-950 dark:text-white">{title}</h3>
           </div>
         </div>
-        {projectId && <Link to={`/app/projects/${encodeURIComponent(projectId)}`} aria-label={`Open ${title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"><ArrowRight size={17} className="-rotate-45" /></Link>}
+        {projectId && <Link to={`/app/projects/${encodeURIComponent(projectId)}`} aria-label={`Open ${title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors "><ArrowRight size={17} className="-rotate-45" /></Link>}
       </div>
       <div className="flex flex-1 flex-col p-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <WorkspaceStatusBadge status={status} />
-          {teamProject && status !== 'team project' && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.amber)}><Users size={12}/>Team project</span>}
-          {personal && !['personal','private'].includes(status) && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.violet)}><UserRound size={12}/>Personal project</span>}
-          {faculty && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.sky)}><GraduationCap size={12}/>Faculty</span>}
-        </div>
-        {description && <p className={cn('mt-3 line-clamp-3 break-words text-sm leading-6', muted)}>{description}</p>}
+        {badges}
+        {description && <p className={cn('mt-2.5 line-clamp-2 break-words text-sm leading-6', muted)}>{description}</p>}
         {showProgress && <div className="mt-4">
           <div className="mb-2 flex items-center justify-between gap-2 text-xs"><span className={muted}>Progress</span><span className={cn('tabular-nums',heading)}>{progress}%</span></div>
           <ProgressBar value={progress} barClass={progressColor} label={`${title} progress`} />
@@ -1145,14 +1510,9 @@ function ProjectCard({ project }) {
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60">
-        {code && <button type="button" onClick={copyCode} aria-label="Copy project ID" title="Copy project ID" className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 font-mono text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-          <Hash size={12} className={dashTones.violet}/><span className="truncate">{copyState === 'copied' ? 'Copied' : code}</span>
-          {copyState === 'copied' ? <CheckCircle2 size={13} className={dashTones.emerald}/> : <span className={dashTones.sky}><CopyGlyph/></span>}
-          <span role="status" className="sr-only">{copyState === 'copied' ? 'Project ID copied' : copyState === 'error' ? 'Could not copy project ID' : ''}</span>
-        </button>}
+      <div className="dash-project-footer border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40">
+        {copyButton}
         {projectId && <Link to={`/app/projects/${encodeURIComponent(projectId)}`} className={cn(linkAction,'ml-auto bg-white dark:bg-zinc-900')}>Open <ArrowRight size={13}/></Link>}
-        {copyState === 'error' && <p role="alert" className="w-full text-xs text-rose-600 dark:text-rose-400">Could not copy ID. Try again.</p>}
       </div>
     </article>
   );
@@ -1267,7 +1627,7 @@ function NextDeadlineCard({ item, timeline = [] }) {
 }
 
 function Breakdown({ items, total, emptyLabel, ready = true }) {
-  if (!ready) return <p role="status" className={cn('py-2 text-sm', muted)}>Data unavailable or loading.</p>;
+  if (!ready) return <p role="status" className={cn('py-2 text-sm', muted)}>Data unavailable. Use Refresh to try again.</p>;
   return (
     <div className="flex min-w-0 flex-col gap-3.5">
       <div role="img" aria-label={items.map(item => `${item.label}: ${item.count}`).join(', ')} className="flex h-2.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
@@ -1299,9 +1659,27 @@ function ViewModule({ to, children = 'View all' }) {
 }
 
 function ModuleMessage({ query, empty }) {
+  // A single rabbit in the header represents concurrent dashboard requests.
+  // Independent modules use a quiet ghost, rather than duplicating that animation.
+  if (query.data === undefined && (query.isLoading || query.isFetching)) {
+    return (
+      <div role="status" aria-busy="true" className="dash-inner-card border border-zinc-200 px-3 py-4 dark:border-zinc-700/60">
+        <span className="sr-only">Loading section…</span>
+        <div aria-hidden="true" className="space-y-3">
+          {[0, 1].map(i => <div key={i} className="flex items-center gap-3">
+            <span className="dash-ghost-shape h-8 w-8 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="dash-ghost-shape h-3 w-3/4" />
+              <div className="dash-ghost-shape h-2.5 w-1/2" />
+            </div>
+          </div>)}
+        </div>
+      </div>
+    );
+  }
   return (
     <p role="status" className={cn('dash-inner-card border border-dashed border-zinc-200 px-3 py-4 text-center text-sm dark:border-zinc-700', muted)}>
-      {query.isLoading || query.isFetching ? 'Loading…' : query.isError || query.error ? 'Could not load this section. Use Refresh to try again.' : !query.isSuccess && query.data === undefined ? 'Not available yet.' : empty}
+      {query.isError || query.error ? 'Could not load this section. Use Refresh to try again.' : !query.isSuccess && query.data === undefined ? 'Not available yet.' : empty}
     </p>
   );
 }
@@ -1345,7 +1723,7 @@ function MeetingSummary({ meetings, query, studentId }) {
                   </div>
                   <div className="min-w-0 flex-1"><h3 className={cn('text-base break-words',heading)}>{next.title || 'Scheduled meeting'}</h3><p className={cn('mt-0.5 text-[11px]',muted)}>Next meeting</p></div>
                 </div>
-                <Link to={next.id ? `/app/meetings/${encodeURIComponent(next.id)}` : '/app/meetings'} aria-label="Open meeting" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"><ArrowRight size={17} className="-rotate-45"/></Link>
+                <Link to={next.id ? `/app/meetings/${encodeURIComponent(next.id)}` : '/app/meetings'} aria-label="Open meeting" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 "><ArrowRight size={17} className="-rotate-45"/></Link>
               </div>
               <div className="flex flex-1 flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1379,10 +1757,38 @@ function MeetingPreviewMeta({ icon: Icon, label, children, tone }) {
   return <div className="dash-preview-meta"><Icon size={15} className={cn('mt-0.5 shrink-0',tone || toneFor(Icon))} aria-hidden="true"/><span className={cn('shrink-0',muted)}>{label}</span><span className={cn('ml-auto min-w-0 break-words text-right font-medium',tone || 'text-zinc-700 dark:text-zinc-300')}>{children}</span></div>;
 }
 
-function DashboardGroupCard({ group }) {
-  const id = group.id ?? group.group_id ?? group._id ?? null;
+function DashboardGroupCard({ group: sourceGroup, view = "grid", userId }) {
+  const [showDetails, setShowDetails] = useState(false);
+  const id = sourceGroup.id ?? sourceGroup.group_id ?? sourceGroup._id ?? null;
   const path = id != null && id !== '' ? `/app/groups/${encodeURIComponent(id)}` : null;
-  const title = group.name || group.group_name || group.title || group.project_title || 'Untitled Group';
+  const pendingStatuses = ['submitted', 'under review', 'approval requested', 'in review', 'awaiting approval'];
+  const hasStatus = Object.prototype.hasOwnProperty.call(sourceGroup, 'submission_status') && !sourceGroup.submission_status_unavailable;
+  const hasRevision = Object.prototype.hasOwnProperty.call(sourceGroup, 'submission_resubmission_status');
+  const needsDetail = !hasStatus || (pendingStatuses.includes(normalizeStatus(sourceGroup.submission_status, '')) && !hasRevision);
+  const details = useQuery({
+    queryKey: ['student-dashboard-group-detail', userId, id],
+    queryFn: async () => {
+      const result = await api.getGroup(id);
+      const submission = (result?.data ?? result)?.submission;
+      const decision = submission?.faculty_review?.decision || submission?.review_status;
+      const nextStatus = decision || (submission?.approval_requested_at ? 'approval_requested' : submission?.status);
+      return {
+        submission_status: normalizeStatus(nextStatus, '') === 'draft' ? null : nextStatus || null,
+        submission_project_title: nextStatus && normalizeStatus(nextStatus, '') !== 'draft' ? submission?.project_title : null,
+        submission_resubmission_status: submission?.resubmission_status || null,
+        submission_status_unavailable: false,
+      };
+    },
+    enabled: Boolean(userId && path && needsDetail),
+    staleTime: 120_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  const group = needsDetail && details.data ? { ...sourceGroup, ...details.data } : sourceGroup;
+  const checking = needsDetail && details.isFetching && !details.data;
+  const statusUnknown = !hasStatus && !details.data;
+  const revisionUnknown = needsDetail && !hasRevision && !details.data;
+  const title = group.name || group.group_name || group.title || group.project_title || 'Untitled group';
   const faculty = group.faculty || group.supervisor || group.faculty_name || group.supervisor_name ||
     group.mentor || group.coordinator_name || group.faculty_details || group.assigned_faculty;
   const supervisor = typeof faculty === 'string' ? faculty.trim() : faculty?.full_name || faculty?.name ||
@@ -1390,59 +1796,135 @@ function DashboardGroupCard({ group }) {
   const rawBranch = group.branch || group.department || group.stream || group.discipline;
   const branch = typeof rawBranch === 'object' ? rawBranch?.name || rawBranch?.code : rawBranch;
   const semester = group.semester ?? group.sem;
-  const academic = [branch, semester != null && semester !== '' ? `Semester ${String(semester).replace(/^semester\s*/i,'')}` : null].filter(Boolean).join(' · ');
+  const semesterLabel = semester != null && semester !== '' ? `Semester ${String(semester).replace(/^semester\s*/i,'')}` : null;
+  const academic = [branch, semesterLabel].filter(Boolean).join(' · ');
+  const session = group.session_year || group.academic_session || group.session || group.academicSession;
+  const academicYear = group.academic_year || group.academicYear || group.year;
+  const updated = group.updated_at || group.last_updated || group.created_at;
   const rawDeadline = group.submission_deadline || group.deadline || group.due_date || group.ends_at || group.end_date;
   const deadline = toDate(rawDeadline);
-  const expired = deadline && (typeof rawDeadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDeadline)
-    ? daysFromToday(rawDeadline) < 0 : deadline.getTime() < Date.now());
   const lifecycle = normalizeStatus(group.status || group.state, 'active');
+  const expired = lifecycle === 'expired' || Boolean(deadline && (typeof rawDeadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDeadline)
+    ? daysFromToday(rawDeadline) < 0 : deadline.getTime() < Date.now()));
   const status = expired ? 'expired' : ['closed','archived','cancelled','inactive'].includes(lifecycle) ? lifecycle : 'active';
   const submission = normalizeStatus(group.submission_status, '');
-  const accepted = ['accepted','approved','accepted final','final approved'].includes(submission);
-  const pending = ['submitted','under review','approval requested','in review','awaiting approval'].includes(submission);
-  const approval = group.submission_status_unavailable || !Object.prototype.hasOwnProperty.call(group,'submission_status') ? null
-    : accepted ? 'accepted' : submission === 'rejected' ? 'rejected' : pending ? 'under review'
-    : submission && submission !== 'draft' ? submission : 'not submitted';
+  const accepted = ['accepted','approved','accepted final','final approved','approved final'].includes(submission);
+  const rejected = ['rejected','declined','denied'].includes(submission);
+  const pending = pendingStatuses.includes(submission);
+  const revision = normalizeStatus(group.submission_resubmission_status, '');
+  const approval = statusUnknown ? checking ? 'checking status' : 'unavailable'
+    : accepted ? 'accepted' : rejected ? 'rejected' : pending ? 'waiting for project approval' : submission && submission !== 'draft' ? submission : 'not submitted';
+  const editApproval = (statusUnknown || (pending && revisionUnknown)) ? checking ? 'checking status' : 'unavailable'
+    : pending && ['pending','requested','resubmission requested'].includes(revision) ? 'waiting for resubmission approval'
+    : pending && ['approved','accepted'].includes(revision) ? 'editing available'
+    : pending && ['rejected','declined','denied'].includes(revision) ? 'edit declined' : 'not requested';
   const description = group.description || group.short_description || group.project_description;
-  const contents = (
+  const submissionTitle = group.submission_project_title;
+  const hasSubmission = accepted || rejected || pending || Boolean(submission && submission !== 'draft');
+  const canOpen = Boolean(path && (!expired || hasSubmission) && (!statusUnknown || !expired));
+  const actionLabel = hasSubmission ? 'View submission' : 'Open group';
+  const canRequestApproval = Boolean(path && pending && !revisionUnknown && !statusUnknown && submission === 'submitted' && !['pending','requested','resubmission requested','approved','accepted','rejected','declined'].includes(revision));
+  const approvalAction = canRequestApproval && <Link to={`${path}#request-approval`} className={cn(linkAction,'min-h-10 justify-center text-center')}><FileText size={13}/>Request approval</Link>;
+  const retryStatus = async () => {
+    const result = await details.refetch({cancelRefetch:false});
+    if (result.isError) toast.error('Could not refresh group status');
+    else toast.success('Group status refreshed');
+  };
+  const action = statusUnknown && path
+    ? <button type="button" onClick={retryStatus} disabled={checking || !userId} className={cn(linkAction,'justify-center min-h-10 disabled:opacity-60')}>{checking ? 'Checking status…' : 'Retry status'}</button>
+    : canOpen ? <Link to={path} aria-label={`${actionLabel}: ${title}`} className={cn(linkAction,'justify-center min-h-10 bg-white dark:bg-zinc-900')}><span>{actionLabel}</span><ArrowRight size={13}/></Link>
+    : <span aria-disabled="true" className={cn(linkAction,'min-h-10 justify-center opacity-60 cursor-not-allowed')}>{expired ? 'Expired' : 'Unavailable'}</span>;
+  const approvalRows = (
+    <dl aria-label="Approval status" className="dash-group-approvals min-w-0 space-y-2 border border-zinc-200/80 bg-zinc-50/70 px-3 py-2.5 dark:border-zinc-700/60 dark:bg-zinc-950/20">
+      <div className="dash-group-approval"><dt className={cn('text-xs font-medium',muted)}>Final project approval</dt><dd className="m-0 min-w-0"><StatusPill status={approval}/></dd></div>
+      {!accepted && <div className="dash-group-approval"><dt className={cn('text-xs font-medium',muted)}>Resubmission approval</dt><dd className="m-0 min-w-0"><StatusPill status={editApproval}/></dd></div>}
+      {!statusUnknown && pending && revisionUnknown && !checking && path && <button type="button" disabled={!userId} onClick={retryStatus} className={cn(linkAction,'min-h-8')}>Retry approval status</button>}
+    </dl>
+  );
+  const metadata = (
+    <div className="min-w-0 divide-y divide-zinc-100 dark:divide-zinc-700/60">
+      <InfoRow icon={UserRound} label="Supervisor">{supervisor || 'Not assigned'}</InfoRow>
+      <InfoRow icon={CalendarDays} label="Deadline" filled={Boolean(deadline)}><span className={expired ? dashTones.rose : undefined}>{deadline ? formatDate(rawDeadline) : 'No deadline set'}</span></InfoRow>
+      {submissionTitle && <InfoRow icon={FileText} label="Submission"><span className="break-words">{submissionTitle}</span></InfoRow>}
+    </div>
+  );
+  const extra = (
+    <div className="dash-group-details-grid min-w-0">
+      {branch && <InfoRow icon={BookOpen} label="Branch">{branch}</InfoRow>}
+      {semesterLabel && <InfoRow icon={GraduationCap} label="Semester">{semesterLabel}</InfoRow>}
+      {session && <InfoRow icon={CalendarDays} label="Session">{session}</InfoRow>}
+      {academicYear && <InfoRow icon={Layers} label="Academic year">{academicYear}</InfoRow>}
+      <InfoRow icon={Clock} label="Last updated">{updated ? formatDate(updated) : 'Not available'}</InfoRow>
+    </div>
+  );
+  const titleContent = (
     <>
-      <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-700/60">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className={cn(iconBox,'h-9 w-9',iconSurfaces.violet)}><FolderOpen size={18}/></span>
-          <div className="min-w-0"><h3 className={cn('line-clamp-2 break-words text-sm',heading)}>{title}</h3>
-            {academic && <p className={cn('mt-0.5 line-clamp-1 text-[11px]',muted)}>{academic}</p>}
-          </div>
-        </div>
-        {path && <ArrowRight size={17} className="mt-1 shrink-0 -rotate-45 text-zinc-400" aria-hidden="true"/>}
+      <span className={cn(iconBox,'h-11 w-11',iconSurfaces.sky)}><Users size={20}/></span>
+      <div className="min-w-0 flex-1">
+        <h3 title={title} className={cn('line-clamp-2 break-words text-sm leading-snug sm:text-base',heading)}>{title}</h3>
+        {academic && <p className={cn('mt-1 break-words text-xs',muted)}>{academic}</p>}
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <StatusPill status={status}/>
-          {approval && <StatusPill status={approval}/>}
-        </div>
-        
-        <MeetingPreviewMeta icon={UserRound} label="Supervisor">{supervisor || 'Not assigned'}</MeetingPreviewMeta>
-        <MeetingPreviewMeta icon={CalendarDays} label="Deadline" tone={expired ? dashTones.rose : undefined}>{deadline ? formatDate(rawDeadline) : 'No deadline set'}</MeetingPreviewMeta>
-      </div>
-      {path && <div className="flex items-center justify-end gap-2 border-t border-zinc-100 bg-zinc-50 px-3 py-2 dark:border-zinc-700/60 dark:bg-zinc-800/60">
-        <span className={cn(linkAction,'bg-white dark:bg-zinc-900')}>Open group <ArrowRight size={13}/></span>
-      </div>}
     </>
   );
-  const styles = cn(card,'dash-interactive dash-preview-card overflow-hidden');
-  return path ? <Link to={path} aria-label={`Open group ${title}`} className={styles}>{contents}</Link> : <article className={styles}>{contents}</article>;
+  const TitleRoot = canOpen && !statusUnknown ? Link : 'div';
+  const moreButton = (
+    <button type="button" aria-expanded={showDetails} onClick={() => setShowDetails(value => !value)} className={cn(linkAction,'min-h-10 justify-center bg-transparent')}>
+      {showDetails ? 'Fewer details' : 'More details'}<ChevronRight size={13} className={cn('dash-chevron', showDetails ? '-rotate-90' : 'rotate-90')}/>
+    </button>
+  );
+  if (view === 'list') {
+    return (
+      <article className={cn(card,'dash-list-row dash-group-list-row')}>
+        <div className="dash-group-list-core">
+          <div className="min-w-0 space-y-2">
+            <div className="dash-group-list-title">
+              <TitleRoot {...(canOpen && !statusUnknown ? {to:path} : {})} className="dash-list-main">{titleContent}</TitleRoot>
+              <StatusPill status={status}/>
+            </div>
+            {description && <p className={cn('line-clamp-2 break-words text-xs leading-5',muted)}>{description}</p>}
+          </div>
+          <div className="min-w-0">{metadata}</div>
+          <div className="min-w-0">{approvalRows}</div>
+          <div className="dash-list-actions">{action}{moreButton}{approvalAction}</div>
+        </div>
+        <div data-open={showDetails} aria-hidden={!showDetails} ref={node => { if (node) node.inert = !showDetails; }} className="dash-disclosure dash-group-extra">
+          <div className="dash-disclosure-inner"><div className="rounded-[22px] border border-zinc-200/80 px-3.5 dark:border-zinc-700/60">{extra}</div></div>
+        </div>
+      </article>
+    );
+  }
+  return (
+    <article className={cn(card,'dash-preview-card dash-group-card flex flex-col overflow-hidden')}>
+      <div className="dash-group-head flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
+        <TitleRoot {...(canOpen && !statusUnknown ? {to:path} : {})} className="flex min-w-0 flex-1 items-center gap-3">{titleContent}</TitleRoot>
+        <StatusPill status={status}/>
+      </div>
+      <div className="dash-group-body flex flex-1 flex-col p-4 sm:p-5">
+        {description && <p className={cn('mb-2 line-clamp-2 break-words text-sm leading-6',muted)}>{description}</p>}
+        {metadata}
+        <div className="mt-auto pt-3">{approvalRows}</div>
+        <div data-open={showDetails} aria-hidden={!showDetails} ref={node => { if (node) node.inert = !showDetails; }} className="dash-disclosure">
+          <div className="dash-disclosure-inner">{extra}</div>
+        </div>
+      </div>
+      <div className="dash-group-footer border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40 sm:px-5">
+        {moreButton}{action}{approvalAction}
+      </div>
+    </article>
+  );
 }
 
-function DashboardGroups({ groups, query }) {
-  const [limit, setLimit] = useState(2);
+function DashboardGroups({ groups, query, userId }) {
+  const [limit, setLimit] = useState(3);
+  const [view, setView] = useState('grid');
   return (
-    <SectionCard className="dash-group-preview" title="Submission groups" description={`${groups.length} available groups`} icon={Users} action={<ViewModule to="/app/groups"/>}>
+    <SectionCard className="dash-group-preview" title="Submission groups" description={`${groups.length} available groups`} icon={Users} action={<div className="dash-view-tools"><DashboardViewToggle view={view} onChange={setView} name="Groups"/><ViewModule to="/app/groups"/></div>}>
       {query.data === undefined || !groups.length ? <ModuleMessage query={query} empty="No submission groups available."/> : (
         <div className="space-y-3">
-          <div className="dash-group-preview-grid">
-            {sortByRecent(groups).slice(0, limit).map((group, index) => <DashboardGroupCard key={group.id ?? group.group_id ?? group._id ?? index} group={group}/>)}
-          </div>
-          <SeeMore total={groups.length} limit={limit} setLimit={setLimit} initial={2}/>
+          <SmoothList className={view === 'list' ? 'dash-list-view' : 'dash-group-preview-grid'}>
+            {sortByRecent(groups).slice(0, limit).map((group, index) => <DashboardGroupCard key={group.id ?? group.group_id ?? group._id ?? index} group={group} view={view} userId={userId}/>)}
+          </SmoothList>
+          <SeeMore total={groups.length} limit={limit} setLimit={setLimit} initial={3}/>
         </div>
       )}
     </SectionCard>
@@ -1463,36 +1945,20 @@ function ModulePreview({ title, description, icon, to, query, items, getTitle, g
   }, [items]);
 
   return (
-    <SectionCard title={title} description={description} icon={icon} action={<ViewModule to={to}/>}>
+    <SectionCard className="dash-ideas-panel" title={title} description={description} icon={icon} action={<ViewModule to={to}/>}>
       {query.data === undefined || !items.length ? <ModuleMessage query={query} empty={empty}/> : (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 dash-inner-card border border-zinc-200/90 bg-zinc-50/80 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={cn('text-sm font-medium', muted)}>Total available</span>
-              {items.length > 0 && (
-                <div className="hidden items-center gap-1.5 sm:flex">
-                  {difficultyCounts.easy > 0 && (
-                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', iconSurfaces.emerald)}>
-                      {difficultyCounts.easy} easy
-                    </span>
-                  )}
-                  {difficultyCounts.medium > 0 && (
-                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', iconSurfaces.amber)}>
-                      {difficultyCounts.medium} mid
-                    </span>
-                  )}
-                  {difficultyCounts.advanced > 0 && (
-                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', iconSurfaces.rose)}>
-                      {difficultyCounts.advanced} advanced
-                    </span>
-                  )}
-                </div>
-              )}
+          <div className="dash-idea-total border border-zinc-200/90 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40">
+            <span className={cn('text-sm font-medium', muted)}>Total available</span>
+            <div className="dash-idea-counts">
+              {difficultyCounts.easy > 0 && <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap', iconSurfaces.emerald)}>{difficultyCounts.easy} easy</span>}
+              {difficultyCounts.medium > 0 && <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap', iconSurfaces.amber)}>{difficultyCounts.medium} mid</span>}
+              {difficultyCounts.advanced > 0 && <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap', iconSurfaces.rose)}>{difficultyCounts.advanced} advanced</span>}
             </div>
-            <span className={cn('text-lg font-bold tabular-nums', heading)}>{items.length}</span>
+            <span className={cn('dash-idea-number text-xl font-bold tabular-nums', heading)}>{items.length}</span>
           </div>
 
-          <ul className="space-y-2.5">
+          <SmoothList as="ul" className="space-y-3">
             {items.slice(0, limit).map((item, index) => {
               const id = item?.id || item?.idea_id || item?.slug;
               const itemHref = id ? `${to}/${encodeURIComponent(id)}` : to;
@@ -1506,7 +1972,7 @@ function ModulePreview({ title, description, icon, to, query, items, getTitle, g
               return (
                 <li
                   key={id || index}
-                  className="dash-inner-card border border-zinc-200/90 bg-white p-3.5 transition-colors hover:border-zinc-300 dark:border-zinc-700/60 dark:bg-zinc-900/60 dark:hover:border-zinc-600"
+                  className="dash-idea-card border border-zinc-200/90 bg-white dark:border-zinc-700/60 dark:bg-zinc-900 "
                 >
                   <Link
                     to={itemHref}
@@ -1516,7 +1982,7 @@ function ModulePreview({ title, description, icon, to, query, items, getTitle, g
                       e.preventDefault();
                       onOpenItem(item);
                     }}
-                    className="flex min-w-0 items-start gap-3"
+                    className="flex min-w-0 items-start gap-3 p-3.5 sm:p-4"
                   >
                     <span className={cn(iconBox, 'mt-0.5 h-10 w-10', surfaceFor(icon))}>
                       {ReactIcon(icon)}
@@ -1552,7 +2018,7 @@ function ModulePreview({ title, description, icon, to, query, items, getTitle, g
                 </li>
               );
             })}
-          </ul>
+          </SmoothList>
           <SeeMore total={items.length} limit={limit} setLimit={setLimit} initial={2}/>
         </div>
       )}
@@ -1566,21 +2032,21 @@ function InboxSummary({ invitations, notifications, invitationsQuery, notificati
   return (
     <SectionCard title="Inbox & notifications" description="Project invitations and workspace updates" icon={Bell}>
       <div className="space-y-3">
-        <div className="dash-inner-card border border-zinc-200 p-3.5 dark:border-zinc-700/60">
-          <div className="flex items-center justify-between gap-2">
+        <div className="dash-inbox-card dash-inner-card border border-zinc-200/90 bg-white dark:border-zinc-700/60 dark:bg-zinc-900">
+          <div className="dash-inbox-head flex min-w-0 flex-wrap items-center justify-between gap-2">
             <h3 className={cn('flex items-center gap-2 text-sm',heading)}><Mail size={16} className={dashTones.sky}/> Invitations</h3><ViewModule to="/app/invitations"/>
           </div>
-          <InfoRow icon={Clock} label="Awaiting response">{invitationsQuery.isSuccess ? pendingInvitations.length : '—'}</InfoRow>
+          <InfoRow icon={Clock} label="Awaiting response" filled={pendingInvitations.length > 0}>{invitationsQuery.isSuccess ? pendingInvitations.length : '—'}</InfoRow>
           <InfoRow icon={Users} label="Incoming join requests" filled={joinRequests.received.some(r => r.status === 'pending')}>{joinRequests.query.isSuccess ? joinRequests.received.filter(r => r.status === 'pending').length : '—'}</InfoRow>
           <InfoRow icon={Clock} label="My pending requests" filled={joinRequests.sent.some(r => r.status === 'pending')}>{joinRequests.query.isSuccess ? joinRequests.sent.filter(r => r.status === 'pending').length : '—'}</InfoRow>
-          <InfoRow icon={Users} label="Total invitations">{invitationsQuery.isSuccess ? invitations.length : '—'}</InfoRow>
+          <InfoRow icon={Users} label="Total invitations" filled={invitations.length > 0}>{invitationsQuery.isSuccess ? invitations.length : '—'}</InfoRow>
         </div>
-        <div className="dash-inner-card border border-zinc-200 p-3.5 dark:border-zinc-700/60">
-          <div className="flex items-center justify-between gap-2">
+        <div className="dash-inbox-card dash-inner-card border border-zinc-200/90 bg-white dark:border-zinc-700/60 dark:bg-zinc-900">
+          <div className="dash-inbox-head flex min-w-0 flex-wrap items-center justify-between gap-2">
             <h3 className={cn('flex items-center gap-2 text-sm',heading)}><Bell size={16} className={dashTones.amber}/> Notifications</h3><ViewModule to="/app/notifications"/>
           </div>
-          <InfoRow icon={Bell} label="Unread">{notificationsQuery.isSuccess ? unreadNotifications.length : '—'}</InfoRow>
-          <InfoRow icon={CheckCircle2} label="Read">{notificationsQuery.isSuccess ? notifications.length-unreadNotifications.length : '—'}</InfoRow>
+          <InfoRow icon={Bell} label="Unread" filled={unreadNotifications.length > 0}>{notificationsQuery.isSuccess ? unreadNotifications.length : '—'}</InfoRow>
+          <InfoRow icon={CheckCircle2} label="Read" filled={notifications.length > unreadNotifications.length}>{notificationsQuery.isSuccess ? notifications.length-unreadNotifications.length : '—'}</InfoRow>
         </div>
       </div>
     </SectionCard>
@@ -1629,10 +2095,12 @@ function AutoRefreshSelect({ value, onChange, disabled }) {
         <Clock size={15} />
         <span>Auto: {current.label}</span>
       </button>
-      {open && (
         <ul
           role="listbox"
-          className={cn(card, 'absolute right-0 top-full z-40 mt-2 w-40 overflow-hidden shadow-lg')}
+          data-open={open}
+          aria-hidden={!open}
+          ref={node => { if (node) node.inert = !open; }}
+          className={cn(card, 'dash-menu-motion absolute right-0 top-full z-40 mt-2 w-40 overflow-hidden shadow-lg')}
         >
           {AUTO_REFRESH_OPTIONS.map((option) => (
             <li key={option.value}>
@@ -1640,12 +2108,18 @@ function AutoRefreshSelect({ value, onChange, disabled }) {
                 type="button"
                 role="option"
                 aria-selected={option.value === value}
-                onClick={() => { onChange(option.value); setOpen(false); }}
+                onClick={() => {
+                  if (option.value !== value) {
+                    onChange(option.value);
+                    toast.success(option.value ? `Auto-refresh set to ${option.label}` : 'Auto-refresh turned off');
+                  }
+                  setOpen(false);
+                }}
                 className={cn(
                   'flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm transition-colors',
                   option.value === value
                     ? 'bg-zinc-100 font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-white'
-                    : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60',
+                    : '',
                 )}
               >
                 {option.label}
@@ -1654,7 +2128,6 @@ function AutoRefreshSelect({ value, onChange, disabled }) {
             </li>
           ))}
         </ul>
-      )}
     </div>
   );
 }
@@ -1673,7 +2146,16 @@ export default function Dashboard() {
   const pageRef = useRef(null);
   const navigate = useNavigate();
   const { user, profile: authProfile } = useAuth();
+  const queryClient = useQueryClient();
+  const groupDetailsFetching = useIsFetching({ queryKey: ['student-dashboard-group-detail', user?.id] });
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [manualRefreshing, setManualRefreshing] = useState(false);
+  const refreshLock = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -1693,6 +2175,7 @@ export default function Dashboard() {
   const [projectSearch, setProjectSearch] = useState('');
   const [taskTab, setTaskTab] = useState('open');
   const [projectLimit, setProjectLimit] = useState(3);
+  const [projectView, setProjectView] = useState('list');
   const [taskLimit, setTaskLimit] = useState(3);
   useEffect(() => setProjectLimit(3), [projectFilter, projectSearch]);
   useEffect(() => setTaskLimit(3), [taskTab]);
@@ -1738,6 +2221,7 @@ export default function Dashboard() {
   const activeProjects = useMemo(() => projects.filter((p) => !isInactiveProject(getProjectStatus(p))), [projects]);
   const completedProjects = useMemo(() => projects.filter((p) => isCompletedStatus(getProjectStatus(p))), [projects]);
   const teamProjectsCount = useMemo(() => projects.filter(isTeamProject).length, [projects]);
+  const personalProjectsCount = useMemo(() => projects.filter(isPersonalProject).length, [projects]);
   const pendingTasks = useMemo(() => tasks.filter((t) => !isCompletedStatus(getTaskStatus(t))), [tasks]);
   const completedTasks = useMemo(() => tasks.filter((t) => isCompletedStatus(getTaskStatus(t))), [tasks]);
   const unreadNotifications = useMemo(() => notifications.filter(isUnreadNotification), [notifications]);
@@ -1838,6 +2322,7 @@ export default function Dashboard() {
         const status = getProjectStatus(project);
         if (projectFilter === 'active' && isInactiveProject(status)) return false;
         if (projectFilter === 'team' && !isTeamProject(project)) return false;
+        if (projectFilter === 'personal' && !isPersonalProject(project)) return false;
         if (projectFilter === 'review' && !['pending', 'under review', 'in review', 'submitted', 'awaiting approval'].includes(status)) return false;
         if (projectFilter === 'completed' && !isCompletedStatus(status)) return false;
         if (!q) return true;
@@ -1861,17 +2346,48 @@ export default function Dashboard() {
 
   const isLoading = projectsQuery.isLoading || tasksQuery.isLoading;
   const dashboardError = projectsQuery.error || tasksQuery.error;
-  const isRefreshing =
+  const isRefreshing = manualRefreshing ||
     projectsQuery.isFetching || tasksQuery.isFetching ||
-    notificationsQuery.isFetching || invitationsQuery.isFetching || meetingsQuery.isFetching || groupsQuery.isFetching || ideasQuery.isFetching;
+    notificationsQuery.isFetching || invitationsQuery.isFetching || meetingsQuery.isFetching ||
+    groupsQuery.isFetching || ideasQuery.isFetching || joinRequests.query.isFetching || groupDetailsFetching > 0;
 
-  const refetchAll = useCallback(() => {
-    projectsQuery.refetch();
-    tasksQuery.refetch();
-    notificationsQuery.refetch();
-    invitationsQuery.refetch();
-    if (user?.id) { meetingsQuery.refetch(); groupsQuery.refetch(); ideasQuery.refetch(); }
-  }, [projectsQuery, tasksQuery, notificationsQuery, invitationsQuery, meetingsQuery, groupsQuery, ideasQuery, user?.id]);
+  const refetchAll = useCallback(async () => {
+    if (refreshLock.current) return;
+    refreshLock.current = true;
+    setManualRefreshing(true);
+    const startedAt = Date.now();
+    try {
+      const requests = [
+        projectsQuery.refetch({ cancelRefetch: false }), tasksQuery.refetch({ cancelRefetch: false }),
+        notificationsQuery.refetch({ cancelRefetch: false }), invitationsQuery.refetch({ cancelRefetch: false }),
+      ];
+      if (user?.id) {
+        requests.push(meetingsQuery.refetch({ cancelRefetch: false }), groupsQuery.refetch({ cancelRefetch: false }), ideasQuery.refetch({ cancelRefetch: false }));
+        requests.push(queryClient.refetchQueries({ queryKey: ['student-dashboard-group-detail', user.id], type: 'active' }, { throwOnError: true, cancelRefetch: false }));
+        if (typeof joinRequests.query.refetch === 'function') requests.push(joinRequests.query.refetch({ cancelRefetch: false }));
+      }
+      const results = await Promise.allSettled(requests);
+      const failed = results.filter(result => result.status === 'rejected' ||
+        result.value?.isError || result.value?.status === 'error').length;
+      if (mountedRef.current) {
+        if (failed === results.length) {
+          toast.error('Could not refresh workspace. Please try again.');
+        } else if (failed > 0) {
+          toast.error('Some workspace sections could not be refreshed.');
+        } else {
+          toast.success('Workspace refreshed');
+        }
+      }
+    } catch {
+      if (mountedRef.current) toast.error('Could not refresh workspace. Please try again.');
+    } finally {
+      // Make quick/cached refreshes perceptible without delaying any API call.
+      const remaining = Math.max(0, 450 - (Date.now() - startedAt));
+      if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
+      refreshLock.current = false;
+      if (mountedRef.current) setManualRefreshing(false);
+    }
+  }, [projectsQuery, tasksQuery, notificationsQuery, invitationsQuery, meetingsQuery, groupsQuery, ideasQuery, joinRequests.query, user?.id, queryClient]);
 
   const openIdea = useCallback((idea) => {
     const id = idea?.id || idea?.idea_id || idea?.slug;
@@ -1914,7 +2430,7 @@ export default function Dashboard() {
         <div className="hidden lg:contents">
           <StudentGroupBreadcrumb items={dashboardBreadcrumb} />
         </div>
-        <ErrorState error={dashboardError} onRetry={refetchAll} />
+        <ErrorState error={dashboardError} onRetry={refetchAll} refreshing={isRefreshing} />
       </div>
     );
   }
@@ -1968,7 +2484,7 @@ export default function Dashboard() {
       {/* Header Card */}
       <section className={cn(card, 'p-4 sm:px-5 sm:py-5')}>
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-          <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+          <div className="dash-header-main flex min-w-0 items-center gap-3.5 sm:gap-4">
             <span className={cn(iconBox, 'h-12 w-12 ring-2 ring-zinc-100 dark:ring-zinc-800 sm:h-14 sm:w-14', iconSurfaces.neutral)}>
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt={displayName} decoding="async" className="h-full w-full rounded-full object-cover" />
@@ -1990,24 +2506,16 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <div className="hidden lg:block">
+          <div className="dash-header-actions">
+            <div className="dash-auto-refresh">
               <AutoRefreshSelect value={autoRefreshMs} onChange={setAutoRefreshMs} disabled={isRefreshing && autoRefreshMs === 0} />
             </div>
-            <Link to="/app/projects/join" className={cn(secondaryButton, 'flex-1 px-3 sm:flex-initial')}>
+            <Link to="/app/projects/join" className={cn(secondaryButton, 'gap-1.5 px-2.5 text-xs sm:px-4 sm:text-sm')}>
               <Hash size={15} />
               <span>Join ID</span>
             </Link>
-            <button
-              type="button"
-              onClick={refetchAll}
-              disabled={isRefreshing}
-              className={cn(secondaryButton, 'flex-1 px-3 sm:flex-initial')}
-            >
-              {isRefreshing ? <RunningRabbit size={24} eyeColor="currentColor" /> : <RefreshCw size={15} />}
-              <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
-            </button>
-            <Link to="/app/projects/new" className={cn(primaryButton, 'w-full sm:w-auto')}>
+            <DashboardRefreshButton busy={isRefreshing} onClick={refetchAll} />
+            <Link to="/app/projects/new" className={cn(primaryButton, 'dash-new-project px-3')}>
               <Plus size={15} />
               <span>New Project</span>
             </Link>
@@ -2095,12 +2603,15 @@ export default function Dashboard() {
           title="Your workspaces"
           icon={FolderOpen}
           className="dash-recent-projects"
-          description={`${filteredProjects.length} of ${projects.length} projects · ${teamProjectsCount} team`}
+          description={`${filteredProjects.length} of ${projects.length} projects · ${teamProjectsCount} team · ${personalProjectsCount} personal`}
           action={
-            <Link to="/app/projects" className={linkAction}>
-              <span>View all</span>
-              <ArrowRight size={13} />
-            </Link>
+            <div className="dash-view-tools">
+              <DashboardViewToggle view={projectView} onChange={setProjectView} name="Projects"/>
+              <Link to="/app/projects" className={linkAction}>
+                <span>View all</span>
+                <ArrowRight size={13}/>
+              </Link>
+            </div>
           }
         >
           {projects.length > 0 && (
@@ -2109,6 +2620,7 @@ export default function Dashboard() {
                 {[
                   { id: 'all', label: 'All' },
                   { id: 'team', label: `Team (${teamProjectsCount})` },
+                  { id: 'personal', label: `Personal (${personalProjectsCount})` },
                   { id: 'active', label: 'Active' },
                   { id: 'review', label: 'Review' },
                   { id: 'completed', label: 'Done' },
@@ -2139,12 +2651,14 @@ export default function Dashboard() {
             </div>
           )}
 
-          {filteredProjects.length > 0 ? (
-            <div className="dash-project-grid">
+          {!projectDataReady ? (
+            <ModuleMessage query={projectsQuery} empty="No projects yet." />
+          ) : filteredProjects.length > 0 ? (
+            <SmoothList className={projectView === 'list' ? 'dash-list-view' : 'dash-project-grid'}>
               {filteredProjects.slice(0, projectLimit).map((project, idx) => (
-                <ProjectCard key={project.id || project.project_id || idx} project={project} />
+                <ProjectCard key={project.id || project.project_id || idx} project={project} view={projectView} />
               ))}
-            </div>
+            </SmoothList>
           ) : (
             <EmptyState
               icon={FolderOpen}
@@ -2184,12 +2698,14 @@ export default function Dashboard() {
             ))}
           </div>
 
-          {displayedTasks.length > 0 ? (
-            <div className="space-y-2">
+          {!taskDataReady ? (
+            <ModuleMessage query={tasksQuery} empty="No tasks here." />
+          ) : displayedTasks.length > 0 ? (
+            <SmoothList className="space-y-2">
               {displayedTasks.slice(0, taskLimit).map((task, i) => (
                 <TaskRow key={task.id || i} task={task} />
               ))}
-            </div>
+            </SmoothList>
           ) : (
             <EmptyState
               icon={ClipboardList}
@@ -2199,12 +2715,12 @@ export default function Dashboard() {
           )}
           <SeeMore total={displayedTasks.length} limit={taskLimit} setLimit={setTaskLimit}/>
         </SectionCard>
+        <MeetingSummary meetings={meetings} query={meetingsQuery} studentId={user?.id}/>
       </div>
 
       {/* Workspace Modules Overview */}
       <div className="dash-module-grid" aria-label="Workspace pages overview">
-        <MeetingSummary meetings={meetings} query={meetingsQuery} studentId={user?.id}/>
-        <DashboardGroups groups={groups} query={groupsQuery}/>
+        <DashboardGroups groups={groups} query={groupsQuery} userId={user?.id}/>
         <ModulePreview
           title="Ideas library"
           description="Explore your next project"
@@ -2228,8 +2744,10 @@ export default function Dashboard() {
         />
       </div>
 
-      <button type="button" aria-expanded={showAnalytics} onClick={()=>setShowAnalytics(v=>!v)} className={cn(card,'flex w-full items-center justify-between gap-3 px-4 py-3 text-sm font-semibold')}><span className="flex items-center gap-2"><TrendingUp size={18}/> Workspace analytics & tools</span><span className="flex items-center gap-2">{showAnalytics?'Show less':'Show more'}<ChevronRight size={15} className={showAnalytics?'rotate-90':''}/></span></button>
-      <div hidden={!showAnalytics} className="space-y-3 dash-analytics">
+      <button type="button" aria-expanded={showAnalytics} aria-controls="dashboard-analytics" onClick={()=>setShowAnalytics(v=>!v)} className={cn(card,'flex w-full items-center justify-between gap-3 px-4 py-3 text-sm font-semibold')}><span className="flex min-w-0 items-center gap-2"><TrendingUp size={18}/> Workspace analytics & tools</span><span className="flex shrink-0 items-center gap-2">{showAnalytics?'Show less':'Show more'}<ChevronRight size={15} className={cn('dash-chevron',showAnalytics?'rotate-90':'')}/></span></button>
+      <div id="dashboard-analytics" data-open={showAnalytics} aria-hidden={!showAnalytics} ref={node => { if (node) node.inert = !showAnalytics; }} className="dash-disclosure">
+      <div className="dash-disclosure-inner">
+      <div className="space-y-3 dash-analytics">
       {/* Status Breakdowns */}
       <section className="dash-status-grid min-w-0">
         <SectionCard title="Project status" icon={FolderKanban} description="Where your projects stand.">
@@ -2389,6 +2907,8 @@ export default function Dashboard() {
       </section>
 
       <WorkspaceInsights items={insightItems} />
+      </div>
+      </div>
       </div>
     </div>
   );

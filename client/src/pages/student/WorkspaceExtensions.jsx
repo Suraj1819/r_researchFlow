@@ -133,7 +133,7 @@ const report = (e) => toast.error(e.message || 'Could not save change');
 function PendingLabel({ pending, label, children }) {
     return pending ? (
         <span role="status" className="inline-flex items-center gap-2 whitespace-nowrap">
-            <Loader2 size={15} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <span className="inline-flex shrink-0 items-center justify-center"><RunningRabbit size={24}/></span>
             {label}
         </span>
     ) : children;
@@ -152,7 +152,7 @@ function InlineDeleteButton({ id, armedId, setArmedId, busy, onConfirm, ariaLabe
     },[armed,busy,setArmedId]);
     return <span ref={compactRef} className="inline-flex max-w-full flex-wrap items-center gap-1.5" onClick={e=>e.stopPropagation()}>
         {!armed?<button type="button" aria-label={ariaLabel} aria-expanded={false} disabled={Boolean(busy)} className={action+(compact?' !px-3':' !min-h-8 !px-2.5')+' !text-rose-600 dark:!text-rose-400'} onClick={()=>setArmedId(id)}><Trash2 size={size}/></button>:
-        <span role="group" aria-label="Confirm deletion" className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800">
+        <span role="group" aria-label="Confirm deletion" className="inline-flex flex-wrap items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800">
             <button type="button" disabled={Boolean(busy)} aria-label="Cancel deletion" className={action+' !min-h-8 !px-2.5 !text-xs'} onClick={()=>setArmedId(null)}>Cancel</button>
             <button type="button" disabled={Boolean(busy)} aria-label="Confirm deletion" className="rounded-full bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" onClick={onConfirm}><PendingLabel pending={busy} label="Deleting…">Delete</PendingLabel></button>
         </span>}
@@ -177,6 +177,31 @@ function LimitedList({rows,render,initial=6,className='space-y-2'}) {
             {limit>initial&&<button type="button" className={action+' !min-h-9 !text-xs'} onClick={()=>setLimit(initial)}>Show less <Chevron size={13} className="rotate-180"/></button>}
         </div>}
     </>;
+}
+
+function SmoothDisclosure({ open, children }) {
+    const [mounted, setMounted] = useState(open);
+    const [visible, setVisible] = useState(open);
+    const [settled, setSettled] = useState(open);
+    useLayoutEffect(() => {
+        let frame, next, timer;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (open) {
+            setMounted(true);
+            setSettled(reduced);
+            if (!reduced) timer = setTimeout(() => setSettled(true), 350);
+            if (reduced) setVisible(true);
+            else frame = requestAnimationFrame(() => { next = requestAnimationFrame(() => setVisible(true)); });
+        } else {
+            setVisible(false);
+            setSettled(false);
+            if (reduced) setMounted(false);
+            else timer = setTimeout(() => setMounted(false), 300);
+        }
+        return () => { cancelAnimationFrame(frame); cancelAnimationFrame(next); clearTimeout(timer); };
+    }, [open]);
+    if (!mounted) return null;
+    return <div aria-hidden={!open} inert={!open ? true : undefined} className="grid min-w-0 motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(.22,1,.36,1)]" style={{gridTemplateRows: visible ? '1fr' : '0fr', opacity: visible ? 1 : 0}}><div className="min-h-0 min-w-0 overflow-hidden" style={{overflow: settled && visible && open ? 'visible' : 'hidden'}}>{children}</div></div>;
 }
 
 function ReadMoreText({value,className=''}) {
@@ -296,8 +321,8 @@ dialog.rf-ws-dialog .rf-task-entry > .flex-1 {min-width:0;}
  dialog.rf-ws-dialog > footer > button {flex:1 1 0;min-width:0;white-space:normal;padding-inline:10px;}
 }
 @media(prefers-reduced-motion:no-preference) {
- dialog.rf-ws-dialog[open] {animation:rfExtensionEnter .20s cubic-bezier(.16,1,.3,1) both;}
- dialog.rf-ws-dialog[open][data-closing=true] {animation:rfExtensionExit .15s ease both;}
+ dialog.rf-ws-dialog[open] {animation:rfExtensionEnter .28s cubic-bezier(.16,1,.3,1) both;}
+ dialog.rf-ws-dialog[open][data-closing=true] {animation:rfExtensionExit .22s ease both;}
  @keyframes rfExtensionEnter {from {opacity:0;transform:translateY(8px) scale(.98);}to {opacity:1;transform:none;}}
  @keyframes rfExtensionExit {to {opacity:0;transform:translateY(5px) scale(.99);}}
 }
@@ -357,6 +382,15 @@ dialog[data-rf-task-dialog="true"] .rf-task-footer { padding:10px 18px; }
     dialog[data-rf-task-dialog="true"] .rf-task-details-grid :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]) { font-size:16px; }
     dialog[data-rf-task-dialog="true"] .rf-task-footer { padding:9px 12px; }
 }
+@media(max-width:767px) {
+    dialog[data-rf-task-dialog="true"] .rf-task-footer {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom));}
+    dialog[data-rf-task-dialog="true"] .rf-task-save-status {grid-column:1/-1;width:100%;margin:0;text-align:center;min-height:18px;}
+    dialog[data-rf-task-dialog="true"] .rf-task-footer > button {width:100%;min-width:0;min-height:44px;white-space:nowrap;font-size:13px;padding:8px;}
+    dialog[data-rf-task-dialog="true"] .rf-task-activity-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible;}
+    dialog[data-rf-task-dialog="true"] .rf-task-activity-tabs > button {min-width:0;justify-content:center;flex-wrap:wrap;gap:4px;padding:8px 3px;font-size:11px;line-height:1.2;white-space:normal;}
+    dialog[data-rf-task-dialog="true"] .rf-task-activity-tabs > button svg {flex-shrink:0;width:12px;height:12px;}
+    dialog[data-rf-task-dialog="true"] .rf-task-details-grid form.flex > .rf-workspace-select {flex:1 1 0;min-width:0;}
+}
 @media(max-width:360px) {
     dialog[data-rf-task-dialog="true"] .rf-task-details-grid form.flex { flex-wrap:wrap; }
     dialog[data-rf-task-dialog="true"] .rf-task-details-grid form.flex > :is(input,select) { flex-basis:100%; }
@@ -386,7 +420,7 @@ function Modal({ title, children, onClose, wide = false, busy = false, icon: Ico
     const close = () => {
         if (busy || closing) return;
         setClosing(true);
-        closeTimer.current = setTimeout(onClose, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150);
+        closeTimer.current = setTimeout(onClose, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
     };
     return (
         <dialog ref={ref} aria-labelledby={headingId} aria-busy={Boolean(busy)||undefined}
@@ -394,7 +428,7 @@ function Modal({ title, children, onClose, wide = false, busy = false, icon: Ico
             onCancel={e=>{e.preventDefault();close();}}
             onClick={e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}}
             className="rf-ws-dialog border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-white">
-            <style>{extensionDialogStyles}{taskDetails ? taskDialogStyles : ""}</style>
+            <style>{extensionDialogStyles}{taskDetails ? taskDialogStyles : ""}{`.rf-ws-dialog button:disabled:has([role="status"]) { opacity: 1; cursor: wait; }`}</style>
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-100 bg-white px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 sm:px-5">
                 <div className="flex min-w-0 items-center gap-2.5">
                     {Icon && <span className={`${iconBox} h-9 w-9 ${TONES[tone]}`}><Icon size={17}/></span>}
@@ -839,6 +873,9 @@ function EmptyPanel({ title, description, icon: Icon = List, tone = 'neutral' })
 
 export function WorkspaceTaskList({ tasks=[], members=[], onOpen, initialFilter = 'all', failed = false }) {
     const [search,setSearch]=useState('');
+    const [settledSearch,setSettledSearch]=useState('');
+    useEffect(()=>{const timer=setTimeout(()=>setSettledSearch(search),220);return()=>clearTimeout(timer);},[search]);
+    const searching=search!==settledSearch;
     const [status,setStatus]=useState(initialFilter||'all');
     const [priority,setPriority]=useState('all');
     const [sort,setSort]=useState('default');
@@ -851,37 +888,37 @@ export function WorkspaceTaskList({ tasks=[], members=[], onOpen, initialFilter 
     useEffect(()=>setStatus(initialFilter||'all'),[initialFilter]);
     useEffect(()=>setLimit(10),[search,status,priority,sort,layout]);
     const rows=useMemo(()=>{
-        const term=search.trim().toLowerCase();
+        const term=settledSearch.trim().toLowerCase();
         const filtered=tasks.filter(t=>(status==='all'||t.status===status)&&(priority==='all'||t.priority===priority)&&[t.title,t.description,t.assignee?.full_name,t.assigned_to?nameOf(members,t.assigned_to):''].join(' ').toLowerCase().includes(term));
         if(sort==='title')return [...filtered].sort((a,b)=>String(a.title).localeCompare(String(b.title)));
         if(sort==='due')return [...filtered].sort((a,b)=>String(a.due_date||'9999').localeCompare(String(b.due_date||'9999')));
         return filtered;
-    },[tasks,members,search,status,priority,sort]);
+    },[tasks,members,settledSearch,status,priority,sort]);
     const activeFilters=Number(status!=='all')+Number(priority!=='all')+Number(sort!=='default');
     const visible=rows.slice(0,limit);
-    return <section className={surface+' rf-ws-view space-y-3'}>
+    return <section className={surface+' rf-ws-view space-y-4'}>
         <style>{viewMotion}</style>
         <div className="flex items-center gap-3"><DetailIcon icon={List} tone="sky"/><div className="min-w-0 flex-1"><h2 className="font-bold text-zinc-950 dark:text-white">Task list</h2><p className="text-xs text-zinc-500 dark:text-zinc-400">{rows.length} of {tasks.length} tasks</p></div>
             <div className="hidden rounded-full border border-zinc-200 p-1 dark:border-zinc-700 sm:flex">{[['list','List',List],['cards','Cards',LayoutDashboard]].map(([key,label,Icon])=><button key={key} type="button" aria-pressed={layout===key} onClick={()=>setLayout(key)} className={'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold '+(layout===key?'bg-[#3D5875] text-white':'text-zinc-500 dark:text-zinc-400')}><Icon size={15}/>{label}</button>)}</div>
         </div>
         <div className="flex min-w-0 items-center gap-2">
             <CompactSearch label="Search tasks" placeholder="Search tasks or members…" value={search} onChange={setSearch}/>
-            <button type="button" aria-expanded={filterOpen} className={action+' !min-h-11 !px-3'} onClick={()=>setFilterOpen(v=>!v)}><Filter size={16}/>Filter{activeFilters>0&&<span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-700 dark:bg-slate-700 dark:text-white">{activeFilters}</span>}<Chevron size={13} className={filterOpen?'rotate-180':''}/></button>
+            <button type="button" aria-expanded={filterOpen} className={action.replace(/(?:dark:)?hover:[^ ]+ ?/g,'')+' !min-h-11 !px-3'} onClick={()=>setFilterOpen(v=>!v)}><Filter size={16}/>Filter{activeFilters>0&&<span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-700 dark:bg-slate-700 dark:text-white">{activeFilters}</span>}<Chevron size={13} className={'motion-safe:transition-transform motion-safe:duration-300 '+(filterOpen?'rotate-180':'')}/></button>
         </div>
-        {filterOpen&&<div className="grid gap-2 rounded-[22px] border border-zinc-200 p-3 dark:border-zinc-700 sm:grid-cols-3">
+        <SmoothDisclosure open={filterOpen}><div className="grid gap-2 rounded-[28px] border border-zinc-200 p-3 dark:border-zinc-700 sm:grid-cols-3">
             <div className="min-w-0"><FieldCaption icon={CheckSquare}>Status</FieldCaption><WorkspaceSelect aria-label="Filter tasks by status" value={status} onChange={e=>setStatus(e.target.value)} className={field+' mt-1'}><option value="all">All statuses</option>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</WorkspaceSelect></div>
             <div className="min-w-0"><FieldCaption icon={Flag}>Priority</FieldCaption><WorkspaceSelect aria-label="Filter by priority" value={priority} onChange={e=>setPriority(e.target.value)} className={field+' mt-1'}><option value="all">All priorities</option>{['low','medium','high','urgent'].map(v=><option key={v} value={v}>{v[0].toUpperCase()+v.slice(1)}</option>)}</WorkspaceSelect></div>
             <div className="min-w-0"><FieldCaption icon={Clock}>Sort by</FieldCaption><WorkspaceSelect aria-label="Sort tasks" value={sort} onChange={e=>setSort(e.target.value)} className={field+' mt-1'}><option value="default">Default order</option><option value="title">Title A–Z</option><option value="due">Due date</option></WorkspaceSelect></div>
-            <button type="button" className={action+' justify-self-start'} onClick={()=>{setStatus('all');setPriority('all');setSort('default');}}> <RestoreIcon size={15}/>Reset filters</button>
-        </div>}
-        {failed?<EmptyPanel title="Unable to load tasks" description="Refresh the workspace to try again." icon={AlertCircle} tone="red"/>:!rows.length?<EmptyPanel title={tasks.length?'No matching tasks':'No tasks yet'} description={tasks.length?'Try a different search or filter.':'New project tasks will appear here.'} icon={tasks.length?Search:CheckSquare}/>:<>
-            {tableMode?<div className="overflow-x-auto rounded-[22px] border border-zinc-200 dark:border-zinc-700">
-                <table className="w-full min-w-[660px] text-left text-sm"><thead className="bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"><tr>{['Task','Status','Priority','Assignee','Due date'].map(v=><th scope="col" key={v} className="px-4 py-3">{v}</th>)}</tr></thead><tbody>{visible.map(t=><tr key={t.id} onClick={()=>onOpen(t.id)} className="cursor-pointer border-t border-zinc-100 hover:bg-slate-50 dark:border-zinc-800 dark:hover:bg-zinc-800/60"><td className="max-w-xs px-4 py-3"><button type="button" className="flex min-w-0 items-center gap-2 text-left font-semibold [overflow-wrap:anywhere]" onClick={e=>{e.stopPropagation();onOpen(t.id);}}><CheckSquare size={15} className="text-sky-600"/>{t.title}<ArrowUpRight size={13} className="text-zinc-400"/></button></td><td className="px-4 py-3"><StatusPill status={t.status}/></td><td className="px-4 py-3"><PriorityPill priority={t.priority}/></td><td className="px-4 py-3"><TaskAssignee task={t} members={members}/></td><td className="whitespace-nowrap px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">{dateLabel(t.due_date)}</td></tr>)}</tbody></table>
-            </div>:<div className="grid min-w-0 gap-2 lg:grid-cols-2">
-                {visible.map(t=><article key={t.id} className="min-w-0 rounded-[24px] border border-zinc-200 p-3 transition-colors hover:border-slate-400 dark:border-zinc-700 dark:hover:border-slate-500 sm:p-4">
-                    <div className="flex items-start gap-2.5"><DetailIcon icon={CheckSquare} tone={t.status==='completed'?'emerald':t.status==='blocked'?'red':'sky'} small/><div className="min-w-0 flex-1"><button type="button" onClick={()=>onOpen(t.id)} className="text-left text-sm font-semibold [overflow-wrap:anywhere]">{t.title}</button><div className="mt-1.5 flex flex-wrap items-center gap-2"><StatusPill status={t.status}/><PriorityPill priority={t.priority}/></div></div><button type="button" aria-label={'Open '+t.title} className={action+' !min-h-9 !w-9 !p-0'} onClick={()=>onOpen(t.id)}><ArrowUpRight size={15}/></button></div>
-                    {t.description&&<p className="mt-2 line-clamp-2 text-xs text-zinc-500 [overflow-wrap:anywhere] dark:text-zinc-400">{t.description}</p>}
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800"><TaskAssignee task={t} members={members}/><DetailLine icon={CalendarDays}>{dateLabel(t.due_date)}</DetailLine></div>
+            <button type="button" className={action.replace(/(?:dark:)?hover:[^ ]+ ?/g,'')+' justify-self-start'} onClick={()=>{setStatus('all');setPriority('all');setSort('default');}}> <RestoreIcon size={15}/>Reset filters</button>
+        </div></SmoothDisclosure>
+        {failed?<EmptyPanel title="Unable to load tasks" description="Refresh the workspace to try again." icon={AlertCircle} tone="red"/>:searching?<LoadingPanel>Searching tasks…</LoadingPanel>:!rows.length?<EmptyPanel title={tasks.length?'No matching tasks':'No tasks yet'} description={tasks.length?'Try a different search or filter.':'New project tasks will appear here.'} icon={tasks.length?Search:CheckSquare}/>:<>
+            {tableMode?<div className="overflow-x-auto rounded-[28px] border border-zinc-200 dark:border-zinc-700">
+                <table className="w-full min-w-[660px] text-left text-sm"><thead className="bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"><tr>{['Task','Status','Priority','Assignee','Due date'].map(v=><th scope="col" key={v} className="px-4 py-3">{v}</th>)}</tr></thead><tbody>{visible.map(t=><tr key={t.id} onClick={()=>onOpen(t.id)} className="cursor-pointer border-t border-zinc-100 dark:border-zinc-800"><td className="max-w-xs px-4 py-3"><button type="button" className="flex min-w-0 items-center gap-2 text-left font-semibold [overflow-wrap:anywhere]" onClick={e=>{e.stopPropagation();onOpen(t.id);}}><CheckSquare size={15} className="text-sky-600"/>{t.title}<ArrowUpRight size={13} className="text-zinc-400"/></button></td><td className="px-4 py-3"><StatusPill status={t.status}/></td><td className="px-4 py-3"><PriorityPill priority={t.priority}/></td><td className="px-4 py-3"><TaskAssignee task={t} members={members}/></td><td className="whitespace-nowrap px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">{dateLabel(t.due_date)}</td></tr>)}</tbody></table>
+            </div>:<div className="grid min-w-0 gap-3 lg:grid-cols-2">
+                {visible.map(t=><article key={t.id} className="flex min-w-0 flex-col rounded-[28px] border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900 sm:p-5">
+                    <div className="mb-3 flex items-start gap-2.5"><DetailIcon icon={CheckSquare} tone={t.status==='completed'?'emerald':t.status==='blocked'?'red':'sky'} small/><div className="min-w-0 flex-1"><button type="button" onClick={()=>onOpen(t.id)} className="text-left text-sm font-semibold [overflow-wrap:anywhere]">{t.title}</button><div className="mt-1.5 flex flex-wrap items-center gap-2"><StatusPill status={t.status}/><PriorityPill priority={t.priority}/></div></div><button type="button" aria-label={'Open '+t.title} className={action.replace(/(?:dark:)?hover:[^ ]+ ?/g,'')+' !min-h-9 !w-9 !p-0'} onClick={()=>onOpen(t.id)}><ArrowUpRight size={15}/></button></div>
+                    {t.description&&<p className="mb-3 line-clamp-2 text-xs text-zinc-500 [overflow-wrap:anywhere] dark:text-zinc-400">{t.description}</p>}
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800"><TaskAssignee task={t} members={members}/><DetailLine icon={CalendarDays}>{dateLabel(t.due_date)}</DetailLine></div>
                 </article>)}
             </div>}
             {rows.length>10&&<div className="flex flex-wrap items-center justify-center gap-2"><span className="text-xs text-zinc-500">{visible.length} of {rows.length}</span>{visible.length<rows.length&&<button type="button" className={action} onClick={()=>setLimit(v=>v+10)}>See more <Chevron size={14}/></button>}{limit>10&&<button type="button" className={action} onClick={()=>setLimit(10)}>Show less</button>}</div>}
@@ -1000,7 +1037,7 @@ function WorkspaceDateField({value,onChange,min,max,required=false,disabled=fals
             <span className={'min-w-0 flex-1 truncate '+(!selectedKey?'text-zinc-500 dark:text-zinc-400':'')}>{selectedKey?dateLabel(selectedKey):'Select date'}</span>
             <CalendarDays size={17} className={selectedKey?'text-sky-600 dark:text-sky-400':'text-zinc-400'}/>
         </button>
-        {open&&!disabled&&<section id={id} ref={panel} aria-label={label+' calendar'} className="mt-2 w-full min-w-0 max-w-full rounded-[22px] border border-zinc-200 bg-white p-2.5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:p-3">
+        <SmoothDisclosure open={open&&!disabled}><section id={id} ref={panel} aria-label={label+' calendar'} className="mt-2 w-full min-w-0 max-w-full rounded-[22px] border border-zinc-200 bg-white p-2.5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:p-3">
             <div className="flex min-w-0 items-center justify-between gap-1">
                 <button data-square-btn type="button" className={nav} aria-label="Previous month" onClick={()=>shift(-1)} disabled={!monthAllowed(rfMonthStart(month,-1))}><Right size={15} className="rotate-180"/></button>
                 <span aria-live="polite" className="min-w-0 flex-1 text-center text-sm font-semibold leading-tight text-zinc-900 dark:text-zinc-100">{heading}</span>
@@ -1024,7 +1061,7 @@ function WorkspaceDateField({value,onChange,min,max,required=false,disabled=fals
                 <button data-square-btn type="button" className={footerButton} disabled={!allowed(today)} onClick={()=>choose(today)}>Today</button>
                 <button data-square-btn type="button" className={footerButton+' ml-auto'} onClick={()=>close(true)}>Close</button>
             </div>
-        </section>}
+        </section></SmoothDisclosure>
     </div>;
 }
 
@@ -1181,7 +1218,7 @@ const formTemplates = [
 
 function TemplateGrid({templates,onTemplate,tone='sky'}) {
     return <div className="space-y-2"><h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Create from a template</h3>
-        <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">{templates.map(({title,body,icon:Icon})=><button key={title} type="button" onClick={()=>onTemplate({title,body})} className="flex min-w-0 items-center gap-3 rounded-[22px] border border-zinc-200 bg-white p-3 text-left hover:border-slate-400 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"><DetailIcon icon={Icon} tone={tone}/><span className="min-w-0 flex-1"><span className="block text-sm font-semibold [overflow-wrap:anywhere]">{title}</span>{body&&<span className="mt-0.5 block line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400">{body}</span>}</span><Plus size={15} className="text-sky-600 dark:text-sky-400"/></button>)}</div>
+        <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">{templates.map(({title,body,icon:Icon})=><button key={title} type="button" onClick={()=>onTemplate({title,body})} className="flex min-w-0 items-center gap-3 rounded-[22px] border border-zinc-200 bg-white p-3 text-left dark:border-zinc-700 dark:bg-zinc-900"><DetailIcon icon={Icon} tone={tone}/><span className="min-w-0 flex-1"><span className="block text-sm font-semibold [overflow-wrap:anywhere]">{title}</span>{body&&<span className="mt-0.5 block line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400">{body}</span>}</span><Plus size={15} className="text-sky-600 dark:text-sky-400"/></button>)}</div>
     </div>;
 }
 
@@ -1242,8 +1279,8 @@ function TimelineSchedule({entries,onOpen,onEdit,canEdit,onDelete,armedDelete,se
 
 function AttachmentPreview({url,title}) {
     const [open,setOpen]=useState(false),[failed,setFailed]=useState(false);
-    return <div><button type="button" className={action+' !min-h-9 !text-xs'} aria-expanded={open} onClick={()=>setOpen(x=>!x)}>{open?'Hide preview':'Preview image'}<Chevron size={13} className={open?'rotate-180':''}/></button>
-    {open&&(failed?<p className="mt-2 text-xs text-zinc-500">Preview unavailable. Use Open link.</p>:<img src={url} alt={title} loading="lazy" decoding="async" onError={()=>setFailed(true)} className="mt-2 max-h-44 w-full rounded-xl bg-zinc-100 object-contain dark:bg-zinc-800"/>)}</div>;
+    return <div><button type="button" className={action+' !min-h-9 !text-xs'} aria-expanded={open} onClick={()=>setOpen(x=>!x)}>{open?'Hide preview':'Preview image'}<Chevron size={13} className={'motion-safe:transition-transform motion-safe:duration-300 '+(open?'rotate-180':'')}/></button>
+    <SmoothDisclosure open={open}>{failed?<p className="mt-2 text-xs text-zinc-500">Preview unavailable. Use Open link.</p>:<img src={url} alt={title} loading="lazy" decoding="async" onError={()=>setFailed(true)} className="mt-2 max-h-44 w-full rounded-xl bg-zinc-100 object-contain dark:bg-zinc-800"/>}</SmoothDisclosure></div>;
 }
 function SpecializedView({type,store,tasks,onOpen}) {
     const [search,setSearch]=useState('');
@@ -1297,7 +1334,7 @@ function FunctionalView({type,store,tasks,onOpen,isLeader,onCreate}) {
     {type==='backlog'&&<div className="space-y-2"><LimitedList rows={visible.filter(t=>t.status==='todo')} render={t=>taskRow(t)}/>{!visible.some(t=>t.status==='todo')&&<EmptyPanel title="Backlog is clear" description="Create a task to plan upcoming work."/>}</div>}
     {recordType&&<div className="mt-4 space-y-3"><CompactSearch value={search} onChange={setSearch} label="Search" placeholder="Search items…"/><LimitedList key={search} rows={records.filter(matches)} render={entry}/>
     {records.length>0&&!records.some(matches)&&<EmptyPanel title="No matching items" description="Try a different search." icon={Search}/>}{!records.length&&<EmptyPanel title={'No '+(type==='calendar'?'events':type==='releases'?'releases':'notices')+' yet'} description="Create an item to get started." icon={Icon}/>}</div>}</>}
-    {editing&&<Modal title={(editing.id?'Edit ':'Create ')+(type==='noticeboard'?'notice':type==='releases'?'release':type==='calendar'?'event':'task')} onClose={()=>setEditing(null)} busy={busy} icon={Icon}><form className="space-y-3" onSubmit={e=>{e.preventDefault();if(editing.title.trim().length<2)return toast.error('Enter a title');if(type!=='backlog'&&type!=='noticeboard'&&!rfReadDate(editing.due_date))return toast.error('Select a due date');run(async()=>{if(type==='backlog'){await onCreate({title:editing.title.trim(),description:editing.body,status:'todo',priority:'medium'});}else{await store.save({...(editing.id?{}:{kind:type==='noticeboard'?'doc':'timeline'}),title:editing.title.trim(),body:editing.body,due_date:editing.due_date||null,data:{...editing.data,workspace_section:type}},editing.id);}setEditing(null);toast.success('Saved');});}}><label className="block text-sm font-medium">Title<input required minLength={2} maxLength={200} autoComplete="off" className={field+' mt-1.5'} placeholder="Enter title" value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/></label><label className="block text-sm font-medium">Details<textarea rows={4} maxLength={6000} className={textareaField+' mt-1.5'} placeholder="Write details…" value={editing.body||''} onChange={e=>setEditing({...editing,body:e.target.value})}/></label>{type!=='backlog'&&type!=='noticeboard'&&<WorkspaceDateField label="Due date" required disabled={busy} className={field} value={editing.due_date||''} onChange={e=>setEditing({...editing,due_date:e.target.value})}/>}{type==='releases'&&<WorkspaceSelect aria-label="Release status" className={field} value={editing.data?.state||'Planned'} onChange={e=>setEditing({...editing,data:{...editing.data,state:e.target.value}})}>{['Planned','In progress','Released'].map(x=><option key={x} value={x}>{x}</option>)}</WorkspaceSelect>}<div className="rf-dialog-actions flex flex-wrap justify-end gap-2"><button type="button" disabled={busy} className={action} onClick={()=>setEditing(null)}>Cancel</button><button type="submit" disabled={busy||editing.title.trim().length<2} className={primary}>{busy?'Saving…':'Save'}</button></div></form></Modal>}
+    {editing&&<Modal title={(editing.id?'Edit ':'Create ')+(type==='noticeboard'?'notice':type==='releases'?'release':type==='calendar'?'event':'task')} onClose={()=>setEditing(null)} busy={busy} icon={Icon}><form className="space-y-3" onSubmit={e=>{e.preventDefault();if(editing.title.trim().length<2)return toast.error('Enter a title');if(type!=='backlog'&&type!=='noticeboard'&&!rfReadDate(editing.due_date))return toast.error('Select a due date');run(async()=>{if(type==='backlog'){await onCreate({title:editing.title.trim(),description:editing.body,status:'todo',priority:'medium'});}else{await store.save({...(editing.id?{}:{kind:type==='noticeboard'?'doc':'timeline'}),title:editing.title.trim(),body:editing.body,due_date:editing.due_date||null,data:{...editing.data,workspace_section:type}},editing.id);}setEditing(null);toast.success('Saved');});}}><label className="block text-sm font-medium">Title<input required minLength={2} maxLength={200} autoComplete="off" className={field+' mt-1.5'} placeholder="Enter title" value={editing.title} onChange={e=>setEditing({...editing,title:e.target.value})}/></label><label className="block text-sm font-medium">Details<textarea rows={4} maxLength={6000} className={textareaField+' mt-1.5'} placeholder="Write details…" value={editing.body||''} onChange={e=>setEditing({...editing,body:e.target.value})}/></label>{type!=='backlog'&&type!=='noticeboard'&&<WorkspaceDateField label="Due date" required disabled={busy} className={field} value={editing.due_date||''} onChange={e=>setEditing({...editing,due_date:e.target.value})}/>}{type==='releases'&&<WorkspaceSelect aria-label="Release status" className={field} value={editing.data?.state||'Planned'} onChange={e=>setEditing({...editing,data:{...editing.data,state:e.target.value}})}>{['Planned','In progress','Released'].map(x=><option key={x} value={x}>{x}</option>)}</WorkspaceSelect>}<div className="rf-dialog-actions flex flex-wrap justify-end gap-2"><button type="button" disabled={busy} className={action} onClick={()=>setEditing(null)}>Cancel</button><button type="submit" disabled={busy||editing.title.trim().length<2} className={primary}><PendingLabel pending={busy} label="Saving…">Save</PendingLabel></button></div></form></Modal>}
     </section>;
 }
 
@@ -1630,7 +1667,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
     const subtaskPct = subtaskTotal ? Math.round((subtaskDone / subtaskTotal) * 100) : 0;
 
     return (
-        <Modal title="Task details" wide taskDetails busy={busy} onClose={onClose} icon={CheckSquare} tone="emerald" footer={canEdit?(close)=><><span className="mr-auto text-xs text-zinc-500" role="status">{busy==='update'||busy==='metadata'?'Saving…':dirty?'Unsaved changes':'All changes saved'}</span><button type="button" disabled={Boolean(busy)} className={action} onClick={close}>Close</button><button type="submit" form="rf-task-core" data-close-after-save="true" disabled={Boolean(busy)||!dirty||draft.title.trim().length<2} className={primary}><CheckCircle2 size={15}/><PendingLabel pending={busy==='update'} label="Saving…">Save all changes</PendingLabel></button></>:null}>
+        <Modal title="Task details" wide taskDetails busy={busy} onClose={onClose} icon={CheckSquare} tone="emerald" footer={canEdit?(close)=><><span className="rf-task-save-status mr-auto text-xs text-zinc-500 dark:text-zinc-300" aria-live="polite"><PendingLabel pending={Boolean(busy)} label={String(busy).startsWith('delete-')?'Removing…':String(busy).startsWith('download-')?'Downloading…':busy==='update'||busy==='metadata'?'Saving…':'Processing…'}>{dirty?'Unsaved changes':'All changes saved'}</PendingLabel></span><button type="button" disabled={Boolean(busy)} className={action} onClick={close}>Close</button><button type="submit" form="rf-task-core" data-close-after-save="true" disabled={Boolean(busy)||!dirty||draft.title.trim().length<2} className={primary}><PendingLabel pending={busy==='update'} label="Saving…"><CheckCircle2 size={15}/>Save all changes</PendingLabel></button></>:null}>
             <div className="rf-task-details-grid">
                 <div className="rf-task-main">
                     <form
@@ -1662,7 +1699,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
                             />
                         </label>
                         {canEdit&&<button type="submit" className={primary} disabled={Boolean(busy)||!dirty||draft.title.trim().length<2}>
-                            <CheckCircle2 size={15}/><PendingLabel pending={busy==='update'} label="Saving…">Save task details</PendingLabel>
+                            <PendingLabel pending={busy==='update'} label="Saving…"><CheckCircle2 size={15}/>Save task details</PendingLabel>
                         </button>}
                     </form>
 
@@ -1749,7 +1786,7 @@ export function TaskDetailDialog({ task, tasks, members, files, activity, store,
 
                             <section className={surface + ' space-y-3'}>
                                 <h3 className="flex items-center gap-2 font-bold tracking-tight"><DetailIcon icon={MessageSquare} tone="sky" small/>Activity</h3>
-                                <div className="flex min-w-0 gap-1 overflow-x-auto rounded-full border border-zinc-200 p-1 dark:border-zinc-700 [scrollbar-width:none]">
+                                <div className="rf-task-activity-tabs flex min-w-0 gap-1 rounded-[20px] border border-zinc-200 p-1 dark:border-zinc-700">
                                     {[['comment', 'Comments', MessageSquare], ['history', 'History', Clock], ['worklog', 'Work log', Clock]].map(([k, label, Icon]) => (
                                         <button
                                             key={k}
