@@ -12,6 +12,7 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
 import { useStandaloneMode } from '../../lib/standaloneMode';
+import AuthToolbar from '../../components/pwa/AuthToolbar';
 import { AUTH_MOTION, authMotionDuration, beginAuthRouteReveal, FeedbackOrb, authModalLink } from './AuthFeedback';
 /* Load the background only when the auth route is opened. */
 const LandingPage = lazy(() => import('./LandingPage'));
@@ -1288,6 +1289,7 @@ export default function AuthPage() {
         {!standalone && <button ref={closeRef} type="button" disabled={isSubmitting} aria-label="Close authentication" title="Close" onClick={closePopup} className="rf-auth-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-40"><CloseIcon size={19} /></button>}
         <div ref={scrollRef} className={cn("rf-auth-scroll", !isRegister && overflowNeeded && "rf-overflow-needed")}>
           <div ref={contentRef} className="rf-auth-card">
+            {standalone && <AuthToolbar disabled={isSubmitting} />}
             <div ref={headingRef} className="rf-auth-heading">
               <span className={cn('rf-heading-icon grid place-items-center',TONES[currentContent.tone])}><HeadingIcon size={23}/></span>
               <div className="min-w-0">

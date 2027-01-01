@@ -16,46 +16,58 @@
   ],
   "icons": [
     {
-      "src": "/pwa/rf-circle-v4-32.png",
+      "src": "/pwa/rf-circle-v5-32.png",
       "sizes": "32x32",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa/rf-circle-v4-48.png",
+      "src": "/pwa/rf-circle-v5-48.png",
       "sizes": "48x48",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa/rf-circle-v4-64.png",
+      "src": "/pwa/rf-circle-v5-64.png",
       "sizes": "64x64",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa/rf-circle-v4-128.png",
+      "src": "/pwa/rf-circle-v5-128.png",
       "sizes": "128x128",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa/rf-circle-v4-192.png",
+      "src": "/pwa/rf-circle-v5-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa/rf-circle-v4-256.png",
+      "src": "/pwa/rf-circle-v5-256.png",
       "sizes": "256x256",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa/rf-circle-v4-512.png",
+      "src": "/pwa/rf-circle-v5-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/pwa/rf-android-maskable-v6-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/pwa/rf-android-maskable-v6-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -124,7 +124,7 @@ function AppLoadingScreen() {
         />
         <div className="flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full bg-white">
           <img
-            src={standalone ? "/pwa/rf-circle-v4-192.png" : "/researchFlow3.png"}
+            src={standalone ? "/pwa/rf-circle-v5-192.png" : "/researchFlow3.png"}
             alt=""
             className="h-full w-full rounded-full object-contain"
             draggable={false}
