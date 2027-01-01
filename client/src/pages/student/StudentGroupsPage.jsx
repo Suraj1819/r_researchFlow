@@ -56,7 +56,7 @@ const layoutStyles = `
 
   .student-groups * { min-inline-size: 0; }
 
-  .student-groups .groups-card { border-radius: 26px; }
+  .student-groups .groups-card { border-radius: 28px; }
   @media (min-width: 640px) {
     .student-groups .groups-card { border-radius: 34px; }
   }
@@ -72,6 +72,21 @@ const layoutStyles = `
     background: transparent !important;
   }
 
+  @media(max-width:639px){ .student-groups .groups-row-actions .groups-submission-buttons {display:flex;flex-wrap:nowrap;gap:8px;} .student-groups .groups-row-actions .groups-submission-buttons > * {min-width:0;flex:1 1 auto;white-space:normal; height:auto;min-height:40px;padding:8px 10px;} .student-groups .groups-row-actions .groups-submission-buttons > span {flex:0 1 auto;} }
+  .groups-list { display:flex; flex-direction:column; gap:12px; }
+  .groups-row-actions { min-width: 0; max-width:100%; }
+  .groups-row-actions .groups-submission-buttons { display:flex; flex-wrap:wrap; }
+  .groups-row-actions .groups-submission-buttons > * { width:auto; }
+  .groups-row-actions > a { width:auto; }
+  @media(max-width:639px){ .groups-row-actions { width:100%; } .groups-row-actions > a { width:100%; } }
+  .groups-list-row { display:grid; gap:12px; padding:14px 18px; align-items:center; }
+  .groups-list-actions { min-width:0; }
+  @container student-groups (min-width: 60rem) { .groups-list-row { grid-template-columns:minmax(180px,1fr) minmax(280px,1.7fr) minmax(150px,auto); } }
+  .groups-list-row, .groups-detail-card { animation: groupsReveal 380ms ease both; }
+  @keyframes groupsReveal { from {opacity:0; transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
+  .groups-summary {display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 380ms ease,opacity 300ms,visibility 380ms;}
+  .groups-summary[data-open="true"] {grid-template-rows:1fr;opacity:1;visibility:visible;}
+  .groups-summary > div {overflow:hidden;min-height:0;}
   .groups-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -441,7 +456,7 @@ function GroupMetricStrip({ items }) {
 
 function InfoRow({ icon: IconComp, label, children, filled = true, tone = 'text-sky-600 dark:text-sky-400' }) {
   return (
-    <div className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-3 py-2 text-sm">
+    <div className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-3 py-1.5 text-sm">
       <span className="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
         <IconComp size={15} className={cn('shrink-0',filled?tone:'text-zinc-400 dark:text-zinc-500')} />
         <span className="break-words">{label}</span>
@@ -551,8 +566,7 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
   );
 }
 
-function GroupCard({ group, retrying }) {
-  const [showDetails, setShowDetails] = useState(false);
+function GroupCard({ group, retrying, view }) {
   const id = getGroupId(group);
   const queryClient = useQueryClient();
   const name = getGroupName(group);
@@ -605,91 +619,42 @@ function GroupCard({ group, retrying }) {
   const groupPath = `/app/groups/${encodeURIComponent(id)}`;
   const description = group.description || group.short_description || group.project_description || '';
 
+  const actions = <SubmissionActions group={group} id={id} name={name} status={status} isExpired={isExpired} groupPath={groupPath} retrying={retrying} onRetry={() => queryClient.invalidateQueries({ queryKey: ['student-groups'] })} />;
+  const folder = <span className={cn(iconBox, 'h-11 w-11', groupStatusTones[groupStatusTone(headerBadgeStatus)])}><SolidGroupsIcon size={21}/></span>;
+  const title = <div className="min-w-0 flex-1"><h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">{name}</h3><p className={cn('mt-0.5 truncate text-xs',muted)}>{description || supervisor}</p></div>;
+  const approvals = <><StatusBadge status={finalApprovalStatus}/>{showResubmissionApproval && editApprovalStatus !== 'not_requested' && <StatusBadge status={editApprovalStatus}/>}</>;
+  if (view === 'list') return (
+    <article className={cn(card, 'flex flex-col gap-2.5 p-4 !border-0 !shadow-none lg:flex-row lg:items-center')}>
+      <div className="flex min-w-0 flex-1 items-center gap-4">{folder}{title}</div>
+      <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-end">
+        <div className="flex flex-wrap items-center gap-2"><StatusBadge status={headerBadgeStatus}/>{approvals}</div>
+        <span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><SolidCalendarIcon size={13} className={deadline ? "text-amber-600 dark:text-amber-400" : "text-zinc-400 dark:text-zinc-500"}/>{deadline?.dateLabel || deadline?.label || 'No deadline'}</span>
+        <div className="groups-row-actions border-t border-zinc-100 pt-2 dark:border-zinc-800 lg:border-0 lg:pt-0">{actions}</div>
+      </div>
+    </article>
+  );
   return (
-    <article className={cn(card, 'groups-detail-card flex h-full min-w-0 flex-col p-3.5 sm:p-5')}>
-      <div className="groups-card-header">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11', groupStatusTones[groupStatusTone(headerBadgeStatus)])}>
-            <SolidGroupsIcon size={18} />
-          </div>
-          <h3 className="min-w-0 break-words text-sm font-bold leading-snug tracking-tight text-zinc-950 dark:text-white sm:text-base">
-            {name}
-          </h3>
+    <article className={cn(card, 'groups-detail-card flex min-w-0 flex-col overflow-hidden !border-0 !shadow-none')}>
+      <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">{folder}<h3 className="break-words text-base font-bold text-zinc-950 dark:text-white">{name}</h3></div>
+        <SolidArrowUpRightIcon size={17} className="mt-1 shrink-0 text-zinc-400"/>
+      </div>
+      <div className="flex flex-1 flex-col px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-2"><StatusBadge status={headerBadgeStatus}/></div>
+        {description && <p className={cn('mt-3 line-clamp-3 break-words text-sm leading-6',muted)}>{description}</p>}
+        <div className="mt-3.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60">
+          <InfoRow icon={SolidSupervisorIcon} label="Supervisor" tone="text-violet-600 dark:text-violet-400" filled={supervisor !== 'Not assigned'}>{supervisor}</InfoRow>
+          {branch && <InfoRow icon={SolidBookIcon} label="Branch" tone="text-orange-600 dark:text-orange-400">{branch}</InfoRow>}
+          {semester && <InfoRow icon={SolidGraduationIcon} label="Semester" tone="text-indigo-600 dark:text-indigo-400">{semester}</InfoRow>}
+          {session && <InfoRow icon={SolidSessionIcon} label="Session" tone="text-sky-600 dark:text-sky-400">{session}</InfoRow>}
+          {academicYear && <InfoRow icon={SolidAcademicYearIcon} label="Academic year" tone="text-teal-600 dark:text-teal-400">{academicYear}</InfoRow>}
+          <InfoRow icon={SolidCalendarIcon} label="Deadline" tone="text-amber-600 dark:text-amber-400" filled={!!deadline}>{deadline?.dateLabel || deadline?.label || 'No deadline set'} {deadline && deadline.dateLabel && <span className={cn("ml-1", deadlineToneText[deadline.tone])}>{deadline.label}</span>}</InfoRow>
+          {updatedAt && <InfoRow icon={SolidClockIcon} label="Updated" tone="text-cyan-600 dark:text-cyan-400">{formatDate(updatedAt)}</InfoRow>}
+          <InfoRow icon={SolidShieldCheckIcon} label="Final approval" filled={!group.submission_status_unavailable && finalApprovalStatus !== 'not_submitted'} tone={finalApprovalStatus === 'rejected' ? 'text-rose-600 dark:text-rose-400' : finalApprovalStatus === 'accepted' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}><StatusBadge status={finalApprovalStatus}/></InfoRow>
+          {showResubmissionApproval && <InfoRow icon={SolidReviewIcon} label="Resubmission" filled={editApprovalStatus !== 'not_requested' && editApprovalStatus !== 'unavailable'} tone="text-purple-600 dark:text-purple-400"><StatusBadge status={editApprovalStatus}/></InfoRow>}
         </div>
-
-        {/* Header Badge: sirf group ka status */}
-        <div className="flex max-w-full flex-wrap items-center gap-1.5">
-          <StatusBadge status={headerBadgeStatus} />
-        </div>
       </div>
-
-      {description && <p className={cn('mt-3 line-clamp-2 text-sm leading-6', muted)}>{description}</p>}
-
-      <div className="mt-4 min-w-0 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-700/60 dark:border-zinc-700/60">
-        <InfoRow icon={SolidSupervisorIcon} label="Supervisor" filled={supervisor!=='Not assigned'} tone="text-emerald-600 dark:text-emerald-400">{supervisor}</InfoRow>
-        <div className="groups-expand" data-open={showDetails}><div className="groups-academic-rows divide-y divide-zinc-100 dark:divide-zinc-700/60">
-        {branch && <InfoRow icon={SolidBookIcon} label="Branch" tone="text-orange-600 dark:text-orange-400">{branch}</InfoRow>}
-        {semester && <InfoRow icon={SolidGraduationIcon} label="Semester" tone="text-emerald-600 dark:text-emerald-400">Semester {semester}</InfoRow>}
-        {session && <InfoRow icon={SolidSessionIcon} label="Session">{session}</InfoRow>}
-        {academicYear && <InfoRow icon={SolidAcademicYearIcon} label="Academic Year" tone="text-sky-600 dark:text-sky-400">{academicYear}</InfoRow>}
-        </div></div>
-
-        <InfoRow icon={deadline?.expired ? SolidWarningIcon : SolidCalendarIcon} label="Deadline" filled={!!deadline} tone={deadline?.expired?'text-rose-600 dark:text-rose-400':'text-amber-600 dark:text-amber-400'}>
-          {deadline ? (
-            <span className="flex flex-col items-end gap-0.5">
-              <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold', deadlineToneText[deadline.tone])}>
-                {deadline.expired ? <SolidWarningIcon size={13} className="shrink-0" /> : <SolidClockIcon size={13} className="shrink-0" />}
-                <span>{deadline.label}</span>
-              </span>
-              {deadline.dateLabel && <span className={cn('whitespace-nowrap text-xs font-normal', muted)}>{deadline.dateLabel}</span>}
-            </span>
-          ) : (
-            <span className={cn('whitespace-nowrap font-medium', muted)}>No deadline set</span>
-          )}
-        </InfoRow>
-
-        <div className="groups-expand" data-open={showDetails}><div>
-          <InfoRow icon={SolidClockIcon} label="Last updated" filled={!!updatedAt}>
-            {updatedAt ? <span className="whitespace-nowrap">{formatDate(updatedAt)}</span> : 'Not available'}
-          </InfoRow>
-        </div></div>
-        <button type="button" aria-expanded={showDetails} onClick={() => setShowDetails(v => !v)}
-          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-full px-1 text-xs font-semibold text-zinc-600 hover:text-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-400 dark:hover:text-white md:hidden">
-          <span>{showDetails ? 'Fewer details' : 'More details'}</span>
-          <SolidChevronDownIcon size={14} className={cn('transition-transform duration-300 ease-out',showDetails && 'rotate-180')}/>
-        </button>
-      </div>
-
-      {/* Approval stages — independent compact tiles */}
-      <dl aria-label="Approval status" className="mt-4 grid min-w-0 grid-cols-1 gap-2">
-        {[
-          { label: 'Final Project Approval', status: finalApprovalStatus, Icon: SolidShieldCheckIcon },
-          ...(showResubmissionApproval ? [{ label: 'Resubmission Approval', status: editApprovalStatus, Icon: SolidReviewIcon }] : []),
-        ].map(({ label, status, Icon }) => (
-          <div key={label} className="flex min-w-0 items-center gap-3 rounded-[28px] border border-zinc-200/70 bg-zinc-50 px-3.5 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
-            <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full', groupStatusTones[groupStatusTone(status)])}>
-              <Icon size={17} />
-            </span>
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <dt className="break-words text-xs font-semibold leading-4 text-zinc-800 dark:text-zinc-200">{label}</dt>
-              <dd className="m-0 min-w-0"><StatusBadge status={status} /></dd>
-            </div>
-          </div>
-        ))}
-      </dl>
-
-      <div className="mt-auto min-w-0 pt-4">
-        <SubmissionActions
-          group={group}
-          id={id}
-          name={name}
-          status={status}
-          isExpired={isExpired}
-          groupPath={groupPath}
-          retrying={retrying}
-          onRetry={() => queryClient.invalidateQueries({ queryKey: ['student-groups'] })}
-        />
-      </div>
+      <footer className="mt-auto min-h-16 shrink-0 border-t border-zinc-100 bg-white px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 sm:px-5">{actions}</footer>
     </article>
   );
 }
@@ -752,6 +717,9 @@ export default function StudentGroupsPage() {
   const pageRef = useRef(null);
   const filterMenuRef = useRef(null);
   const [search, setSearch] = useState('');
+  const [view, setView] = useState('list');
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const limit = view === 'cards' ? 3 : 6;
   const [filter, setFilter] = useState('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const [showAllGroups, setShowAllGroups] = useState(false);
@@ -762,7 +730,7 @@ export default function StudentGroupsPage() {
     setShowAllGroups(false);
     setRevealingGroups(false);
     return () => window.clearTimeout(revealTimer.current);
-  }, [search, filter]);
+  }, [search, filter, view]);
 
   function toggleGroups() {
     if (revealingGroups) return;
@@ -939,29 +907,32 @@ export default function StudentGroupsPage() {
       </section>
 
       {/* Groups List */}
-      <section className="min-w-0 space-y-4" aria-labelledby="your-groups-heading">
-        <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'hidden h-10 w-10 sm:inline-flex')}><SolidGroupsIcon size={18} className="text-sky-600 dark:text-sky-400" /></span>
+      <section className="min-w-0 space-y-3" aria-labelledby="your-groups-heading">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <span className={cn(iconBox, 'hidden h-9 w-9 sm:inline-flex')}><SolidGroupsIcon size={18} className="text-sky-600 dark:text-sky-400" /></span>
           <div>
-            <h2 id="your-groups-heading" className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white">Your groups</h2>
+            <h2 id="your-groups-heading" className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white">Your groups</h2><p className={cn('text-xs',muted)}>{Math.min(filteredGroups.length,showAllGroups ? filteredGroups.length : limit)} of {filteredGroups.length} groups</p>
           </div>
         </div>
 
+        <div className="flex shrink-0 justify-end"><div className="inline-flex rounded-full bg-zinc-100 p-1 dark:bg-zinc-800">{['list','cards'].map(mode => <button key={mode} type="button" aria-pressed={view===mode} onClick={()=>setView(mode)} className={cn('inline-flex items-center gap-2 rounded-full px-2.5 py-2 text-xs font-semibold sm:px-4',view===mode?'bg-white text-zinc-950 dark:bg-zinc-900 dark:text-white':muted)}><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{mode==='list'?<path d="M3 4h18v4H3zm0 6h18v4H3zm0 6h18v4H3z"/>:<path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/>}</svg>{mode==='list'?'List':'Cards'}</button>)}</div></div>
+        </div>
         {!isError && filteredGroups.length === 0 ? (
           <EmptyState filtered={hasFilters} onClear={clearFilters} />
         ) : !isError ? (
-          <div className="groups-grid">
-            {filteredGroups.slice(0, showAllGroups ? undefined : 6).map((group, index) => (
-              <GroupCard key={getGroupId(group) ?? index} group={group} retrying={isFetching} />
+          <div className={view === 'cards' ? 'groups-grid' : 'groups-list'}>
+            {filteredGroups.slice(0, showAllGroups ? undefined : limit).map((group, index) => (
+              <GroupCard key={getGroupId(group) ?? index} group={group} retrying={isFetching} view={view} />
             ))}
           </div>
         ) : null}
-        {!isError && filteredGroups.length > 6 && (
+        {!isError && filteredGroups.length > limit && (
           <div className="flex justify-center pt-1">
             <button type="button" onClick={toggleGroups} disabled={revealingGroups}
               aria-expanded={showAllGroups} aria-busy={revealingGroups}
               className={cn(buttonBase, 'min-w-[150px] border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 disabled:opacity-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800')}>
-              {revealingGroups ? <><RunningRabbit size={26} running /><span>Loading…</span></> : <><span>{showAllGroups ? 'View less' : `View more (${filteredGroups.length - 6})`}</span><SolidChevronDownIcon size={14} className={cn('transition-transform duration-300 motion-reduce:transition-none', showAllGroups && 'rotate-180')} /></>}
+              {revealingGroups ? <><RunningRabbit size={26} running /><span>Loading…</span></> : <><span>{showAllGroups ? 'View less' : `View more (${filteredGroups.length - limit})`}</span><SolidChevronDownIcon size={14} className={cn('transition-transform duration-300 motion-reduce:transition-none', showAllGroups && 'rotate-180')} /></>}
             </button>
           </div>
         )}
@@ -969,7 +940,7 @@ export default function StudentGroupsPage() {
 
       {/* Completion summary — desktop only. */}
       {!dash && stats.total > 0 && (
-        <section aria-label="Group completion" className={cn(card, 'groups-completion items-center gap-4 p-4 sm:p-5')}>
+        <section aria-label="Group completion" className={cn(card, 'p-4 sm:p-5')}><button type="button" aria-expanded={summaryOpen} onClick={()=>setSummaryOpen(v=>!v)} className="flex w-full items-center gap-3 text-left text-sm font-bold text-zinc-950 dark:text-white"><SolidReviewIcon size={20} className="text-sky-600"/><span className="flex-1">Status overview</span><SolidChevronDownIcon className={cn('transition-transform duration-300',summaryOpen&&'rotate-180')}/></button><div className="groups-summary" data-open={summaryOpen}><div><div className="flex items-center gap-4 pt-4">
           <ProgressRing counts={stats} />
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-zinc-950 dark:text-white sm:text-base">Group completion</h2>
@@ -985,7 +956,7 @@ export default function StudentGroupsPage() {
               ))}
             </ul>
           </div>
-        </section>
+        </div></div></div></section>
       )}
     </div>
   );

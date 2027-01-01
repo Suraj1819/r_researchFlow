@@ -1561,17 +1561,26 @@ function AppLayoutShell() {
         input.rf-command-input, input.rf-command-input:focus, input.rf-command-input:focus-visible { outline: none !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
         html { scrollbar-gutter: stable; -webkit-tap-highlight-color: transparent; }
 
-        /* The document owns vertical scrolling throughout the student app.
-           Legacy loaders/dialogs may restore stale inline overflow:hidden
-           after a route transition. These scoped rules take precedence over
-           such writes, without overriding board columns or dialog bodies. */
+        /* Keep document scrolling independent of stale auth-modal styles. */
         html:has([data-rf-student-layout]) {
+          overflow-x: clip !important;
           overflow-y: auto !important;
+          height: auto !important;
+          touch-action: auto !important;
         }
         body:has([data-rf-student-layout]),
+        #root:has([data-rf-student-layout]) {
+          position: static !important;
+          height: auto !important;
+          max-height: none !important;
+          min-height: 100dvh;
+          overflow: visible !important;
+          touch-action: auto !important;
+        }
         [data-rf-student-layout] [data-rf-scroll-shell],
         [data-rf-student-layout][data-rf-scroll-shell] {
           overflow-y: visible !important;
+          touch-action: auto !important;
         }
 
         /* The background is locked only for real open modal surfaces.
@@ -1582,12 +1591,12 @@ function AppLayoutShell() {
           overflow-y: hidden !important;
         }
         body:has([data-rf-student-layout]):has(dialog:modal, [data-rf-layout-modal="open"]) {
-          overflow-y: hidden !important;
+          overflow: hidden !important;
         }
         @media (max-width: 1023px) {
           html:has([data-rf-student-layout] [data-rf-layout-drawer="open"]),
           body:has([data-rf-student-layout] [data-rf-layout-drawer="open"]) {
-            overflow-y: hidden !important;
+            overflow: hidden !important;
           }
         }
         @keyframes rfPageEnter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -1840,7 +1849,7 @@ function AppLayoutShell() {
           </header>
 
           <main
-            inert={isSigningOut ? '' : undefined}
+            inert={isSigningOut ? true : undefined}
             data-rf-scroll-shell=""
             className={cn(
               'min-h-[calc(100dvh-4rem)] min-w-0 flex-1 overflow-x-clip lg:min-h-dvh',

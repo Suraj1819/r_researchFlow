@@ -18,11 +18,11 @@ const TASK_ICON_BASE = '/researchFlowIcons';
 function solidIcon(file, path, rule = 'evenodd', accent = '') {
   return function SolidIcon({size = 16, className, style, ...props}) {
     const [status, setStatus] = useState('loading');
-    const url = TASK_ICON_BASE + '/' + file;
+    const url = file ? TASK_ICON_BASE + '/' + file : ''; 
     return (
       <span {...props} aria-hidden="true" className={cn('rf-task-glyph shrink-0',className)}
         style={{display:'inline-grid',width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',...style}}>
-        {status !== 'error' && <img src={url} alt="" draggable={false} width={size} height={size}
+        {url && status !== 'error' && <img src={url} alt="" draggable={false} width={size} height={size}
           onLoad={() => setStatus('loaded')} onError={() => setStatus('error')}
           style={{gridArea:'1 / 1',width:'100%',height:'100%',opacity:0,pointerEvents:'none'}} />}
         {status === 'loaded' ? <span style={{gridArea:'1 / 1',width:'100%',height:'100%',backgroundColor:'currentColor',
@@ -201,10 +201,10 @@ const layoutStyles = `
     margin-block-start:.75rem;
     padding:.75rem .9rem;
     border-radius:20px;
-    background:#f7f7f8;
+    background:transparent;
     color:#18181b;
   }
-  .dark .my-tasks-page .rf-task-details { background:rgba(39,39,42,.55); color:#fafafa; }
+  .dark .my-tasks-page .rf-task-details { background:transparent; color:#fafafa; }
   .my-tasks-page .rf-task-detail-grid {
     display:grid;
     grid-template-columns:minmax(0,1fr);
@@ -238,11 +238,11 @@ const layoutStyles = `
   .my-tasks-page .rf-task-change-row:last-child { border-block-end:0; padding-block-end:.1rem; }
   .my-tasks-page .rf-task-change-values {
     display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-    gap:.65rem; align-items:center; min-inline-size:0; max-inline-size:42rem;
+    gap:.65rem; align-items:center; min-inline-size:0; max-inline-size:none;
   }
   .my-tasks-page .rf-task-change-values > div { min-inline-size:0; }
   .my-tasks-page .rf-task-change-values[data-compact="true"] {
-    display:flex; flex-wrap:wrap; align-items:center; column-gap:1rem; row-gap:.5rem;
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:.75rem;
   }
   .my-tasks-page .rf-task-change-values[data-compact="true"] > div { max-inline-size:100%; }
   .my-tasks-page .rf-task-change-arrow { align-self:end; margin-block-end:.45rem; color:#a1a1aa; }
@@ -286,6 +286,14 @@ const layoutStyles = `
   }
   .my-tasks-page :is(a,button) { -webkit-tap-highlight-color:transparent; }
   .my-tasks-page :is(a,button):focus:not(:focus-visible) {outline:none;box-shadow:none;}
+  .my-tasks-page .rf-task-detail-field dt { display:flex; align-items:center; gap:.45rem; }
+  .my-tasks-page .rf-task-details { padding:.85rem .15rem .25rem; border-top:1px solid rgba(161,161,170,.18); border-radius:0; }
+  .my-tasks-page .rf-task-change-row { padding:.85rem 0; }
+  .my-tasks-page .rf-task-change-values > div { padding:.15rem 0; }
+  .my-tasks-page .rf-task-change-arrow { display:grid; place-items:center; }
+  .my-tasks-page .rf-task-collapse { transition-duration:.38s,.28s,0s; }
+  .my-tasks-page .rf-task-collapse:not([data-open="true"]) { transition-delay:0s,0s,.38s; }
+  .my-tasks-page .task-inbox-card { box-shadow:none; }
   .my-tasks-page .task-field-with-icon {
     padding-inline-start: 2.75rem;
   }
@@ -542,11 +550,19 @@ function TaskViewSwitch({view,onChange}) {
     {[['list',ListViewIcon,'List'],['cards',CardViewIcon,'Cards']].map(([id,Icon,label])=><button key={id} type="button" aria-pressed={view===id} aria-label={label+' view'} onClick={()=>onChange(id)} className={cn('rf-task-action inline-flex items-center gap-1.5 rounded-full text-xs font-semibold',view===id?'bg-zinc-200 text-zinc-950 dark:bg-zinc-600 dark:text-white':'text-zinc-500 dark:text-zinc-400')}><Icon size={15}/><span className="hidden lg:inline">{label}</span></button>)}
   </div>;
 }
+const UserGlyph = solidIcon(null, 'M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM3 21v-2a9 9 0 0 1 18 0v2Z');
+const HashGlyph = solidIcon(null, 'M9 2h2L9.5 8h5L16 2h2l-1.5 6H22v2h-6l-1 4h5v2h-5.5L13 22h-2l1.5-6h-5L6 22H4l1.5-6H2v-2h4l1-4H3V8h4.5Z');
+const TextGlyph = solidIcon(null, 'M5 2h10l5 5v15H5Zm3 9v2h9v-2Zm0 5v2h9v-2Z');
+const ArrowGlyph = solidIcon(null, 'M3 11h14l-5-5 1.5-1.5L21 12l-7.5 7.5L12 18l5-5H3Z');
+const DETAIL_GLYPHS = {Project:ProjectIcon,'Project code':HashGlyph,Status:CircleDot,Priority:Flag,Deadline:DueIcon,'Last updated':Clock,'Updated by':UserGlyph,Task:CheckSquare,'Date and time':Clock,Activity:InProgressIcon};
+const CHANGE_GLYPHS = {title:TextGlyph,status:CircleDot,priority:Flag,due_date:DueIcon,planned_date:Clock,description:TextGlyph,assigned_to:UserGlyph,module_id:Layers,estimated_effort:Clock,actual_effort:Clock};
+
 function TaskDetailField({label,value,code=false}) {
   if(value==null||value==='')return null;
+  const Glyph = DETAIL_GLYPHS[label] || TextGlyph;
   return (
     <div className="rf-task-detail-field">
-      <dt>{label}</dt>
+      <dt><Glyph size={14} className={ICON.sky}/><span>{label}</span></dt>
       <dd className={cn('text-zinc-800 dark:text-zinc-100',code&&'font-mono tracking-tight')}>{value}</dd>
     </div>
   );
@@ -580,7 +596,7 @@ function TaskCard({ task, view='list', canDelete, selectMode, selected, onSelect
     {canDelete&&<button type="button" disabled={busy} aria-busy={removing} onClick={()=>onDelete([task.id])} aria-label={'Remove '+title+' from My Tasks'} title="Remove from My Tasks" className={cn(dangerButton,'rf-task-delete !px-3',removing&&'disabled:opacity-100 disabled:cursor-wait')}>{removing?<RabbitBusy/>:<Trash2 size={15} className={ICON.red}/>}<span className="rf-task-delete-label">{removing?'Removing…':'Remove'}</span></button>}
     <TaskExpandButton open={expanded} id={detailsId} onClick={toggle}/>
   </div>;
-  return <article className={cn(card,'rf-task-entry task-inbox-card min-w-0 p-3 sm:p-4',selected&&'ring-1 ring-sky-400/60')}>
+  return <article className={cn(card,'rf-task-entry task-inbox-card min-w-0 p-3 sm:p-4',isCard&&'flex h-full flex-col gap-2',selected&&'ring-1 ring-sky-400/60')}>
     {isCard?<><div className="rf-task-row rf-task-card-header">{summary}{selection}</div><div className="mt-3">{badges}</div></>:<div className="rf-task-row">{summary}{selection}{badges}{actions}</div>}
     <SmoothCollapse open={expanded} id={detailsId}>
       <div className="rf-task-details">
@@ -595,7 +611,7 @@ function TaskCard({ task, view='list', canDelete, selectMode, selected, onSelect
         </dl>
       </div>
     </SmoothCollapse>
-    {isCard&&<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800"><span className={cn('text-xs',muted)}>{updated?'Updated '+formatDate(updated):'No update date'}</span>{actions}</div>}
+    {isCard&&<div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800"><span className={cn('text-xs',muted)}>{updated?'Updated '+formatDate(updated):'No update date'}</span>{actions}</div>}
   </article>;
 }
 
@@ -653,9 +669,9 @@ function taskChangeTone(key,value) {
 }
 function ChangeValue({change,value}) {
   const meta=change.key==='status'?STATUS[normalizeStatus(value)]:change.key==='priority'?PRIORITY[String(value).toLowerCase()]:null;
-  const Glyph=change.key==='status'?meta?.icon:change.key==='priority'?Flag:null;
+  const Glyph=change.key==='status'?meta?.icon:change.key==='priority'?Flag:CHANGE_GLYPHS[change.key];
   const isPill=change.key==='status'||change.key==='priority';
-  return <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5 text-xs font-semibold whitespace-pre-wrap',isPill?'rounded-full px-2.5 py-1 '+taskChangeTone(change.key,value):'text-zinc-800 dark:text-zinc-100')}>{Glyph&&<Glyph size={13} className={ICON[meta.tone]}/>}<span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></span>;
+  return <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5 text-xs font-semibold whitespace-pre-wrap',isPill?'rounded-full px-2.5 py-1 '+taskChangeTone(change.key,value):'text-zinc-800 dark:text-zinc-100')}>{Glyph&&<Glyph size={13} className={ICON[meta?.tone || 'sky']}/>}<span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></span>;
 }
 
 // Classify only notification metadata already returned for this account.
@@ -704,7 +720,7 @@ function TaskActivityRow({item,userId,onRemove,removingId,removing}) {
         <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-1.5"><span className={cn('rounded-full px-2 py-1 text-[11px] font-semibold',PILL_TONE[tone]||PILL_TONE.neutral)}>{label}</span><span className="rounded-full bg-zinc-100 px-2 py-1 text-[11px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{personal?'My task':'Project activity'}</span>{!item.is_read&&<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-label="Unread"/>}</span><span className="mt-1 block break-words text-sm font-semibold text-zinc-950 dark:text-white sm:text-base">{item.title||label}</span>{taskTitle&&<span className={cn('mt-0.5 block line-clamp-2 text-xs leading-5 sm:text-sm',muted)}>{taskTitle}</span>}{actor&&<span className={cn('mt-0.5 block text-xs',muted)}>By {actor}</span>}</span>
       </button>
       <div className="rf-task-meta">
-        {preview&&<div className="flex min-w-0 flex-wrap items-center gap-1.5">{preview.summary?<span className={cn('text-xs',muted)}>{preview.summary}</span>:preview.key==='status'||preview.key==='priority'?<><ChangeValue change={preview} value={preview.before}/><span className="text-zinc-400" aria-label="changed to">→</span><ChangeValue change={preview} value={preview.after}/></>:<span className={cn('text-xs',muted)}>{preview.label} changed</span>}</div>}
+        {preview&&<div className="flex min-w-0 flex-wrap items-center gap-1.5">{preview.summary?<span className={cn('text-xs',muted)}>{preview.summary}</span>:preview.key==='status'||preview.key==='priority'?<><ChangeValue change={preview} value={preview.before}/><span className="text-zinc-400" aria-label="changed to"><ArrowGlyph size={15}/></span><ChangeValue change={preview} value={preview.after}/></>:<span className={cn('text-xs',muted)}>{preview.label} changed</span>}</div>}
         {timestamp&&<time dateTime={timestamp.exact} title={timestamp.exact} className={cn('inline-flex flex-wrap items-center gap-1.5 text-xs',muted)}><Clock size={13} className={ICON.neutral}/>{timestamp.date} · {timestamp.time}</time>}
       </div>
       <div className="rf-task-actions">
@@ -724,14 +740,14 @@ function TaskActivityRow({item,userId,onRemove,removingId,removing}) {
           <TaskDetailField label="Activity" value={<span className={cn('inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',PILL_TONE[tone]||PILL_TONE.neutral)}><ActivityIcon size={13} className={ICON[tone]}/>{label}</span>}/>
         </dl>
         {changes.length>0&&<section className="mt-3 border-t border-zinc-200/70 pt-3 dark:border-zinc-700/60" aria-label="Changes">
-          <h4 className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200"><InProgressIcon size={14} className={ICON.sky}/>Changes <span className="rounded-full bg-zinc-200/80 px-1.5 py-0.5 text-[10px] tabular-nums dark:bg-zinc-700">{changes.length}</span></h4>
+          <h4 className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200"><InProgressIcon size={14} className={ICON.sky}/>Change history <span className="rounded-full bg-zinc-200/80 px-1.5 py-0.5 text-[10px] tabular-nums dark:bg-zinc-700">{changes.length}</span></h4>
           <dl className="rf-task-change-list">
             {changes.map(change=><div key={change.key} className="rf-task-change-row">
               <dt className="rf-task-change-label text-sm font-semibold text-zinc-800 dark:text-zinc-100">{change.label}</dt>
               <dd className="m-0 min-w-0">
                 {change.summary?<p className="break-words text-sm text-sky-700 dark:text-sky-300">{change.summary}</p>:<div className="rf-task-change-values" data-compact={['status','priority','due_date','planned_date','assigned_to'].includes(change.key)?'true':'false'}>
                   <div><p className={cn('mb-1 text-[11px] font-medium',muted)}>Previous</p><ChangeValue change={change} value={change.before}/></div>
-                  <span className="rf-task-change-arrow" aria-label="changed to">→</span>
+                  <span className="rf-task-change-arrow" aria-label="changed to"><ArrowGlyph size={15}/></span>
                   <div><p className={cn('mb-1 text-[11px] font-medium',muted)}>Updated</p><ChangeValue change={change} value={change.after}/></div>
                 </div>}
               </dd>

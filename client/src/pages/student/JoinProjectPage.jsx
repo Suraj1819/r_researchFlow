@@ -80,6 +80,9 @@ const ArrowLeft = ({style, ...props}) => <ArrowRight {...props} style={{rotate:'
 ------------------------------------------------------- */
 
 const layoutStyles = `
+  .join-project-page .join-request-rabbit {font-size:0!important;gap:0!important;min-width:44px!important;width:44px!important;}
+  .join-project-page .join-request-rabbit > span:not(:has(.rf-running-rabbit-track)):not(.rf-running-rabbit-track) {font-size:0!important;}
+
   .join-project-page .join-member-grid { align-items:start; gap:12px; }
   .join-project-page .join-member-grid > .join-member { align-self:start; border-radius:26px; border-color:#eeeeef; }
   .dark .join-project-page .join-member-grid > .join-member { border-color:var(--rf-join-border); }
@@ -378,6 +381,38 @@ const layoutStyles = `
     .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {border-radius:28px;}
     .join-project-page .join-reference-row {padding:12px;}
     .join-project-page .join-reference-row-meta {width:100%;}
+  }
+
+  .join-project-page .join-recent-header-actions .join-recent-switch {order:3;margin-inline-start:auto;}
+  .join-project-page .join-recent-header-actions .join-recent-rabbit {order:1;background:transparent;border:0;box-shadow:none;}
+  .join-project-page .join-recent-header-actions > button:not(.join-recent-rabbit) {order:2;}
+  /* Compact responsive section headers; keep controls within the available width. */
+  .join-project-page :is(.join-request-heading,.join-recent-heading) > button:first-child {gap:10px;min-height:44px;}
+  .join-project-page .join-recent-header-actions {flex-shrink:0;}
+  @media(max-width:639px) {
+    .join-project-page :is(.join-request-heading,.join-recent-heading) {padding:12px;min-height:0;gap:8px;}
+    .join-project-page :is(.join-request-heading,.join-recent-heading) > button:first-child {gap:9px;}
+    .join-project-page :is(.join-request-heading,.join-recent-heading) .join-project-icon {width:36px;height:36px;}
+    .join-project-page :is(.join-request-heading,.join-recent-heading) > button:first-child .text-base {font-size:14px;line-height:1.3;}
+    .join-project-page .join-request-refresh {padding-inline:8px!important;min-height:40px;gap:4px;font-size:11px;}
+    .join-project-page .join-recent-heading > button:first-child {flex:1 0 100%;}
+    .join-project-page .join-recent-header-actions {width:100%;margin:0;justify-content:flex-start;gap:4px;flex-wrap:nowrap;}
+    .join-project-page .join-recent-header-actions .join-view-switch button {padding:6px 8px;gap:4px;}
+    .join-project-page .join-recent-header-actions > a {min-height:36px;padding-inline:9px!important;white-space:nowrap;}
+    .join-project-page .join-recent-header-actions > button {width:32px;height:36px;}
+    .join-project-page .join-search-actions > button {min-height:42px;gap:5px;}
+  }
+
+  .join-project-page .join-request-rabbit {background:transparent;border:0;box-shadow:none;padding:0;}
+  .join-project-page .join-recent-header-actions {justify-content:flex-end;gap:6px;margin-inline-start:auto;}
+  .join-project-page .join-recent-header-actions .join-recent-switch {order:0;margin:0;flex-shrink:0;}
+  .join-project-page .join-recent-header-actions > button {order:1;}
+  .join-project-page .join-recent-switch button {white-space:nowrap;justify-content:center;}
+  @media(max-width:639px) {
+    .join-project-page .join-recent-heading > button:first-child {flex:1 1 auto;}
+    .join-project-page .join-recent-header-actions {width:auto;flex:0 0 auto;margin-inline-start:auto;}
+    .join-project-page .join-recent-heading {column-gap:8px;row-gap:6px;}
+    .join-project-page .join-recent-heading > button:first-child {min-width:160px;}
   }
 
 `;
@@ -1115,14 +1150,14 @@ function MyJoinRequests({ onRetried, joiningProject = false }) {
     ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
   return (
     <section className={cn(card, 'join-unified-section overflow-hidden')}>
-      <div className="join-unified-heading flex items-center gap-2 p-3.5 sm:px-5 sm:py-4">
+      <div className="join-unified-heading join-request-heading flex items-center gap-2 p-3.5 sm:px-5 sm:py-4">
         <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-controls={historyId} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500">
           <span className={cn(iconBox, 'h-11 w-11', TONES.sky)}><Users size={19}/></span>
-          <span className="min-w-0 flex-1"><span className={cn(heading, 'block text-base')}>My join requests</span><span className={cn('block text-xs', muted)}>{query.isLoading ? 'Loading requests…' : `${sent.length} ${sent.length === 1 ? 'request' : 'requests'} · Track your responses`}</span></span>
+          <span className="min-w-0 flex-1"><span className={cn(heading, 'block text-base')}>My join requests</span><span className={cn('block text-xs', muted)}>{query.isLoading ? 'Loading requests…' : `${sent.length} ${sent.length === 1 ? 'request' : 'requests'}`}</span></span>
           {pending > 0 && <span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{pending > 99 ? '99+' : pending}</span>}
           <ChevronDown size={16} className={cn(ICON.neutral, 'transition-transform', open && 'rotate-180')}/>
         </button>
-        <RabbitRefreshButton onClick={() => query.refetch()} disabled={query.isFetching} aria-label="Refresh join requests" busyLabel="Refreshing requests…" size={28} className={cn(secondaryButton, 'min-h-11 shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm')} />
+        <RabbitRefreshButton onClick={() => query.refetch()} disabled={query.isFetching} aria-label="Refresh join requests" busyLabel="Refreshing requests…" size={28} className="join-request-rabbit inline-flex h-11 w-11 shrink-0 items-center justify-center !gap-0 !border-0 !bg-transparent !p-0 !shadow-none text-zinc-500 dark:text-zinc-400" />
       </div>
       <JoinCollapse open={open} id={historyId}><div className="space-y-2 border-t border-zinc-100 p-2.5 dark:border-[color:var(--rf-join-divider)] sm:px-4 sm:py-3">
         <div className="join-request-filter-scroll rounded-full border border-zinc-200 dark:border-[color:var(--rf-join-border)]" aria-label="Join request filters">
@@ -1244,7 +1279,7 @@ export default function JoinProjectPage() {
   }, [projectsQuery.data]);
 
   const recentProjects=useMemo(()=>[...allProjects].sort((a,b)=>(Date.parse(b.updated_at||b.created_at)||0)-(Date.parse(a.updated_at||a.created_at)||0)),[allProjects]);
-  const [recentOpen,setRecentOpen]=useState(true);
+  const [recentOpen,setRecentOpen]=useState(false);
   const [recentView,setRecentView]=useState('list');
   useEffect(()=>{
     const media=window.matchMedia('(max-width: 767px)');
@@ -1636,18 +1671,17 @@ export default function JoinProjectPage() {
         });
       }} />
       <section className={cn(card,'join-unified-section join-recent-section min-w-0 overflow-hidden')}>
-        <div className="join-unified-heading flex flex-wrap items-center gap-2 p-3.5 sm:px-5 sm:py-4">
+        <div className="join-unified-heading join-recent-heading flex flex-wrap items-center gap-2 p-3.5 sm:px-5 sm:py-4">
           <button type="button" onClick={()=>setRecentOpen(v=>!v)} aria-expanded={recentOpen} aria-controls={recentId} className="flex min-w-0 flex-1 items-center gap-3 text-left rounded-xl">
             <span className={cn(iconBox,'h-11 w-11',ICON.amber)}><Clock3 size={19}/></span>
             <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-zinc-950 dark:text-[color:var(--rf-join-title)]">Your recent projects</span><span className={cn('block text-xs',muted)}>{projectsQuery.isLoading?'Loading projects…':recentProjects.length+' '+(recentProjects.length===1?'project':'projects')}</span></span>
           </button>
           <div className="join-recent-header-actions flex items-center gap-2">
-            <div role="group" aria-label="Project view" className="join-view-switch">
-              {['list','card'].map(view=><button key={view} type="button" aria-pressed={recentView===view} onClick={()=>{if(view===recentView)return;if(recentTimer.current!==null)window.clearTimeout(recentTimer.current);recentTimer.current=null;setRecentBusy(false);setRecentLimit(view==='card'?3:6);setRecentView(view);}}><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{view==='list'?<path d="M3 4h4v4H3zm6 0h12v4H9zM3 10h4v4H3zm6 0h12v4H9zM3 16h4v4H3zm6 0h12v4H9z"/>:<path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/>}</svg>{view==='list'?'List':'Cards'}</button>)}
+            <div role="group" aria-label="Project view" className="join-view-switch join-recent-switch">
+              {['list','card'].map(view=><button key={view} type="button" aria-pressed={recentView===view} onClick={()=>{setRecentOpen(true);if(view===recentView)return;if(recentTimer.current!==null)window.clearTimeout(recentTimer.current);recentTimer.current=null;setRecentBusy(false);setRecentLimit(view==='card'?3:6);setRecentView(view);}}><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{view==='list'?<path d="M3 4h4v4H3zm6 0h12v4H9zM3 10h4v4H3zm6 0h12v4H9zM3 16h4v4H3zm6 0h12v4H9z"/>:<path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/>}</svg>{view==='list'?'List':'Cards'}</button>)}
             </div>
             <button type="button" aria-label={recentOpen ? "Collapse recent projects" : "Expand recent projects"} aria-expanded={recentOpen} aria-controls={recentId} onClick={()=>setRecentOpen(v=>!v)} className="inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-full"><ChevronDown size={16} className={cn("transition-transform duration-300",recentOpen&&"rotate-180")}/></button>
-            {projectsQuery.isFetching&&recentProjects.length>0&&<span role="status" aria-label="Refreshing recent projects" className={ICON.neutral}><JoinRabbit size={24}/></span>}
-            <Link to="/app/projects" className={cn(secondaryButton,'!px-3 text-xs')}>View all <ArrowRight size={14}/></Link>
+
           </div>
         </div>
         <JoinCollapse open={recentOpen} id={recentId}><div className="min-w-0">

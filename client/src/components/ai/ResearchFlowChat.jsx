@@ -502,13 +502,14 @@ const composerReset = `
   }
 `;
 
-function WorkingRing({ active }) {
+function WorkingRing({ active, compact = false }) {
   if (!active) return null;
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 44 44"
-      className="pointer-events-none absolute left-1/2 top-1/2 h-[calc(100%_+_8px)] w-[calc(100%_+_8px)] -translate-x-1/2 -translate-y-1/2 overflow-visible"
+      className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 overflow-visible"
+      style={{ width: compact ? '100%' : 'calc(100% + 8px)', height: compact ? '100%' : 'calc(100% + 8px)' }}
     >
       <circle cx="22" cy="22" r="20" fill="none" strokeWidth="2" className="stroke-violet-200 dark:stroke-violet-900" />
       <circle
@@ -525,13 +526,14 @@ function WorkingRing({ active }) {
   );
 }
 
-function UnreadDot({ active, review }) {
+function UnreadDot({ active, review, compact = false }) {
   if (!active) return null;
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 12 12"
-      className={`pointer-events-none absolute right-0 top-0 z-20 h-3.5 w-3.5 ${review ? 'text-amber-500' : 'text-violet-500'}`}
+      className={`pointer-events-none absolute right-0 top-0 z-20 ${review ? 'text-amber-500' : 'text-violet-500'}`}
+      style={{ width: compact ? 10 : 14, height: compact ? 10 : 14 }}
     >
       <circle cx="6" cy="6" r="5" fill="currentColor" stroke="white" strokeWidth="1.5" className="dark:stroke-zinc-900" />
     </svg>
@@ -569,7 +571,7 @@ function CompletionBubble({ title, status = 'ready', mobile = false }) {
     : 'right-full top-1/2 mr-3 -translate-y-1/2';
   const dot = status === 'review' ? 'text-amber-500' : status === 'working' ? 'text-violet-500' : 'text-emerald-500';
   return (
-    <span
+    <div
       aria-hidden="true"
       className={`pointer-events-none absolute z-20 flex max-w-[min(240px,80vw)] items-center gap-2 whitespace-nowrap rounded-full border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium leading-none text-zinc-800 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 ${position}`}
     >
@@ -580,7 +582,7 @@ function CompletionBubble({ title, status = 'ready', mobile = false }) {
         <circle cx="6" cy="6" r="4" fill="currentColor" />
       </svg>
       {title}
-    </span>
+    </div>
   );
 }
 
@@ -1819,9 +1821,10 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
           : 'text-zinc-600 dark:text-zinc-200'
       }`}
     >
-      <CompletionBubble title={visibleCompletion} status={noticeStatus} mobile />
-      <UnreadDot active={showUnread} review={reviewPending} />
-      <span className="relative grid h-8 w-8 place-items-center rounded-full bg-white ring-1 ring-zinc-200 dark:bg-zinc-100 dark:ring-white/30">
+      <div className="pointer-events-none absolute inset-0 overflow-visible">
+        <CompletionBubble title={visibleCompletion} status={noticeStatus} mobile />
+      </div>
+      <div className="relative grid shrink-0 place-items-center rounded-full border border-zinc-200 bg-white dark:border-white/25" style={{ width: 38, height: 38, overflow: 'visible' }}>
         <img
           src={CHATBOT_LOGO_SRC}
           alt=""
@@ -1833,8 +1836,9 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
               'linear-gradient(135deg, #7c3aed, #4c1d95)';
           }}
         />
-        <WorkingRing active={working} />
-      </span>
+        <WorkingRing active={working} compact />
+        <UnreadDot active={showUnread} review={reviewPending} compact />
+      </div>
       <span className="leading-none">AI</span>
     </button>
   );

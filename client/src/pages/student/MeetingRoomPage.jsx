@@ -104,8 +104,9 @@ const pageStyles = `
   .dark .meeting-desktop-ghost-block { background:#343438; }
   @keyframes meetingGhostPulse { 0%,100% { opacity:1; } 50% { opacity:.55; } }
   @media (prefers-reduced-motion: reduce) { .meeting-desktop-ghost-block { animation:none; } }
-  .meeting-collapse { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows 280ms ease, opacity 200ms ease, visibility 280ms; }
+  .meeting-collapse { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows 380ms cubic-bezier(.22,1,.36,1), opacity 250ms ease, visibility 380ms; }
   .meeting-collapse[data-open="true"] { grid-template-rows:1fr; opacity:1; visibility:visible; }
+  @media (prefers-reduced-motion: reduce) { .meeting-collapse { transition:none !important; } }
   .meeting-collapse > div { min-height:0; overflow:hidden; }
   .meeting-collapse[data-open="true"] > div { padding-bottom:2px; }
   .meeting-room-page > .meeting-collapse[data-open="false"] { margin-top:0 !important; }
@@ -334,6 +335,60 @@ const pageStyles = `
     outline: 2px solid #71717a;
     outline-offset: 2px;
   }
+  /* Projects-style meeting cards: one surface, aligned header/body/footer. */
+  .meeting-invitation-grid { align-items: stretch; }
+  .meeting-detail-card:not(.meeting-list-row) { padding: 0; border-radius: 30px; box-shadow: none; }
+  .meeting-room-page .meeting-detail-card:not(.meeting-list-row) .meeting-row-heading { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.65rem; padding:1.15rem; border-bottom:1px solid #f0f0f2; min-height:6rem; }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-row-details { margin:0; padding:1rem 1.15rem; gap:.8rem; }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-facts-grid { border:0; display:grid; grid-template-columns:1fr; gap:.55rem; }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-fact { border:0; padding:0; min-height:1.6rem; grid-template-columns:minmax(0, .85fr) minmax(0, 1.4fr); }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-fact dd { text-align:right; font-weight:500; }
+  .meeting-detail-card:not(.meeting-list-row) .meeting-row-actions { padding:.85rem 1.15rem; border-top:1px solid #f0f0f2; }
+  .dark .meeting-detail-card:not(.meeting-list-row) :is(.meeting-row-heading,.meeting-row-actions) { border-color:#27272a; }
+  .meeting-detail-card .meeting-row-actions a { background:#eff8ff; color:#0369a1; border-color:transparent; }
+  .dark .meeting-detail-card .meeting-row-actions a { background:rgba(14,165,233,.12); color:#7dd3fc; border-color:transparent; }
+  .meeting-detail-card .meeting-row-actions button:not(:disabled) { border-color:transparent; }
+  @container meeting-card (max-width: 18rem) { .meeting-detail-card:not(.meeting-list-row) .meeting-fact { grid-template-columns:1fr; gap:.2rem; } .meeting-detail-card:not(.meeting-list-row) .meeting-fact dd { text-align:left; padding-left:1.4rem; } }
+
+  .meeting-room-page .rf-project-style-meeting { padding:0; border-radius:28px; box-shadow:none; border:0; }
+  .meeting-room-page .rf-project-style-meeting:not(.meeting-list-row) .meeting-row-heading { min-height:0; display:flex; flex-wrap:nowrap; align-items:center; padding:.875rem 1rem; }
+  .meeting-room-page .rf-project-style-meeting .meeting-row-heading h3 { font-size:1rem; font-weight:700; }
+  .meeting-room-page .rf-project-style-meeting:not(.meeting-list-row) .meeting-row-details { padding:1rem; gap:.75rem; }
+  .meeting-room-page .rf-project-style-meeting:not(.meeting-list-row) .meeting-facts-grid { border-top:1px solid #f0f0f2; padding-top:.875rem; }
+  .dark .meeting-room-page .rf-project-style-meeting:not(.meeting-list-row) .meeting-facts-grid { border-color:#27272a; }
+  .meeting-room-page .rf-project-style-meeting:not(.meeting-list-row) .meeting-row-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.75rem 1rem; }
+  .meeting-room-page .rf-project-style-meeting .meeting-row-actions > a, .meeting-room-page .rf-project-style-meeting .meeting-row-actions > button { width:auto; min-height:40px; flex:1 1 auto; font-size:13px; }
+  .meeting-footer-code { display:flex; align-items:center; margin-right:auto; }
+  .meeting-footer-code > span { background:#f4f4f5; border-radius:999px; padding:0 .55rem; }
+  .dark .meeting-footer-code > span { background:#27272a; }
+  .meeting-room-page .rf-project-style-meeting.meeting-list-row { display:flex; flex-direction:column; gap:.75rem; padding:1rem; height:auto; }
+  .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-heading { width:100%; display:flex; flex-wrap:nowrap; align-items:center; }
+  .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-details { margin:0; width:100%; }
+  .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-actions { display:flex; flex-wrap:wrap; width:100%; min-width:0; padding-top:.75rem; border-top:1px solid #f0f0f2; }
+  .dark .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-actions { border-color:#27272a; }
+  @media(min-width:640px) { .meeting-room-page .rf-project-style-meeting { border-radius:34px; } }
+  @media(min-width:1024px) { .meeting-room-page .rf-project-style-meeting.meeting-list-row { flex-direction:row; align-items:center; } .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-heading { flex:1 1 15rem; width:auto; } .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-details { flex:2 1 24rem; width:auto; } .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-actions { flex:0 1 12rem; width:auto; border:0; padding:0; } .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-facts-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  /* Compact Projects-style list; cards remain unchanged. */
+  .meeting-room-page .rf-project-style-meeting.meeting-list-row { height:auto; padding:.75rem 1rem; gap:.6rem; }
+  .meeting-room-page .meeting-list-row .meeting-row-heading { flex-direction:row; align-items:center; }
+  .meeting-room-page .meeting-list-row .meeting-row-heading > div:first-child { width:auto; flex:1 1 auto; align-items:center; }
+  .meeting-room-page .meeting-list-row .meeting-card-status { display:none; }
+  .meeting-compact-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem .85rem; min-width:0; }
+  .meeting-compact-meta > span { display:inline-flex; align-items:center; gap:.35rem; font-size:.75rem; }
+  .meeting-room-page .meeting-list-row .meeting-row-actions { margin:0; padding:0; border:0; }
+  .meeting-room-page .meeting-list-row .meeting-row-actions > * { min-height:2.5rem; width:auto; white-space:nowrap; }
+  @container meeting-room (min-width: 58rem) {
+    .meeting-room-page .rf-project-style-meeting.meeting-list-row { flex-direction:row; align-items:center; min-height:76px; gap:1rem; }
+    .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-heading { flex:1 1 15rem; width:auto; }
+    .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-details { flex:0 1 auto; width:auto; }
+    .meeting-room-page .rf-project-style-meeting.meeting-list-row .meeting-row-actions { flex:0 0 auto; width:auto; flex-wrap:nowrap; }
+  }
+  @container meeting-room (max-width: 57.99rem) {
+    .meeting-room-page .rf-project-style-meeting.meeting-list-row { flex-direction:column; align-items:stretch; }
+    .meeting-room-page .rf-project-style-meeting.meeting-list-row :is(.meeting-row-heading,.meeting-row-details,.meeting-row-actions) { flex:0 0 auto; width:100%; }
+  }
+  .meeting-room-page .rf-project-style-meeting.meeting-featured { border-radius:0; }
+
 `;
 
 const card =
@@ -1672,7 +1727,7 @@ function MeetingDetailRows({ meeting, response, accepted }) {
         )}
       </dl>
       {accepted && meeting.agenda && (
-        <div className="rounded-[20px] bg-zinc-50 p-2.5 dark:bg-zinc-800/40">
+        <div className="border-t border-zinc-100 pt-3 dark:border-zinc-800">
           <div className="flex items-center gap-2">
             <span className={cn(iconBox, 'h-6 w-6', iconTone.sky)}>
               <AgendaIcon size={15} />
@@ -1692,7 +1747,7 @@ function MeetingDetailRows({ meeting, response, accepted }) {
       {!accepted && ['scheduled', 'ongoing'].includes(meeting.status) && response !== 'declined' && (
         <p
           className={cn(
-            'flex items-center gap-2 rounded-[20px] bg-zinc-50 p-2.5 text-xs dark:bg-white/[0.04]',
+            'flex items-center gap-2 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800',
             muted,
           )}
         >
@@ -1723,7 +1778,7 @@ function CardParticipants({ meeting }) {
   const people = Array.isArray(meeting.participant_preview) ? meeting.participant_preview : [];
   if (!people.length) return null;
   const count = Math.max(people.length, Number(meeting.participant_count) || 0);
-  return <div className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-zinc-100 px-3 py-2 dark:border-zinc-700/60">
+  return <div className="flex min-w-0 items-center justify-between gap-2 border-b border-zinc-100 pb-3 dark:border-zinc-800">
     <div className="min-w-0"><p className="text-xs font-semibold text-zinc-900 dark:text-white">Participants</p><p className={cn('text-[11px]', muted)}>{count} {count === 1 ? 'participant' : 'participants'}</p></div>
     <div className="flex shrink-0 items-center -space-x-2">{people.slice(0,4).map((person,i) => <CardAvatar key={`${person.id || i}:${person.avatar_url || ''}`} person={person}/>)}{count > 4 && <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-zinc-100 text-[10px] font-semibold dark:border-zinc-900 dark:bg-zinc-700">+{count-4}</span>}</div>
   </div>;
@@ -1744,7 +1799,7 @@ function MeetingCodeCopy({ code }) {
       setCopied(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 2000);
-      toast.success('Copied meeting ID', {
+      toast.success('Copied', {
         id: 'meeting-code-copy', duration: 2000,
         icon: <span className="inline-flex text-emerald-600 dark:text-emerald-400"><CheckCircle2 size={18} /></span>,
       });
@@ -1795,8 +1850,8 @@ function MeetingCard({
     <article
       className={cn(
         card,
-        'meeting-detail-card relative isolate flex h-full min-w-0 flex-col overflow-hidden p-3.5 sm:p-4',
-        featured && 'h-auto flex-1 rounded-none border-0 shadow-none dark:border-0',
+        'meeting-detail-card rf-project-style-meeting relative isolate flex h-full min-w-0 flex-col overflow-hidden !border-0 !shadow-none',
+        featured && 'meeting-featured h-auto flex-1 rounded-none border-0 shadow-none dark:border-0',
         listView && 'meeting-list-row',
       )}
     >
@@ -1809,19 +1864,31 @@ function MeetingCard({
             <h3 className={cn('break-words text-base font-semibold leading-snug tracking-tight sm:text-lg', heading)}>
               {meeting.title || 'Untitled meeting'}
             </h3>
-            {meeting.meeting_code && <MeetingCodeCopy code={meeting.meeting_code} />}
+            {meeting.meeting_code && <p className="mt-0.5 break-all font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{meeting.meeting_code}</p>}
 
           </div>
         </div>
         <div className="meeting-card-status ml-auto max-w-full shrink-0">
-          <MeetingStatusBadge value={meeting.status} />
+          <Link to={`${root}/${encodeURIComponent(meeting.id)}`} aria-label="Open meeting" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-400"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h13v13h-2V8.4L6.4 19 5 17.6 15.6 7H6z"/></svg></Link>
         </div>
 
       </div>
 
       <div className="meeting-row-details mt-3 flex min-w-0 flex-1 flex-col gap-2">
-        {accepted && <CardParticipants meeting={meeting} />}
-        <MeetingDetailRows meeting={meeting} response={response} accepted={accepted} />
+        {listView ? (
+          <div className="meeting-compact-meta">
+            <MeetingStatusBadge value={meeting.status} />
+            <MeetingStatusBadge value={response} />
+            {meeting.mentor_name && <span className={muted}><UserRound size={14} className={iconTone.indigo} />{meeting.mentor_name}</span>}
+            {meeting.meeting_date && <span className={muted}><CalendarDays size={14} className={iconTone.sky} />{new Date(`${meeting.meeting_date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+            {meeting.start_time && <span className={muted}><Clock3 size={14} className={iconTone.amber} />{[meeting.start_time, meeting.end_time].filter(Boolean).map(formatJoinMeetingTime).join(' – ')}</span>}
+            {meeting.meeting_mode && <span className={muted}><Video size={14} className={iconTone.violet} />{meeting.meeting_mode === 'online' ? 'Online' : meeting.meeting_mode === 'in_person' ? 'In person' : meeting.meeting_mode}</span>}
+          </div>
+        ) : <>
+          <div className="flex flex-wrap items-center gap-2"><MeetingStatusBadge value={meeting.status} /></div>
+          {accepted && <CardParticipants meeting={meeting} />}
+          <MeetingDetailRows meeting={meeting} response={response} accepted={accepted} />
+        </>}
       </div>
 
       <div
@@ -1847,7 +1914,7 @@ function MeetingCard({
             type="button"
             className={cn(
               buttonBase,
-              'min-h-10 w-full border-emerald-200 bg-emerald-50 px-2 text-xs text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20 sm:text-sm',
+              'min-h-10 w-full border-emerald-200 bg-emerald-50 px-2 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:text-sm',
             )}
             onClick={() => invitation.mutate(meeting.id)}
             disabled={invitation.isPending}
@@ -2119,7 +2186,19 @@ function MeetingList({ studentId }) {
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
   }, []);
-  const effectiveView = isMobileView ? 'grid' : view;
+  const effectiveView = isMobileView ? 'list' : view;
+  const [showAll, setShowAll] = useState(false);
+  const [showBusy, setShowBusy] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const showTimer = useRef(null);
+  useEffect(() => () => clearTimeout(showTimer.current), []);
+  useEffect(() => { clearTimeout(showTimer.current); setShowAll(false); setShowBusy(false); }, [values, effectiveView]);
+  function toggleMore() {
+    if (showBusy) return;
+    if (showAll) { setShowAll(false); return; }
+    setShowBusy(true);
+    showTimer.current = setTimeout(() => { setShowAll(true); setShowBusy(false); }, 420);
+  }
   const [joinOpen, setJoinOpen] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [joinResult, setJoinResult] = useState(null);
@@ -2367,6 +2446,7 @@ function MeetingList({ studentId }) {
           {ready && meetings.length > 0 && (
             <a
               href="#meeting-schedule"
+              onClick={() => setOverviewOpen(true)}
               className={cn(
                 secondary,
                 'meeting-schedule-link min-h-9 px-3 text-xs',
@@ -2404,14 +2484,15 @@ function MeetingList({ studentId }) {
                 </p>
               )}
               {visible.length ? (
+                <>
                 <div
                   className={cn(
                     'grid min-w-0 gap-3 sm:gap-3.5',
                     effectiveView === 'grid' && 'meeting-invitation-grid',
                   )}
-                  data-count={visible.length}
+                  data-count={Math.min(3, visible.length)}
                 >
-                  {visible.map((meeting) => (
+                  {visible.slice(0, 3).map((meeting) => (
                     <MeetingCard
                       key={meeting.id}
                       meeting={meeting}
@@ -2421,6 +2502,19 @@ function MeetingList({ studentId }) {
                     />
                   ))}
                 </div>
+                {visible.length > 3 && <>
+                  <MeetingCollapse open={showAll}>
+                    <div className={cn('grid min-w-0 gap-3 pt-3 sm:gap-3.5', effectiveView === 'grid' && 'meeting-invitation-grid')} data-count={visible.length - 3}>
+                      {visible.slice(3).map(meeting => <MeetingCard key={meeting.id} meeting={meeting} studentId={studentId} listView={effectiveView === 'list'} invitation={invitation} />)}
+                    </div>
+                  </MeetingCollapse>
+                  <div className="flex justify-center">
+                    <button type="button" className={cn(secondary, 'min-h-10 rounded-full px-5')} onClick={toggleMore} disabled={showBusy} aria-busy={showBusy} aria-expanded={showAll}>
+                      {showBusy ? <><RunningRabbit size={28} running /> Loading…</> : <>{showAll ? 'View less' : 'Show more'} <ChevronDown size={14} className={cn('transition-transform duration-300', showAll && 'rotate-180')} /></>}
+                    </button>
+                  </div>
+                </>}
+                </>
               ) : (
                 <EmptyState
                   icon={CalendarDays}
@@ -2459,6 +2553,12 @@ function MeetingList({ studentId }) {
           aria-label="Schedule and overview"
           className="meeting-desktop-overview scroll-mt-24 space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-700/60 sm:space-y-4"
         >
+          <button type="button" aria-expanded={overviewOpen} onClick={() => setOverviewOpen(v => !v)} className="flex w-full items-center justify-between gap-3 rounded-[28px] bg-white px-4 py-3 text-left font-semibold text-zinc-900 dark:bg-zinc-900 dark:text-white">
+            <span className="flex items-center gap-3"><CalendarDays size={19} className={iconTone.sky} /> Schedule &amp; overview</span>
+            <ChevronDown size={16} className={cn('transition-transform duration-300', overviewOpen && 'rotate-180')} />
+          </button>
+          <MeetingCollapse open={overviewOpen}>
+          <div className="space-y-3">
           <div
             className={cn(
               'meeting-schedule-pair grid min-w-0 items-stretch gap-3',
@@ -2482,6 +2582,8 @@ function MeetingList({ studentId }) {
             ready={ready}
             mentorNames={mentorNames}
           />
+          </div>
+          </MeetingCollapse>
         </section>
       )}
     </>

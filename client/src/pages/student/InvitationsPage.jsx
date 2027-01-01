@@ -15,6 +15,19 @@ import RunningRabbit from '../../components/ui/RunningRabbit';
 ------------------------------------------------------- */
 
 const layoutStyles = `
+  .invitations-page .rf-invite-collection { display:grid; grid-template-columns:minmax(0,1fr); gap:.75rem; align-items:stretch; }
+  @media(min-width:768px) { .invitations-page .rf-invite-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; } }
+  .invitations-page .rf-invite-card { display:flex; flex-direction:column; height:100%; }
+  .invitations-page .rf-invite-card .rf-invite-top { align-items:flex-start; }
+  .invitations-page .rf-invite-card .rf-invite-main { flex-basis:100%; }
+  .invitations-page .rf-invite-card .rf-invite-meta { flex:1 1 0; }
+  .invitations-page .rf-invite-card .rf-invite-card-actions { margin-top:auto; padding-top:1rem; }
+  .invitations-page .rf-invite-card .rf-invite-collapse[data-open="true"] { margin-bottom:.85rem; }
+  .invitations-page .rf-invite-entry { box-shadow:none; transition:none; }
+  .invitations-page .rf-invite-summary-toggle:hover { background:transparent; }
+  .invitations-page .rf-invite-summary-toggle { -webkit-tap-highlight-color:transparent; }
+  @media(max-width:767px) { .invitations-page .rf-invite-entry { padding:.85rem; } .invitations-page .rf-invite-actions { gap:.4rem; } .invitations-page .rf-invite-actions > * { max-width:100%; } }
+
   /* Direct shared PNG icon rendering with semantic color tones. */
   .rf-invitation-glyph > .rf-invitation-png {
     filter: var(--rf-invitation-image-tone, grayscale(1) contrast(.65) brightness(1.15));
@@ -129,7 +142,7 @@ const layoutStyles = `
   .invitations-page .rf-invite-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:.5rem; }
   .invitations-page .rf-invite-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.45rem; }
   .invitations-page .rf-invite-actions > * { flex:none; min-height:44px; }
-  .invitations-page .rf-invite-collapse { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .3s cubic-bezier(.2,.75,.25,1), opacity .22s ease, visibility 0s linear .3s; }
+  .invitations-page .rf-invite-collapse { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .38s cubic-bezier(.2,.75,.25,1), opacity .26s ease, visibility 0s linear .38s; }
   .invitations-page .rf-invite-collapse[data-open="true"] { grid-template-rows:1fr; opacity:1; visibility:visible; transition-delay:0s; }
   .invitations-page .rf-invite-collapse > div { min-height:0; overflow:hidden; }
   .invitations-page .rf-invite-card-actions { justify-content:flex-start; margin-top:.85rem; padding-top:.85rem; border-top:1px solid #f0f0f1; }
@@ -205,6 +218,7 @@ const layoutStyles = `
    Solid-Filled Geometric Icons
 ------------------------------------------------------- */
 
+const ProjectCodeIcon = ({size=15,className}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={cn('shrink-0',className)} aria-hidden="true"><path d="M9 3h2l-1 5h5l1-5h2l-1 5h4v2h-4.4l-1 4H20v2h-4.8l-1 5h-2l1-5h-5l-1 5h-2l1-5H3v-2h3.6l1-4H4V8h4zM9.6 10l-1 4h5l1-4z"/></svg>;
 const INVITATION_ICON_BASE = '/researchFlowIcons';
 
 function solidIcon(file, path, rule = 'evenodd') {
@@ -370,7 +384,7 @@ function InvitationEntry({view, title, subtitle, icon:Icon=InvitationIcon, tone=
   const detailsId = useId();
   const isCard = view === 'cards';
   const toggle = () => setOpen(v=>!v);
-  return <li className={cn(card,'rf-invite-entry min-w-0 p-3 sm:p-4',isCard&&'sm:p-5')}>
+  return <li className={cn(card,'rf-invite-entry min-w-0 p-3 sm:p-4',isCard&&'rf-invite-card sm:p-5')}>
     <div className="rf-invite-top">
       <button type="button" aria-label={(open?'Collapse ':'Expand ')+title} aria-expanded={open} aria-controls={detailsId} onClick={toggle} className="rf-invite-main rf-invite-summary-toggle">
         <span className={cn('inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full',BADGE_TONE[tone]||BADGE_TONE.slate)}><Icon size={18} className={ICON_TONE[tone]||READ_ICON_TONE}/></span>
@@ -382,7 +396,7 @@ function InvitationEntry({view, title, subtitle, icon:Icon=InvitationIcon, tone=
       <div className="rf-invite-meta">{badge}{date&&<span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><CalendarDays size={14} className={ICON_TONE.sky}/>{date}</span>}</div>
       <div className="rf-invite-actions">{!isCard&&actions}<InviteExpandButton open={open} id={detailsId} onClick={toggle}/></div>
     </div>
-    <SmoothInviteCollapse open={open} id={detailsId}><div className="mt-3 rounded-[22px] bg-zinc-50/90 p-3 dark:bg-zinc-800/50 sm:p-4">{details}</div></SmoothInviteCollapse>
+    <SmoothInviteCollapse open={open} id={detailsId}><div className="mt-3 border-t border-zinc-200/70 pt-3 dark:border-zinc-800 sm:pt-4">{details}</div></SmoothInviteCollapse>
     {isCard&&<div className="rf-invite-actions rf-invite-card-actions">{actions}</div>}
   </li>;
 }
@@ -608,13 +622,13 @@ function SentProjectCard({group, options, onDelete, deleting, deletingProjectId,
 
   </>;
   return (
-    <li className={cn(card,'relative rf-invite-entry min-w-0 p-3 sm:p-4',view==='cards'&&'sm:p-5')}>
+    <li className={cn(card,'relative rf-invite-entry min-w-0 p-3 sm:p-4',view==='cards'&&'rf-invite-card sm:p-5')}>
       <div className="rf-sent-project-header flex min-w-0 items-start gap-3">
         <div className={cn(iconBox,'h-10 w-10 sm:h-11 sm:w-11')}><InvitationIcon size={18} className={summary.pending ? ICON_TONE.amber : READ_ICON_TONE}/></div>
         <button type="button" aria-expanded={showStudents} aria-controls={groupDetailsId} aria-label={(showStudents?'Collapse ':'Expand ')+(project.title||'project invitations')} onClick={toggleGroup} className="rf-invite-summary-toggle min-w-0 flex-1">
           <span className="block break-words text-sm font-semibold leading-5 sm:text-base">{project.title || 'Untitled project'}</span>
           <span className={cn('mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs',muted)}>
-            {project.project_code && <span>{project.project_code}</span>}
+            {project.project_code && <span className="inline-flex items-center gap-1"><ProjectCodeIcon size={13} className={ICON_TONE.violet}/>{project.project_code}</span>}
             <span className="font-medium text-zinc-700 dark:text-zinc-200">{summary.all} {summary.all===1?'student':'students'} invited</span>
           </span>
           <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
@@ -653,7 +667,7 @@ function SentProjectCard({group, options, onDelete, deleting, deletingProjectId,
               </button>
 
             </div>
-            <SmoothInviteCollapse open={expanded}><dl className="mt-2 min-w-0 rounded-2xl bg-zinc-50 px-3 dark:bg-zinc-800/50">
+            <SmoothInviteCollapse open={expanded}><dl className="mt-2 min-w-0 divide-y divide-zinc-100 px-2 dark:divide-zinc-800">
               <SentDetailRow icon={CalendarDays} label="Invitation date" value={sentDate(item.created_at)} tone="amber"/>
               {response && <SentDetailRow icon={meta.icon} label={status==='accepted'?'Accepted on':status==='declined'?'Declined on':'Responded on'} value={response} tone={meta.tone}/>}
               {expires && ['pending','expired'].includes(status) && <SentDetailRow icon={PendingIcon} label={status==='expired'?'Expired on':'Expires on'} value={expires} tone="amber"/>}
@@ -729,7 +743,7 @@ function SentInvitationsPanel({ items, loading, error, onRefresh, fetching, onDe
           {filtered.length} {filtered.length === 1 ? 'item' : 'items'}
         </span>
       </div>
-      <ul className="space-y-3 sm:space-y-3.5">
+      <ul className={cn("rf-invite-collection", view === "cards" && "rf-invite-grid")}>
         {groups.slice(0,sentPagination.limit).map(group => <SentProjectCard key={group.project.id} group={group} options={options} onDelete={onDelete} deleting={deleting} deletingProjectId={deletingProjectId} view={view}/>)}
       </ul>
       <InvitePagination pagination={sentPagination} noun="projects"/>
@@ -852,7 +866,7 @@ function RequestedPanel({ requests, refresh, fetching, initialDirection, view, o
         {(term||filter!=='all')&&<div className="mt-2 flex justify-between px-1 text-xs"><span className={muted}>{visible.length} of {items.length} requests</span><button type="button" onClick={clear} className="font-semibold">Clear filters</button></div>}
       </div>
       <div className="flex flex-wrap items-center gap-2 px-1"><h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold sm:text-lg"><InvitationIcon size={18} className={pending&&incoming?ICON_TONE.amber:READ_ICON_TONE}/>{incoming?'Incoming join requests':'My join requests'}</h2><span className="shrink-0 whitespace-nowrap !rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-semibold dark:border-zinc-700">{visible.length} {visible.length===1?'item':'items'}</span><button type="button" className={cn(dangerButton,'ml-auto shrink-0 whitespace-nowrap !rounded-full px-3 disabled:cursor-wait',remove.isPending&&!remove.variables?.id&&'disabled:opacity-100')} disabled={!items.length||remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&!remove.variables?.id} onClick={()=>remove.mutate({direction})}>{remove.isPending&&!remove.variables?.id?<RabbitBusy danger />:<Trash2 size={15}/>} {remove.isPending&&!remove.variables?.id?'Deleting…':'Delete all'}</button></div>
-      <ul className="space-y-3">
+      <ul className={cn("rf-invite-collection", view === "cards" && "rf-invite-grid")}>
         {visible.slice(0,requestedPagination.limit).map(row=>{
           const option = options.find(o=>o.id===row.status)||options[0];
           const StatusIcon=option.icon;
@@ -868,7 +882,7 @@ function RequestedPanel({ requests, refresh, fetching, initialDirection, view, o
                   <div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={cn('flex items-center gap-1.5',muted)}><UserRound size={14} className={ICON_TONE.sky}/>{incoming?'Requested by':'Project owner'}</span><span className="break-words font-semibold">{person?.full_name||'Student'}</span></div>
                   {incoming&&(person?.registration_number||person?.roll_number)&&<p className={cn('text-xs sm:text-right',muted)}>{[person.registration_number,person.roll_number,person.branch].filter(Boolean).join(' · ')}</p>}
                   <div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={cn('flex items-center gap-1.5',muted)}><CalendarDays size={14} className={ICON_TONE.amber}/>Requested on</span><span>{sentDate(row.created_at)}</span></div>
-                  {row.responded_at&&<div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={muted}>Responded on</span><span>{sentDate(row.responded_at)}</span></div>}
+                  {row.responded_at&&<div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={cn("inline-flex items-center gap-1.5",muted)}><StatusIcon size={14} className={ICON_TONE[option.tone]}/>Responded on</span><span>{sentDate(row.responded_at)}</span></div>}
                   {row.status==='pending'&&<p className={cn('text-xs',muted)}>{row.already_member?'Student is already a team member. Approve to resolve this request.':incoming?(canApprove?'Student is waiting for your decision.':'Project is currently closed to new members.'):'Waiting for the project owner to respond.'}</p>}
                 </div>} actions={<>{incoming&&row.status==='pending'&&<>
                 <button type="button" disabled={remove.isPending||decision.isPending||!canApprove||Boolean(query.error)} aria-busy={busy&&action==='approve'} onClick={()=>decision.mutate({id:row.id,action:'approve'})} className={cn(successButton,'min-h-11 px-4')}>{busy&&action==='approve'?<RabbitBusy success />:<Check size={15}/>} {busy&&action==='approve'?'Approving…':'Approve'}</button>
@@ -1517,7 +1531,7 @@ export default function InvitationsPage() {
             </div>
           ) : (
             <>
-            <ul className="space-y-3 sm:space-y-3.5">
+            <ul className={cn("rf-invite-collection", view === "cards" && "rf-invite-grid")}>
               {filteredInvitations.slice(0,receivedPagination.limit).map((invitation) => {
                 const currentStatus = effectiveInvitationStatus(invitation);
                 const isPending = currentStatus === 'pending';
@@ -1541,10 +1555,11 @@ export default function InvitationsPage() {
 
                 return <InvitationEntry key={invitation.id} view={view}
                   title={invitation.project?.title || 'Untitled project'}
-                  subtitle={'Invited by '+inviterName}
+                  subtitle={[invitation.project?.project_code, "Invited by "+inviterName].filter(Boolean).join(" · ")}
                   tone={status.tone} date={invitation.created_at ? formatDate(invitation.created_at) : null}
                   badge={<span className={cn('inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', BADGE_TONE[status.tone] || BADGE_TONE.slate)}><StatusIcon size={13} className={statusIconClass}/>{status.label}</span>}
                   details={<><dl className="min-w-0 divide-y divide-zinc-200/70 dark:divide-zinc-800">
+                          <SentDetailRow icon={ProjectCodeIcon} label="Project code" value={invitation.project?.project_code} tone="violet"/>
                           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2 py-2 text-xs sm:text-sm">
                             <dt className={cn('flex min-w-0 items-center gap-2', muted)}><UserRound size={15} className={invitation.inviter?.full_name ? ICON_TONE.sky : READ_ICON_TONE}/>Invited by</dt>
                             <dd className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-200">{inviterName}</dd>
@@ -1563,7 +1578,7 @@ export default function InvitationsPage() {
 
                         {/* Message */}
                         {invitation.message && (
-                          <div className="mt-3 rounded-[22px] bg-white p-3 dark:bg-zinc-900/60">
+                          <div className="mt-3 border-t border-zinc-200/70 pt-3 dark:border-zinc-800">
                             <div className="flex items-center gap-2">
                               <MessageSquareText
                                 size={15}

@@ -350,6 +350,8 @@ const layoutStyles = `
   .notifications-page .rf-row-summary-title { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; }
   .notifications-page .rf-list-preview { overflow-wrap:anywhere; }
   .notifications-page .rf-row-expanded-content { margin-left:0 !important; }
+  .notifications-page .rf-detail-field dd { padding-inline-start:25px; overflow-wrap:anywhere; }
+  .notifications-page .rf-detail-field { border-bottom:1px solid rgba(161,161,170,.15); }
   .notifications-page .rf-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem 1.1rem; }
   .notifications-page .rf-detail-value { overflow-wrap:anywhere; }
   .notifications-page .rf-detail-field-wide { grid-column:1 / -1; }
@@ -370,6 +372,19 @@ const layoutStyles = `
       min-width: min(100%, 112px);
     }
   }
+  .notifications-page .rf-change-comparison { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:.85rem; align-items:center; }
+  .notifications-page .rf-change-comparison { width:100%; }
+  @container (max-width: 520px) {
+    .notifications-page .rf-change-comparison { grid-template-columns: minmax(0,1fr); gap:.5rem; }
+    .notifications-page .rf-change-arrow { justify-self:center; transform:rotate(90deg); }
+  }
+  .notifications-page .rf-change-comparison p { overflow-wrap:anywhere; }
+  .notifications-page .rf-notification-row { border:1px solid #e4e4e780; }
+  .dark .notifications-page .rf-notification-row { border-color:#3f3f4666; }
+  .notifications-page .rf-notification-collection { gap:.85rem; }
+  .notifications-page .rf-inbox-collapse { transition-duration:.38s,.28s,0s; transition-delay:0s,0s,.38s; }
+  .notifications-page .rf-inbox-collapse[data-open="true"] { transition-delay:0s; }
+  @media(max-width:420px) { .notifications-page .rf-change-comparison { gap:.4rem; } .notifications-page .rf-change-comparison .rf-notification-glyph { flex-shrink:0; } }
 `;
 
 /* -------------------------------------------------------
@@ -685,7 +700,38 @@ function humanStatus(value) {
 function exactTime(value, dateOnly = false) {
   if (!value || !Number.isFinite(Date.parse(value))) return '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return formatDate(value);
-  return new Intl.DateTimeFormat(undefined, dateOnly ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  return new Intl.DateTimeFormat('en-IN', dateOnly ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short', hour12: true }).format(new Date(value));
+}
+// Meeting notifications can contain a legacy human-readable schedule instead of structured metadata.
+function meetingSchedule(item) {
+  const m = item.metadata || {};
+  const match = String(item.message || '').match(/^(.+?)\s*[—–]\s*(\d{4}-\d{2}-\d{2})\s*[•·]\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*[–—-]\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*$/);
+  const heading = match?.[1] || '';
+  const colon = heading.indexOf(':');
+  const start = m.starts_at || m.start_time || m.scheduled_at || m.meeting_start_time || match?.[3];
+  const end = m.ends_at || m.end_time || m.meeting_end_time || match?.[4];
+  const date = m.meeting_date || m.scheduled_date || m.date || (String(start || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0]) || match?.[2];
+  const clock = value => {
+    const t = String(value || '').match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (t) { const h=Number(t[1]), min=Number(t[2]); return h<24 && min<60 ? `${h%12||12}:${t[2]} ${h<12?'AM':'PM'}` : ''; }
+    return value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(value)).toUpperCase() : '';
+  };
+  const minutes = value => { const t=String(value||'').match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/); return t && Number(t[1])<24 && Number(t[2])<60 ? Number(t[1])*60+Number(t[2]) : NaN; };
+  const delta = minutes(end)-minutes(start);
+  const duration = Number.isFinite(delta) ? delta : start && end ? (Date.parse(end)-Date.parse(start))/60000 : NaN;
+  const day = date && /^\d{4}-\d{2}-\d{2}$/.test(String(date)) ? new Date(date+'T00:00:00') : null;
+  return { title:m.meeting_title || m.meeting_name || (colon>=0?heading.slice(colon+1).trim():heading), inviter:m.inviter_name || m.faculty_name || m.sender_name || (colon>=0?heading.slice(0,colon).trim():''), date:day && Number.isFinite(day.getTime()) ? new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'2-digit',month:'short',year:'numeric'}).format(day) : '', start:clock(start), end:clock(end), duration:Number.isFinite(duration)&&duration>0?`${Math.round(duration)} minutes`:'', parsed:Boolean(match) };
+}
+// Format clock ranges in the collapsed preview without changing stored messages.
+function notificationPreview(item) {
+  const message = String(item.message || '');
+  if (getNotificationStyle(item).category !== 'meetings') return message;
+  const formatClock = (hour, minute) => {
+    const h = Number(hour);
+    return `${h % 12 || 12}:${minute} ${h < 12 ? 'AM' : 'PM'}`;
+  };
+  return message.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\s*[–—-]\s*([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[AP]M)/gi,
+    (_, h1, m1, h2, m2) => `${formatClock(h1, m1)} – ${formatClock(h2, m2)}`);
 }
 function getNotificationDetails(item, joinRow, userId) {
   const m = item.metadata || {};
@@ -695,7 +741,16 @@ function getNotificationDetails(item, joinRow, userId) {
     const value = values.map(readable).find(Boolean);
     if (value) rows.push({label, value});
   };
-  add('Updated by', m.actor_name, m.faculty_name, m.sender_name, m.inviter_name, m.actor?.full_name);
+  const meeting = category === 'meetings' ? meetingSchedule(item) : null;
+  if (meeting) {
+    add('Meeting', meeting.title);
+    add(/cancel|reschedul|updated|completed/i.test(String(m.event || '') + ' ' + String(item.title || '')) ? 'Updated by' : 'Invited by', meeting.inviter, m.actor_name);
+    add('Meeting date', meeting.date);
+    add('Start time', meeting.start);
+    add('End time', meeting.end);
+    add('Duration', meeting.duration);
+  }
+  if (!meeting) add('Updated by', m.actor_name, m.faculty_name, m.sender_name, m.inviter_name, m.actor?.full_name);
   add('Project', m.project_title, m.project_name, m.project?.title, joinRow?.project?.title);
   add('Project code', m.project_code, m.project?.project_code, joinRow?.project?.project_code);
   add('Team member', m.member_name, m.member_full_name, m.member?.full_name, m.removed_member_name, m.added_member_name);
@@ -704,20 +759,25 @@ function getNotificationDetails(item, joinRow, userId) {
   add('Group', m.group_name, m.group_title, m.submission_group_name);
   add('Milestone', m.milestone_title, m.milestone_name, category === 'tasks' && String(m.event || '').startsWith('milestone_') ? m.item_title : '');
   add('Module', m.module_title, m.module_name, category === 'tasks' && String(m.event || '').startsWith('module_') ? m.item_title : '');
-  add('Meeting', m.meeting_title, m.meeting_name);
+  if (!meeting) add('Meeting', m.meeting_title, m.meeting_name);
   add('Requested by', m.requester_name, m.student_name, joinRow?.requester?.full_name, joinRow?.student?.full_name);
   add('Project owner', m.owner_name, joinRow?.owner?.full_name);
-  if (category !== 'invitations' || readable(m.inviter_name) !== rows.find(row=>row.label==='Updated by')?.value) add('Invited by', m.inviter_name, m.inviter?.full_name);
+  if (!meeting && (category !== 'invitations' || readable(m.inviter_name) !== rows.find(row=>row.label==='Updated by')?.value)) add('Invited by', m.inviter_name, m.inviter?.full_name);
   add('Invitee', m.invitee_name, m.invitee?.full_name);
   add('Responded on', exactTime(m.responded_at || joinRow?.responded_at));
   add('Requested on', exactTime(joinRow?.created_at || m.requested_at));
   add('Assigned to', m.assignee_name, m.assigned_to_name, m.new_assignee_name, m.assigned_to && String(m.assigned_to) === String(userId) ? 'You' : '');
   add('Deadline', exactTime(m.due_date || m.deadline || m.submission_deadline));
-  add('Meeting time', exactTime(m.scheduled_at || m.starts_at || m.start_time));
+  if (!meeting) add('Meeting time', exactTime(m.scheduled_at || m.starts_at || m.start_time));
   add('Expires', exactTime(m.expires_at));
   add('Previous meeting time', exactTime(m.previous_scheduled_at || m.old_scheduled_at));
-  add('Meeting end', exactTime(m.ends_at || m.end_time));
+  if (!meeting) add('Meeting end', exactTime(m.ends_at || m.end_time));
   add('Location', m.meeting_location, m.location, m.venue);
+  add('Agenda', m.agenda, m.meeting_agenda);
+  add('Description', m.description, m.task_description);
+  add('Registration number', m.registration_number, joinRow?.requester?.registration_number);
+  add('Branch', m.branch, joinRow?.requester?.branch);
+  add('Semester', m.semester, joinRow?.requester?.semester);
   add('Feedback', m.feedback, m.review_feedback, m.remarks);
   add('Reason', m.reason, m.rejection_reason, m.cancellation_reason);
   add('Revision', m.revision);
@@ -787,6 +847,25 @@ function changeTone(label, value) {
   if (['in progress','medium'].includes(v)) return BADGE_TONE.sky;
   return BADGE_TONE.slate;
 }
+// Inline semantic glyphs: no additional image requests or dependencies.
+const detailGlyphs = {
+  person: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM3 22v-2a9 9 0 0 1 18 0v2Z',
+  calendar: 'M5 2h2v3h10V2h2v3h3v17H2V5h3V2ZM4 10v10h16V10H4Zm3 3h3v3H7Zm7 0h3v3h-3Z',
+  flag: 'M4 2h2v20H4V2Zm4 1h13l-4 6 4 6H8V3Z',
+  text: 'M4 3h16v3H4Zm0 6h16v2H4Zm0 5h16v2H4Zm0 5h10v2H4Z',
+  pin: 'M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8Zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z',
+  arrow: 'M3 11h14l-5-5 2-2 8 8-8 8-2-2 5-5H3Z',
+  hash: 'M8 2h2L9 8h6l1-6h2l-1 6h5v2h-5l-1 5h5v2h-5l-1 5h-2l1-5H8l-1 5H5l1-5H2v-2h4l1-5H3V8h4Zm1 8-1 5h6l1-5Z',
+};
+function DetailGlyph({ label, size = 17, className }) {
+  if (/start time|end time|duration|received on/i.test(label)) return <Clock size={size} className={className}/>;
+  const key = /assignee|assigned to|updated by|requested by|owner|invited by|invitee|member|role/i.test(label) ? 'person' : /date|deadline|time|expires|received on|responded on|requested on|meeting end/i.test(label) ? 'calendar' : /priority/i.test(label) ? 'flag' : /location/i.test(label) ? 'pin' : /code|revision|registration number|semester/i.test(label) ? 'hash' : label === 'arrow' ? 'arrow' : /status/i.test(label) ? 'flag' : null;
+  if (!key) {
+    const Glyph = /project|module/i.test(label) ? FolderOpen : /group|branch/i.test(label) ? Users : /meeting/i.test(label) ? MeetingIcon : /effort|milestone/i.test(label) ? Clock : null;
+    if (Glyph) return <Glyph size={size} className={className}/>;
+  }
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={cn('shrink-0',className)}><path fillRule="evenodd" d={detailGlyphs[key || 'text']}/></svg>;
+}
 function NotificationDetails({ item, joinRow, userId, allDetails = false }) {
   const {rows, changes, received} = getNotificationDetails(item, joinRow, userId);
   const [open,setOpen] = useState(false);
@@ -794,35 +873,37 @@ function NotificationDetails({ item, joinRow, userId, allDetails = false }) {
   const visible = allDetails ? rows : rows.slice(0, 4);
   const remaining = allDetails ? [] : rows.slice(4);
   if (!rows.length && !changes.length && !received) return null;
-  const content = (list) => list.map(({label,value}) => <div key={label} className={cn("min-w-0 rounded-2xl bg-white/90 px-3 py-2.5 dark:bg-zinc-900/60",String(value).length>90&&"rf-detail-field-wide")}>
-    <dt className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</dt>
-    <dd className="rf-detail-value mt-1 whitespace-pre-wrap break-words text-sm font-semibold leading-5 text-zinc-800 dark:text-zinc-200">{value}</dd>
+  const content = (list) => list.map(({label,value}) => <div key={label} className={cn('rf-detail-field min-w-0 grid gap-1.5 py-2',String(value).length>90&&'rf-detail-field-wide')}>
+    <dt className="flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400"><DetailGlyph label={label} size={17} className={ICON_TONE.sky}/>{label}</dt><dd className="rf-detail-value whitespace-pre-wrap break-words text-sm font-semibold leading-5 text-zinc-800 dark:text-zinc-200">{value}</dd>
   </div>);
-  return <div className="rf-notification-detail-panel mt-3 min-w-0 rounded-[24px] border border-zinc-100 bg-zinc-50/80 p-3 dark:border-zinc-800 dark:bg-zinc-800/40 sm:p-4">
-    {visible.length > 0 && <dl className="rf-detail-grid">{content(visible)}</dl>}
-    {changes.length > 0 && <div className={cn('min-w-0', visible.length && 'mt-3 border-t border-zinc-200/70 pt-3 dark:border-zinc-700/60')}>
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200"><Activity size={14} className={ICON_TONE.sky} /> Changes <span className="ml-0.5 rounded-full bg-zinc-200/70 px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">{changes.length}</span></p>
-      <div className="grid gap-2">
-        {changes.map(({label,before,after,summary,note}) => <div key={label} className="rf-notification-change-row min-w-0 rounded-[16px] bg-white px-3 py-2.5 dark:bg-zinc-900/70">
-          <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 sm:text-sm">{label}</span>
-          {summary ? <div className="min-w-0">
-            <p className="break-words text-xs font-medium text-sky-700 dark:text-sky-300 sm:text-sm">{summary}</p>
-            {note && <p className="mt-0.5 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">{note}</p>}
-          </div> : <div className="rf-notification-change-values min-w-0">
+  const actor = visible.find(row => row.label === 'Updated by');
+  const fields = visible.filter(row => row.label !== 'Updated by');
+  return <div className="rf-notification-detail-panel mt-3 min-w-0 border-t border-zinc-100 pt-3 dark:border-zinc-800 sm:pt-4">
+    {actor && <div className="flex items-center gap-3 py-1">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 dark:bg-sky-500/10"><DetailGlyph label="Updated by" size={18} className={ICON_TONE.sky}/></span>
+      <div className="min-w-0"><p className="text-xs text-zinc-500 dark:text-zinc-400">Updated by</p><p className="break-words text-sm font-semibold text-zinc-950 dark:text-white">{actor.value}</p></div>
+    </div>}
+    {fields.length > 0 && <dl className={cn('rf-detail-grid',actor && 'mt-2')}>{content(fields)}</dl>}
+    {changes.length > 0 && <div className={cn('min-w-0', visible.length && 'mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800')}>
+      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-zinc-200"><Activity size={16} className={ICON_TONE.sky}/> Change history <span className="ml-auto text-xs font-medium text-zinc-500 dark:text-zinc-400">{changes.length} {changes.length === 1 ? 'change' : 'changes'}</span></div>
+      <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+        {changes.map(({label,before,after,summary,note}) => <div key={label} className="min-w-0 py-3 first:pt-0 last:pb-0">
+          <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200 sm:text-sm"><DetailGlyph label={label} size={16} className={ICON_TONE.sky}/>{label}</p>
+          {summary ? <div className="min-w-0"><p className="break-words text-sm font-medium text-sky-700 dark:text-sky-300">{summary}</p>{note && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{note}</p>}</div> : <div className="rf-change-comparison">
             <div className="min-w-0">
-              <p className="mb-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">Previous</p>
-              <p className="min-w-0 whitespace-pre-wrap break-words rounded-xl bg-zinc-100 px-2.5 py-1.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 sm:text-sm">{before}</p>
+              <p className="mb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">{label === 'Assignee' ? 'Previous assignee' : 'Previous value'}</p>
+              <div className="flex min-w-0 items-center gap-2.5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300"><DetailGlyph label={label}/></span><p className="min-w-0 whitespace-pre-wrap break-words text-sm font-semibold text-zinc-700 dark:text-zinc-200">{before}</p></div>
             </div>
-            <span aria-label="changed to" className="self-center pt-3 text-sm text-zinc-400">→</span>
+            <span aria-label="changed to" className="rf-change-arrow flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full text-zinc-400 dark:text-zinc-500"><DetailGlyph label="arrow" size={18}/></span>
             <div className="min-w-0">
-              <p className="mb-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">Updated</p>
-              <p className={cn('min-w-0 whitespace-pre-wrap break-words rounded-xl px-2.5 py-1.5 text-xs font-medium sm:text-sm',changeTone(label,after))}>{after}</p>
+              <p className="mb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">{label === 'Assignee' ? 'New assignee' : 'Updated value'}</p>
+              <div className="flex min-w-0 items-center gap-2.5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 dark:bg-sky-500/10"><DetailGlyph label={label} className={ICON_TONE.sky}/></span><p className={cn('min-w-0 whitespace-pre-wrap break-words text-sm font-semibold',changeTone(label,after).split(' ').filter(token => !token.includes('bg-')).join(' '))}>{after}</p></div>
             </div>
           </div>}
         </div>)}
       </div>
     </div>}
-    {allDetails && received && <div className={cn("flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300",(visible.length>0||changes.length>0)&&"mt-3 border-t border-zinc-200/70 pt-3 dark:border-zinc-700/60")}><Clock size={14} className={ICON_TONE.sky}/><span>Received on: <strong className="font-semibold text-zinc-800 dark:text-zinc-100">{received}</strong></span></div>}
+    {allDetails && received && <div className={cn("flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400",(visible.length>0||changes.length>0)&&"mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800")}><Clock size={14} className={ICON_TONE.sky}/><span>Received on <strong className="font-medium text-zinc-700 dark:text-zinc-200">{received}</strong></span></div>}
     {!allDetails && (remaining.length > 0 || received) && <>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}
         className={cn(secondaryButton, 'min-h-8 gap-1.5 px-3 py-1 text-xs', (visible.length > 0 || changes.length > 0) && 'mt-2.5')}>
@@ -866,7 +947,7 @@ function CompactNotification({ item, style, unread, actions, decisions, joinRow,
             {unread && <span aria-label="Unread" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500"/>}
             <span className="rf-row-summary-title min-w-0">{title}</span>
           </span>
-          {item.message && <span title={item.message} className="rf-list-preview mt-0.5 block text-xs leading-5 text-zinc-500 dark:text-zinc-400 sm:text-sm">{item.message}</span>}
+          {item.message && <span title={notificationPreview(item)} className="rf-list-preview mt-0.5 block text-xs leading-5 text-zinc-500 dark:text-zinc-400 sm:text-sm">{notificationPreview(item)}</span>}
         </span>
       </button>
       <div className="rf-notification-row-meta">
@@ -890,7 +971,7 @@ function CompactNotification({ item, style, unread, actions, decisions, joinRow,
       <div ref={el=>{if(el)el.inert=!expanded;}}>
         <div className="rf-row-expanded-content mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
           <h4 className="rf-detail-value text-sm font-semibold leading-5 text-zinc-900 dark:text-zinc-100">{title}</h4>
-          {item.message && <p className="rf-row-message mt-1 text-sm leading-6 text-zinc-700 dark:text-zinc-200">{item.message}</p>}
+          {item.message && !(getNotificationStyle(item).category === 'meetings' && meetingSchedule(item).parsed) && <p className="rf-row-message mt-1 text-sm leading-6 text-zinc-700 dark:text-zinc-200">{notificationPreview(item)}</p>}
           <NotificationDetails item={item} joinRow={joinRow} userId={userId} allDetails/>
         </div>
       </div>
@@ -919,7 +1000,7 @@ function ExpandableNotificationCard({ item, style, unread, actions, decisions, j
             {unread&&<span className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-300"><Circle size={6} className={ICON_TONE.violet}/>Unread</span>}
           </span>
           <span className="rf-row-summary-title block text-base font-semibold leading-6 text-zinc-950 dark:text-white">{title}</span>
-          {item.message&&<span className={cn('rf-card-preview mt-1 block text-sm leading-6',muted)}>{item.message}</span>}
+          {item.message&&<span className={cn('rf-card-preview mt-1 block text-sm leading-6',muted)}>{notificationPreview(item)}</span>}
           <span title={exactTime(item.created_at)||formatDate(item.created_at)} className={cn('mt-2 inline-flex items-center gap-1.5 text-xs',muted)}><Clock size={13} className={READ_ICON_TONE}/>{formatRelativeOrDate(item.created_at)}</span>
         </span>
       </button>
@@ -931,7 +1012,7 @@ function ExpandableNotificationCard({ item, style, unread, actions, decisions, j
       <div ref={el=>{if(el)el.inert=!expanded;}}>
         <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
           <h4 className="rf-detail-value text-sm font-semibold text-zinc-900 dark:text-zinc-100">{title}</h4>
-          {item.message&&<p className="rf-row-message mt-1 text-sm leading-6 text-zinc-700 dark:text-zinc-200">{item.message}</p>}
+          {item.message && !(getNotificationStyle(item).category === 'meetings' && meetingSchedule(item).parsed) && <p className="rf-row-message mt-1 text-sm leading-6 text-zinc-700 dark:text-zinc-200">{notificationPreview(item)}</p>}
           <NotificationDetails item={item} joinRow={joinRow} userId={userId} allDetails/>
         </div>
       </div>
