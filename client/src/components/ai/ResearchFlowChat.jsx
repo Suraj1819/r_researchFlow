@@ -4,12 +4,19 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUp,
   ArrowUpRight,
+  RefreshCw,
+  FolderKanban,
+  Users,
+  Lightbulb,
+  ListTodo,
+  CalendarDays,
+  Plus,
+  FileText,
   Check,
   Copy,
   Maximize2,
   Mic,
   Minimize2,
-  RefreshCw,
   Smile,
   Sparkles,
   Square,
@@ -24,6 +31,7 @@ import { classifyProjectWorkspace, workspaceProjectQuery } from '../../lib/proje
 import { useAuth } from '../../features/auth/AuthContext';
 import { publishPrefill } from '../../lib/assistantPrefill';
 import MarkdownText from '../MarkdownText';
+import RunningRabbit from '../ui/RunningRabbit';
 import {
   captureWorkspaceUi,
   describeUiPlan,
@@ -457,6 +465,151 @@ function chooseRelatedStarters(workspace, page, cycle, lastUserText) {
 
 const DEVANAGARI = /[\u0900-\u097f]/u;
 
+const WORKSPACE_ICON_BASE = '/researchFlowIcons';
+
+function WorkspaceGlyph({ file, size = 20, className, children }) {
+  const [ready, setReady] = useState(false);
+  const src = `${WORKSPACE_ICON_BASE}/${file}`;
+  return (
+    <span
+      aria-hidden="true"
+      data-ready={ready ? 'true' : 'false'}
+      data-icon={file}
+      className={`rf-chat-glyph inline-grid shrink-0 align-middle ${className || ''}`}
+      style={{ width: size, height: size, '--rf-workspace-icon-url': `url("${src}")` }}
+    >
+      <img
+        alt="" src={src} width={size} height={size} decoding="async"
+        draggable={false} className="rf-chat-glyph-source"
+        onLoad={() => setReady(true)} onError={() => setReady(false)}
+      />
+      {ready ? (
+        <span className="rf-chat-glyph-mask" />
+      ) : (
+        <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor"
+          focusable="false" className="rf-chat-glyph-fallback">
+          {children}
+        </svg>
+      )}
+    </span>
+  );
+}
+
+function SolidProjectsIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-projects.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidProjectNewIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-project-new.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm7 6.25a1 1 0 0 1 1 1v1.75h1.75a1 1 0 1 1 0 2H13v1.75a1 1 0 1 1-2 0V14.5H9.25a1 1 0 1 1 0-2H11v-1.75a1 1 0 0 1 1-1Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidGroupsIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-users.png" size={size} className={className}>
+      <path d="M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidKeyIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-key.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M14.75 2.75a6.5 6.5 0 0 0-6.1 8.74l-5.54 5.54a1.3 1.3 0 0 0-.36.91V20c0 .72.58 1.3 1.3 1.3h2.45a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.2a1.3 1.3 0 0 0 1.3-1.3v-1.2h1.16c.34 0 .67-.14.91-.38l.54-.54a6.5 6.5 0 1 0 1.84-12.63Zm1.65 4.4a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidIdeasIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-project-ideas.png" size={size} className={className}>
+      <path d="M12 2a7 7 0 0 0-4.38 12.46c.64.52 1.11 1.21 1.28 2.04h6.2c.17-.83.64-1.52 1.28-2.04A7 7 0 0 0 12 2ZM9 18h6a1.05 1.05 0 0 1 0 2.1H9A1.05 1.05 0 1 1 9 18Zm1.4 3.1h3.2a.8.8 0 0 1 0 1.6h-3.2a.8.8 0 0 1 0-1.6Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidTasksIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-tasks.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidVideoIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-video.png" size={size} className={className}>
+      <path d="M2.25 7.25A2.75 2.75 0 0 1 5 4.5h9a2.75 2.75 0 0 1 2.75 2.75v9.5A2.75 2.75 0 0 1 14 19.5H5a2.75 2.75 0 0 1-2.75-2.75v-9.5Zm15.75 2.2 2.75-1.83A1.3 1.3 0 0 1 22.75 8.7v6.6a1.3 1.3 0 0 1-2 1.08L18 14.55v-5.1Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidInvitationIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-invitation.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M4.5 4.5h15A2.5 2.5 0 0 1 22 7v2c-3.8 0-3.8 6 0 6v2A2.5 2.5 0 0 1 19.5 19.5h-15A2.5 2.5 0 0 1 2 17v-2c3.8 0 3.8-6 0-6V7a2.5 2.5 0 0 1 2.5-2.5Zm5 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Zm0 5.6c-2.1 0-3.8 1.35-3.8 3.05v.35h7.6v-.35c0-1.7-1.7-3.05-3.8-3.05ZM16.2 9.9a.75.75 0 0 0-.75.75v1.15H14.3a.75.75 0 0 0 0 1.5h1.15v1.15a.75.75 0 0 0 1.5 0V13.3h1.15a.75.75 0 0 0 0-1.5h-1.15v-1.15a.75.75 0 0 0-.75-.75Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidBellIcon({ size = 21, className }) {
+  return (
+    <WorkspaceGlyph file="rf-bell.png" size={size} className={className}>
+      <path d="M12 2a1.1 1.1 0 0 1 1.1 1.1v.58a6.85 6.85 0 0 1 5.75 6.75v3.52l1.34 2.02A1.35 1.35 0 0 1 19.06 18H4.94a1.35 1.35 0 0 1-1.13-2.03l1.34-2.02v-3.52a6.85 6.85 0 0 1 5.75-6.75V3.1A1.1 1.1 0 0 1 12 2ZM9.1 19.45a2.95 2.95 0 0 0 5.8 0H9.1Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidProfileIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-user.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25ZM12 6.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Zm-5.4 10.6a7.72 7.72 0 0 0 10.8 0 6.2 6.2 0 0 0-10.8 0Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidSettingsIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-settings.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M10.25 2.4a1.85 1.85 0 0 1 3.5 0l.37 1.14c.28.1.55.21.81.34l1.08-.55a1.85 1.85 0 0 1 2.46.8l.88 1.52a1.85 1.85 0 0 1-.54 2.54l-.98.7c.03.29.05.59.05.89s-.02.6-.05.89l.98.7a1.85 1.85 0 0 1 .54 2.54l-.88 1.52a1.85 1.85 0 0 1-2.46.8l-1.08-.55c-.26.13-.53.24-.81.34l-.37 1.14a1.85 1.85 0 0 1-3.5 0l-.37-1.14a7.3 7.3 0 0 1-.81-.34l-1.08.55a1.85 1.85 0 0 1-2.46-.8l-.88-1.52a1.85 1.85 0 0 1 .54-2.54l.98-.7A7.2 7.2 0 0 1 6.12 12c0-.3.02-.6.05-.89l-.98-.7a1.85 1.85 0 0 1-.54-2.54l.88-1.52a1.85 1.85 0 0 1 2.46-.8l1.08.55c.26-.13.53-.24.81-.34l.37-1.14ZM12 8.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidSearchIcon({ size = 19, className }) {
+  return (
+    <WorkspaceGlyph file="rf-search.png" size={size} className={className}>
+      <path fillRule="evenodd" clipRule="evenodd" d="M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3ZM5.6 10.75a5.15 5.15 0 1 1 10.3 0 5.15 5.15 0 0 1-10.3 0Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidOverviewIcon({ size = 20, className }) {
+  return (
+    <WorkspaceGlyph file="rf-dashboard.png" size={size} className={className}>
+      <path d="M4.5 3A2.5 2.5 0 0 0 2 5.5v4A2.5 2.5 0 0 0 4.5 12h5A2.5 2.5 0 0 0 12 9.5v-4A2.5 2.5 0 0 0 9.5 3h-5Zm10 0A2.5 2.5 0 0 0 12 5.5v1A2.5 2.5 0 0 0 14.5 9h5A2.5 2.5 0 0 0 22 6.5v-1A2.5 2.5 0 0 0 19.5 3h-5Zm0 8A2.5 2.5 0 0 0 12 13.5v5A2.5 2.5 0 0 0 14.5 21h5a2.5 2.5 0 0 0 2.5-2.5v-5a2.5 2.5 0 0 0-2.5-2.5h-5Zm-10 3A2.5 2.5 0 0 0 2 16.5v2A2.5 2.5 0 0 0 4.5 21h5a2.5 2.5 0 0 0 2.5-2.5v-2A2.5 2.5 0 0 0 9.5 14h-5Z" />
+    </WorkspaceGlyph>
+  );
+}
+function SolidCloseIcon({ size = 19, className }) {
+  return (
+    <WorkspaceGlyph file="rf-close.png" size={size} className={className}>
+      <path d="M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z" />
+    </WorkspaceGlyph>
+  );
+}
+
+function starterTone(title) {
+  const text = title.toLowerCase();
+  if (/join|invite/.test(text)) return 'bg-amber-50 text-amber-600 dark:bg-amber-400/10 dark:text-amber-300';
+  if (/task|deadline|deliverable/.test(text)) return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-300';
+  if (/meeting|schedule/.test(text)) return 'bg-sky-50 text-sky-600 dark:bg-sky-400/10 dark:text-sky-300';
+  if (/idea|topic/.test(text)) return 'bg-orange-50 text-orange-600 dark:bg-orange-400/10 dark:text-orange-300';
+  if (/group|team|member/.test(text)) return 'bg-indigo-50 text-indigo-600 dark:bg-indigo-400/10 dark:text-indigo-300';
+  return 'bg-violet-50 text-violet-600 dark:bg-violet-400/10 dark:text-violet-300';
+}
+
+function StarterIcon({ title, size = 20 }) {
+  const text = title.toLowerCase();
+  const Icon = /join/.test(text) ? SolidKeyIcon : /invite|invitation/.test(text) ? SolidInvitationIcon : /task|deadline|deliverable|complete/.test(text) ? SolidTasksIcon : /meeting|schedule/.test(text) ? SolidVideoIcon : /idea|topic/.test(text) ? SolidIdeasIcon : /lookup|search/.test(text) ? SolidSearchIcon : /create|new/.test(text) && /project|workspace/.test(text) ? SolidProjectNewIcon : /group|team|member|student/.test(text) ? SolidGroupsIcon : /notification|activity/.test(text) ? SolidBellIcon : /profile/.test(text) ? SolidProfileIcon : /permission|settings/.test(text) ? SolidSettingsIcon : /overview/.test(text) ? SolidOverviewIcon : /project|workspace|submission|draft|review/.test(text) ? SolidProjectsIcon : FileText;
+  return <Icon size={size} />;
+}
+
 function Mark({ size = 40, className = '' }) {
   return (
     <span
@@ -490,6 +643,34 @@ function IconButton({ className = '', ...props }) {
 }
 
 const composerReset = `
+.rf-chat-glyph { grid-template:100% / 100%; pointer-events:none; }
+.rf-chat-glyph-source,.rf-chat-glyph-mask,.rf-chat-glyph-fallback { grid-area:1 / 1; width:100%; height:100%; pointer-events:none; }
+.rf-chat-glyph-source { opacity:0; object-fit:contain; }
+.rf-chat-glyph-mask { background:currentColor; -webkit-mask:var(--rf-workspace-icon-url) center / contain no-repeat; mask:var(--rf-workspace-icon-url) center / contain no-repeat; }
+@supports not ((mask-image: url("x")) or (-webkit-mask-image: url("x"))) { .rf-chat-glyph-mask {display:none;} .rf-chat-glyph[data-ready="true"] > .rf-chat-glyph-source {opacity:1;} .dark .rf-chat-glyph[data-ready="true"] > .rf-chat-glyph-source {filter:grayscale(1) brightness(2.1);} }
+
+  .rf-ai-panel {
+    transition: opacity 220ms ease, transform 280ms cubic-bezier(.22,1,.36,1), visibility 280ms;
+    transform: translate3d(0, 14px, 0) scale(.985);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .rf-ai-panel[data-open="true"] {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 220ms ease, transform 280ms cubic-bezier(.22,1,.36,1), visibility 0s;
+  }
+  @media (min-width: 1024px) {
+    .rf-ai-panel { transform: translate3d(0, 8px, 0) scale(.97); }
+    .rf-ai-panel[data-open="true"] { transform: translate3d(0,0,0) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rf-ai-panel, .rf-ai-panel[data-open="true"] { transition: none; transform: none; }
+  }
+
   .rf-ai-composer textarea,
   .rf-ai-composer textarea:focus,
   .rf-ai-composer textarea:focus-visible {
@@ -627,6 +808,18 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
   const [copiedIndex, setCopiedIndex] = useState(null);
   const copyTimeout = useRef(null);
   const [suggestionCycle, setSuggestionCycle] = useState(-1);
+  const [refreshingStarters, setRefreshingStarters] = useState(false);
+  const starterRefreshTimer = useRef(null);
+  useEffect(() => () => window.clearTimeout(starterRefreshTimer.current), []);
+  const refreshStarters = useCallback(() => {
+    if (starterRefreshTimer.current !== null) return;
+    setRefreshingStarters(true);
+    starterRefreshTimer.current = window.setTimeout(() => {
+      starterRefreshTimer.current = null;
+      setSuggestionCycle((cycle) => Math.max(0, cycle) + 1);
+      setRefreshingStarters(false);
+    }, 420);
+  }, []);
   const openRef = useRef(false);
   const [completion, setCompletion] = useState('');
   const [hasUnreadResult, setHasUnreadResult] = useState(false);
@@ -742,8 +935,8 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
 
   useEffect(() => {
     if (!open || !window.matchMedia('(min-width: 1024px)').matches) return undefined;
-    const frame = requestAnimationFrame(() => composer.current?.focus());
-    return () => cancelAnimationFrame(frame);
+    const timer = window.setTimeout(() => composer.current?.focus({ preventScroll: true }), 290);
+    return () => window.clearTimeout(timer);
   }, [open, expanded]);
 
   useEffect(() => {
@@ -781,6 +974,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
   useLayoutEffect(() => {
     const node = transcript.current;
     if (!node || !open) return;
+    if (!messages.length) { node.scrollTop = 0; return; }
     const last = node.querySelector('[data-rf-last-message="true"]');
     const lastIsAssistant = messages[messages.length - 1]?.role === 'assistant';
 
@@ -1763,7 +1957,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
     ? 'lg:h-[min(46rem,calc(100dvh_-_7rem))] lg:w-[40rem]'
     : 'lg:h-[min(40rem,calc(100dvh_-_7rem))] lg:w-[32rem]';
 
-  const panelPosition = `fixed inset-x-2.5 bottom-[var(--rf-chat-bottom)] max-h-[calc(100dvh_-_var(--rf-chat-bottom)_-_0.75rem)] h-[min(36rem,calc(100dvh_-_var(--rf-chat-bottom)_-_0.75rem))] w-auto origin-bottom sm:inset-x-auto sm:right-5 sm:w-[min(30rem,calc(100vw_-_2rem))] lg:absolute lg:bottom-[4.5rem] lg:right-0 lg:max-h-none lg:origin-bottom-right ${desktopSizeClasses}`;
+  const panelPosition = `fixed inset-x-3 bottom-[var(--rf-chat-bottom)] max-h-[calc(100dvh_-_var(--rf-chat-bottom)_-_1rem)] h-[min(80dvh,38rem,calc(100dvh_-_var(--rf-chat-bottom)_-_1rem))] w-auto origin-bottom sm:inset-x-auto sm:right-5 sm:w-[min(30rem,calc(100vw_-_2rem))] lg:absolute lg:bottom-[4.5rem] lg:right-0 lg:max-h-none lg:origin-bottom-right ${desktopSizeClasses}`;
 
   function toggleOpen() {
     if (open) {
@@ -1773,7 +1967,6 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
 
     setCompletion('');
     setHasUnreadResult(false);
-    setSuggestionCycle((cycle) => cycle + 1);
     openRef.current = true;
     setOpen(true);
   }
@@ -1875,12 +2068,9 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         role="dialog"
         aria-label="ResearchFlow AI"
         aria-hidden={!open}
+        data-open={open}
         onKeyDown={(event) => { if (event.key === 'Escape') close(); }}
-        className={`${panelPosition} z-[60] isolate flex flex-col overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.28)] transition-[opacity,transform,visibility,width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity] motion-reduce:transition-none sm:rounded-[30px] dark:border-[#34343c] dark:bg-[#19191d] dark:text-zinc-100 dark:shadow-[0_28px_70px_-14px_rgba(0,0,0,0.75)] ${
-          open
-            ? 'pointer-events-auto visible translate-y-0 scale-100 opacity-100'
-            : 'pointer-events-none invisible translate-y-4 scale-[0.96] opacity-0'
-        }`}
+        className={`${panelPosition} z-[60] isolate flex flex-col overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.28)] rf-ai-panel sm:rounded-[30px] dark:border-[#34343c] dark:bg-[#19191d] dark:text-zinc-100 dark:shadow-[0_28px_70px_-14px_rgba(0,0,0,0.75)]`}
       >
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-200/80 bg-white px-3.5 py-2.5 sm:gap-3 sm:px-4 sm:py-3.5 dark:border-zinc-800 dark:bg-[#19191d]">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -1934,7 +2124,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
               {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             </IconButton>
             <IconButton aria-label="Minimize assistant" title="Minimize (keeps AI running)" onClick={() => close()}>
-              <X size={16} className="sm:h-[17px] sm:w-[17px]" />
+              <SolidCloseIcon size={16} className="sm:h-[17px] sm:w-[17px]" />
             </IconButton>
           </div>
         </header>
@@ -1948,52 +2138,35 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
           className="min-h-0 flex-1 space-y-3.5 overflow-x-hidden overflow-y-auto overscroll-contain px-3.5 py-3.5 [scrollbar-width:thin] sm:space-y-4 sm:px-4 sm:py-4 dark:bg-[#19191d]"
         >
           {messages.length === 0 && (
-            <div className="flex flex-col gap-3 py-0.5">
-              <div className="hidden space-y-1.5 rounded-3xl border border-zinc-200/80 bg-zinc-50/90 p-3.5 lg:block dark:border-[#2e2e36] dark:bg-[#222228]">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                  <Sparkles size={14} className="text-violet-600 dark:text-violet-400" />
-                  <span>How can I help?</span>
-                </div>
-                <p className="text-[12.5px] leading-5 text-zinc-600 dark:text-zinc-300">
-                  Ask about your projects, tasks, or forms in English or Hindi.
-                </p>
+            <div className="flex flex-col gap-3 px-0.5 py-0 sm:gap-5 sm:py-2">
+              <div className="flex flex-col items-center gap-0 bg-transparent px-2 py-3 text-center sm:py-3">
+                <Mark size={38} />
+                <div className="min-w-0"><h2 className="mt-2 text-base sm:mt-3 sm:text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">How can I help?</h2>
+                <p className="mx-auto mt-1 max-w-[260px] text-xs leading-5 text-zinc-500 dark:text-zinc-400">Manage your research, projects and tasks.</p></div>
               </div>
-
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between px-1">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-zinc-500 dark:text-zinc-400">
-                    Suggested actions
-                  </h3>
+                  <h3 className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">Quick actions</h3>
                   <button
                     type="button"
-                    onClick={() => setSuggestionCycle((c) => c + 1)}
-                    className="inline-flex items-center gap-1 rounded-full border border-transparent px-2.5 py-1 text-[11px] font-medium text-zinc-500 transition-colors hover:border-zinc-200 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-[#26262d] dark:hover:text-white"
+                    onClick={refreshStarters}
+                    disabled={refreshingStarters}
+                    aria-label="Refresh suggested actions"
+                    aria-busy={refreshingStarters}
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-zinc-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 dark:text-zinc-400"
                   >
-                    <RefreshCw size={11} />
-                    <span>Refresh</span>
+                    <RunningRabbit size={26} running={refreshingStarters} />
                   </button>
                 </div>
-
-                <div className="grid gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {starters.map((item) => (
-                    <button
-                      key={item.prompt}
-                      type="button"
-                      onClick={() => send(item.prompt)}
-                      disabled={busy || listening || transcribing || submittingGroup || deletingProject || applyingUiPlan}
-                      className="group flex min-h-12 w-full items-center justify-between gap-2.5 rounded-2xl border border-zinc-200/80 bg-white px-3.5 py-2.5 text-left transition-all hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 disabled:opacity-50 dark:border-zinc-800 dark:bg-[#222228] dark:hover:border-zinc-700 dark:hover:bg-[#2a2a31]"
-                    >
+                    <button key={item.prompt} type="button" onClick={() => send(item.prompt)} disabled={busy || listening || transcribing || submittingGroup || deletingProject || applyingUiPlan} className="relative flex min-w-0 items-center gap-2 rounded-[22px] sm:flex-col sm:items-start sm:gap-1.5 !border-0 !shadow-none bg-zinc-50 p-2.5 sm:p-3 text-left touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 disabled:opacity-50 dark:bg-[#222228] sm:rounded-[34px]">
+                      <span className={`grid h-8 w-8 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-full ${starterTone(item.title)}`}><StarterIcon title={item.title} size={20} /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-semibold leading-5 text-zinc-900 dark:text-zinc-100">
-                          {item.title}
-                        </p>
-                        <p className="truncate text-[11.5px] leading-4 text-zinc-500 dark:text-zinc-400">
-                          {item.detail}
-                        </p>
+                        <p className="break-words text-xs font-semibold leading-4 text-zinc-900 dark:text-zinc-100">{item.title}</p>
+                        <p className="mt-0.5 hidden sm:block break-words text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">{item.detail}</p>
                       </div>
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-500 transition-colors group-hover:bg-zinc-200 group-hover:text-zinc-900 dark:bg-[#2e2e36] dark:text-zinc-300 dark:group-hover:bg-[#3a3a44] dark:group-hover:text-white">
-                        <ArrowUpRight aria-hidden="true" size={14} />
-                      </span>
+                      <ArrowUpRight size={13} className="hidden sm:block absolute right-3 top-3 shrink-0 text-zinc-400" aria-hidden="true" />
                     </button>
                   ))}
                 </div>
@@ -2056,24 +2229,12 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
           })}
 
           {busy && (
-            <div role="status" className="flex flex-col items-start">
-              <div className="mb-1.5 flex items-center gap-2 px-0.5">
-                <Mark size={20} />
-                <span className="text-[11.5px] font-medium text-zinc-500 dark:text-zinc-300">
-                  Thinking…
-                </span>
+            <div role="status" aria-live="polite" aria-label="Generating response" className="flex items-center gap-2 px-1 py-2">
+              <div aria-hidden="true" className="grid h-9 w-11 shrink-0 place-items-center">
+                <RunningRabbit size={34} running={true} />
               </div>
-              <span
-                aria-hidden="true"
-                className="flex items-center gap-1.5 rounded-[22px] rounded-tl-md border border-zinc-200/80 bg-zinc-50 px-4 py-3.5 dark:border-zinc-800 dark:bg-[#222228]"
-              >
-                {[0, 150, 300].map((delay) => (
-                  <span
-                    key={delay}
-                    style={{ animationDelay: `${delay}ms` }}
-                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-violet-500/80 motion-reduce:animate-none dark:bg-violet-400"
-                  />
-                ))}
+              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                Thinking…
               </span>
             </div>
           )}
@@ -2093,6 +2254,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
                   disabled={listening || transcribing || deletingProject || submittingGroup || applyingUiPlan}
                   className="inline-flex shrink-0 items-center gap-1 rounded-full border border-zinc-200/90 bg-white px-3 py-1.5 text-[11.5px] font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-[#24242a] dark:text-zinc-200 dark:hover:bg-[#2e2e36]"
                 >
+                  <StarterIcon title={item.title} size={14} />
                   <span>{item.title}</span>
                   <ArrowUpRight size={11.5} className="text-zinc-400" />
                 </button>
@@ -2238,22 +2400,23 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
         )}
 
         <form
-          className="shrink-0 space-y-2 border-t border-zinc-100 bg-white px-3.5 pb-3.5 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3 dark:border-zinc-800 dark:bg-[#19191d]"
+          className="shrink-0 space-y-1.5 border-t border-zinc-100 bg-white px-3 pb-2.5 pt-2 sm:px-4 sm:pb-4 sm:pt-3 dark:border-zinc-800 dark:bg-[#19191d]"
           onSubmit={(event) => { event.preventDefault(); send(input); }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
-              aria-pressed={workflowMode}
+              role="switch"
+              aria-checked={workflowMode}
               disabled={Boolean(workflowStatus) || busy || applyingUiPlan || uiPlan !== null}
               onClick={() => { if (workflowMode) setShareDraftValues(false); setWorkflowMode((value) => !value); }}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+              className={`inline-flex min-h-8 items-center gap-2 rounded-full border-0 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 disabled:opacity-50 ${
                 workflowMode
                   ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-300'
-                  : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-[#24242a]'
+                  : 'border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
               }`}
             >
-              <Sparkles size={13} /> Workflow {workflowMode ? 'on' : 'off'}
+              <Sparkles size={13} /> Workflow <span aria-hidden="true" className={`relative inline-block h-5 w-9 shrink-0 rounded-full transition-colors ${workflowMode ? 'bg-violet-600' : 'bg-zinc-300 dark:bg-zinc-600'}`}><span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform duration-200 motion-reduce:transition-none ${workflowMode ? 'translate-x-4' : 'translate-x-0'}`} /></span>
             </button>
             {workflowStatus && (
               <button
@@ -2289,7 +2452,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
             </p>
           )}
 
-          <div className="rf-ai-composer overflow-hidden rounded-[24px] border border-zinc-200 bg-zinc-50/90 transition-[background-color,border-color,box-shadow] duration-150 focus-within:border-violet-400/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-violet-500/10 dark:border-zinc-700/80 dark:bg-[#24242a] dark:focus-within:border-violet-400/60 dark:focus-within:bg-[#282830]">
+          <div className="rf-ai-composer overflow-hidden rounded-[20px] border border-zinc-200 bg-white transition-[background-color,border-color,box-shadow] duration-150 focus-within:border-violet-400/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-violet-500/10 dark:border-zinc-700/80 dark:bg-[#24242a] dark:focus-within:border-violet-400/60 dark:focus-within:bg-[#282830]">
             <textarea
               ref={composer}
               value={input}
@@ -2297,7 +2460,7 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
               maxLength={2000}
               rows={1}
               aria-label="Your message"
-              placeholder="Ask ResearchFlow anything…"
+              placeholder="Ask anything…"
               disabled={busy || submittingGroup || deletingProject || applyingUiPlan}
               readOnly={listening || transcribing}
               onKeyDown={(event) => {
@@ -2306,9 +2469,9 @@ export default function ResearchFlowChat({ workspace, mobileNav = false, dockOnD
                   send(input);
                 }
               }}
-              className="block max-h-[148px] min-h-[2.75rem] w-full resize-none whitespace-pre-wrap px-4 pb-1 pt-3 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 sm:min-h-[2.85rem] sm:text-[13.5px] sm:leading-6 dark:text-white dark:placeholder:text-zinc-400"
+              className="block max-h-[148px] min-h-[2.25rem] w-full resize-none whitespace-pre-wrap px-4 pb-1 pt-3 text-[15px] leading-5 text-zinc-900 placeholder:text-zinc-400 sm:min-h-[2.85rem] sm:text-[13.5px] sm:leading-6 dark:text-white dark:placeholder:text-zinc-400"
             />
-            <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5 pt-1">
+            <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5 pt-1">
               <div className="flex items-center gap-1">
                 <button
                   type="button"

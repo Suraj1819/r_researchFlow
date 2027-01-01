@@ -76,13 +76,13 @@ const dashboardStyles = `
     min-inline-size: 0;
     box-sizing: border-box;
     container: student-dashboard / inline-size;
-    padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
+    padding-inline: clamp(0.45rem, 1.2%, 1.25rem);
     overflow-wrap: break-word;
     word-break: normal;
   }
-  .student-dashboard { --dash-card-radius: 26px; --dash-inner-radius: 22px; }
+  .student-dashboard { --dash-card-radius: 28px; --dash-inner-radius: 20px; }
   @media (min-width: 640px) {
-    .student-dashboard { --dash-card-radius: 32px; --dash-inner-radius: 26px; }
+    .student-dashboard { --dash-card-radius: 34px; --dash-inner-radius: 24px; }
   }
   .student-dashboard :is(.dash-card,.dash-panel) {
     border-radius: var(--dash-card-radius);
@@ -114,8 +114,8 @@ const dashboardStyles = `
     font-variant-numeric: tabular-nums;
   }
   .dark .dash-rabbit-button { --dash-rabbit-eye: #27272a; }
-  .dash-rabbit-button.dash-rabbit-retry { --dash-rabbit-eye: #3d5875; }
-  .dark .dash-rabbit-button.dash-rabbit-retry { --dash-rabbit-eye: #4b6582; }
+  .dash-rabbit-button.dash-rabbit-retry { --dash-rabbit-eye: #18181b; }
+  .dark .dash-rabbit-button.dash-rabbit-retry { --dash-rabbit-eye: #e4e4e7; }
   .dash-loading-layout {
     display:flex; flex-direction:column; gap:.75rem; width:100%; min-width:0;
     min-height:0; overflow:hidden;
@@ -217,7 +217,7 @@ const dashboardStyles = `
     .dash-workspace-toolbar { flex-direction:column; align-items:stretch; }
     .dash-workspace-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
     .dash-workspace-filters > button { width:100%; padding-inline:.25rem; }
-    .dash-workspace-toolbar > label { width:100%; min-width:0; }
+    .dash-workspace-toolbar > div:last-child { width:100%; min-width:0; }
   }
   .dash-view-tools { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.5rem; max-width:100%; }
   @container dash-recent (min-width:58rem) {
@@ -246,7 +246,7 @@ const dashboardStyles = `
   }
   @container dash-recent (min-width:54rem) {
     .dash-project-grid:has(> :nth-child(3)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
-    .dash-project-grid:has(> :nth-child(3)) > :last-child:nth-child(3n + 1) { grid-column:2; }
+    .dash-project-grid:has(> :nth-child(3)) > :last-child:nth-child(3n + 1) { grid-column:auto; }
   }
   @container student-dashboard (min-width:48rem) {
     .dash-primary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -367,7 +367,7 @@ const dashboardStyles = `
     .dash-group-preview-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
     .dash-group-preview-grid:has(> :nth-child(2):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .dash-group-preview-grid > :only-child { grid-column:1 / -1; }
-    .dash-group-preview-grid:has(> :nth-child(4)) > :last-child:nth-child(3n + 1) { grid-column:2; }
+    .dash-group-preview-grid:has(> :nth-child(4)) > :last-child:nth-child(3n + 1) { grid-column:auto; }
   }
   @container student-dashboard (min-width:44rem) {
     .dash-module-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -407,17 +407,266 @@ const dashboardStyles = `
     .student-dashboard .dash-idea-number { grid-column:3; grid-row:1; }
     .student-dashboard .dash-idea-card { border-radius:var(--dash-card-radius); }
   }
+
+  /* Projects-style results: no nested outer card, distinct white surfaces. */
+  .student-dashboard :is(.dash-recent-projects,.dash-group-preview) {
+    background:transparent; border:0; overflow:visible;
+  }
+  .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-header {
+    border:0; padding:.25rem .25rem .75rem; align-items:center;
+  }
+  .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-body { padding:0; }
+  .student-dashboard :is(.dash-project-card,.dash-group-card,.dash-list-row) {
+    border-color:#e4e4e7; box-shadow:none;
+    transition:none;
+  }
+  .dark .student-dashboard :is(.dash-project-card,.dash-group-card,.dash-list-row) { border-color:#3f3f46; }
+  .student-dashboard .dash-project-card .dash-project-head,
+  .student-dashboard .dash-group-card .dash-group-head { min-height:0; }
+  .student-dashboard .dash-project-card .dash-detail-row { padding:.4rem 0; }
+  .student-dashboard .dash-group-card { min-height:0; }
+  .student-dashboard .dash-group-card .dash-group-approvals { min-height:0; }
+  .student-dashboard .dash-section-header > :first-child { flex:1 1 10rem; }
+  .student-dashboard .dash-section-header > :last-child { min-width:0; }
+  .student-dashboard .dash-group-list-core .dash-list-actions { display:flex; flex-wrap:wrap; }
+  .student-dashboard .dash-group-list-core .dash-list-actions > :is(a,button,span) { flex:1 1 auto; width:auto; }
+  .student-dashboard .dash-group-footer > :is(button,a,span) { min-height:40px; }
+  .student-dashboard .dash-list-view { gap:.75rem; }
+  .student-dashboard .dash-loading-layout { min-height:clamp(260px,55dvh,560px); overflow:visible; }
+  .student-dashboard .dash-loading-card { min-height:180px; }
+  .student-dashboard .dash-idea-card { border-radius:var(--dash-inner-radius); }
+  .student-dashboard .dash-inbox-card { padding:.875rem; }
+  .student-dashboard .dash-list-main h3 { font-weight:700; font-size:.875rem; }
+  .student-dashboard .dash-list-row .dash-list-actions { padding-top:.5rem; }
+  .student-dashboard .dash-view-tools { gap:.4rem; }
+  .student-dashboard .dash-project-grid > :only-child,
+  .student-dashboard .dash-group-preview-grid > :only-child { grid-column:auto; }
+  .student-dashboard .dash-project-grid > :last-child:nth-child(odd):not(:only-child),
+  .student-dashboard .dash-group-preview-grid > :last-child:nth-child(odd):not(:only-child) { width:auto; justify-self:stretch; }
+  @container dash-recent (min-width:36rem) {
+    .student-dashboard .dash-project-grid > :last-child:nth-child(odd):not(:only-child) { grid-column:auto; }
+  }
+  @container dash-groups (min-width:42rem) {
+    .student-dashboard .dash-group-preview-grid > :last-child:nth-child(odd):not(:only-child) { grid-column:auto; }
+  }
+  @container dash-recent (min-width:58rem) {
+    .student-dashboard .dash-project-list-row { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto; padding:.875rem 1rem; gap:.875rem; }
+    .student-dashboard .dash-project-list-row .dash-list-actions { padding:0; }
+  }
+  @container student-dashboard (max-width:36rem) {
+    .student-dashboard { --dash-card-radius:24px; --dash-inner-radius:18px; }
+    .student-dashboard .dash-header-actions { gap:.4rem; }
+    .student-dashboard .dash-header-actions > :is(a,button) { min-height:40px; }
+    .student-dashboard .dash-section-header { gap:.625rem; padding:.75rem; }
+    .student-dashboard .dash-section-body { padding:.75rem; }
+    .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-header { padding:.25rem .125rem .65rem; }
+    .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-body { padding:0; }
+    .student-dashboard :is(.dash-recent-projects,.dash-group-preview) .dash-section-header > :last-child { width:100%; }
+    .student-dashboard .dash-view-tools { justify-content:flex-end; flex-wrap:wrap; }
+    .student-dashboard .dash-list-row { padding:.75rem; gap:.5rem; }
+    .student-dashboard .dash-list-row .dash-list-main { gap:.625rem; }
+    .student-dashboard .dash-list-row .dash-list-meta { gap:.4rem; }
+    .student-dashboard .dash-list-row .dash-list-actions { gap:.4rem; }
+    .student-dashboard .dash-project-card .dash-project-head { padding:.75rem; }
+    .student-dashboard .dash-workspace-toolbar { gap:.6rem; }
+    .student-dashboard .dash-workspace-toolbar > div:last-child { order:-1; }
+    .student-dashboard .dash-workspace-filters > button { min-height:36px; }
+    .student-dashboard .dash-group-list-core { gap:.5rem; }
+    .student-dashboard .dash-grid-2,.student-dashboard .dash-primary-grid,.student-dashboard .dash-module-grid { gap:.75rem; }
+    .student-dashboard .dashboard-stat-track .dash-metric { padding:.65rem .5rem; gap:.4rem; }
+  }
+
+
+  /* Compact, one-row workspace controls — same layout at phone and desktop widths. */
+  .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-header {
+    display:flex; flex-wrap:nowrap; align-items:center; gap:.5rem; padding:.25rem .125rem .625rem;
+  }
+  .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-header > :first-child {
+    flex:1 1 auto; min-width:0; gap:.55rem;
+  }
+  .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-header > :last-child {
+    flex:0 0 auto; width:auto; max-width:max-content;
+  }
+  .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-header h2 { line-height:1.25; }
+  .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-header p { line-height:1.25; }
+  .student-dashboard .dash-section-link { white-space:nowrap; min-height:36px; }
+  .student-dashboard .dash-workspace-controls {
+    position:relative; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:.375rem; overflow:visible;
+  }
+  .student-dashboard .dash-workspace-search { min-height:38px; }
+  .student-dashboard .dash-workspace-search input { min-height:36px; }
+  .student-dashboard .dash-filter-trigger { min-height:38px; white-space:nowrap; }
+  .student-dashboard .dash-workspace-filter { min-width:0; }
+  .student-dashboard .dash-workspace-filter-menu {
+    position:absolute; z-index:40; inset-inline-end:0; top:calc(100% + 6px); width:min(252px,100%);
+    max-height:min(360px,65vh); overflow-y:auto; overscroll-behavior:contain;
+  }
+  .student-dashboard .dash-layout-switch { min-height:38px; }
+  .student-dashboard .dash-view-tools { flex-wrap:nowrap; gap:.25rem; }
+  @container student-dashboard (max-width:36rem) {
+    .student-dashboard .dash-workspace-controls { gap:.3rem; }
+    .student-dashboard .dash-workspace-search { padding-inline:.625rem; gap:.4rem; }
+    .student-dashboard .dash-workspace-search input { font-size:16px; }
+    .student-dashboard .dash-filter-trigger { width:38px; padding:0; }
+    .student-dashboard :is(.dash-filter-label,.dash-filter-chevron) { display:none; }
+    .student-dashboard .dash-layout-option { width:33px; }
+    .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-header .dash-icon { width:32px; height:32px; }
+    .student-dashboard :is(.dash-recent-projects,.dash-group-preview) > .dash-section-header h2 { font-size:.9375rem; }
+    .student-dashboard .dash-group-preview > .dash-section-header .dash-section-link { padding-inline:.25rem; }
+  }
+
+  @media(max-width:639px){ .dash-group-preview .groups-row-actions .groups-submission-buttons {display:flex;flex-wrap:nowrap;gap:8px;} .dash-group-preview .groups-row-actions .groups-submission-buttons > * {min-width:0;flex:1 1 auto;white-space:normal; height:auto;min-height:40px;padding:8px 10px;} .dash-group-preview .groups-row-actions .groups-submission-buttons > span {flex:0 1 auto;} }
+  .groups-list { display:flex; flex-direction:column; gap:12px; }
+  .groups-row-actions { min-width: 0; max-width:100%; }
+  .groups-row-actions .groups-submission-buttons { display:flex; flex-wrap:wrap; }
+  .groups-row-actions .groups-submission-buttons > * { width:auto; }
+  .groups-row-actions > a { width:auto; }
+  @media(max-width:639px){ .groups-row-actions { width:100%; } .groups-row-actions > a { width:100%; } }
+  .groups-list-row { display:grid; gap:12px; padding:14px 18px; align-items:center; }
+  .groups-list-actions { min-width:0; }
+  @container dash-groups (min-width: 60rem) { .groups-list-row { grid-template-columns:minmax(180px,1fr) minmax(280px,1.7fr) minmax(150px,auto); } }
+  .groups-list-row, .groups-detail-card { animation: groupsReveal 380ms ease both; }
+  @keyframes groupsReveal { from {opacity:0; transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
+  .groups-summary {display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 380ms ease,opacity 300ms,visibility 380ms;}
+  .groups-summary[data-open="true"] {grid-template-rows:1fr;opacity:1;visibility:visible;}
+  .groups-summary > div {overflow:hidden;min-height:0;}
+  .groups-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  @container dash-groups (min-width: 38rem) {
+    .groups-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container dash-groups (min-width: 60rem) {
+    .groups-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+
+  .groups-detail-card { container: group-card / inline-size; }
+  .groups-card-header { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .groups-card-header > :first-child { flex: 1 1 145px; }
+  .groups-card-header > :last-child { margin-inline-start: auto; }
+  .groups-approval-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 12px; }
+  .groups-approval-row > dd { display: flex; justify-content: flex-end; margin: 0; }
+  @container group-card (max-width: 17rem) {
+    .groups-approval-row { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    .groups-approval-row > dd { justify-content: flex-start; }
+  }
+  .groups-submission-buttons { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  @container group-card (min-width: 22rem) {
+    .groups-submission-buttons { grid-template-columns: repeat(2,minmax(0, 1fr)); }
+  }
+  @container group-card (max-width: 22rem) {
+    .groups-card-header { flex-wrap: nowrap; align-items: flex-start; gap: 8px; }
+    .groups-card-header > :first-child { flex: 1 1 0; }
+    .groups-card-header > :last-child { flex: 0 1 auto; max-inline-size: 42%; }
+  }
+
+  /* Same reference geometry, scoped to dashboard group results. */
+  .student-dashboard .dash-group-preview .groups-card { border-radius:28px; min-width:0; }
+  @media (min-width:640px) { .student-dashboard .dash-group-preview .groups-card { border-radius:34px; } }
+  .student-dashboard .dash-group-preview .groups-grid { align-items:stretch; }
+  @container dash-groups (max-width:59.99rem) {
+    .student-dashboard .groups-reference-list-item { flex-direction:column; align-items:stretch; }
+    .student-dashboard .groups-reference-list-content { flex-direction:column; align-items:stretch; }
+    .student-dashboard .groups-reference-list-item .groups-row-actions { border-top:1px solid #f4f4f5; padding-top:.5rem; }
+    .dark .student-dashboard .groups-reference-list-item .groups-row-actions { border-top-color:#27272a; }
+  }
+  @container dash-groups (max-width:24rem) {
+    .student-dashboard .groups-row-actions .groups-submission-buttons { flex-wrap:wrap; }
+    .student-dashboard .groups-row-actions .groups-submission-buttons > * { white-space:normal; }
+  }
+
+
+  /* Exact project page card/list spacing, scoped to the dashboard workspace. */
+  .student-dashboard .dash-reference-project-card { border-radius:28px; min-inline-size:0; }
+  @media (min-width:640px) { .student-dashboard .dash-reference-project-card { border-radius:34px; } }
+  .dash-reference-project-list { display:flex; flex-direction:column; gap:12px; }
+  .dash-reference-project-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-items:stretch; }
+  @container dash-recent (min-width:38rem) { .dash-reference-project-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @container dash-recent (min-width:60rem) { .dash-reference-project-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @container dash-recent (min-width:56rem) {
+    .student-dashboard .dash-reference-project-row { flex-direction:row; align-items:center; }
+    .student-dashboard .dash-reference-project-meta { flex:0 1 auto; justify-content:flex-end; }
+  }
+  @container dash-recent (max-width:55.99rem) {
+    .student-dashboard .dash-reference-project-actions { width:100%; border-top:1px solid #f4f4f5; padding-top:.5rem; }
+    .dark .student-dashboard .dash-reference-project-actions { border-top-color:#3f3f46; }
+  }
+  .student-dashboard .dash-reference-project-footer > :last-child,
+  .student-dashboard .dash-reference-project-actions > :last-child { margin-inline-start:auto; }
+  @container dash-recent (max-width:20rem) {
+    .student-dashboard .dash-reference-project-footer { padding-inline:.75rem; }
+    .student-dashboard .dash-reference-project-actions > button { max-width:calc(100% - 76px); }
+  }
+
+
+  /* All dashboard modules share the Projects/Groups flat surface system. */
+  .student-dashboard .dash-primary-grid, .student-dashboard .dash-module-grid { align-items:start; gap:1rem; }
+  .student-dashboard .dash-flat-module { container:dash-module / inline-size; background:transparent; border:0; box-shadow:none; overflow:visible; align-self:start; }
+  .student-dashboard .dash-flat-module > .dash-section-header { background:transparent; border:0; padding:.25rem .125rem .625rem; align-items:center; flex-wrap:nowrap; gap:.5rem; }
+  .student-dashboard .dash-flat-module > .dash-section-header > :first-child { flex:1 1 auto; min-width:0; gap:.55rem; }
+  .student-dashboard .dash-flat-module > .dash-section-header > :last-child:not(:first-child) { flex:0 0 auto; max-width:max-content; }
+  .student-dashboard .dash-flat-module > .dash-section-header h2 { line-height:1.25; }
+  .student-dashboard .dash-flat-module > .dash-section-header p { line-height:1.3; }
+  .student-dashboard .dash-flat-module > .dash-section-body { padding:0; }
+  .student-dashboard .dash-module-actions { display:flex; align-items:center; gap:.25rem; flex-shrink:0; }
+  .student-dashboard .dash-module-surface,
+  .student-dashboard .dash-flat-module :is(.dash-inner-card,.dash-preview-card) { border:0; border-radius:28px; box-shadow:none; background:#fff; min-width:0; }
+  .dark .student-dashboard .dash-flat-module :is(.dash-inner-card,.dash-preview-card),
+  .dark .student-dashboard .dash-module-surface { background:#18181b; }
+  .student-dashboard .dash-flat-module .dash-module-surface { min-height:0; }
+  .student-dashboard .dash-module-list { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .student-dashboard .dash-module-cards { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-items:stretch; }
+  .student-dashboard .dash-module-cards > * { min-width:0; }
+  .student-dashboard .dash-flat-module .dash-idea-total { border-radius:28px; }
+  .student-dashboard .dash-flat-module .dash-inbox-card { padding:1rem; }
+  .student-dashboard .dash-flat-module .dash-inbox-head { padding-bottom:.75rem; margin-bottom:.125rem; border-bottom:1px solid #f4f4f5; }
+  .dark .student-dashboard .dash-flat-module .dash-inbox-head { border-bottom-color:#3f3f46; }
+  .student-dashboard .dash-flat-module .dash-task-filters > button { min-width:0; padding-inline:.25rem; min-height:36px; white-space:nowrap; }
+  .student-dashboard .dash-analytics :is(.dash-desktop-grid,.dash-status-grid) { align-items:start; gap:1rem; }
+  .student-dashboard .dash-analytics :is(.dash-panel,.dash-desktop-grid > article) { border:0; box-shadow:none; }
+  .student-dashboard .dashboard-insights { border:0; gap:.75rem; }
+  .student-dashboard .dashboard-insights .insight-cell { border:0; border-radius:24px; background:#fff; }
+  .dark .student-dashboard .dashboard-insights .insight-cell { background:#18181b; }
+  .student-dashboard .dashboard-insights .insight-content { border-radius:inherit; }
+  @media (min-width:640px) {
+    .student-dashboard .dash-module-surface,.student-dashboard .dash-flat-module :is(.dash-inner-card,.dash-preview-card) { border-radius:34px; }
+  }
+  @container dash-module (min-width:30rem) {
+    .student-dashboard .dash-flat-module .dash-idea-total { grid-template-columns:auto minmax(0,1fr) auto; }
+    .student-dashboard .dash-flat-module .dash-idea-counts { grid-column:2; grid-row:1; }
+    .student-dashboard .dash-flat-module .dash-idea-number { grid-column:3; grid-row:1; }
+  }
+  @container dash-module (min-width:34rem) { .student-dashboard .dash-module-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @container dash-module (max-width:28rem) {
+    .student-dashboard .dash-flat-module > .dash-section-header h2 { font-size:.9375rem; }
+    .student-dashboard .dash-flat-module > .dash-section-header .dash-icon { width:32px; height:32px; }
+    .student-dashboard .dash-module-actions .dash-layout-option { width:31px; }
+    .student-dashboard .dash-module-actions .dash-section-link { padding-inline:.25rem; }
+    .student-dashboard .dash-task-list-row { gap:.5rem; }
+  }
+  @container dash-module (max-width:19rem) {
+    .student-dashboard .dash-flat-module > .dash-section-header { flex-wrap:wrap; }
+    .student-dashboard .dash-flat-module > .dash-section-header > :last-child:not(:first-child) { margin-inline-start:auto; }
+  }
+  @container student-dashboard (min-width:68rem) {
+    .student-dashboard .dash-status-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .student-dashboard .dash-status-grid > :last-child { grid-column:auto; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .student-dashboard * { animation-duration:0.01ms !important; transition-duration:0.01ms !important; transition-delay:0ms !important; }
   }
 `;
 
 /* -------------------------------------------------------
-   Matte-Gray Surface Tokens (Workspace Consistent)
+   ResearchFlow Projects — shared visual tokens
 ------------------------------------------------------- */
 
 const card =
-  'dash-card min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(24,24,27,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
+  'dash-card min-w-0 rounded-[28px] border border-zinc-200 bg-white shadow-none dark:border-zinc-700/60 dark:bg-zinc-900';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
@@ -425,31 +674,39 @@ const iconBox =
   'dash-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-200';
 
 const buttonBase =
-  'inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full border-0 px-4 text-sm font-semibold leading-5 shadow-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582] ',
+  'bg-zinc-900 text-white hover:bg-zinc-800 active:bg-zinc-950 dark:bg-zinc-200 dark:text-zinc-950 dark:hover:bg-zinc-300',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ',
+  'bg-zinc-100 text-zinc-700 hover:bg-zinc-200/70 active:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
 );
 
 const pillButton = (selected) =>
   cn(
     buttonBase,
-    'min-h-9 min-w-0 whitespace-nowrap border px-3 text-xs sm:min-h-10 sm:px-3.5 sm:text-sm',
+    'min-h-9 min-w-0 whitespace-nowrap px-3 text-xs sm:min-h-10 sm:px-3.5 sm:text-sm',
     selected
-      ? 'border-[#3D5875] bg-[#3D5875]/10 text-[#3D5875] dark:border-[#6885A5] dark:bg-[#4B6582]/20 dark:text-sky-200'
-      : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ',
+      ? 'bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-white'
+      : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
   );
 
-const linkAction =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-semibold text-zinc-700 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ';
+// Neutral utility actions; blue is reserved for explicit Open and Copy actions.
+const actionBase =
+  'inline-flex min-h-9 min-w-0 max-w-full items-center justify-center gap-1.5 rounded-full border-0 px-3.5 text-xs font-semibold transition-colors';
+const linkAction = cn(actionBase,
+  'bg-zinc-100 text-zinc-700 hover:bg-zinc-200/70 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700');
+const openAction = cn(actionBase,
+  'bg-sky-50 text-sky-700 hover:bg-sky-100/80 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/15');
 
 const dashTones = {
+  yellow: 'text-yellow-700 dark:text-yellow-300',
+  orange: 'text-orange-600 dark:text-orange-400',
+  red: 'text-rose-600 dark:text-rose-400',
   sky: 'text-sky-700 dark:text-sky-300',
   emerald: 'text-emerald-700 dark:text-emerald-300',
   amber: 'text-amber-700 dark:text-amber-300',
@@ -782,21 +1039,78 @@ function SeeMore({ total, limit, setLimit, initial = 3 }) {
     <span aria-live="polite" className={cn('text-xs tabular-nums', muted)}>Showing {Math.min(limit,total)} of {total}</span>
     <div className="ml-auto flex flex-wrap items-center gap-2">
       {limit > initial && <button type="button" className={cn(linkAction,'min-h-10 whitespace-nowrap')} disabled={busy} onClick={() => setLimit(initial)}>View less <ChevronRight size={13} className="-rotate-90"/></button>}
-      {limit < total && <button type="button" className={cn(linkAction,'min-h-10 whitespace-nowrap')} disabled={busy} aria-busy={busy} onClick={expand}>{busy ? <><RunningRabbit size={24} running eyeColor="currentColor"/> Loading…</> : <>View more <ChevronRight size={13} className="rotate-90"/></>}</button>}
+      {limit < total && <button type="button" className={cn(linkAction,'min-h-10 min-w-[108px] whitespace-nowrap')} disabled={busy} aria-busy={busy} aria-label={busy ? 'Loading more items' : 'View more'} onClick={expand}>{busy ? <RunningRabbit size={26} running eyeColor="currentColor"/> : <>View more <ChevronRight size={13} className="rotate-90"/></>}</button>}
     </div>
   </div>;
 }
 
+function LayoutViewGlyph({ grid }) {
+  return <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+    {grid ? <><rect x="2" y="2" width="7" height="7" rx="1.6"/><rect x="11" y="2" width="7" height="7" rx="1.6"/><rect x="2" y="11" width="7" height="7" rx="1.6"/><rect x="11" y="11" width="7" height="7" rx="1.6"/></> : <>{[3,9,15].map(y=><g key={y}><rect x="2" y={y} width="3" height="3" rx="1"/><rect x="7" y={y} width="11" height="3" rx="1.25"/></g>)}</>}
+  </svg>;
+}
+
 function DashboardViewToggle({ view, onChange, name }) {
   return (
-    <div role="group" aria-label={`${name} layout`} className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800">
-      {[{ id:'list', label:'List', Icon:ClipboardList },{ id:'grid', label:'Cards', Icon:Layers }].map(({id,label,Icon}) => (
-        <button key={id} type="button" aria-pressed={view === id} aria-label={`${name}: ${label} view`} onClick={() => onChange(id)}
-          className={cn('inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:px-3',
-            view === id ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white' : 'text-zinc-500 dark:text-zinc-400')}>
-          <Icon size={14}/><span>{label}</span>
+    <div role="group" aria-label={`${name} layout`} className="dash-layout-switch inline-flex shrink-0 items-center gap-0.5 rounded-full border border-zinc-200 bg-white p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
+      {[{ id: 'list', label: 'List' }, { id: 'grid', label: 'Cards' }].map(({ id, label }) => (
+        <button key={id} type="button" aria-pressed={view === id} aria-label={`${name}: ${label} view`} title={`${label} view`} onClick={() => onChange(id)}
+          className={cn('dash-layout-option inline-flex h-8 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-150',
+            view === id ? 'bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 dark:text-zinc-400')}>
+          {id === 'grid' ? <ProjectRefLayoutGrid size={16}/> : <ProjectRefList size={16}/>}
         </button>
       ))}
+    </div>
+  );
+}
+
+function WorkspaceFilter({ value, onChange, teamCount, personalCount }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  const trigger = useRef(null);
+  const options = [
+    { id: 'all', label: 'All projects', Icon: FolderOpen, tone: 'sky' },
+    { id: 'team', label: 'Team projects', count: teamCount, Icon: Users, tone: 'yellow' },
+    { id: 'personal', label: 'Personal projects', count: personalCount, Icon: UserRound, tone: 'violet' },
+    { id: 'active', label: 'Active', Icon: Activity, tone: 'sky' },
+    { id: 'review', label: 'In review', Icon: ClipboardList, tone: 'amber' },
+    { id: 'completed', label: 'Completed', Icon: CheckCircle2, tone: 'emerald' },
+  ];
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (event) => { if (!root.current?.contains(event.target)) setOpen(false); };
+    const escape = (event) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
+  }, [open]);
+  const selected = options.find(item => item.id === value) || options[0];
+  return (
+    <div ref={root} className="dash-workspace-filter">
+      <button ref={trigger} type="button" title={`Filter: ${selected.label}`} aria-label={`Filter projects: ${selected.label}`} aria-expanded={open} aria-controls="dashboard-workspace-filters" onClick={() => setOpen(v => !v)}
+        className={cn('dash-filter-trigger inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200', value !== 'all' && '!border-zinc-300 !bg-zinc-100 !text-zinc-900 dark:!border-zinc-600 dark:!bg-zinc-800 dark:!text-white')}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0 text-zinc-600 dark:text-zinc-300"><path d="M4 6h16M7 12h10M10 18h4"/><circle cx="8" cy="6" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg>
+        <span className="dash-filter-label">{value === 'all' ? 'Filter' : selected.label}</span>
+        <ChevronRight size={12} className={cn('dash-filter-chevron transition-transform', open ? '-rotate-90' : 'rotate-90')}/>
+      </button>
+      <div id="dashboard-workspace-filters" data-open={open} aria-hidden={!open} ref={node => { if (node) node.inert = !open; }}
+        className="dash-workspace-filter-menu dash-menu-motion rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-1">
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Filter projects</span>
+          {value !== 'all' && <button type="button" className="rounded-full px-2 py-1 text-xs font-semibold text-zinc-700 dark:text-zinc-300" onClick={() => { onChange('all'); setOpen(false); trigger.current?.focus(); }}>Reset</button>}
+        </div>
+        <div role="group" aria-label="Project filters" className="space-y-0.5">
+          {options.map(({id, label, count, Icon, tone}) => (
+            <button key={id} type="button" aria-pressed={value === id} onClick={() => { onChange(id); setOpen(false); trigger.current?.focus(); }}
+              className={cn('flex min-h-10 w-full min-w-0 items-center gap-2 rounded-full px-2.5 text-left text-xs font-medium text-zinc-700 dark:text-zinc-200', value === id && 'bg-zinc-100 font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-white')}>
+              <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-full', iconSurfaces[tone])}><Icon size={14}/></span>
+              <span className="min-w-0 flex-1">{label}</span>
+              {count != null && <span className="shrink-0 tabular-nums text-zinc-500 dark:text-zinc-400">{count}</span>}
+              {value === id && <CheckCircle2 size={15} className={dashTones.neutral}/>} 
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -816,7 +1130,7 @@ function InfoRow({ icon: Icon, label, children, filled = true }) {
 function SectionCard({ title, description, action, children, className = '', icon: Icon }) {
   return (
     <section className={cn(card, 'dash-panel flex min-w-0 flex-col overflow-hidden', className)}>
-      <div className="dash-section-header flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-100 bg-transparent px-3.5 py-3 dark:border-zinc-700/60 dark:bg-transparent sm:px-4">
+      <div className="dash-section-header flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-100 bg-transparent px-4 py-3.5 dark:border-zinc-700/60 dark:bg-transparent sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           {Icon && (
             <span className={cn(iconBox, 'h-9 w-9', surfaceFor(Icon))}>
@@ -824,9 +1138,9 @@ function SectionCard({ title, description, action, children, className = '', ico
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h2 className={cn('text-base break-words', heading)}>{title}</h2>
+            <h2 className={cn('text-base font-bold break-words', heading)}>{title}</h2>
             {description && (
-              <p className={cn('mt-0.5 hidden break-words text-xs leading-5 sm:block', muted)}>
+              <p className={cn('mt-0.5 break-words text-xs leading-5 sm:text-[13px]', muted)}>
                 {description}
               </p>
             )}
@@ -834,7 +1148,7 @@ function SectionCard({ title, description, action, children, className = '', ico
         </div>
         {action ? <div className="max-w-full shrink-0">{action}</div> : null}
       </div>
-      <div className="min-w-0 flex-1 p-3.5 sm:p-4">{children}</div>
+      <div className="dash-section-body min-w-0 flex-1 p-4">{children}</div>
     </section>
   );
 }
@@ -866,7 +1180,8 @@ function StatisticsStrip({ items }) {
 function ProgressRing({ percent, size = 56, stroke = 5 }) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (percent / 100) * circumference;
+  const safePercent = Number.isFinite(Number(percent)) ? Math.max(0, Math.min(100, Number(percent))) : 0;
+  const offset = circumference - (safePercent / 100) * circumference;
   return (
     <div
       className="relative shrink-0"
@@ -875,7 +1190,7 @@ function ProgressRing({ percent, size = 56, stroke = 5 }) {
       aria-label="Focus score out of 100"
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={percent}
+      aria-valuenow={safePercent}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke}
@@ -885,7 +1200,7 @@ function ProgressRing({ percent, size = 56, stroke = 5 }) {
           className="stroke-[#3D5875] transition-[stroke-dashoffset] duration-500 dark:stroke-[#6885A5]" />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-sm font-bold tabular-nums text-zinc-950 dark:text-white">
-        {percent}%
+        {safePercent}%
       </span>
     </div>
   );
@@ -949,7 +1264,7 @@ function WorkspaceStatusBadge({ status }) {
 
 function EmptyState({ icon: Icon = FolderOpen, title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center dash-inner-card border border-dashed border-zinc-200 bg-zinc-50/40 px-4 py-8 text-center dark:border-zinc-700/60 dark:bg-zinc-950/20 sm:py-10">
+    <div className="flex flex-col items-center justify-center dash-inner-card border border-dashed border-zinc-200 bg-white px-4 py-6 text-center dark:border-zinc-700/60 dark:bg-zinc-900 sm:py-10">
       <div className={cn(iconBox, 'h-12 w-12 sm:h-14 sm:w-14')}>
         <Icon size={22} />
       </div>
@@ -984,31 +1299,8 @@ function DashboardRefreshButton({ busy = false, disabled = false, onClick, retry
 }
 
 function LoadingState() {
-  const host = useRef(null);
-  useLayoutEffect(() => {
-    const node = host.current;
-    if (!node) return;
-    const parents = [document.documentElement, document.body];
-    for (let p = node.parentElement; p && p !== document.body; p = p.parentElement) {
-      if (/auto|scroll/.test(getComputedStyle(p).overflowY)) parents.push(p);
-    }
-    const saved = parents.map(p => [p, p.style.overflowY]);
-    const fit = () => {
-      const bottom = window.visualViewport?.height || window.innerHeight;
-      node.style.height = `${Math.max(0, Math.min(560, bottom - node.getBoundingClientRect().top - 16))}px`;
-    };
-    saved.forEach(([p]) => { p.style.overflowY = 'hidden'; });
-    fit();
-    window.addEventListener('resize', fit);
-    window.visualViewport?.addEventListener('resize', fit);
-    return () => {
-      saved.forEach(([p, value]) => { p.style.overflowY = value; });
-      window.removeEventListener('resize', fit);
-      window.visualViewport?.removeEventListener('resize', fit);
-    };
-  }, []);
   return (
-    <div ref={host} className="dash-loading-layout mt-4" aria-busy="true">
+    <div className="dash-loading-layout mt-3" aria-busy="true">
       <div aria-hidden="true" className={cn(card, 'dash-ghost-header shrink-0 flex items-center p-3 sm:p-4')}>
         <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3.5">
           <div className="dash-ghost-profile flex items-center gap-3.5">
@@ -1232,7 +1524,7 @@ function TimerCard() {
 
   const elapsedPercent = duration > 0 ? ((duration - remaining) / duration) * 100 : 0;
   const inputClass =
-    'rounded-xl h-10 w-full border border-zinc-200 bg-zinc-50 px-3 text-center text-sm font-medium tabular-nums text-zinc-950 outline-none transition-colors focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-white';
+    'rounded-full h-10 w-full border border-zinc-200 bg-zinc-50 px-3 text-center text-sm font-medium tabular-nums text-zinc-950 outline-none transition-colors focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-white';
 
   return (
     <SectionCard
@@ -1402,9 +1694,9 @@ function CalendarCard({ events }) {
               className={cn(
                 'dash-calendar-day relative flex min-w-0 flex-col items-center justify-center rounded-full border border-transparent text-sm tabular-nums',
                 isToday
-                  ? 'bg-[#3D5875] font-semibold text-white dark:bg-[#4B6582]'
+                  ? 'bg-zinc-900 font-semibold text-white dark:bg-zinc-200 dark:text-zinc-950'
                   : isSelected
-                    ? 'border-[#3D5875] bg-white font-semibold text-[#3D5875] dark:border-[#6885A5] dark:bg-zinc-900 dark:text-sky-200'
+                    ? 'border-zinc-400 bg-white font-semibold text-zinc-900 dark:border-zinc-500 dark:bg-zinc-900 dark:text-zinc-100'
                     : inMonth
                       ? 'text-zinc-800 dark:text-zinc-200 '
                       : 'text-zinc-300 dark:text-zinc-600',
@@ -1453,7 +1745,57 @@ function CalendarCard({ events }) {
    ProjectCard (Matches "Your workspaces" Cards)
 ------------------------------------------------------- */
 
-function ProjectCard({ project, view = "grid" }) {
+const moduleCardSurface = 'dash-module-surface min-w-0 border-0 bg-white shadow-none dark:bg-zinc-900';
+const referenceProjectCard = 'dash-reference-project-card min-w-0 rounded-[28px] border-0 bg-white shadow-none dark:bg-zinc-900 sm:rounded-[34px]';
+const referenceProjectChip = 'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
+
+function ReferenceProjectBadge({ status }) {
+  const [tone, fallbackIcon, label] = projectStatusMeta(status);
+  const icons = {
+    draft: ProjectRefFileEdit, personal: ProjectRefLock, 'team project': ProjectRefUsers,
+    'awaiting members': ProjectRefPendingIcon, submitted: ProjectRefSend,
+    'under review': ProjectRefReviewIcon, 'changes requested': ProjectRefChangesRequestedIcon,
+    approved: ProjectRefCheckCircle2, rejected: ProjectRefDeclinedIcon, archived: ProjectRefArchiveIcon,
+  };
+  const Icon = icons[status] || fallbackIcon;
+  return <span className={cn('inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', iconSurfaces[tone])}>
+    <Icon size={12} className="shrink-0" aria-hidden="true"/><span className="break-words">{label}</span>
+  </span>;
+}
+
+function ReferenceProjectFolder({ status, size }) {
+  return <span className={cn(iconBox, 'h-11 w-11', iconSurfaces[projectStatusMeta(status)[0]])}><ProjectRefFolderOpen size={size} aria-hidden="true"/></span>;
+}
+
+function ReferenceProjectProgress({ value, color, title }) {
+  return <div className="min-w-0">
+    <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+      <span className={muted}>Progress</span><span className="font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">{value}%</span>
+    </div>
+    <ProgressBar value={value} barClass={color} label={`${title} progress`} />
+  </div>;
+}
+
+function ReferenceProjectMetaRow({ Icon, children, tone }) { return <div className="flex min-w-0 items-center gap-2.5">
+    <Icon size={15} className={cn('shrink-0',tone || 'text-zinc-500 dark:text-zinc-400')}/>
+    <span className="min-w-0 break-words text-zinc-700 dark:text-zinc-300">{children}</span>
+  </div>; }
+
+function ReferenceProjectMeta({ project }) {
+  const rawMembers = project?.members_count ?? project?.team_size ?? project?.members?.length;
+  const members = rawMembers != null && rawMembers !== '' && Number.isFinite(Number(rawMembers)) ? Math.max(0, Number(rawMembers)) : null;
+  const deadline = getProjectDeadline(project) || project?.target_end_date;
+  const updatedAt = getProjectUpdatedDate(project);
+  const type = project?.project_type || project?.type;
+  return <div className="space-y-2 text-sm">
+    {type && <ReferenceProjectMetaRow Icon={ProjectRefBriefcaseBusiness}><span className="capitalize">{String(type).replace(/_/g,' ')}</span></ReferenceProjectMetaRow>}
+    {members !== null && <ReferenceProjectMetaRow Icon={ProjectRefUsers}>{members} member{members === 1 ? '' : 's'}</ReferenceProjectMetaRow>}
+    {deadline && toDate(deadline) && <ReferenceProjectMetaRow Icon={ProjectRefFlag}>{formatDate(deadline)} {getDeadlineLabel(deadline) && <span className={cn('ml-1 text-xs font-medium',muted)}>{getDeadlineLabel(deadline)}</span>}</ReferenceProjectMetaRow>}
+    <ReferenceProjectMetaRow Icon={ProjectRefCalendarDays} tone="text-sky-600 dark:text-sky-400">Updated {updatedAt && toDate(updatedAt) ? formatDate(updatedAt) : 'not available'}</ReferenceProjectMetaRow>
+  </div>;
+}
+
+function ProjectCard({ project, view = 'grid' }) {
   const [copyDone, setCopyDone] = useState(false);
   const copyTimer = useRef(null);
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
@@ -1464,162 +1806,130 @@ function ProjectCard({ project, view = "grid" }) {
   const teamProject = isTeamProject(project);
   const personal = isPersonalProject(project);
   const faculty = ['faculty', 'faculty visible'].includes(normalizeStatus(project?.visibility, ''));
-  const [ownershipTone] = projectStatusMeta(status);
-  const projectId = project?.id || project?.project_id;
-  const membersCount = project?.members_count ?? project?.team_size ?? project?.members?.length;
+  const category = project?.category?.name || (typeof project?.category === 'string' ? project.category : '');
+  const projectId = project?.id ?? project?.project_id;
   const updatedAt = getProjectUpdatedDate(project);
-  const rawProgress = project?.progress ?? project?.progress_percentage ?? project?.completion_percentage;
-  const progress = getProgress(project);
-  const showProgress = rawProgress != null && rawProgress !== '' && Number.isFinite(Number(rawProgress));
-  const progressColor = progress === 100 || isCompletedStatus(status) ? 'bg-emerald-500' : status === 'rejected' || status === 'blocked' ? 'bg-rose-500' : ['pending','awaiting members','awaiting approval','under review','in review','submitted'].includes(status) ? 'bg-amber-500' : personal ? 'bg-violet-500' : 'bg-sky-500';
+  const raw = project?.progress ?? project?.progress_percentage ?? project?.completion_percentage;
+  const progress = raw != null && raw !== '' && Number.isFinite(Number(raw)) ? getProgress(project) : null;
+  const colors = { emerald:'bg-emerald-500 dark:bg-emerald-400', red:'bg-rose-500 dark:bg-rose-400', rose:'bg-rose-500 dark:bg-rose-400', orange:'bg-orange-500 dark:bg-orange-400', amber:'bg-amber-500 dark:bg-amber-400', yellow:'bg-yellow-500 dark:bg-yellow-400', violet:'bg-violet-500 dark:bg-violet-400', sky:'bg-sky-500 dark:bg-sky-400', neutral:'bg-zinc-400 dark:bg-zinc-500' };
+  const barColor = colors[progress === 100 ? 'emerald' : projectStatusMeta(status)[0]] || colors.neutral;
+  const path = projectId != null && projectId !== '' ? `/app/projects/${encodeURIComponent(projectId)}` : null;
+  const ProjectLink = path ? Link : 'div';
 
   async function copyCode(event) {
-    event.preventDefault();
-    event.stopPropagation();
+    event.preventDefault(); event.stopPropagation();
     if (!code) return;
     window.clearTimeout(copyTimer.current);
     try {
-      await navigator.clipboard.writeText(String(code));
-      setCopyDone(true);
-      toast.success('Project ID copied');
+      await navigator.clipboard.writeText(String(code)); setCopyDone(true);
+      toast.success('Copied');
       copyTimer.current = window.setTimeout(() => setCopyDone(false), 1500);
-    } catch {
-      setCopyDone(false);
-      toast.error('Could not copy Project ID');
-    }
+    } catch { setCopyDone(false); toast.error('Could not copy Project ID'); }
   }
 
-  const projectPath = projectId ? `/app/projects/${encodeURIComponent(projectId)}` : null;
-  const copyButton = code && (
-    <button type="button" onClick={copyCode} aria-label="Copy project ID" title="Copy project ID"
-      className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 font-mono text-xs font-medium text-zinc-700 transition-colors dark:bg-zinc-800 dark:text-zinc-200 ">
-      <Hash size={12} className={dashTones.violet}/><span className="truncate">{code}</span>
-      {copyDone ? <CheckCircle2 size={13} className={dashTones.emerald}/> : <span className={dashTones.sky}><CopyGlyph/></span>}
-    </button>
-  );
-  const badges = (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <WorkspaceStatusBadge status={status}/>
-      {teamProject && status !== 'team project' && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.yellow)}><Users size={12}/>Team project</span>}
-      {personal && !['personal','private'].includes(status) && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.violet)}><UserRound size={12}/>Personal project</span>}
-      {faculty && <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.sky)}><GraduationCap size={12}/>Faculty</span>}
-    </div>
-  );
-  if (view === 'list') {
-    const ProjectTitle = projectPath ? Link : 'div';
-    return (
-      <article className={cn(card,'dash-list-row dash-project-list-row')}>
-        <ProjectTitle {...(projectPath ? {to:projectPath} : {})} className="dash-list-main">
-          <span className={cn(iconBox,'h-11 w-11',iconSurfaces[ownershipTone])}><FolderOpen size={20}/></span>
-          <div className="min-w-0 flex-1">
-            <h3 title={title} className={cn('line-clamp-2 break-words text-sm sm:text-base',heading)}>{title}</h3>
-            {description && <p className={cn('mt-1 truncate text-xs',muted)}>{description}</p>}
-          </div>
-        </ProjectTitle>
-        <div className="dash-list-meta">
-          {badges}
-          <div className={cn('flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs',muted)}>
-            <span className="inline-flex min-w-0 items-center gap-1.5"><Layers size={13} className={dashTones.violet}/><span className="break-words">{getProjectCategory(project)}</span></span>
-            {membersCount != null && <span className="inline-flex items-center gap-1.5"><Users size={13} className={dashTones.emerald}/>{membersCount} {membersCount === 1 ? 'member' : 'members'}</span>}
-            {updatedAt && <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className={dashTones.sky}/>{formatDate(updatedAt)}</span>}
-          </div>
-          {showProgress && <div className="flex min-w-0 items-center gap-2"><div className="w-24 max-w-full"><ProgressBar value={progress} barClass={progressColor} label={`${title} progress`}/></div><span className={cn('text-xs tabular-nums',muted)}>{progress}%</span></div>}
+  const copyButton = code ? <button type="button" onClick={copyCode} title="Copy Project ID" aria-label="Copy project ID" className="inline-flex min-h-9 w-fit max-w-full min-w-0 items-center gap-1.5 rounded-full bg-sky-50 px-2.5 font-mono text-xs font-medium text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
+    <ProjectRefHash size={12}/><span className="truncate">{code}</span>{copyDone ? <ProjectRefCheck size={13} className="text-emerald-600 dark:text-emerald-400"/> : <ProjectRefCopy size={13}/>}
+  </button> : null;
+  const openButton = path ? <Link to={path} className={cn(openAction, 'min-h-10 whitespace-nowrap')} aria-label={`Open ${title}`}>Open <ProjectRefArrowUpRight size={14}/></Link> : null;
+  const badges = <>
+    <ReferenceProjectBadge status={status}/>
+    {teamProject && status !== 'team project' && <span className={cn('inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.yellow)}><ProjectRefUsers size={12}/>Team project</span>}
+    {personal && status !== 'personal' && <span className={cn('inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.violet)}><ProjectRefLock size={12}/>Personal project</span>}
+    {faculty && <span className={cn('inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',iconSurfaces.sky)}><ProjectRefGraduationCap size={12}/>Faculty</span>}
+  </>;
+
+  if (view === 'list') return (
+    <article className={cn(referenceProjectCard,'dash-reference-project-row flex flex-col gap-3 p-4')}>
+      <ProjectLink {...(path ? {to:path} : {})} className="flex min-w-0 flex-1 items-center gap-4 rounded-2xl">
+        <ReferenceProjectFolder status={status} size={20}/>
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">{title}</h3>
+          <p className={cn('mt-0.5 truncate text-xs',muted)}>{description || category || 'No description'}</p>
         </div>
-        <div className="dash-list-actions">
-          {copyButton}
-          {projectPath && <Link to={projectPath} className={cn(linkAction,'ml-auto min-h-10 whitespace-nowrap bg-white dark:bg-zinc-900')}>Open <ArrowRight size={13}/></Link>}
-        </div>
-      </article>
-    );
-  }
+      </ProjectLink>
+      <div className="dash-reference-project-meta flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+        {badges}
+        {progress !== null && <div className="w-28 max-w-full"><ReferenceProjectProgress value={progress} color={barColor} title={title}/></div>}
+        <span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><ProjectRefCalendarDays size={13} className="shrink-0 text-sky-600 dark:text-sky-400"/>{updatedAt && toDate(updatedAt) ? formatDate(updatedAt) : 'N/A'}</span>
+        <div className="dash-reference-project-actions flex min-w-0 flex-wrap items-center justify-between gap-2">{copyButton}{openButton}</div>
+      </div>
+    </article>
+  );
 
   return (
-    <article className={cn(card, 'dash-project-card dash-interactive flex min-w-0 flex-col overflow-hidden')}>
-      <div className="dash-project-head flex items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className={cn(iconBox, 'h-11 w-11', iconSurfaces[ownershipTone])}>
-            <FolderOpen size={21} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h3 title={title} className="dash-project-title line-clamp-2 break-words text-base font-semibold text-zinc-950 dark:text-white">{title}</h3>
+    <article className={cn(referenceProjectCard,'flex min-w-0 flex-col overflow-hidden')}>
+      <ProjectLink {...(path ? {to:path} : {})} className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <ReferenceProjectFolder status={status} size={21}/>
+            <div className="min-w-0"><h3 className="break-words text-base font-bold text-zinc-950 dark:text-white">{title}</h3>
+              {code && <p className={cn('mt-0.5 truncate font-mono text-[11px]',muted)}>{code}</p>}
+            </div>
           </div>
+          {path && <ProjectRefArrowUpRight size={17} className="mt-1 shrink-0 text-zinc-400"/>}
         </div>
-        {projectId && <Link to={`/app/projects/${encodeURIComponent(projectId)}`} aria-label={`Open ${title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors "><ArrowRight size={17} className="-rotate-45" /></Link>}
-      </div>
-      <div className="flex flex-1 flex-col p-4">
-        {badges}
-        {description && <p className={cn('mt-2.5 line-clamp-2 break-words text-sm leading-6', muted)}>{description}</p>}
-        {showProgress && <div className="mt-4">
-          <div className="mb-2 flex items-center justify-between gap-2 text-xs"><span className={muted}>Progress</span><span className={cn('tabular-nums',heading)}>{progress}%</span></div>
-          <ProgressBar value={progress} barClass={progressColor} label={`${title} progress`} />
-        </div>}
-        <div className="mt-auto pt-4">
-          <div className="divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-700/60">
-            <InfoRow icon={Layers} label="Category">{getProjectCategory(project)}</InfoRow>
-            <InfoRow icon={Users} label="Members">{membersCount == null ? 'Not set' : membersCount}</InfoRow>
-            <InfoRow icon={CalendarDays} label="Updated">{updatedAt ? formatDate(updatedAt) : 'Not set'}</InfoRow>
+        <div className="flex flex-1 flex-col px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">{badges}
+            {category && <span className={referenceProjectChip}><ProjectRefGraduationCap size={12} className="shrink-0 text-sky-600 dark:text-sky-400"/><span className="truncate">{category}</span></span>}
           </div>
+          {description && <p className={cn('mt-3 line-clamp-3 break-words text-sm leading-6',muted)}>{description}</p>}
+          {progress !== null && <div className="mt-4"><ReferenceProjectProgress value={progress} color={barColor} title={title}/></div>}
+          <div className="mt-3.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60"><ReferenceProjectMeta project={project}/></div>
         </div>
-      </div>
-      <div className="dash-project-footer border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40">
-        {copyButton}
-        {projectId && <Link to={`/app/projects/${encodeURIComponent(projectId)}`} className={cn(linkAction,'ml-auto bg-white dark:bg-zinc-900')}>Open <ArrowRight size={13}/></Link>}
-      </div>
+      </ProjectLink>
+      <footer className="dash-reference-project-footer mt-auto flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-white px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 sm:px-5">
+        {copyButton}{openButton}
+      </footer>
     </article>
   );
 }
 
-function TaskRow({ task }) {
+function TaskRow({ task, view = 'list' }) {
+  const status = getTaskStatus(task);
   const deadline = getTaskDeadline(task);
-  const completed = isCompletedStatus(getTaskStatus(task));
-  const deadlineLabel = completed ? null : getDeadlineLabel(deadline);
+  const validDeadline = toDate(deadline);
+  const completed = isCompletedStatus(status);
+  const deadlineLabel = completed || !validDeadline ? null : getDeadlineLabel(deadline);
   const overdue = !completed && isOverdueDeadline(deadline);
-
-  return (
-    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 dash-inner-card border border-zinc-200/90 p-3 dark:border-zinc-700/60">
-      <div className="flex min-w-0 items-center gap-3">
-        <div
-          className={cn(
-            iconBox,
-            'h-9 w-9 sm:h-10 sm:w-10',
-            overdue ? iconSurfaces.rose : iconSurfaces.sky,
-          )}
-        >
-          <ClipboardList size={16} />
-        </div>
-        <div className="min-w-0">
-          <p className="line-clamp-1 break-words text-sm font-semibold text-zinc-900 dark:text-white">
-            {getTaskTitle(task)}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <StatusPill status={getTaskStatus(task)} />
-            {deadline && <span className={cn('hidden text-xs sm:inline', muted)}>{formatDate(deadline)}</span>}
+  const taskTone = overdue ? 'rose' : completed ? 'emerald' : projectStatusMeta(status)[0];
+  const title = getTaskTitle(task);
+  const description = task?.description && task.description !== title ? task.description : null;
+  const glyph = <span className={cn(iconBox, 'h-11 w-11', iconSurfaces[taskTone])}><ClipboardList size={20}/></span>;
+  const due = deadlineLabel && <span className={cn('inline-flex max-w-full shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold', overdue ? iconSurfaces.rose : iconSurfaces.neutral)}>{deadlineLabel}</span>;
+  if (view === 'list') return (
+    <article className={cn(moduleCardSurface, 'dash-task-list-row flex min-w-0 flex-wrap items-center justify-between gap-3 p-4')}>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {glyph}
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">{title}</h3>
+          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-2">
+            <StatusPill status={status}/>
+            {validDeadline && <span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><CalendarDays size={13} className={dashTones.amber}/>{formatDate(deadline)}</span>}
           </div>
         </div>
       </div>
-
-      {deadlineLabel && (
-        <span
-          className={cn(
-            'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold',
-            overdue
-              ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
-              : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
-          )}
-        >
-          {deadlineLabel}
-        </span>
-      )}
-    </div>
+      {due}
+    </article>
+  );
+  return (
+    <article className={cn(moduleCardSurface, 'flex min-w-0 flex-col overflow-hidden')}>
+      <header className="flex items-center gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">{glyph}<h3 className="min-w-0 flex-1 break-words text-base font-bold text-zinc-950 dark:text-white">{title}</h3></header>
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div><StatusPill status={status}/></div>
+        {description && <p className={cn('line-clamp-3 break-words text-sm leading-6',muted)}>{description}</p>}
+        <InfoRow icon={CalendarDays} label="Deadline" filled={Boolean(validDeadline)}>{validDeadline ? formatDate(deadline) : 'Not set'}</InfoRow>
+      </div>
+      {due && <footer className="flex justify-end border-t border-zinc-100 px-4 py-3 dark:border-zinc-700/60">{due}</footer>}
+    </article>
   );
 }
 
 function NextDeadlineCard({ item, timeline = [] }) {
   return (
-    <SectionCard title="Upcoming deadlines" icon={Flag} description="Closest project & task due dates.">
+    <SectionCard className="dash-flat-module" title="Upcoming deadlines" icon={Flag} description="Closest project & task due dates.">
       {item ? (
         <div className="space-y-3">
-          <div className="flex items-start gap-3 dash-inner-card border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-700/60 dark:bg-zinc-950/50">
+          <div className={cn(moduleCardSurface,"flex items-start gap-3 p-4")}>
             <div className={cn(iconBox, 'h-10 w-10')}>
               <Flag size={18} />
             </div>
@@ -1647,7 +1957,7 @@ function NextDeadlineCard({ item, timeline = [] }) {
                 return (
                   <li
                     key={`${ev.kind}-${ev.title}-${idx}`}
-                    className="flex items-center justify-between gap-2 rounded-full border border-zinc-200 px-3.5 py-2 text-xs dark:border-zinc-700/60"
+                    className={cn(moduleCardSurface,"flex items-center justify-between gap-2 px-4 py-3 text-xs")}
                   >
                     <span className="min-w-0 truncate font-medium text-zinc-800 dark:text-zinc-200">{ev.title}</span>
                     <span
@@ -1706,7 +2016,7 @@ function Breakdown({ items, total, emptyLabel, ready = true }) {
 }
 
 function ViewModule({ to, children = 'View all' }) {
-  return <Link to={to} className={linkAction}><span>{children}</span><ArrowRight size={13} /></Link>;
+  return <Link to={to} className="dash-section-link inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300"><span>{children}</span><ArrowRight size={13} /></Link>;
 }
 
 function ModuleMessage({ query, empty }) {
@@ -1739,10 +2049,67 @@ function meetingResponse(meeting, studentId) {
   return normalizeStatus(meeting?.participants?.find(p => p.student_id === studentId)?.response || meeting?.response, 'pending');
 }
 
+function meetingPreviewTime(value) {
+  const m = String(value || '').match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  const hour = Number(m[1]), minute = Number(m[2]);
+  if (hour > 23 || minute > 59) return null;
+  return `${hour % 12 || 12}:${String(minute).padStart(2,'0')} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+function DashboardMeetingCard({ meeting, studentId, view, next }) {
+  const response = meetingResponse(meeting, studentId);
+  const needsResponse = ['pending','awaiting','awaiting response'].includes(response);
+  const date = toDate(meeting.meeting_date);
+  const title = meeting.title || 'Scheduled meeting';
+  const time = [meetingPreviewTime(meeting.start_time), meetingPreviewTime(meeting.end_time)].filter(Boolean).join(' – ') || 'Not set';
+  const path = meeting.id ? `/app/meetings/${encodeURIComponent(meeting.id)}` : '/app/meetings';
+  const badge = <span className={cn(iconBox,'h-11 w-11 flex-col',iconSurfaces.sky)}>{date ? <><span className="text-[10px] font-semibold uppercase leading-none">{date.toLocaleDateString('en-IN',{month:'short'})}</span><span className="mt-0.5 text-lg font-bold leading-none tabular-nums">{date.getDate()}</span></> : <CalendarDays size={20}/>}</span>;
+  const statuses = <div className="flex min-w-0 flex-wrap items-center gap-1.5"><StatusPill status={meeting.status}/><StatusPill status={response}/></div>;
+  const action = <Link to={path} className={cn(needsResponse ? linkAction : openAction,'min-h-10 whitespace-nowrap')} aria-label={`${needsResponse ? 'View invitation' : 'Open meeting'}: ${title}`}>{needsResponse ? 'View invitation' : 'Open'}<ProjectRefArrowUpRight size={14}/></Link>;
+  if (view === 'list') return (
+    <article className={cn(moduleCardSurface,'dash-meeting-list-row flex min-w-0 flex-col gap-3 p-4')}>
+      <div className="flex min-w-0 items-start gap-3">
+        {badge}<div className="min-w-0 flex-1">
+          <h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">{title}</h3>
+          {next && <p className={cn('mt-0.5 text-xs',muted)}>Next meeting</p>}
+          <div className="mt-1.5">{statuses}</div>
+        </div>
+      </div>
+      <div className="dash-meeting-list-bottom flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-700/60">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
+        <span className="inline-flex min-w-0 items-center gap-1.5"><CalendarDays size={13} className={dashTones.sky}/>{date ? formatDate(meeting.meeting_date) : 'Not set'}</span>
+        <span className="inline-flex min-w-0 items-center gap-1.5"><Clock size={13} className={dashTones.amber}/>{time}</span>
+        <span className="inline-flex min-w-0 items-center gap-1.5"><UserRound size={13} className={dashTones.violet}/><span className="break-words">{meeting.mentor_name || 'Unassigned'}</span></span>
+      </div>
+      <div className="ml-auto flex shrink-0 justify-end">{action}</div>
+      </div>
+    </article>
+  );
+  return (
+    <article className={cn(moduleCardSurface,'flex min-w-0 flex-col overflow-hidden')}>
+      <header className="flex items-start gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
+        {badge}<div className="min-w-0 flex-1"><h3 className="break-words text-base font-bold text-zinc-950 dark:text-white">{title}</h3>{next && <p className={cn('mt-0.5 text-xs',muted)}>Next meeting</p>}</div>
+        <Link to={path} aria-label={`Open ${title}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-zinc-400"><ProjectRefArrowUpRight size={17}/></Link>
+      </header>
+      <div className="flex flex-1 flex-col gap-3 p-4">{statuses}
+        <div className="border-t border-zinc-100 pt-3 dark:border-zinc-700/60">
+          <InfoRow icon={CalendarDays} label="Date" filled={Boolean(date)}>{date ? formatDate(meeting.meeting_date) : 'Not set'}</InfoRow>
+          <InfoRow icon={Clock} label="Time">{time}</InfoRow>
+          <InfoRow icon={UserRound} label="Mentor">{meeting.mentor_name || 'Unassigned'}</InfoRow>
+        </div>
+      </div>
+      <footer className="mt-auto flex justify-end border-t border-zinc-100 px-4 py-3 dark:border-zinc-700/60">{action}</footer>
+    </article>
+  );
+}
+
 function MeetingSummary({ meetings, query, studentId }) {
+  const [view,setView] = useState('list');
+  const [limit,setLimit] = useState(3);
   const now = new Date();
-  const next = meetings.filter(m => normalizeStatus(m.status) === 'scheduled' && m.meeting_date && `${m.meeting_date}T${String(m.end_time || m.start_time || '23:59').slice(0,5)}` >= `${dayKey(now)}T${now.toTimeString().slice(0,5)}`)
-    .sort((a,b) => `${a.meeting_date}T${a.start_time || ''}`.localeCompare(`${b.meeting_date}T${b.start_time || ''}`))[0];
+  const upcoming = meetings.filter(m => normalizeStatus(m.status) === 'scheduled' && m.meeting_date && `${m.meeting_date}T${String(m.end_time || m.start_time || '23:59').slice(0,5)}` >= `${dayKey(now)}T${now.toTimeString().slice(0,5)}`)
+    .sort((a,b) => `${a.meeting_date}T${a.start_time || ''}`.localeCompare(`${b.meeting_date}T${b.start_time || ''}`));
   const scheduled = meetings.filter(m=>normalizeStatus(m.status)==='scheduled').length;
   const completed = meetings.filter(m=>normalizeStatus(m.status)==='completed').length;
   const cancelled = meetings.filter(m=>normalizeStatus(m.status)==='cancelled').length;
@@ -1753,48 +2120,18 @@ function MeetingSummary({ meetings, query, studentId }) {
     {label:'Cancelled', count:cancelled, shade:'bg-rose-500'},
     {label:'Other', count:Math.max(0,meetings.length-scheduled-completed-cancelled), shade:'bg-zinc-400'},
   ].filter(item=>item.label!=='Other'||item.count>0);
-  const response = next ? meetingResponse(next, studentId) : null;
-  const needsResponse = ['pending', 'awaiting', 'awaiting response'].includes(response);
-  const nextDate = next ? toDate(next.meeting_date) : null;
   return (
-    <SectionCard title="Meeting room" icon={CalendarDays} description="Supervision and meeting invitations" action={<ViewModule to="/app/meetings" />}>
-      {query.data === undefined ? <ModuleMessage query={query} empty="No meetings yet." /> : (
-        <div className="space-y-4">
-          {pending > 0 && (
-            <Link to="/app/meetings" className={cn('flex items-center justify-between gap-2 dash-inner-card border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-semibold dark:border-amber-500/30 dark:bg-amber-500/10',dashTones.amber)}>
-              <span className="flex min-w-0 items-center gap-2"><Bell size={16}/>{pending} {pending===1?'invitation needs':'invitations need'} a response</span><ArrowRight size={15}/>
-            </Link>
-          )}
-          {next ? (
-            <article className={cn(card,'dash-preview-card overflow-hidden')}>
-              <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div className={cn(iconBox,'h-11 w-11 flex-col',iconSurfaces.sky)}>
-                    {nextDate ? <><span className="text-[10px] font-semibold uppercase leading-none">{nextDate.toLocaleDateString('en-IN',{month:'short'})}</span><span className="mt-0.5 text-lg font-bold leading-none tabular-nums">{nextDate.getDate()}</span></> : <CalendarDays size={20}/>}
-                  </div>
-                  <div className="min-w-0 flex-1"><h3 className={cn('text-base break-words',heading)}>{next.title || 'Scheduled meeting'}</h3><p className={cn('mt-0.5 text-[11px]',muted)}>Next meeting</p></div>
-                </div>
-                <Link to={next.id ? `/app/meetings/${encodeURIComponent(next.id)}` : '/app/meetings'} aria-label="Open meeting" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 "><ArrowRight size={17} className="-rotate-45"/></Link>
-              </div>
-              <div className="flex flex-1 flex-col gap-3 p-4">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <StatusPill status={next.status}/>
-                  <StatusPill status={response}/>
-                </div>
-                <MeetingPreviewMeta icon={CalendarDays} label="Date">{nextDate ? formatDate(next.meeting_date) : 'Not set'}</MeetingPreviewMeta>
-                <MeetingPreviewMeta icon={Clock} label="Time">{[next.start_time,next.end_time].filter(Boolean).map(t=>String(t).slice(0,5)).join(' – ') || 'Not set'}</MeetingPreviewMeta>
-                <MeetingPreviewMeta icon={UserRound} label="Mentor">{next.mentor_name || 'Unassigned'}</MeetingPreviewMeta>
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60">
-                <Link to={next.id ? `/app/meetings/${encodeURIComponent(next.id)}` : '/app/meetings'} className={cn(linkAction,'bg-white dark:bg-zinc-900')}>{needsResponse ? 'View invitation' : 'Open meeting'} <ArrowRight size={13}/></Link>
-              </div>
-            </article>
-          ) : <EmptyState icon={CalendarDays} title="No upcoming meetings" description="New meeting invitations will appear here." />}
-          {meetings.length > 0 && <div className="space-y-2 px-1">
+    <SectionCard className="dash-flat-module" title="Meeting room" icon={CalendarDays} description="Supervision and meeting invitations" action={<div className="dash-module-actions"><DashboardViewToggle view={view} onChange={setView} name="Meetings"/><ViewModule to="/app/meetings"/></div>}>
+      {query.data === undefined ? <ModuleMessage query={query} empty="No meetings yet."/> : (
+        <div className="space-y-3">
+          {pending > 0 && <Link to="/app/meetings" className={cn(moduleCardSurface,'flex items-center justify-between gap-2 px-4 py-3 text-xs font-semibold',dashTones.amber)}><span className="flex min-w-0 items-center gap-2"><Bell size={16}/>{pending} {pending===1?'invitation needs':'invitations need'} a response</span><ArrowRight size={15}/></Link>}
+          {upcoming.length ? <SmoothList className={view === 'list' ? 'dash-module-list' : 'dash-module-cards'}>{upcoming.slice(0,limit).map((meeting,index) => <DashboardMeetingCard key={meeting.id || index} meeting={meeting} studentId={studentId} view={view} next={index===0}/>)}</SmoothList> : <EmptyState icon={CalendarDays} title="No upcoming meetings" description="New meeting invitations will appear here."/>}
+          <SeeMore total={upcoming.length} limit={limit} setLimit={setLimit}/>
+          {meetings.length > 0 && <div className={cn(moduleCardSurface,'space-y-2 px-4 py-3')}>
             <div role="img" aria-label={items.map(item => `${item.label}: ${item.count}`).join(', ')} className="flex h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
               {items.filter(item=>item.count>0).map(item=><span key={item.label} className={item.shade} style={{width:`${item.count / meetings.length * 100}%`}}/>)}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
               {items.map(item=><span key={item.label} className={cn('inline-flex items-center gap-1.5',muted)}><span className={cn('h-1.5 w-1.5 rounded-full',item.shade)}/>{item.label}<strong className="font-semibold text-zinc-800 dark:text-zinc-100">{item.count}</strong></span>)}
             </div>
           </div>}
@@ -1808,8 +2145,411 @@ function MeetingPreviewMeta({ icon: Icon, label, children, tone }) {
   return <div className="dash-preview-meta"><Icon size={15} className={cn('mt-0.5 shrink-0',tone || toneFor(Icon))} aria-hidden="true"/><span className={cn('shrink-0',muted)}>{label}</span><span className={cn('ml-auto min-w-0 break-words text-right font-medium',tone || 'text-zinc-700 dark:text-zinc-300')}>{children}</span></div>;
 }
 
+/* Group list and card presentation — copied from StudentGroupsPage.
+   Dashboard keeps its own cached, per-visible-group detail query. */
+const GROUP_ICON_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/researchFlowIcons`;
+
+function solidIcon(file, path, rule = 'evenodd', accent = '') {
+  return function SolidIcon({size = 16, className, style, ...props}) {
+    const [status, setStatus] = useState('loading');
+    const url = GROUP_ICON_BASE + '/' + file;
+    return (
+      <span {...props} aria-hidden="true" className={cn('rf-group-glyph shrink-0',className)}
+        style={{display:'inline-grid',width:size,height:size,gridTemplate:'100% / 100%',verticalAlign:'middle',...style}}>
+        {status !== 'error' && <img src={url} alt="" draggable={false} width={size} height={size}
+          onLoad={() => setStatus('loaded')} onError={() => setStatus('error')}
+          style={{gridArea:'1 / 1',width:'100%',height:'100%',opacity:0,pointerEvents:'none'}} />}
+        {status === 'loaded' ? <span style={{gridArea:'1 / 1',width:'100%',height:'100%',backgroundColor:'currentColor',
+          mask: 'url("' + url + '") center / contain no-repeat', WebkitMask: 'url("' + url + '") center / contain no-repeat',transform:'scale(1.10)'}}/>
+          : <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{gridArea:'1 / 1'}}><path d={path} fillRule={rule} clipRule={rule}/>{accent && <path d={accent} fillRule="evenodd" clipRule="evenodd" opacity=".48"/>}</svg>}
+      </span>
+    );
+  };
+}
+
+const SolidGroupsIcon = solidIcon('rf-users.png', 'M12 2.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5.5 19a6.5 6.5 0 0 1 13 0v1.4a1.35 1.35 0 0 1-1.35 1.35H6.85A1.35 1.35 0 0 1 5.5 20.4Z', 'evenodd', 'M4.45 5.5a3.05 3.05 0 1 0 .01 6.1 3.05 3.05 0 0 0-.01-6.1ZM19.55 5.5a3.05 3.05 0 1 0 .01 6.1 3.05 3.05 0 0 0-.01-6.1ZM4.4 13a4.7 4.7 0 0 0-4.2 4.7v1.2c0 .72.58 1.3 1.3 1.3h2.3V19a8.2 8.2 0 0 1 1.9-5.25ZM19.6 13a4.7 4.7 0 0 1 4.2 4.7v1.2c0 .72-.58 1.3-1.3 1.3h-2.3V19a8.2 8.2 0 0 0-1.9-5.25Z');
+const SolidCheckCircleIcon = solidIcon('rf-check-circle.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm5.26 7.62-6.1 6.35a1.24 1.24 0 0 1-1.76.02l-2.9-2.9a1.25 1.25 0 0 1 1.77-1.77l1.98 1.99 5.2-5.42a1.25 1.25 0 1 1 1.81 1.73Z', 'evenodd', '');
+const SolidClockIcon = solidIcon('rf-clock.png', 'M12 3.2a8.8 8.8 0 1 0 8.8 8.8A8.81 8.81 0 0 0 12 3.2Zm0 2.6a6.2 6.2 0 1 1 0 12.4 6.2 6.2 0 0 1 0-12.4Zm-1.3 1.1a1.3 1.3 0 0 1 2.6 0v4.45l3.15 2a1.3 1.3 0 0 1-1.39 2.2L11.3 13.2a1.3 1.3 0 0 1-.6-1.1Z', 'evenodd', 'M12 1a11 11 0 0 1 11 11h-2.1A8.9 8.9 0 0 0 12 3.1Z');
+const SolidShieldCheckIcon = solidIcon('rf-shield-check.png', 'M12 2.3 20.5 6v5.3c0 5-3.2 9-8.5 11-5.3-2-8.5-6-8.5-11V6Zm4.65 7.4a1.2 1.2 0 0 0-1.7.05l-4.05 4.18-1.89-1.9a1.2 1.2 0 1 0-1.7 1.7l2.76 2.76a1.2 1.2 0 0 0 1.72-.02l4.91-5.08a1.2 1.2 0 0 0-.05-1.69Z', 'evenodd', '');
+const SolidSupervisorIcon = solidIcon('rf-faculty.png', 'M7.1 7.4c0-3.15 2-5.3 4.9-5.3 3.2 0 4.9 2.3 4.9 5.1v1.1H15v-1l-1.9-1.5-4.2 1.6v.9H7.1Zm1.25 1.8h2.9v1.7h1.5V9.2h2.9v2.1c0 2.17-1.6 3.7-3.65 3.7s-3.65-1.53-3.65-3.7ZM4.2 21.7v-2a5.6 5.6 0 0 1 4.5-5.5l2.1 2.2L9.7 20l2.3 1.7H4.2Zm15.6 0H12l2.3-1.7-1.1-3.6 2.1-2.2a5.6 5.6 0 0 1 4.5 5.5Z', 'evenodd', 'M11.2 16.9h1.6l.8 2.8-1.6 1.4-1.6-1.4ZM6.4 8.2h4.3v1.1h2.6V8.2h4.3v2.3h-4.3V10h-2.6v.5H6.4Z');
+const SolidGraduationIcon = solidIcon('rf-graduation-cap.png', 'M12 2.8 23 7.9 12 13 2.9 8.8v5.8a1.05 1.05 0 0 1-2.1 0V8.2L0 7.9ZM6 12.3l6 2.8 6-2.8v4.1c0 2.15-2.7 4.15-6 4.15s-6-2-6-4.15Z', 'evenodd', 'M12 13l6-2.8v2.1l-6 2.8-6-2.8v-2.1Z');
+const SolidBookIcon = solidIcon('rf-book-open.png', 'M2.3 4.3c3.7-1.2 6.6-.4 8.65 1.35v14.1C8.5 18.1 5.7 17.8 2.3 18.8Zm19.4 0c-3.7-1.2-6.6-.4-8.65 1.35v14.1c2.45-1.65 5.25-1.95 8.65-.95ZM4.5 7.75v1.4c1.65-.23 3.12.01 4.25.65V8.3c-1.35-.6-2.77-.77-4.25-.55Zm10.75.55v1.5c1.13-.64 2.6-.88 4.25-.65v-1.4c-1.48-.22-2.9-.05-4.25.55Z', 'evenodd', 'M2.3 20.3c3.4-1.05 6.2-.7 9.7 1.4 3.5-2.1 6.3-2.45 9.7-1.4V22c-3.5-1-6.3-.7-9.7 1.1C8.6 21.3 5.8 21 2.3 22Z');
+const SolidCalendarIcon = solidIcon('rf-deadline.png', 'M4.3 2h2.4v20H4.3Zm3.8 2.3c2.5-1.4 4.7-.3 6.5.2 1.6.45 3.2.4 5.1-.65v10.4c-1.9 1-3.7 1.2-5.6.65-1.8-.5-4.1-1.55-6-.15Z', 'evenodd', 'M8.1 14.75c1.9-1.4 4.2-.35 6 .15 1.9.55 3.7.35 5.6-.65v2.1c-1.9 1-3.7 1.2-5.6.65-1.8-.5-4.1-1.55-6-.15Z');
+const SolidSessionIcon = solidIcon('rf-calendar.png', 'M7 2a1.25 1.25 0 0 1 1.25 1.25v1.5h7.5v-1.5a1.25 1.25 0 1 1 2.5 0v1.5h1.5A2.25 2.25 0 0 1 22 7v2.3H2V7a2.25 2.25 0 0 1 2.25-2.25h1.5v-1.5A1.25 1.25 0 0 1 7 2ZM2 11h20v8.6a2.4 2.4 0 0 1-2.4 2.4H4.4A2.4 2.4 0 0 1 2 19.6Zm4 2.5v2.7h2.7v-2.7Zm4.65 0v2.7h2.7v-2.7Zm4.65 0v2.7H18v-2.7ZM6 18v2h2.7v-2Zm4.65 0v2h2.7v-2Z', 'evenodd', '');
+const SolidAcademicYearIcon = solidIcon('rf-layers.png', 'M12 2.3 22 7.1 12 12 2 7.1ZM2 15.1l10 5 10-5v2.6l-10 5-10-5Z', 'evenodd', 'M2 9.8l10 5 10-5v2.6l-10 5-10-5Z');
+const SolidRefreshIcon = solidIcon('rf-refresh.png', 'M12 2.8a9.2 9.2 0 0 1 7.1 3.3V3.8h2.7v7h-7V8.1h2.8A6.5 6.5 0 0 0 5.6 10.5H2.85A9.2 9.2 0 0 1 12 2.8ZM21.15 13.5A9.2 9.2 0 0 1 4.9 17.9v2.3H2.2v-7h7v2.7H6.4a6.5 6.5 0 0 0 12-2.4Z', 'evenodd', '');
+const SolidArrowUpRightIcon = solidIcon('rf-arrow-up-right.png', 'M6 3h13a2 2 0 0 1 2 2v13a1.5 1.5 0 1 1-3 0V8.12L5.6 20.5 3.5 18.4 15.88 6H6a1.5 1.5 0 0 1 0-3Z', 'evenodd', '');
+const SolidDeclinedIcon = solidIcon('rf-status-declined.png', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2ZM8.65 6.9 12 10.25l3.35-3.35 1.75 1.75L13.75 12l3.35 3.35-1.75 1.75L12 13.75 8.65 17.1 6.9 15.35 10.25 12 6.9 8.65Z', 'evenodd', '');
+const SolidSubmittedIcon = solidIcon('rf-status-submitted.png', 'M21.7 2.4 2.1 10.5c-1.2.48-1.1 1.8.2 2.05l6.6 1.45 9-7.7-6.7 9.5 1.6 5.3c.32 1.05 1.55 1.1 2 .08l8-17.3c.47-1.08-.14-1.93-1.1-1.48Z', 'evenodd', 'M9 14.5 8.7 20l3.1-3.5Z');
+const SolidWarningIcon = solidIcon('rf-expired-warning.png', 'M10.2 3.45a2.08 2.08 0 0 1 3.6 0l9.05 15.7A1.95 1.95 0 0 1 21.16 22H2.84a1.95 1.95 0 0 1-1.69-2.85Zm.45 5.9v4.4a1.35 1.35 0 1 0 2.7 0v-4.4a1.35 1.35 0 1 0-2.7 0Zm1.35 6.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z', 'evenodd', '');
+const SolidReviewIcon = solidIcon('rf-review.png', 'M5.05 4H8v3h8V4h2.95A2.05 2.05 0 0 1 21 6.05v13.9A2.05 2.05 0 0 1 18.95 22H5.05A2.05 2.05 0 0 1 3 19.95V6.05A2.05 2.05 0 0 1 5.05 4Zm2.25 8.3v2h2v-2Zm4.1 0v2h5.3v-2Zm-4.1 4.2v2h2v-2Zm4.1 0v2h5.3v-2Z', 'evenodd', 'M9 2h6a1.3 1.3 0 0 1 1.3 1.3V6H7.7V3.3A1.3 1.3 0 0 1 9 2Z');
+
+/* Projects page glyphs: same shared PNG filenames and filled SVG fallbacks. */
+const ProjectRefFileEdit = solidIcon('rf-project-draft.png', 'M4 2h10l5 5v3h-3V8h-4V4H6v16h3v2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm13 9 4 4-6 6-5 1 1-5Zm2-2 1-1 4 4-1 1Z');
+const ProjectRefSend = solidIcon('rf-status-submitted.png', 'M2 3 23 12 2 21l2-7 11-2L4 10z');
+const ProjectRefLock = solidIcon('rf-lock.png', 'M7 9V6a5 5 0 1 1 10 0v3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Zm2 0h6V6a3 3 0 1 0-6 0Zm3 4a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z');
+const ProjectRefReviewIcon = solidIcon('rf-review.png', 'M8 3h8a1.5 1.5 0 0 1 1.5 1.5V5h1.25A2.75 2.75 0 0 1 21.5 7.75v12A2.75 2.75 0 0 1 18.75 22H5.25A2.75 2.75 0 0 1 2.5 19.75v-12A2.75 2.75 0 0 1 5.25 5H6.5v-.5A1.5 1.5 0 0 1 8 3Zm.5 2v2h7V5h-7Zm7.85 5.75a1 1 0 0 0-1.42 0l-4.05 4.05-1.9-1.9a1 1 0 1 0-1.41 1.42l2.6 2.61a1 1 0 0 0 1.42 0l4.76-4.76a1 1 0 0 0 0-1.42Z');
+const ProjectRefPendingIcon = solidIcon('rf-status-pending.png', 'M6 2.5h12a1.15 1.15 0 0 1 .2 2.28v.97c0 2.7-1.35 4.64-3.66 6.25 2.31 1.61 3.66 3.55 3.66 6.25v.97A1.15 1.15 0 0 1 18 21.5H6a1.15 1.15 0 0 1-.2-2.28v-.97c0-2.7 1.35-4.64 3.66-6.25C7.15 10.39 5.8 8.45 5.8 5.75v-.97A1.15 1.15 0 0 1 6 2.5Zm1.9 3.25c0 1.65.85 2.95 2.55 4.15L12 11l1.55-1.1c1.7-1.2 2.55-2.5 2.55-4.15v-1H7.9v1Zm.25 12.55v.95h7.7v-.95c0-1.35-.85-2.6-2.25-3.6L12 13.6l-1.6 1.1c-1.4 1-2.25 2.25-2.25 3.6Z');
+const ProjectRefChangesRequestedIcon = solidIcon('rf-status-changes.png', 'M4.75 3.25h9.5L19 8v2.5h-2V9h-4.75V5.25h-7v13.5h4v2h-4.5A2.5 2.5 0 0 1 2.25 18.25V5.75a2.5 2.5 0 0 1 2.5-2.5ZM15.35 13a4.7 4.7 0 0 1 5.25 1.05V12.5a.9.9 0 0 1 1.8 0v4.2h-4.2a.9.9 0 0 1 0-1.8h1.05a2.95 2.95 0 0 0-4.23 4.08 2.95 2.95 0 0 0 4.65-.78.9.9 0 0 1 1.62.78 4.75 4.75 0 1 1-5.94-5.98Z');
+const ProjectRefDeclinedIcon = solidIcon('rf-status-declined.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm3.54 6.22a1 1 0 0 0-1.42 0L12 10.59 9.88 8.47a1 1 0 0 0-1.42 1.42L10.59 12l-2.13 2.12a1 1 0 1 0 1.42 1.42L12 13.41l2.12 2.13a1 1 0 0 0 1.42-1.42L13.41 12l2.13-2.12a1 1 0 0 0 0-1.41Z');
+const ProjectRefArchiveIcon = solidIcon('rf-archive.png', 'M4 3h16a2 2 0 0 1 2 2v3H2V5a2 2 0 0 1 2-2Zm-.5 7h17v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9ZM9 13a1 1 0 0 0 0 2h6a1 1 0 0 0 0-2H9Z');
+const ProjectRefBriefcaseBusiness = solidIcon('rf-project-type.png', 'M9 2h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2Zm0 2v2h6V4ZM4 12v2h7v2h2v-2h7v-2Z');
+const ProjectRefCalendarDays = solidIcon('rf-calendar.png', 'M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
+const ProjectRefArrowUpRight = solidIcon('rf-arrow-up-right.png', 'M7.5 5.25a1.25 1.25 0 0 0 0 2.5h6.98l-8.1 8.1a1.25 1.25 0 1 0 1.77 1.77l8.1-8.1v6.98a1.25 1.25 0 1 0 2.5 0V6.5c0-.69-.56-1.25-1.25-1.25H7.5Z');
+const ProjectRefCopy = solidIcon('rf-copy.png', 'M10.5 2.75h8a2.75 2.75 0 0 1 2.75 2.75v8a2.75 2.75 0 0 1-2.75 2.75h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.75-2.75ZM5.25 7.9v5.6a5.25 5.25 0 0 0 5.25 5.25h5.6a2.75 2.75 0 0 1-2.6 2.5h-8a2.75 2.75 0 0 1-2.75-2.75v-8a2.75 2.75 0 0 1 2.5-2.6Z');
+const ProjectRefCheck = solidIcon('rf-check.png', 'M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
+const ProjectRefFlag = solidIcon('rf-deadline.png', 'M3 2h2v2h16l-3 5 3 5H5v8H3Z');
+const ProjectRefFolderOpen = solidIcon('rf-projects.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
+const ProjectRefUsers = solidIcon('rf-users.png', 'M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
+const ProjectRefGraduationCap = solidIcon('rf-graduation-cap.png', 'M11.45 3.22a1.35 1.35 0 0 1 1.1 0l9 4.05a1.1 1.1 0 0 1 0 2l-9 4.05a1.35 1.35 0 0 1-1.1 0l-6.7-3.01v4.44a1 1 0 1 1-2 0V9.41l-.3-.14a1.1 1.1 0 0 1 0-2l9-4.05ZM6.25 12.95l4.48 2.02a3.1 3.1 0 0 0 2.54 0l4.48-2.02v3.3c0 2.13-2.62 3.75-5.75 3.75s-5.75-1.62-5.75-3.75v-3.3Z');
+const ProjectRefHash = solidIcon('rf-hash.png', 'M8 3h3l-1 5h5l1-5h3l-1 5h3v3h-4l-1 3h4v3h-5l-1 4h-3l1-4H7l-1 4H3l1-4H2v-3h3l1-3H3V8h4Zm1 8-1 3h5l1-3Z');
+const ProjectRefCheckCircle2 = solidIcon('rf-check-circle.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm4.53 8.03a1 1 0 0 0-1.42-1.4l-4.21 4.25-1.76-1.76a1 1 0 1 0-1.42 1.42l2.47 2.47a1 1 0 0 0 1.42 0l4.92-4.98Z');
+const ProjectRefLayoutGrid = solidIcon('rf-view-grid.png', 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
+const ProjectRefList = solidIcon('rf-view-list.png', 'M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
+
+const referenceGroupCard =
+  'groups-card min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[34px]';
+
+const referenceGroupIconBox =
+  'groups-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-700/80 dark:text-zinc-300';
+
+const referenceGroupButtonBase =
+  'inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm';
+
+const referenceGroupOpenButton = cn(
+  referenceGroupButtonBase,
+  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
+);
+
+
+const acceptedStatuses = ['approved', 'accepted', 'accepted_final', 'final_approved', 'approved_final'];
+const completedStatuses = ['completed', ...acceptedStatuses];
+
+function getGroupName(group) {
+  return group.name || group.group_name || group.title || group.project_title || 'Untitled Group';
+}
+function getGroupId(group) {
+  const id = group.id ?? group.group_id ?? group._id ?? null;
+  return id === '' ? null : id;
+}
+function getStatus(group) {
+  return String(group.submission_status || group.status || group.state || 'active')
+    .toLowerCase().trim().replace(/[\s-]+/g, '_');
+}
+function getGroupLifecycleStatus(group) {
+  return String(group.status || group.state || 'active')
+    .toLowerCase().trim().replace(/[\s-]+/g, '_');
+}
+function getSupervisor(group) {
+  const faculty = group.faculty || group.supervisor || group.faculty_name || group.supervisor_name ||
+    group.mentor || group.coordinator_name || group.faculty_details || group.assigned_faculty;
+  if (typeof faculty === 'string') return faculty.trim() || 'Not assigned';
+  return faculty?.full_name || faculty?.name || faculty?.display_name || faculty?.coordinator_name || faculty?.email || 'Not assigned';
+}
+function getBranch(group) {
+  const branch = group.branch || group.department || group.stream || group.discipline || '';
+  return typeof branch === 'object' && branch ? branch.name || branch.code || '' : branch;
+}
+function getSemester(group) {
+  const sem = group.semester ?? group.sem;
+  if (sem === null || sem === undefined || sem === '') return null;
+  return String(sem).replace(/^semester\s*/i, '').trim();
+}
+function getSession(group) {
+  return group.session_year || group.academic_session || group.session || group.academicSession || '';
+}
+function getAcademicYear(group) {
+  return group.academic_year || group.academicYear || group.year || '';
+}
+function getDeadline(group) {
+  return group.submission_deadline || group.deadline || group.due_date || group.ends_at || group.end_date || null;
+}
+function getUpdatedAt(group) {
+  return group.updated_at || group.updatedAt || group.last_updated || group.modified_at || group.created_at || group.createdAt || null;
+}
+function isDeadlineExpired(deadline) {
+  if (!deadline) return false;
+  const date = new Date(deadline);
+  if (Number.isNaN(date.getTime())) return false;
+  if (typeof deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(deadline)) date.setHours(23, 59, 59, 999);
+  return date.getTime() < Date.now();
+}
+function getDeadlineInfo(group) {
+  const deadline = getDeadline(group);
+  if (!deadline) return null;
+  const date = new Date(deadline);
+  if (Number.isNaN(date.getTime())) return null;
+
+  if (isDeadlineExpired(deadline)) return { label: 'Expired', dateLabel: formatDate(deadline), tone: 'expired', expired: true };
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dueDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const days = Math.round((dueDay - today) / 86400000);
+
+  if (days === 0) return { label: 'Due today', dateLabel: formatDate(deadline), tone: 'today', expired: false };
+  if (days === 1) return { label: 'Due tomorrow', dateLabel: formatDate(deadline), tone: 'soon', expired: false };
+
+  return {
+    label: days <= 7 ? `Due in ${days} days` : formatDate(deadline),
+    dateLabel: days <= 7 ? formatDate(deadline) : null,
+    tone: days <= 7 ? 'soon' : 'normal',
+    expired: false,
+  };
+}
+
+const deadlineToneText = {
+  expired: 'text-rose-600 dark:text-rose-400',
+  today: 'text-rose-600 dark:text-rose-400',
+  soon: 'text-amber-600 dark:text-amber-400',
+  normal: 'text-zinc-600 dark:text-zinc-300',
+};
+
+/* -------------------------------------------------------
+   Components
+------------------------------------------------------- */
+
+const groupStatusTones = {
+  green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
+  blue: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400',
+  gray: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
+  rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400',
+};
+
+function groupStatusTone(status) {
+  if (['expired', 'rejected', 'edit_declined', 'cancelled', 'declined'].includes(status)) return 'rose';
+  if (['active', 'editing_available', ...completedStatuses].includes(status)) return 'green';
+  if (['waiting_for_project_approval', 'waiting_for_resubmission_approval', 'pending', 'under_review', 'approval_requested'].includes(status)) return 'amber';
+  if (['submitted', 'scheduled', 'in_progress'].includes(status)) return 'blue';
+  return 'gray';
+}
+
+function GroupReferenceStatusBadge({ status }) {
+  const labels = {
+    waiting_for_project_approval: 'Waiting for Project Approval',
+    waiting_for_resubmission_approval: 'Waiting for Resubmit Approval',
+    editing_available: 'Editing available',
+    edit_declined: 'Edit request declined',
+    not_submitted: 'Not Submitted',
+    not_requested: 'Not Requested',
+  };
+  const label = labels[status] || (acceptedStatuses.includes(status) ? 'Accepted' : String(status || 'Not specified').split(/[_\s-]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
+  return <span className={cn('inline-flex w-fit max-w-full items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-center text-xs font-semibold leading-4', groupStatusTones[groupStatusTone(status)])}>{status === 'submitted' && <SolidSubmittedIcon size={13} className="shrink-0" />}{status === 'expired' && <SolidWarningIcon size={13} className="shrink-0" />}{label}</span>;
+}
+
+
+function GroupReferenceInfoRow({ icon: IconComp, label, children, filled = true, tone = 'text-sky-600 dark:text-sky-400' }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-3 py-1.5 text-sm">
+      <span className="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+        <IconComp size={15} className={cn('shrink-0',filled?tone:'text-zinc-400 dark:text-zinc-500')} />
+        <span className="break-words">{label}</span>
+      </span>
+      <span className="min-w-0 break-words text-right text-xs font-semibold text-zinc-800 dark:text-zinc-100 sm:text-sm">{children}</span>
+    </div>
+  );
+}
+
+function GroupReferenceSubmissionActions({ group, id, name, status, isExpired, groupPath, onRetry, retrying, revisionUnknown = false }) {
+  const hasAcceptedSubmission = Boolean(group.submission_status) && acceptedStatuses.includes(status);
+  const hasRejectedSubmission = Boolean(group.submission_status) && status === 'rejected';
+  const hasSubmittedProject =
+    Boolean(group.submission_status) && ['submitted', 'under_review', 'approval_requested'].includes(status);
+
+  const revisionStatus = String(group.submission_resubmission_status || '').trim().toLowerCase();
+  const resubmissionApproved = hasSubmittedProject && ['approved', 'accepted'].includes(revisionStatus);
+  const resubmissionRejected = hasSubmittedProject && revisionStatus === 'rejected';
+  const awaitingEditApproval = hasSubmittedProject && ['pending', 'requested', 'resubmission_requested'].includes(revisionStatus);
+  const awaitingProjectReview = hasSubmittedProject && ['approval_requested', 'under_review'].includes(status);
+
+  if (hasAcceptedSubmission || hasRejectedSubmission || hasSubmittedProject) {
+    const canRequestApproval =
+      hasSubmittedProject &&
+      !revisionUnknown &&
+      !awaitingProjectReview &&
+      !awaitingEditApproval &&
+      !resubmissionApproved &&
+      !resubmissionRejected;
+
+    const statusChip = (
+      <span
+        className={cn(
+          'inline-flex h-11 w-full min-w-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm',
+          groupStatusTones[hasAcceptedSubmission ? 'green' : hasRejectedSubmission ? 'rose' : 'blue'],
+        )}
+      >
+        {hasAcceptedSubmission ? <SolidCheckCircleIcon size={15} className="shrink-0" /> : hasRejectedSubmission ? <SolidDeclinedIcon size={15} className="shrink-0" /> : <SolidSubmittedIcon size={15} className="shrink-0" />}
+        <span>
+          {hasAcceptedSubmission ? 'Accepted' : hasRejectedSubmission ? 'Rejected' : 'Submitted'}
+        </span>
+      </span>
+    );
+
+    if (id == null) return statusChip;
+
+    return (
+      <div className="min-w-0 space-y-2">
+        <div className="groups-submission-buttons items-center">
+          {statusChip}
+          <Link
+            to={groupPath}
+            aria-label={`View submission for ${name}`}
+            className={cn(referenceGroupOpenButton, 'min-h-11 w-full min-w-0 px-2.5 py-2 text-center text-xs leading-tight')}
+          >
+            <span>View Submission</span>
+            <SolidArrowUpRightIcon size={15} className="shrink-0" />
+          </Link>
+        </div>
+
+        {hasSubmittedProject && revisionUnknown && (
+          <button type="button" onClick={onRetry} disabled={retrying} className={cn(referenceGroupButtonBase, 'min-h-10 w-full bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200')}>
+            {retrying ? <RunningRabbit size={24} running eyeColor="currentColor"/> : <><SolidRefreshIcon size={15}/>Retry approval status</>}
+          </button>
+        )}
+        {canRequestApproval && (
+          <Link
+            to={`${groupPath}#request-approval`}
+            className="inline-flex h-10 w-full min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-4 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-200 dark:hover:bg-zinc-700/80"
+          >
+            <SolidReviewIcon size={15} className="shrink-0" />
+            <span>Request for Approval</span>
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  if (group.submission_status_unavailable) {
+    return (
+      <button type="button" onClick={onRetry} disabled={retrying} className={cn(referenceGroupButtonBase, 'h-11 w-full min-w-0 whitespace-nowrap bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200')}>
+        {retrying ? <RunningRabbit size={24} running eyeColor="currentColor"/> : <><SolidRefreshIcon size={16} className="shrink-0" /><span>Retry status</span></>}
+      </button>
+    );
+  }
+
+  if (isExpired) {
+    return (
+      <span
+        aria-disabled="true"
+        className="inline-flex h-11 w-full min-w-0 cursor-not-allowed select-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-rose-50 px-4 text-sm font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400"
+      >
+        <SolidWarningIcon size={16} className="shrink-0" />
+        <span>Expired</span>
+      </span>
+    );
+  }
+
+  if (id !== null) {
+    return (
+      <Link to={groupPath} aria-label={`Open group ${name}`} className={cn(referenceGroupOpenButton, 'h-11 w-full min-w-0 whitespace-nowrap')}>
+        <span>Open Group</span>
+        <SolidArrowUpRightIcon size={15} className="shrink-0" />
+      </Link>
+    );
+  }
+
+  return (
+    <span className="inline-flex h-11 w-full min-w-0 cursor-not-allowed select-none items-center justify-center whitespace-nowrap rounded-full border border-zinc-200 px-4 text-sm font-semibold text-zinc-400 dark:border-zinc-700 dark:text-zinc-500">
+      <span>Open Group</span>
+    </span>
+  );
+}
+
+function GroupReferenceCard({ group, retrying, view, onRetry, revisionUnknown = false }) {
+  const id = getGroupId(group);
+  const name = getGroupName(group);
+  const status = getStatus(group);
+  const groupLifecycle = getGroupLifecycleStatus(group);
+  const supervisor = getSupervisor(group);
+  const deadline = getDeadlineInfo(group);
+  const updatedAt = getUpdatedAt(group);
+  const branch = getBranch(group);
+  const semester = getSemester(group);
+  const session = getSession(group);
+  const academicYear = getAcademicYear(group);
+
+  const isExpired = groupLifecycle === 'expired' || deadline?.expired === true;
+  const isGroupClosed = ['closed', 'archived', 'cancelled', 'inactive'].includes(groupLifecycle);
+  const isGroupActive = !isExpired && !isGroupClosed;
+
+  const hasAcceptedSubmission = Boolean(group.submission_status) && acceptedStatuses.includes(status);
+  const hasRejectedSubmission = Boolean(group.submission_status) && status === 'rejected';
+  const hasSubmittedProject =
+    Boolean(group.submission_status) && ['submitted', 'under_review', 'approval_requested'].includes(status);
+
+  const revisionStatus = String(group.submission_resubmission_status || '').trim().toLowerCase();
+  const resubmissionApproved = hasSubmittedProject && ['approved', 'accepted'].includes(revisionStatus);
+  const resubmissionRejected = hasSubmittedProject && revisionStatus === 'rejected';
+  const awaitingEditApproval = hasSubmittedProject && ['pending', 'requested', 'resubmission_requested'].includes(revisionStatus);
+
+  // Top card badge: sirf group ka status (Active / Expired / Closed)
+  const headerBadgeStatus = isExpired
+    ? 'expired'
+    : isGroupActive
+    ? 'active'
+    : groupLifecycle;
+
+  const finalApprovalStatus = group.submission_status_unavailable
+    ? 'unavailable'
+    : hasAcceptedSubmission ? 'accepted'
+    : hasRejectedSubmission ? 'rejected'
+    : hasSubmittedProject ? 'waiting_for_project_approval'
+    : 'not_submitted';
+
+  const showResubmissionApproval = !hasAcceptedSubmission;
+  const editApprovalStatus = group.submission_status_unavailable || (hasSubmittedProject && revisionUnknown)
+    ? 'unavailable'
+    : awaitingEditApproval ? 'waiting_for_resubmission_approval'
+    : resubmissionApproved ? 'editing_available'
+    : resubmissionRejected ? 'edit_declined'
+    : 'not_requested';
+
+  const groupPath = `/app/groups/${encodeURIComponent(id)}`;
+  const description = group.description || group.short_description || group.project_description || '';
+
+  const actions = <GroupReferenceSubmissionActions group={group} id={id} name={name} status={status} isExpired={isExpired} groupPath={groupPath} retrying={retrying} onRetry={onRetry} revisionUnknown={revisionUnknown} />;
+  const folder = <span className={cn(referenceGroupIconBox, 'h-11 w-11', groupStatusTones[groupStatusTone(headerBadgeStatus)])}><SolidGroupsIcon size={21}/></span>;
+  const title = <div className="min-w-0 flex-1"><h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">{name}</h3><p className={cn('mt-0.5 truncate text-xs',muted)}>{description || supervisor}</p></div>;
+  const approvals = <><GroupReferenceStatusBadge status={finalApprovalStatus}/>{showResubmissionApproval && editApprovalStatus !== 'not_requested' && <GroupReferenceStatusBadge status={editApprovalStatus}/>}</>;
+  if (view === 'list') return (
+    <article className={cn(referenceGroupCard, 'groups-reference-list-item flex flex-col gap-2.5 p-4 !border-0 !shadow-none lg:flex-row lg:items-center')}>
+      <div className="flex min-w-0 flex-1 items-center gap-4">{folder}{title}</div>
+      <div className="groups-reference-list-content flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-end">
+        <div className="flex flex-wrap items-center gap-2"><GroupReferenceStatusBadge status={headerBadgeStatus}/>{approvals}</div>
+        <span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><SolidCalendarIcon size={13} className={deadline ? "text-amber-600 dark:text-amber-400" : "text-zinc-400 dark:text-zinc-500"}/>{deadline?.dateLabel || deadline?.label || 'No deadline'}</span>
+        <div className="groups-row-actions border-t border-zinc-100 pt-2 dark:border-zinc-800 lg:border-0 lg:pt-0">{actions}</div>
+      </div>
+    </article>
+  );
+  return (
+    <article className={cn(referenceGroupCard, 'groups-detail-card flex min-w-0 flex-col overflow-hidden !border-0 !shadow-none')}>
+      <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">{folder}<h3 className="break-words text-base font-bold text-zinc-950 dark:text-white">{name}</h3></div>
+        <SolidArrowUpRightIcon size={17} className="mt-1 shrink-0 text-zinc-400"/>
+      </div>
+      <div className="flex flex-1 flex-col px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-2"><GroupReferenceStatusBadge status={headerBadgeStatus}/></div>
+        {description && <p className={cn('mt-3 line-clamp-3 break-words text-sm leading-6',muted)}>{description}</p>}
+        <div className="mt-3.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60">
+          <GroupReferenceInfoRow icon={SolidSupervisorIcon} label="Supervisor" tone="text-violet-600 dark:text-violet-400" filled={supervisor !== 'Not assigned'}>{supervisor}</GroupReferenceInfoRow>
+          {branch && <GroupReferenceInfoRow icon={SolidBookIcon} label="Branch" tone="text-orange-600 dark:text-orange-400">{branch}</GroupReferenceInfoRow>}
+          {semester && <GroupReferenceInfoRow icon={SolidGraduationIcon} label="Semester" tone="text-indigo-600 dark:text-indigo-400">{semester}</GroupReferenceInfoRow>}
+          {session && <GroupReferenceInfoRow icon={SolidSessionIcon} label="Session" tone="text-sky-600 dark:text-sky-400">{session}</GroupReferenceInfoRow>}
+          {academicYear && <GroupReferenceInfoRow icon={SolidAcademicYearIcon} label="Academic year" tone="text-teal-600 dark:text-teal-400">{academicYear}</GroupReferenceInfoRow>}
+          <GroupReferenceInfoRow icon={SolidCalendarIcon} label="Deadline" tone="text-amber-600 dark:text-amber-400" filled={!!deadline}>{deadline?.dateLabel || deadline?.label || 'No deadline set'} {deadline && deadline.dateLabel && <span className={cn("ml-1", deadlineToneText[deadline.tone])}>{deadline.label}</span>}</GroupReferenceInfoRow>
+          {updatedAt && <GroupReferenceInfoRow icon={SolidClockIcon} label="Updated" tone="text-cyan-600 dark:text-cyan-400">{formatDate(updatedAt)}</GroupReferenceInfoRow>}
+          <GroupReferenceInfoRow icon={SolidShieldCheckIcon} label="Final approval" filled={!group.submission_status_unavailable && finalApprovalStatus !== 'not_submitted'} tone={finalApprovalStatus === 'rejected' ? 'text-rose-600 dark:text-rose-400' : finalApprovalStatus === 'accepted' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}><GroupReferenceStatusBadge status={finalApprovalStatus}/></GroupReferenceInfoRow>
+          {showResubmissionApproval && <GroupReferenceInfoRow icon={SolidReviewIcon} label="Resubmission" filled={editApprovalStatus !== 'not_requested' && editApprovalStatus !== 'unavailable'} tone="text-purple-600 dark:text-purple-400"><GroupReferenceStatusBadge status={editApprovalStatus}/></GroupReferenceInfoRow>}
+        </div>
+      </div>
+      <footer className="mt-auto min-h-16 shrink-0 border-t border-zinc-100 bg-white px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 sm:px-5">{actions}</footer>
+    </article>
+  );
+}
+
+
 function DashboardGroupCard({ group: sourceGroup, view = "grid", userId }) {
-  const [showDetails, setShowDetails] = useState(false);
   const id = sourceGroup.id ?? sourceGroup.group_id ?? sourceGroup._id ?? null;
   const path = id != null && id !== '' ? `/app/groups/${encodeURIComponent(id)}` : null;
   const pendingStatuses = ['submitted', 'under review', 'approval requested', 'in review', 'awaiting approval'];
@@ -1839,140 +2579,32 @@ function DashboardGroupCard({ group: sourceGroup, view = "grid", userId }) {
   const checking = needsDetail && details.isFetching && !details.data;
   const statusUnknown = !hasStatus && !details.data;
   const revisionUnknown = needsDetail && !hasRevision && !details.data;
-  const title = group.name || group.group_name || group.title || group.project_title || 'Untitled group';
-  const faculty = group.faculty || group.supervisor || group.faculty_name || group.supervisor_name ||
-    group.mentor || group.coordinator_name || group.faculty_details || group.assigned_faculty;
-  const supervisor = typeof faculty === 'string' ? faculty.trim() : faculty?.full_name || faculty?.name ||
-    faculty?.display_name || faculty?.coordinator_name || faculty?.email;
-  const rawBranch = group.branch || group.department || group.stream || group.discipline;
-  const branch = typeof rawBranch === 'object' ? rawBranch?.name || rawBranch?.code : rawBranch;
-  const semester = group.semester ?? group.sem;
-  const semesterLabel = semester != null && semester !== '' ? `Semester ${String(semester).replace(/^semester\s*/i,'')}` : null;
-  const academic = [branch, semesterLabel].filter(Boolean).join(' · ');
-  const session = group.session_year || group.academic_session || group.session || group.academicSession;
-  const academicYear = group.academic_year || group.academicYear || group.year;
-  const updated = group.updated_at || group.last_updated || group.created_at;
-  const rawDeadline = group.submission_deadline || group.deadline || group.due_date || group.ends_at || group.end_date;
-  const deadline = toDate(rawDeadline);
-  const lifecycle = normalizeStatus(group.status || group.state, 'active');
-  const expired = lifecycle === 'expired' || Boolean(deadline && (typeof rawDeadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDeadline)
-    ? daysFromToday(rawDeadline) < 0 : deadline.getTime() < Date.now()));
-  const status = expired ? 'expired' : ['closed','archived','cancelled','inactive'].includes(lifecycle) ? lifecycle : 'active';
-  const submission = normalizeStatus(group.submission_status, '');
-  const accepted = ['accepted','approved','accepted final','final approved','approved final'].includes(submission);
-  const rejected = ['rejected','declined','denied'].includes(submission);
-  const pending = pendingStatuses.includes(submission);
-  const revision = normalizeStatus(group.submission_resubmission_status, '');
-  const approval = statusUnknown ? checking ? 'checking status' : 'unavailable'
-    : accepted ? 'accepted' : rejected ? 'rejected' : pending ? 'waiting for project approval' : submission && submission !== 'draft' ? submission : 'not submitted';
-  const editApproval = (statusUnknown || (pending && revisionUnknown)) ? checking ? 'checking status' : 'unavailable'
-    : pending && ['pending','requested','resubmission requested'].includes(revision) ? 'waiting for resubmission approval'
-    : pending && ['approved','accepted'].includes(revision) ? 'editing available'
-    : pending && ['rejected','declined','denied'].includes(revision) ? 'edit declined' : 'not requested';
-  const description = group.description || group.short_description || group.project_description;
-  const submissionTitle = group.submission_project_title;
-  const hasSubmission = accepted || rejected || pending || Boolean(submission && submission !== 'draft');
-  const canOpen = Boolean(path && (!expired || hasSubmission) && (!statusUnknown || !expired));
-  const actionLabel = hasSubmission ? 'View submission' : 'Open group';
-  const canRequestApproval = Boolean(path && pending && !revisionUnknown && !statusUnknown && submission === 'submitted' && !['pending','requested','resubmission requested','approved','accepted','rejected','declined'].includes(revision));
-  const approvalAction = canRequestApproval && <Link to={`${path}#request-approval`} className={cn(linkAction,'min-h-10 justify-center text-center')}><FileText size={13}/>Request approval</Link>;
+  const rawSubmission = normalizeStatus(group.submission_status, '');
+  const submissionAliases = { 'in review': 'under_review', 'awaiting approval': 'approval_requested', declined: 'rejected', denied: 'rejected' };
+  const submission = submissionAliases[rawSubmission] || rawSubmission.replace(/\s+/g, '_') || null;
+  const adaptedGroup = {
+    ...group,
+    submission_status: statusUnknown ? null : submission,
+    submission_resubmission_status: normalizeStatus(group.submission_resubmission_status, '').replace(/\s+/g, '_') || null,
+    submission_status_unavailable: statusUnknown,
+  };
   const retryStatus = async () => {
-    const result = await details.refetch({cancelRefetch:false});
+    if (!userId || !path) return;
+    const result = await details.refetch({ cancelRefetch: false });
     if (result.isError) toast.error('Could not refresh group status');
     else toast.success('Group status refreshed');
   };
-  const action = statusUnknown && path
-    ? <button type="button" onClick={retryStatus} disabled={checking || !userId} className={cn(linkAction,'justify-center min-h-10 disabled:opacity-100')}>{checking ? <><RunningRabbit size={24} running eyeColor="currentColor"/> Checking…</> : 'Retry status'}</button>
-    : canOpen ? <Link to={path} aria-label={`${actionLabel}: ${title}`} className={cn(linkAction,'justify-center min-h-10 bg-white dark:bg-zinc-900')}><span>{actionLabel}</span><ArrowRight size={13}/></Link>
-    : <span aria-disabled="true" className={cn(linkAction,'min-h-10 justify-center cursor-not-allowed', expired && 'border-0 bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300')}>{expired ? <><ExpiredWarning size={14}/> Expired</> : 'Unavailable'}</span>;
-  const approvalRows = (
-    <dl aria-label="Approval status" className="dash-group-approvals min-w-0 space-y-2 border border-zinc-200/80 bg-zinc-50/70 px-3 py-2.5 dark:border-zinc-700/60 dark:bg-zinc-950/20">
-      <div className="dash-group-approval"><dt className={cn('text-xs font-medium',muted)}>Final project approval</dt><dd className="m-0 min-w-0"><StatusPill status={approval}/></dd></div>
-      {!accepted && <div className="dash-group-approval"><dt className={cn('text-xs font-medium',muted)}>Resubmission approval</dt><dd className="m-0 min-w-0"><StatusPill status={editApproval}/></dd></div>}
-      {!statusUnknown && pending && revisionUnknown && !checking && path && <button type="button" disabled={!userId} onClick={retryStatus} className={cn(linkAction,'min-h-8')}>Retry approval status</button>}
-    </dl>
-  );
-  const metadata = (
-    <div className="min-w-0 divide-y divide-zinc-100 dark:divide-zinc-700/60">
-      <InfoRow icon={UserRound} label="Supervisor">{supervisor || 'Not assigned'}</InfoRow>
-      <InfoRow icon={CalendarDays} label="Deadline" filled={Boolean(deadline)}><span className={expired ? dashTones.rose : undefined}>{deadline ? formatDate(rawDeadline) : 'No deadline set'}</span></InfoRow>
-      {submissionTitle && <InfoRow icon={FileText} label="Submission"><span className="break-words">{submissionTitle}</span></InfoRow>}
-    </div>
-  );
-  const extra = (
-    <div className="dash-group-details-grid min-w-0">
-      {branch && <InfoRow icon={BookOpen} label="Branch">{branch}</InfoRow>}
-      {semesterLabel && <InfoRow icon={GraduationCap} label="Semester">{semesterLabel}</InfoRow>}
-      {session && <InfoRow icon={CalendarDays} label="Session">{session}</InfoRow>}
-      {academicYear && <InfoRow icon={Layers} label="Academic year">{academicYear}</InfoRow>}
-      <InfoRow icon={Clock} label="Last updated">{updated ? formatDate(updated) : 'Not available'}</InfoRow>
-    </div>
-  );
-  const titleContent = (
-    <>
-      <span className={cn(iconBox,'h-11 w-11',iconSurfaces.sky)}><Users size={20}/></span>
-      <div className="min-w-0 flex-1">
-        <h3 title={title} className={cn('line-clamp-2 break-words text-sm leading-snug sm:text-base',heading)}>{title}</h3>
-        {academic && <p className={cn('mt-1 break-words text-xs',muted)}>{academic}</p>}
-      </div>
-    </>
-  );
-  const TitleRoot = canOpen && !statusUnknown ? Link : 'div';
-  const moreButton = (
-    <button type="button" aria-expanded={showDetails} onClick={() => setShowDetails(value => !value)} className={cn(linkAction,'min-h-10 justify-center bg-transparent')}>
-      {showDetails ? 'Fewer details' : 'More details'}<ChevronRight size={13} className={cn('dash-chevron', showDetails ? '-rotate-90' : 'rotate-90')}/>
-    </button>
-  );
-  if (view === 'list') {
-    return (
-      <article className={cn(card,'dash-list-row dash-group-list-row')}>
-        <div className="dash-group-list-core">
-          <div className="min-w-0 space-y-2">
-            <div className="dash-group-list-title">
-              <TitleRoot {...(canOpen && !statusUnknown ? {to:path} : {})} className="dash-list-main">{titleContent}</TitleRoot>
-              <StatusPill status={status}/>
-            </div>
-            {description && <p className={cn('line-clamp-2 break-words text-xs leading-5',muted)}>{description}</p>}
-          </div>
-          <div className="min-w-0">{metadata}</div>
-          <div className="min-w-0">{approvalRows}</div>
-          <div className="dash-list-actions">{action}{moreButton}{approvalAction}</div>
-        </div>
-        <div data-open={showDetails} aria-hidden={!showDetails} ref={node => { if (node) node.inert = !showDetails; }} className="dash-disclosure dash-group-extra">
-          <div className="dash-disclosure-inner"><div className="rounded-[22px] border border-zinc-200/80 px-3.5 dark:border-zinc-700/60">{extra}</div></div>
-        </div>
-      </article>
-    );
-  }
-  return (
-    <article className={cn(card,'dash-preview-card dash-group-card flex flex-col overflow-hidden')}>
-      <div className="dash-group-head flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
-        <TitleRoot {...(canOpen && !statusUnknown ? {to:path} : {})} className="flex min-w-0 flex-1 items-center gap-3">{titleContent}</TitleRoot>
-        <StatusPill status={status}/>
-      </div>
-      <div className="dash-group-body flex flex-1 flex-col p-4 sm:p-5">
-        {description && <p className={cn('mb-2 line-clamp-2 break-words text-sm leading-6',muted)}>{description}</p>}
-        {metadata}
-        <div className="mt-auto pt-3">{approvalRows}</div>
-        <div data-open={showDetails} aria-hidden={!showDetails} ref={node => { if (node) node.inert = !showDetails; }} className="dash-disclosure">
-          <div className="dash-disclosure-inner">{extra}</div>
-        </div>
-      </div>
-      <div className="dash-group-footer border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40 sm:px-5">
-        {moreButton}{action}{approvalAction}
-      </div>
-    </article>
-  );
+  return <GroupReferenceCard group={adaptedGroup} view={view} retrying={checking || details.isFetching || !userId || !path} onRetry={retryStatus} revisionUnknown={revisionUnknown}/>;
 }
 
 function DashboardGroups({ groups, query, userId }) {
   const [limit, setLimit] = useState(3);
-  const [view, setView] = useState('grid');
+  const [view, setView] = useState('list');
   return (
-    <SectionCard className="dash-group-preview" title="Submission groups" description={`${groups.length} available groups`} icon={Users} action={<div className="dash-view-tools"><DashboardViewToggle view={view} onChange={setView} name="Groups"/><ViewModule to="/app/groups"/></div>}>
+    <SectionCard className="dash-group-preview" title="Submission groups" description={`${groups.length} available groups`} icon={Users} action={<div className="dash-view-tools"><DashboardViewToggle view={view} onChange={setView} name="Groups"/><Link to="/app/groups" className="dash-section-link inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300"><span>View all</span><ArrowRight size={13}/></Link></div>}>
       {query.data === undefined || !groups.length ? <ModuleMessage query={query} empty="No submission groups available."/> : (
         <div className="space-y-3">
-          <SmoothList className={view === 'list' ? 'dash-list-view' : 'dash-group-preview-grid'}>
+          <SmoothList className={view === 'list' ? 'groups-list' : 'groups-grid'}>
             {sortByRecent(groups).slice(0, limit).map((group, index) => <DashboardGroupCard key={group.id ?? group.group_id ?? group._id ?? index} group={group} view={view} userId={userId}/>)}
           </SmoothList>
           <SeeMore total={groups.length} limit={limit} setLimit={setLimit} initial={3}/>
@@ -1983,118 +2615,81 @@ function DashboardGroups({ groups, query, userId }) {
 }
 
 function ModulePreview({ title, description, icon, to, query, items, getTitle, getDetail, getDescription, getStatus, empty, onOpenItem }) {
-  const [limit, setLimit] = useState(2);
+  const [limit, setLimit] = useState(3);
+  const [view, setView] = useState('list');
   const difficultyCounts = useMemo(() => {
-    const counts = { easy: 0, medium: 0, advanced: 0 };
+    const counts = { easy:0, medium:0, advanced:0 };
     for (const item of items || []) {
       const lvl = normalizeStatus(item?.difficulty || item?.level || item?.difficulty_level, '');
-      if (['easy', 'beginner'].includes(lvl)) counts.easy += 1;
-      else if (['advanced', 'hard', 'expert'].includes(lvl)) counts.advanced += 1;
-      else if (lvl) counts.medium += 1;
+      if (['easy','beginner'].includes(lvl)) counts.easy++;
+      else if (['advanced','hard','expert'].includes(lvl)) counts.advanced++;
+      else if (lvl) counts.medium++;
     }
     return counts;
   }, [items]);
-
+  const IdeaIcon = icon || Lightbulb;
   return (
-    <SectionCard className="dash-ideas-panel" title={title} description={description} icon={icon} action={<ViewModule to={to}/>}>
+    <SectionCard className="dash-ideas-panel dash-flat-module" title={title} description={description} icon={icon} action={<div className="dash-module-actions"><DashboardViewToggle view={view} onChange={setView} name="Ideas"/><ViewModule to={to}/></div>}>
       {query.data === undefined || !items.length ? <ModuleMessage query={query} empty={empty}/> : (
         <div className="space-y-3">
-          <div className="dash-idea-total border border-zinc-200/90 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/40">
-            <span className={cn('text-sm font-medium', muted)}>Total available</span>
+          <div className={cn(moduleCardSurface,'dash-idea-total px-4 py-3')}>
+            <span className={cn('text-sm font-medium',muted)}>Total available</span>
             <div className="dash-idea-counts">
-              {difficultyCounts.easy > 0 && <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap', iconSurfaces.emerald)}>{difficultyCounts.easy} easy</span>}
-              {difficultyCounts.medium > 0 && <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap', iconSurfaces.amber)}>{difficultyCounts.medium} mid</span>}
-              {difficultyCounts.advanced > 0 && <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap', iconSurfaces.rose)}>{difficultyCounts.advanced} advanced</span>}
+              {difficultyCounts.easy > 0 && <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold',iconSurfaces.emerald)}>{difficultyCounts.easy} easy</span>}
+              {difficultyCounts.medium > 0 && <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold',iconSurfaces.amber)}>{difficultyCounts.medium} medium</span>}
+              {difficultyCounts.advanced > 0 && <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold',iconSurfaces.rose)}>{difficultyCounts.advanced} advanced</span>}
             </div>
-            <span className={cn('dash-idea-number text-xl font-bold tabular-nums', heading)}>{items.length}</span>
+            <span className={cn('dash-idea-number text-xl font-bold tabular-nums',heading)}>{items.length}</span>
           </div>
-
-          <SmoothList as="ul" className="space-y-3">
-            {items.slice(0, limit).map((item, index) => {
+          <SmoothList as="ul" className={view === 'list' ? 'dash-module-list' : 'dash-module-cards'}>
+            {items.slice(0,limit).map((item,index) => {
               const id = item?.id || item?.idea_id || item?.slug;
-              const itemHref = id ? `${to}/${encodeURIComponent(id)}` : to;
-              const category = typeof item?.category === 'object'
-                ? item?.category?.name
-                : item?.category || item?.category_name;
+              const href = id ? `${to}/${encodeURIComponent(id)}` : to;
+              const category = typeof item?.category === 'object' ? item?.category?.name : item?.category || item?.category_name;
               const level = item?.difficulty || item?.level || item?.difficulty_level;
+              const difficulty = normalizeStatus(level,'');
+              const tone = ['easy','beginner'].includes(difficulty) ? 'emerald' : ['advanced','hard','expert'].includes(difficulty) ? 'rose' : 'amber';
               const summary = getDescription?.(item) || item?.short_description || item?.summary || item?.description;
-              const detailText = getDetail?.(item) || [category, level].filter(Boolean).join(' · ');
-
-              return (
-                <li
-                  key={id || index}
-                  className="dash-idea-card border border-zinc-200/90 bg-white dark:border-zinc-700/60 dark:bg-zinc-900 "
-                >
-                  <Link
-                    to={itemHref}
-                    state={onOpenItem ? { idea: item } : undefined}
-                    onClick={(e) => {
-                      if (!onOpenItem) return;
-                      e.preventDefault();
-                      onOpenItem(item);
-                    }}
-                    className="flex min-w-0 items-start gap-3 p-3.5 sm:p-4"
-                  >
-                    <span className={cn(iconBox, 'mt-0.5 h-10 w-10', surfaceFor(icon))}>
-                      {ReactIcon(icon)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className={cn('break-words text-sm font-semibold leading-snug', heading)}>
-                          {getTitle(item)}
-                        </p>
-                        <ArrowRight size={15} className="mt-0.5 shrink-0 text-zinc-400" aria-hidden="true" />
-                      </div>
-
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <DifficultyPill level={level} />
-                        {category && (
-                          <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                            {category}
-                          </span>
-                        )}
-                        {!level && detailText && (
-                          <span className={cn('text-xs', muted)}>{detailText}</span>
-                        )}
-                        {getStatus?.(item) && <StatusPill status={getStatus(item)} />}
-                      </div>
-
-                      {summary && (
-                        <p className={cn('mt-2 line-clamp-2 text-xs leading-5', muted)}>
-                          {summary}
-                        </p>
-                      )}
-                    </div>
-                  </Link>
-                </li>
-              );
+              const detailText = getDetail?.(item) || [category,level].filter(Boolean).join(' · ');
+              const glyph = <span className={cn(iconBox,'h-11 w-11',iconSurfaces[tone])}><IdeaIcon size={20}/></span>;
+              const badges = <div className="flex flex-wrap items-center gap-1.5"><DifficultyPill level={level}/>
+                {category && <span className={referenceProjectChip}>{category}</span>}
+                {!level && detailText && <span className={cn('text-xs',muted)}>{detailText}</span>}
+                {getStatus?.(item) && <StatusPill status={getStatus(item)}/>}
+              </div>;
+              return <li key={id || index} className={cn(moduleCardSurface,'overflow-hidden')}>
+                <Link to={href} state={onOpenItem ? {idea:item} : undefined} onClick={e=>{if(onOpenItem){e.preventDefault();onOpenItem(item);}}} className="flex h-full min-w-0 flex-col">
+                  {view === 'list' ? <div className="flex min-w-0 items-start gap-3 p-4">{glyph}<div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><h3 className="min-w-0 break-words text-sm font-bold text-zinc-950 dark:text-white">{getTitle(item)}</h3><ProjectRefArrowUpRight size={16} className="shrink-0 text-zinc-400"/></div><div className="mt-1.5">{badges}</div>{summary && <p className={cn('mt-2 line-clamp-2 break-words text-xs leading-5',muted)}>{summary}</p>}</div></div> :
+                    <><header className="flex min-w-0 items-start gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60">{glyph}<h3 className="min-w-0 flex-1 break-words text-base font-bold text-zinc-950 dark:text-white">{getTitle(item)}</h3><ProjectRefArrowUpRight size={16} className="shrink-0 text-zinc-400"/></header>
+                    <div className="flex flex-1 flex-col gap-3 p-4">{badges}{summary && <p className={cn('line-clamp-3 break-words text-sm leading-6',muted)}>{summary}</p>}</div>
+                    <footer className="mt-auto flex justify-end border-t border-zinc-100 px-4 py-3 dark:border-zinc-700/60"><span className={cn(openAction,'min-h-10')}>Open idea<ProjectRefArrowUpRight size={14}/></span></footer></>}
+                </Link>
+              </li>;
             })}
           </SmoothList>
-          <SeeMore total={items.length} limit={limit} setLimit={setLimit} initial={2}/>
+          <SeeMore total={items.length} limit={limit} setLimit={setLimit} initial={3}/>
         </div>
       )}
     </SectionCard>
   );
 }
 
-function ReactIcon(Icon) { return <Icon size={15} aria-hidden="true"/>; }
-
 function InboxSummary({ invitations, notifications, invitationsQuery, notificationsQuery, pendingInvitations, unreadNotifications, joinRequests }) {
   return (
-    <SectionCard title="Inbox & notifications" description="Project invitations and workspace updates" icon={Bell}>
+    <SectionCard className="dash-flat-module dash-inbox-module" title="Inbox & notifications" description="Project invitations and workspace updates" icon={Bell}>
       <div className="space-y-3">
-        <div className="dash-inbox-card dash-inner-card border border-zinc-200/90 bg-white dark:border-zinc-700/60 dark:bg-zinc-900">
+        <div className={cn(moduleCardSurface,"dash-inbox-card")}>
           <div className="dash-inbox-head flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <h3 className={cn('flex items-center gap-2 text-sm',heading)}><Mail size={16} className={dashTones.sky}/> Invitations</h3><ViewModule to="/app/invitations"/>
+            <h3 className={cn('flex items-center gap-2 text-sm',heading)}><span className={cn(iconBox,"h-9 w-9",iconSurfaces.sky)}><Mail size={17}/></span> Invitations</h3><ViewModule to="/app/invitations"/>
           </div>
           <InfoRow icon={Clock} label="Awaiting response" filled={pendingInvitations.length > 0}>{invitationsQuery.isSuccess ? pendingInvitations.length : '—'}</InfoRow>
           <InfoRow icon={Users} label="Incoming join requests" filled={joinRequests.received.some(r => r.status === 'pending')}>{joinRequests.query.isSuccess ? joinRequests.received.filter(r => r.status === 'pending').length : '—'}</InfoRow>
           <InfoRow icon={Clock} label="My pending requests" filled={joinRequests.sent.some(r => r.status === 'pending')}>{joinRequests.query.isSuccess ? joinRequests.sent.filter(r => r.status === 'pending').length : '—'}</InfoRow>
           <InfoRow icon={Users} label="Total invitations" filled={invitations.length > 0}>{invitationsQuery.isSuccess ? invitations.length : '—'}</InfoRow>
         </div>
-        <div className="dash-inbox-card dash-inner-card border border-zinc-200/90 bg-white dark:border-zinc-700/60 dark:bg-zinc-900">
+        <div className={cn(moduleCardSurface,"dash-inbox-card")}>
           <div className="dash-inbox-head flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <h3 className={cn('flex items-center gap-2 text-sm',heading)}><Bell size={16} className={dashTones.amber}/> Notifications</h3><ViewModule to="/app/notifications"/>
+            <h3 className={cn('flex items-center gap-2 text-sm',heading)}><span className={cn(iconBox,"h-9 w-9",iconSurfaces.amber)}><Bell size={17}/></span> Notifications</h3><ViewModule to="/app/notifications"/>
           </div>
           <InfoRow icon={Bell} label="Unread" filled={unreadNotifications.length > 0}>{notificationsQuery.isSuccess ? unreadNotifications.length : '—'}</InfoRow>
           <InfoRow icon={CheckCircle2} label="Read" filled={notifications.length > unreadNotifications.length}>{notificationsQuery.isSuccess ? notifications.length-unreadNotifications.length : '—'}</InfoRow>
@@ -2139,7 +2734,7 @@ function AutoRefreshSelect({ value, onChange, disabled }) {
         aria-expanded={open}
         className={cn(
           secondaryButton,
-          value > 0 && 'border-[#3D5875] bg-zinc-100 text-zinc-950 dark:border-[#6885A5] dark:bg-zinc-700 dark:text-white',
+          value > 0 && 'border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white',
         )}
         title="Auto-refresh interval"
       >
@@ -2225,6 +2820,7 @@ export default function Dashboard() {
   const [projectFilter, setProjectFilter] = useState('all');
   const [projectSearch, setProjectSearch] = useState('');
   const [taskTab, setTaskTab] = useState('open');
+  const [taskView, setTaskView] = useState('list');
   const [projectLimit, setProjectLimit] = useState(3);
   const [projectView, setProjectView] = useState('list');
   const [taskLimit, setTaskLimit] = useState(3);
@@ -2533,10 +3129,10 @@ export default function Dashboard() {
       </div>
 
       {/* Header Card */}
-      <section className={cn(card, 'p-4 sm:px-5 sm:py-5')}>
+      <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <div className="dash-header-main flex min-w-0 items-center gap-3.5 sm:gap-4">
-            <span className={cn(iconBox, 'h-12 w-12 ring-2 ring-zinc-100 dark:ring-zinc-800 sm:h-14 sm:w-14', iconSurfaces.neutral)}>
+            <span className={cn(iconBox, 'h-11 w-11 sm:h-12 sm:w-12', iconSurfaces.neutral)}>
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt={displayName} decoding="async" className="h-full w-full rounded-full object-cover" />
               ) : (
@@ -2562,13 +3158,13 @@ export default function Dashboard() {
               <AutoRefreshSelect value={autoRefreshMs} onChange={setAutoRefreshMs} disabled={isRefreshing && autoRefreshMs === 0} />
             </div>
             <Link to="/app/projects/join" className={cn(secondaryButton, 'gap-1.5 px-2.5 text-xs sm:px-4 sm:text-sm')}>
-              <Hash size={15} />
-              <span>Join ID</span>
+              <Hash size={15} className={dashTones.violet} />
+              <span>Join by ID</span>
             </Link>
             <DashboardRefreshButton busy={isRefreshing} onClick={refetchAll} />
             <Link to="/app/projects/new" className={cn(primaryButton, 'dash-new-project px-3')}>
               <Plus size={15} />
-              <span>New Project</span>
+              <span>New project</span>
             </Link>
           </div>
         </div>
@@ -2601,11 +3197,11 @@ export default function Dashboard() {
       <section className={cn(card, 'flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5')}>
         <LiveClock />
         <div className="hidden flex-wrap items-center gap-2 lg:flex">
-          <Link to="/app/meetings" className={secondaryButton}><CalendarDays size={15} className={dashTones.sky}/>Meetings</Link>
+          <Link to="/app/meetings" className={secondaryButton}><CalendarDays size={15} className={dashTones.neutral}/>Meetings</Link>
           <Link to="/app/ideas" className={secondaryButton}><Lightbulb size={15} className={dashTones.amber}/>Ideas</Link>
-          <Link to="/app/groups" className={secondaryButton}><Users size={15} /><span>My Groups</span></Link>
-          <Link to="/app/profile" className={secondaryButton}><UserRound size={15} /><span>Profile</span></Link>
-          <Link to="/app/settings" className={secondaryButton}><Settings size={15} /><span>Settings</span></Link>
+          <Link to="/app/groups" className={secondaryButton}><Users size={15} className={dashTones.emerald} /><span>My Groups</span></Link>
+          <Link to="/app/profile" className={secondaryButton}><UserRound size={15} className={dashTones.violet} /><span>Profile</span></Link>
+          <Link to="/app/settings" className={secondaryButton}><Settings size={15} className={dashTones.neutral} /><span>Settings</span></Link>
         </div>
       </section>
 
@@ -2654,58 +3250,32 @@ export default function Dashboard() {
           title="Your workspaces"
           icon={FolderOpen}
           className="dash-recent-projects"
-          description={`${filteredProjects.length} of ${projects.length} projects · ${teamProjectsCount} team · ${personalProjectsCount} personal`}
-          action={
-            <div className="dash-view-tools">
-              <DashboardViewToggle view={projectView} onChange={setProjectView} name="Projects"/>
-              <Link to="/app/projects" className={linkAction}>
-                <span>View all</span>
-                <ArrowRight size={13}/>
-              </Link>
-            </div>
-          }
+          description={projectDataReady ? (filteredProjects.length === projects.length ? `${projects.length} projects` : `${filteredProjects.length} of ${projects.length} projects`) : 'Projects and submissions'}
+          action={<Link to="/app/projects" className="dash-section-link inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300"><span>View all</span><ArrowRight size={13}/></Link>}
         >
           {projects.length > 0 && (
-            <div className="dash-workspace-toolbar mb-3.5 min-w-0">
-              <div className="dash-workspace-filters">
-                {[
-                  { id: 'all', label: 'All' },
-                  { id: 'team', label: `Team (${teamProjectsCount})` },
-                  { id: 'personal', label: `Personal (${personalProjectsCount})` },
-                  { id: 'active', label: 'Active' },
-                  { id: 'review', label: 'Review' },
-                  { id: 'completed', label: 'Done' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-pressed={projectFilter === tab.id}
-                    onClick={() => setProjectFilter(tab.id)}
-                    className={pillButton(projectFilter === tab.id)}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              <label className="flex min-h-10 min-w-[9rem] flex-1 items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-zinc-900 focus-within:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-950/60 dark:text-white">
-                <Search size={15} className={cn("shrink-0", projectSearch.trim() ? "text-sky-600 dark:text-sky-300" : "text-zinc-400")} />
+            <div className="dash-workspace-controls mb-3 grid min-w-0 rounded-[22px] border border-zinc-200 bg-white p-2 dark:border-zinc-700/60 dark:bg-zinc-900 sm:p-3">
+              <div className="dash-workspace-search flex min-w-0 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-zinc-900 focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white">
+                <Search size={15} className="shrink-0 text-zinc-500 dark:text-zinc-400" />
                 <input
                   type="search"
                   value={projectSearch}
                   onChange={(event) => setProjectSearch(event.target.value)}
-                  placeholder="Search workspaces..."
+                  placeholder="Search projects"
                   aria-label="Search workspaces"
-                  className="dashboard-search-input w-full min-h-9 min-w-0 flex-1 p-0 text-base placeholder:text-zinc-500 sm:text-sm"
+                  className="dashboard-search-input w-full min-w-0 flex-1 appearance-none p-0 text-base placeholder:text-zinc-500 dark:placeholder:text-zinc-400 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
                 />
-              </label>
+                {projectSearch && <button type="button" onClick={() => setProjectSearch('')} aria-label="Clear search" className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-zinc-500 dark:text-zinc-400"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>}
+              </div>
+              <WorkspaceFilter value={projectFilter} onChange={setProjectFilter} teamCount={teamProjectsCount} personalCount={personalProjectsCount}/>
+              <DashboardViewToggle view={projectView} onChange={setProjectView} name="Projects"/>
             </div>
           )}
 
           {!projectDataReady ? (
             <ModuleMessage query={projectsQuery} empty="No projects yet." />
           ) : filteredProjects.length > 0 ? (
-            <SmoothList className={projectView === 'list' ? 'dash-list-view' : 'dash-project-grid'}>
+            <SmoothList className={projectView === 'list' ? 'dash-reference-project-list' : 'dash-reference-project-grid'}>
               {filteredProjects.slice(0, projectLimit).map((project, idx) => (
                 <ProjectCard key={project.id || project.project_id || idx} project={project} view={projectView} />
               ))}
@@ -2721,17 +3291,13 @@ export default function Dashboard() {
         </SectionCard>
 
         <SectionCard
+          className="dash-flat-module"
           title="Your tasks"
           icon={ClipboardList}
           description="Recent work and upcoming due dates."
-          action={
-            <Link to="/app/tasks" className={linkAction}>
-              <span>View all</span>
-              <ArrowRight size={13} />
-            </Link>
-          }
+          action={<div className="dash-module-actions"><DashboardViewToggle view={taskView} onChange={setTaskView} name="Tasks"/><ViewModule to="/app/tasks"/></div>}
         >
-          <div className="mb-3.5 flex flex-wrap gap-1.5">
+          <div className="dash-task-filters mb-3 grid grid-cols-3 gap-1.5 rounded-[22px] bg-white p-2 dark:bg-zinc-900">
             {[
               { id: 'open', label: `Open (${pendingTasks.length})` },
               { id: 'overdue', label: `Overdue (${pendingTasks.filter(t => isOverdueDeadline(getTaskDeadline(t))).length})` },
@@ -2752,9 +3318,9 @@ export default function Dashboard() {
           {!taskDataReady ? (
             <ModuleMessage query={tasksQuery} empty="No tasks here." />
           ) : displayedTasks.length > 0 ? (
-            <SmoothList className="space-y-2">
+            <SmoothList className={taskView === 'list' ? 'dash-module-list' : 'dash-module-cards'}>
               {displayedTasks.slice(0, taskLimit).map((task, i) => (
-                <TaskRow key={task.id || i} task={task} />
+                <TaskRow key={task.id || i} task={task} view={taskView}/>
               ))}
             </SmoothList>
           ) : (
@@ -2824,11 +3390,11 @@ export default function Dashboard() {
               <ProgressBar value={taskCompletionRate} label="Tasks completed" />
             </div>
             <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <div className="dash-inner-card bg-zinc-50 p-3 dark:bg-zinc-950/60">
+              <div className="min-w-0 border-t border-zinc-100 py-3 dark:border-zinc-700/60">
                 <p className={cn('text-xs', muted)}>Overdue</p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-white">{overdueCount}</p>
               </div>
-              <div className="dash-inner-card bg-zinc-50 p-3 dark:bg-zinc-950/60">
+              <div className="min-w-0 border-t border-zinc-100 py-3 dark:border-zinc-700/60">
                 <p className={cn('text-xs', muted)}>Due in 7 days</p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-white">{dueThisWeek}</p>
               </div>
@@ -2884,7 +3450,7 @@ export default function Dashboard() {
                 <p className={cn('mt-0.5 text-xs', muted)}>Open deadlines by day</p>
               </div>
             </div>
-            <Link to="/app/tasks" className={linkAction}>
+            <Link to="/app/tasks" className={openAction}>
               <span>Open tasks</span>
               <ArrowRight size={13} />
             </Link>
@@ -2897,7 +3463,7 @@ export default function Dashboard() {
                 className={cn(
                   'dash-week-day flex min-w-0 flex-col items-center border py-2.5 text-center',
                   day.isToday
-                    ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]'
+                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-950'
                     : 'border-zinc-200 dark:border-zinc-700/60',
                 )}
               >

@@ -230,10 +230,21 @@ const groupRingSegments = [
   { key: 'rejected', label: 'Rejected', stroke: 'stroke-rose-600 dark:stroke-rose-400', dot: 'bg-rose-600 dark:bg-rose-400' },
 ];
 
+function getSafeGroupRingCounts(counts = {}) {
+  const count = (value) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(0, Math.floor(number)) : 0;
+  };
+  const total = count(counts?.total);
+  const accepted = Math.min(total, count(counts?.accepted));
+  const rejected = Math.min(total - accepted, count(counts?.rejected));
+  return { total, accepted, rejected, other: total - accepted - rejected };
+}
+
 function ProgressRing({ counts }) {
-  const segments = { accepted: counts.accepted, rejected: counts.rejected, other: Math.max(0, counts.total - counts.accepted - counts.rejected) };
-  const total = counts.total;
-  const acceptedPercent = total ? Math.round((counts.accepted / total) * 100) : 0;
+  const { total, accepted, rejected, other } = getSafeGroupRingCounts(counts);
+  const segments = { accepted, rejected, other };
+  const acceptedPercent = total > 0 ? Math.round(accepted / total * 100) : 0;
   let offset = 0;
 
   return (
@@ -245,10 +256,12 @@ function ProgressRing({ counts }) {
       <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle cx="32" cy="32" r="27" fill="none" strokeWidth="6" className="stroke-zinc-200 dark:stroke-zinc-700" />
         {groupRingSegments.map(({ key, stroke }) => {
-          const portion = total ? (segments[key] * 100) / total : 0;
-          const start = offset;
-          offset += portion;
-          if (!portion) return null;
+          if (total <= 0) return null;
+          const ratio = segments[key] / total;
+          const portion = Number.isFinite(ratio) ? Math.max(0, Math.min(100 - offset, ratio * 100)) : 0;
+          if (!(portion > 0)) return null;
+          const start = Number.isFinite(offset) ? offset : 0;
+          offset = Math.min(100, start + portion);
           return (
             <circle
               key={key}

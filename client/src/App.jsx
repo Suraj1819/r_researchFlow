@@ -13,6 +13,7 @@ import {
 
 import { ThemeProvider } from './lib/ThemeContext';
 import ProtectedRoute from './features/auth/ProtectedRoute';
+import PwaInstall from './components/pwa/PwaInstall';
 
 /* =========================================================
    PUBLIC PAGES
@@ -746,6 +747,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <AppRoutes />
+        <PwaInstall />
       </AuthProvider>
     </ThemeProvider>
   );
