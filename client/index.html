@@ -9,9 +9,10 @@
     <meta name="author" content="ResearchFlow" />
     <meta name="robots" content="index, follow" />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/pwa/rf-circle-v4-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa/rf-circle-v4-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="/pwa/rf-apple-v4-180.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="ResearchFlow" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -24,9 +25,27 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- Shown immediately in installed app windows; React replaces it on mount. -->
+    <style>
+      .rf-pwa-boot{display:none}
+      @media (display-mode:standalone),(display-mode:window-controls-overlay){
+        .rf-pwa-boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#fff;color:#18181b}
+        .rf-pwa-boot-orb{position:relative;width:96px;height:96px;display:grid;place-items:center;border-radius:50%}
+        .rf-pwa-boot-orb::before,.rf-pwa-boot-orb::after{content:"";position:absolute;inset:0;border:2px solid #e4e4e7;border-radius:50%}
+        .rf-pwa-boot-orb::after{border-color:transparent;border-top-color:#7c3aed;border-right-color:#a78bfa;animation:rfPwaBootSpin .9s linear infinite}
+        .rf-pwa-boot-orb img{width:76px;height:76px;border-radius:50%;object-fit:contain;display:block}
+        @keyframes rfPwaBootSpin{to{transform:rotate(360deg)}}
+      }
+      @media (prefers-color-scheme:dark){.rf-pwa-boot{background:#09090b;color:#fff}.rf-pwa-boot-orb::before{border-color:#3f3f46}}
+      @media (prefers-reduced-motion:reduce){.rf-pwa-boot-orb::after{animation:none}}
+    </style>
   </head>
   <body class="antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <div class="rf-pwa-boot" role="status" aria-label="Loading ResearchFlow">
+        <div class="rf-pwa-boot-orb" aria-hidden="true"><img src="/pwa/rf-circle-v4-192.png" alt="" width="76" height="76" /></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

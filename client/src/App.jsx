@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import {
   Routes,
   Route,
@@ -14,12 +15,13 @@ import {
 import { ThemeProvider } from './lib/ThemeContext';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import PwaInstall from './components/pwa/PwaInstall';
+import { useStandaloneMode } from './lib/standaloneMode';
 
 /* =========================================================
    PUBLIC PAGES
 ========================================================= */
 
-import LandingPage from './pages/public/LandingPage';
+const LandingPage = lazy(() => import('./pages/public/LandingPage'));
 import AuthPage from './pages/public/AuthPage';
 import ForgotPasswordPage from './pages/public/ForgotPasswordPage';
 import ResetPasswordPage from './pages/public/ResetPasswordPage';
@@ -104,6 +106,7 @@ function getWorkspacePath(user, profile) {
 ========================================================= */
 
 function AppLoadingScreen() {
+  const standalone = useStandaloneMode();
   return (
     <div
       role="status"
@@ -121,7 +124,7 @@ function AppLoadingScreen() {
         />
         <div className="flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full bg-white">
           <img
-            src="/researchFlow3.png"
+            src={standalone ? "/pwa/rf-circle-v4-192.png" : "/researchFlow3.png"}
             alt=""
             className="h-full w-full rounded-full object-contain"
             draggable={false}
@@ -353,6 +356,7 @@ function NotFoundPage({
 ========================================================= */
 
 function AppRoutes() {
+  const standalone = useStandaloneMode();
   return (
     <Routes>
 
@@ -364,7 +368,7 @@ function AppRoutes() {
         path="/"
         element={
           <PublicOnlyRoute>
-            <LandingPage />
+            {standalone ? <Navigate to="/auth?tab=student-login" replace /> : <Suspense fallback={<AppLoadingScreen />}><LandingPage /></Suspense>}
           </PublicOnlyRoute>
         }
       />

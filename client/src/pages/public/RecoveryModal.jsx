@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, X, Eye, EyeOff, Mail, MailCheck, KeyRound, RefreshCw, LockKeyhole, Check, ShieldCheck, LogIn } from 'lucide-react';
 import { FeedbackOrb, feedbackStyles, authModalLink } from './AuthFeedback';
+import { useStandaloneMode } from '../../lib/standaloneMode';
 
 const LandingPage = lazy(() => import('./LandingPage'));
 
@@ -49,6 +50,10 @@ const css = `
 .rf-recovery-glyph-mask{background:currentColor;transform:rotate(var(--rf-recovery-icon-angle,0deg)) scale(1.16);-webkit-mask:var(--rf-recovery-icon-url) center / contain no-repeat;mask:var(--rf-recovery-icon-url) center / contain no-repeat}
 
 .rf-recovery-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:clamp(9px,2vw,22px);background:rgba(18,20,29,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);font-family:Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden;isolation:isolate}
+.rf-recovery-backdrop.rf-recovery-standalone{background:#fafafa;backdrop-filter:none;-webkit-backdrop-filter:none;padding-top:max(clamp(9px,2vw,22px),env(safe-area-inset-top));padding-bottom:max(clamp(9px,2vw,22px),env(safe-area-inset-bottom))}
+.dark .rf-recovery-backdrop.rf-recovery-standalone{background:#09090b}
+.rf-recovery-standalone .rf-recovery-dialog{box-shadow:none;max-height:100%}
+.rf-recovery-standalone .rf-recovery-dialog:focus{outline:none}
 .rf-recovery-backdrop *{box-sizing:border-box}
 .rf-recovery-dialog{position:relative;width:100%;max-width:520px;min-width:0;height:var(--rf-recovery-height,auto);max-height:calc(100vh - 2 * clamp(9px,2vw,22px));max-height:calc(100dvh - 2 * clamp(9px,2vw,22px));display:flex;flex-direction:column;background:#fff;color:#18181b;border:1px solid #e8e8ed;border-radius:28px;box-shadow:0 24px 70px -20px #171b3966;animation:rfRecoveryEnter .32s cubic-bezier(.22,1,.36,1);transition:height .34s cubic-bezier(.22,1,.36,1)}
 .dark .rf-recovery-dialog{background:#18181b;color:#fafafa;border-color:#3f3f46;box-shadow:0 25px 70px #0008}
@@ -114,6 +119,7 @@ export function RecoveryBack({ to, busy }) {
 }
 
 export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky', busy = false, phase = 'idle', onClose, children }) {
+  const standalone = useStandaloneMode();
   const dialogRef = useRef(null);
   const backgroundRef = useRef(null);
   const contentRef = useRef(null);
@@ -186,9 +192,9 @@ export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky
       if (background) background.inert = previous.inert;
       if (previous.active?.isConnected) previous.active.focus({ preventScroll: true });
     };
-  }, []);
+  }, [standalone]);
 
-  const popup = <div className="rf-recovery-backdrop" onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+  const popup = <div className={'rf-recovery-backdrop' + (standalone ? ' rf-recovery-standalone' : '')} onClick={e => { if (!standalone && e.target === e.currentTarget && !busy) onClose(); }}>
     <style>{css + feedbackStyles}</style>
     <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={!busy && title ? "rf-recovery-title" : undefined} aria-label={busy ? "ResearchFlow authentication" : title ? undefined : "ResearchFlow access"} tabIndex={-1} className="rf-recovery-dialog" data-phase={phase}
       onAnimationEnd={(event) => {
@@ -200,7 +206,7 @@ export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky
       <FeedbackOrb />
       {busy && <span className="sr-only" role="status" aria-live="polite">{phase === 'sad' ? 'Request failed' : phase === 'smile' ? 'Request successful' : phase === 'logo' ? 'Finishing request' : 'Processing request'}</span>}
       <div ref={panelRef} className="rf-morph-form" aria-hidden={busy ? true : undefined}>
-      <button ref={closeRef} type="button" disabled={busy} onClick={onClose} aria-label="Close authentication" className="rf-recovery-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40"><RecoveryGlyph icon={X} size={19}/></button>
+      <button ref={closeRef} type="button" disabled={busy} onClick={onClose} aria-label={standalone ? "Back to sign in" : "Close authentication"} className="rf-recovery-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-40"><RecoveryGlyph icon={standalone ? ArrowLeft : X} size={19}/></button>
       <div className="rf-recovery-scroll"><div ref={contentRef} className="rf-recovery-card">
         {title && <header className="rf-recovery-heading">{Icon && <span className={'rf-recovery-icon ' + (tone === 'emerald' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300')}><RecoveryGlyph icon={Icon} size={23}/></span>}<div className="min-w-0"><h1 id="rf-recovery-title">{title}</h1><p className="text-zinc-600 dark:text-zinc-400">{subtitle}</p></div></header>}
         <div key={title} className="rf-recovery-content">{children}</div>
@@ -208,5 +214,6 @@ export default function RecoveryModal({ title, subtitle, icon: Icon, tone = 'sky
       </div>
     </section>
   </div>;
-  return <><div ref={backgroundRef} className="rf-recovery-background" aria-hidden="true"><Suspense fallback={<div className="min-h-svh bg-zinc-50 dark:bg-zinc-950"/>}><LandingPage/></Suspense></div>{typeof document === 'undefined' ? popup : createPortal(popup, document.body)}</>;
+  return <>{!standalone && <div ref={backgroundRef} className="rf-recovery-background" aria-hidden="true"><Suspense fallback={<div className="min-h-svh bg-zinc-50 dark:bg-zinc-950"/>}><LandingPage/></Suspense></div>}{typeof document === 'undefined' ? popup : createPortal(popup, document.body)}</>;
 }
+

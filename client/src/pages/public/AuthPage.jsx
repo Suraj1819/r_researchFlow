@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { useAuth } from '../../features/auth/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
+import { useStandaloneMode } from '../../lib/standaloneMode';
 import { AUTH_MOTION, authMotionDuration, beginAuthRouteReveal, FeedbackOrb, authModalLink } from './AuthFeedback';
 /* Load the background only when the auth route is opened. */
 const LandingPage = lazy(() => import('./LandingPage'));
@@ -620,6 +621,11 @@ const authStyles = `
   backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
   font-family:Inter,"Segoe UI",system-ui,sans-serif;isolation:isolate;
 }
+.rf-auth-page.rf-auth-standalone{background:#fafafa;backdrop-filter:none;-webkit-backdrop-filter:none;padding-top:max(var(--rf-modal-edge),env(safe-area-inset-top));padding-bottom:max(var(--rf-modal-edge),env(safe-area-inset-bottom))}
+.dark .rf-auth-page.rf-auth-standalone{background:#09090b}
+.rf-auth-standalone .rf-auth-dialog{box-shadow:none;max-height:100%}
+.rf-auth-standalone .rf-auth-heading{padding-right:0}
+.rf-auth-standalone .rf-auth-dialog:focus{outline:none}
 .rf-auth-page *, .rf-auth-page *::before,.rf-auth-page *::after{box-sizing:border-box}
 .rf-auth-page p,.rf-auth-page h1{overflow-wrap:break-word;text-wrap:pretty}
 .rf-auth-dialog {
@@ -805,7 +811,7 @@ const authStyles = `
 
 /* Route-based modal: keep the existing landing links and Supabase sign-in flow.
    Scroll lock and keyboard handling are cleaned up on close or navigation. */
-function useAuthModal({ dialogRef, backgroundRef, closeRef, busyRef, navigate }) {
+function useAuthModal({ dialogRef, backgroundRef, closeRef, busyRef, navigate, standalone }) {
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
     const root = document.documentElement;
@@ -826,10 +832,10 @@ function useAuthModal({ dialogRef, backgroundRef, closeRef, busyRef, navigate })
     root.style.overflow='hidden';
     body.style.overflow='hidden';
     if(background)background.inert=true;
-    closeRef.current?.focus({preventScroll:true});
+    (standalone ? dialogRef.current : closeRef.current)?.focus({preventScroll:true});
 
     function dismiss() {
-      if(!busyRef.current) navigate('/',{replace:true});
+      if(!standalone && !busyRef.current) navigate('/',{replace:true});
     }
     function keyHandler(event) {
       const dialog=dialogRef.current;
@@ -859,7 +865,7 @@ function useAuthModal({ dialogRef, backgroundRef, closeRef, busyRef, navigate })
       if(background)background.inert=previous.inert;
       if(previousActive instanceof HTMLElement && previousActive.isConnected)previousActive.focus({preventScroll:true});
     };
-  },[dialogRef, backgroundRef, closeRef, busyRef, navigate]);
+  },[dialogRef, backgroundRef, closeRef, busyRef, navigate, standalone]);
 }
 
 // The visual sequence has a single source of truth. The server request runs
@@ -870,6 +876,7 @@ const prefersLessMotion = () => window.matchMedia('(prefers-reduced-motion: redu
 
 export default function AuthPage() {
   const navigate = useNavigate();
+  const standalone = useStandaloneMode();
   const [searchParams, setSearchParams] = useSearchParams();
   const { signIn, signUp, isAuthenticated, role } = useAuth();
 
@@ -905,9 +912,9 @@ export default function AuthPage() {
     mountedRef.current = true;
     return () => { mountedRef.current = false; runRef.current += 1; clearTimeout(tabTimerRef.current); };
   }, []);
-  useAuthModal({dialogRef, backgroundRef, closeRef, busyRef, navigate});
+  useAuthModal({dialogRef, backgroundRef, closeRef, busyRef, navigate, standalone});
   const closePopup = () => {
-    if (!busyRef.current) navigate('/', { replace: true });
+    if (!standalone && !busyRef.current) navigate('/', { replace: true });
   };
   useLayoutEffect(() => {
     if (formRef.current) formRef.current.inert = isSubmitting;
@@ -1259,7 +1266,7 @@ export default function AuthPage() {
   const submitLabel = isRegister ? 'Create account' : 'Sign in';
 
   const popup = (
-    <div ref={pageRef} className={cn("rf-auth-page", isRegister && "rf-auth-register")} onClick={(event) => {
+    <div ref={pageRef} className={cn("rf-auth-page", isRegister && "rf-auth-register", standalone && "rf-auth-standalone")} onClick={(event) => {
       if (event.target === event.currentTarget) closePopup();
     }}>
       <style>{authStyles}</style>
@@ -1278,7 +1285,7 @@ export default function AuthPage() {
         <FeedbackOrb />
         {isSubmitting && <span className="sr-only" role="status" aria-live="polite">{phase === 'sad' ? 'Authentication failed' : phase === 'smile' ? 'Authentication successful' : phase === 'logo' ? 'Opening Research Flow Workspace' : phase === 'restore' ? 'Returning to form' : 'Verifying account'}</span>}
         <div ref={formRef} className="rf-morph-form" aria-hidden={isSubmitting ? true : undefined}>
-        <button ref={closeRef} type="button" disabled={isSubmitting} aria-label="Close authentication" title="Close" onClick={closePopup} className="rf-auth-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-40"><CloseIcon size={19} /></button>
+        {!standalone && <button ref={closeRef} type="button" disabled={isSubmitting} aria-label="Close authentication" title="Close" onClick={closePopup} className="rf-auth-close focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-40"><CloseIcon size={19} /></button>}
         <div ref={scrollRef} className={cn("rf-auth-scroll", !isRegister && overflowNeeded && "rf-overflow-needed")}>
           <div ref={contentRef} className="rf-auth-card">
             <div ref={headingRef} className="rf-auth-heading">
@@ -1556,11 +1563,11 @@ export default function AuthPage() {
 
   return (
     <>
-      <div ref={backgroundRef} className="rf-auth-background" aria-hidden="true">
+      {!standalone && <div ref={backgroundRef} className="rf-auth-background" aria-hidden="true">
         <Suspense fallback={<div className="min-h-svh bg-zinc-50 dark:bg-zinc-950" />}>
           <LandingPage />
         </Suspense>
-      </div>
+      </div>}
       {typeof document === 'undefined' ? popup : createPortal(popup, document.body)}
     </>
   );
