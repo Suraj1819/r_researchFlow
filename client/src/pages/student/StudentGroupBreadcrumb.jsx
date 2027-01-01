@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useTheme } from '../../lib/ThemeContext';
+import RunningRabbit from '../../components/ui/RunningRabbit';
+import { toast } from 'sonner';
 
 const BRAND = {
   name: 'Research Flow',
@@ -94,9 +96,6 @@ const breadcrumbStyles = `
   }
   .dark .rf-crumb-outer[data-collapsed="true"] .rf-crumb-shell {
     box-shadow: 0 8px 24px -7px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.09);
-  }
-  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-shell:has(.rf-account-error) {
-    width: 310px;
   }
 
   .rf-brand-link {
@@ -211,7 +210,6 @@ const breadcrumbStyles = `
   .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account .rf-account-divider {
     opacity: 0;
   }
-  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account .rf-account-error { max-width: 112px; }
 
   .rf-crumb-scroll {
     scrollbar-width: none;
@@ -317,8 +315,15 @@ const breadcrumbStyles = `
   .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account .rf-breadcrumb-glyph-source { transform: none; }
   .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > :is(a, button):hover,
   .rf-crumb-outer[data-collapsed="true"] .rf-brand-link:hover { background: rgba(113,113,122,.10); }
-  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > button:last-of-type:hover { background: rgba(225,29,72,.10); }
-  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-shell:has(.rf-account-error) { width: 300px; }
+  /* Keep the soft action colors in the collapsed breadcrumb as well. */
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > .rf-account-theme { background: #f4f4f5; }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > .rf-account-theme:hover { background: #e4e4e7; }
+  .dark .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > .rf-account-theme { background: rgba(113,113,122,.18); }
+  .dark .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > .rf-account-theme:hover { background: rgba(113,113,122,.27); }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > .rf-account-logout { background: #fff1f2; }
+  .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > .rf-account-logout:hover { background: #ffe4e6; }
+  .dark .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > .rf-account-logout { background: rgba(244,63,94,.10); }
+  .dark .rf-crumb-outer[data-collapsed="true"] .rf-crumb-account > .rf-account-logout:hover { background: rgba(244,63,94,.15); }
 
   @media (prefers-reduced-motion: reduce) {
     .rf-crumb-shell,
@@ -540,14 +545,6 @@ function SolidLogoutIcon({ size = 20, className }) {
     <WorkspaceGlyph file="rf-logout.png" size={size} className={className}>
       <path d="M5.75 3.25A2.75 2.75 0 0 0 3 6v12a2.75 2.75 0 0 0 2.75 2.75h5.5a1.1 1.1 0 1 0 0-2.2h-5.5a.55.55 0 0 1-.55-.55V6c0-.3.25-.55.55-.55h5.5a1.1 1.1 0 1 0 0-2.2h-5.5Zm10.42 4.17a1.1 1.1 0 0 1 1.56 0l3.48 3.48a1.55 1.55 0 0 1 0 2.2l-3.48 3.48a1.1 1.1 0 1 1-1.56-1.56l1.6-1.6H10.5a1.1 1.1 0 1 1 0-2.2h7.27l-1.6-1.6a1.1 1.1 0 0 1 0-1.56Z" />
     </WorkspaceGlyph>
-  );
-}
-function SolidSpinnerIcon({ size = 18, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`animate-spin ${className || ''}`}>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3.2" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-    </svg>
   );
 }
 function SolidMenuIcon({ size = 20, className }) {
@@ -780,7 +777,6 @@ function BreadcrumbAccountActions() {
   const queryClient = useQueryClient();
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState('');
   const signOutLock = useRef(false);
 
   const avatarUrl = profile?.avatar_url;
@@ -794,11 +790,12 @@ function BreadcrumbAccountActions() {
   }, [avatarUrl]);
 
   async function handleSignOut() {
-    if (signOutLock.current) return;
+    if (signOutLock.current || loading || !user?.id) return;
     signOutLock.current = true;
     setIsSigningOut(true);
-    setSignOutError('');
     try {
+      // Keep the rabbit visible for one gallop before auth can unmount the breadcrumb.
+      await new Promise((resolve) => window.setTimeout(resolve, 650));
       const result = await signOut();
       if (result?.error) throw result.error;
       queryClient.removeQueries({ queryKey: ['notifications'] });
@@ -812,11 +809,11 @@ function BreadcrumbAccountActions() {
     } catch {
       signOutLock.current = false;
       setIsSigningOut(false);
-      setSignOutError('Logout failed. Please try again.');
+      toast.error('Logout failed. Please try again.');
     }
   }
 
-  const iconButton = 'inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full border transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none';
+  const iconButton = 'inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full border-0 shadow-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed motion-reduce:transition-none';
 
   return (
     <div className="rf-crumb-account relative" aria-label="Account actions">
@@ -826,7 +823,7 @@ function BreadcrumbAccountActions() {
         to="/app/profile"
         title={`View profile · ${displayName}`}
         aria-label={`View profile: ${displayName}`}
-        className="rf-account-profile group flex shrink-0 items-center justify-center rounded-full border border-zinc-200/90 bg-white hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+        className="rf-account-profile group flex shrink-0 items-center justify-center rounded-full border-0 bg-zinc-100 hover:bg-zinc-200/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:bg-zinc-800/80 dark:hover:bg-zinc-800"
       >
         <span className="rf-account-avatar grid shrink-0 place-items-center overflow-hidden rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-900">
           {avatarUrl && !avatarFailed ? (
@@ -846,9 +843,10 @@ function BreadcrumbAccountActions() {
       <button
         type="button"
         onClick={toggleTheme}
+        disabled={isSigningOut}
         title={themeLabel}
         aria-label={themeLabel}
-        className={`${iconButton} border-zinc-200/90 bg-white text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white`}
+        className={`${iconButton} rf-account-theme bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950 focus-visible:outline-zinc-500 dark:bg-zinc-800/80 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white`}
       >
         <ThemeIcon size={19} />
       </button>
@@ -860,13 +858,13 @@ function BreadcrumbAccountActions() {
         title={isSigningOut ? 'Logging out…' : 'Logout'}
         aria-label={isSigningOut ? 'Logging out' : 'Logout'}
         aria-busy={isSigningOut}
-        className={`${iconButton} border-rose-200/80 bg-rose-50 text-rose-600 hover:bg-rose-100 focus-visible:outline-rose-500 dark:border-rose-500/25 dark:bg-rose-950/40 dark:text-rose-400 dark:hover:bg-rose-500/20`}
+        className={`${iconButton} rf-account-logout bg-rose-50 text-rose-600 hover:bg-rose-100 focus-visible:outline-rose-500 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/15 aria-busy:!cursor-wait`}
       >
-        {isSigningOut ? <SolidSpinnerIcon size={16} /> : <SolidLogoutIcon size={19} />}
+        {isSigningOut ? (
+          <RunningRabbit size={28} running={true} eyeColor="var(--rf-crumb-rabbit-eye, #fff1f2)" className="[--rf-crumb-rabbit-eye:#fff1f2] dark:[--rf-crumb-rabbit-eye:#2a1821]" />
+        ) : <SolidLogoutIcon size={19} />}
       </button>
-      {signOutError && (
-        <span role="alert" className="rf-account-error max-w-[8rem] text-xs font-medium leading-tight text-rose-600 dark:text-rose-300">{signOutError}</span>
-      )}
+
     </div>
   );
 }

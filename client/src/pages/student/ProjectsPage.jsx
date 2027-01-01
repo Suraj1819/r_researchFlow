@@ -2,10 +2,10 @@
    - Circular/rounded cards & controls
    - Custom rounded dropdowns (no native mobile blue select popup)
    - Compact desktop metric strip; no duplicate mobile statistics
-   - Mobile filter bottom sheet with all options
+   - Anchored scrollable filter popover on every viewport
    - Constant semantic color pattern across status overview, badges, cards & progress bars
 */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -182,6 +182,26 @@ const layoutStyles = `
 
   .projects-page * { min-inline-size: 0; }
 
+  /* Smooth natural-height collapses, with no document scroll lock. */
+  .rf-project-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 300ms cubic-bezier(.22,1,.36,1), opacity 200ms ease; }
+  .rf-project-collapse[data-expanded="true"] { grid-template-rows: 1fr; opacity: 1; }
+  .rf-project-collapse-inner { min-height: 0; overflow: hidden; }
+  .rf-project-height-inner { display: flow-root; min-width: 0; }
+  .rf-project-height[data-animating="true"] { overflow: clip; }
+  .rf-project-filter-popover[data-open="true"] { animation: rfProjectFilterIn 180ms cubic-bezier(.22,1,.36,1) both; }
+  .rf-project-filter-popover[data-open="false"] { animation: rfProjectFilterOut 150ms ease both; pointer-events: none; }
+  @keyframes rfProjectFilterIn { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes rfProjectFilterOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-3px) scale(.985); } }
+  .rf-project-filter-scroll { scrollbar-width: thin; scrollbar-color: #a1a1aa transparent; }
+  .dark .rf-project-filter-scroll { scrollbar-color: #52525b transparent; }
+  @media (prefers-reduced-motion: reduce) { .rf-project-filter-popover { animation: none !important; } }
+  .rf-project-menu-enter { animation: rfProjectMenuEnter 160ms cubic-bezier(.22,1,.36,1) both; }
+  @keyframes rfProjectMenuEnter { from { opacity: 0; transform: translateY(-3px) scale(.985); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .rf-project-menu-enter { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .rf-project-collapse { transition: none !important; }
+  }
+
   /* Circular / extra-rounded card system */
   .projects-page .projects-card { border-radius: 28px; }
   @media (min-width: 640px) {
@@ -210,12 +230,8 @@ const layoutStyles = `
 
   /* Shared ResearchFlow dashboard metric strip. */
   .projects-stats { display: none; }
-  .projects-status-summary { display: none; }
-  .projects-overview.no-attention { display: none; }
   @media (min-width: 1024px) {
     .projects-stats { display: block; }
-    .projects-status-summary { display: block; }
-    .projects-overview.no-attention { display: grid; }
   }
   .projects-metric-scroll {
     max-inline-size: 100%;
@@ -258,10 +274,21 @@ const layoutStyles = `
   .projects-card-actions > button { justify-content: center; text-align: center; }
   @media (max-width: 639px) {
     .projects-card-footer { display: grid; grid-template-columns: minmax(0, 1fr); }
-    .projects-card-footer .projects-card-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .projects-card-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+  /* The confirmation is portalled to body, so these tones also work outside projects-page. */
+  .rf-project-danger-action .rf-project-glyph {
+    --rf-project-image-tone: brightness(0) saturate(100%) invert(35%) sepia(88%) saturate(1390%) hue-rotate(316deg) brightness(104%) contrast(93%);
+  }
+  .dark .rf-project-danger-action .rf-project-glyph {
+    --rf-project-image-tone: brightness(0) saturate(100%) invert(69%) sepia(58%) saturate(1225%) hue-rotate(302deg) brightness(105%) contrast(93%);
+  }
+  .rf-project-action[aria-busy="true"] { opacity: 1 !important; cursor: wait !important; }
+  .rf-project-danger-action { --rf-project-action-rabbit-eye: #fff1f2; }
+  .dark .rf-project-danger-action { --rf-project-action-rabbit-eye: #2a1821; }
+  .rf-project-info-action { --rf-project-action-rabbit-eye: #f0f9ff; }
+  .dark .rf-project-info-action { --rf-project-action-rabbit-eye: #192635; }
 
-  .projects-overview,
   .projects-grid,
   .projects-filters {
     grid-template-columns: minmax(0, 1fr);
@@ -272,7 +299,6 @@ const layoutStyles = `
     .projects-filters { grid-template-columns: minmax(0, 1fr) minmax(10rem, 12rem) auto; }
   }
   @container projects (min-width: 60rem) {
-    .projects-overview:not(.no-attention) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .projects-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
@@ -342,7 +368,7 @@ const layoutStyles = `
 const card =
   'projects-card min-w-0 rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
 
-const interactiveCard = 'focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/25';
+const interactiveCard = 'border-transparent shadow-none';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white break-words';
@@ -372,17 +398,21 @@ const ICON = {
 };
 
 const buttonBase =
-  'projects-control inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'projects-control rf-project-action inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full border-0 px-4 text-sm font-semibold leading-5 shadow-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none';
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324a63] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
+  'bg-[#3D5875] text-white hover:bg-[#324a63] active:bg-[#2c435b] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
+  'bg-zinc-100 text-zinc-700 hover:bg-zinc-200/70 active:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
 );
+
+const editButton = cn(buttonBase, 'rf-project-info-action bg-sky-50 text-sky-700 hover:bg-sky-100/80 active:bg-sky-100 focus-visible:outline-sky-500 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/15');
+const dangerButton = cn(buttonBase, 'rf-project-danger-action bg-rose-50 text-rose-700 hover:bg-rose-100/80 active:bg-rose-100 focus-visible:outline-rose-500 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/15');
+const compactAction = 'min-h-10 whitespace-nowrap px-3.5 text-[13px]';
 
 const fieldClass =
   'projects-option min-h-11 w-full min-w-0 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/15 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-800 sm:text-sm';
@@ -565,11 +595,11 @@ function getProjectEditTone(project) {
   return getStatusMeta(getProjectStatus(project)).tone;
 }
 
-function ProjectEditGlyph({ project, size = 18 }) {
+function ProjectEditGlyph({ project, size = 18, className }) {
   const tone = getProjectEditTone(project);
   // Use the original filled icon geometry with currentColor to avoid PNG hue-filter drift.
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"
-    className={cn('shrink-0', ICON[tone])} aria-hidden="true" focusable="false">
+    className={cn('shrink-0', className || ICON[tone])} aria-hidden="true" focusable="false">
     <path d="M16.8 2 22 7.2l-2.7 2.7-5.2-5.2zM12.8 6l5.2 5.2-9.8 9.9L2 22l.9-6.2z"/>
   </svg>;
 }
@@ -789,6 +819,7 @@ function StatusRing({ counts, total, centerPercent }) {
 }
 
 function StatusOverview({ projects }) {
+  const [open, setOpen] = useState(false);
   const { counts, total } = useMemo(() => {
     const counts = {};
     let total = 0;
@@ -818,14 +849,25 @@ function StatusOverview({ projects }) {
   const progressedPercent = total ? Math.round((progressedCount / total) * 100) : 0;
 
   return (
-    <SectionCard
-      title="Status overview"
-      description={`${approvedCount} approved · ${progressedCount} past draft · ${total} total`}
-      icon={StatusOverviewIcon}
-      tone="violet"
-      action={<StatusRing counts={counts} total={total} centerPercent={progressedPercent} />}
-    >
-      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+    <section className={cn(card, 'min-w-0 overflow-hidden')} aria-label="Status overview">
+      <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open} aria-controls="project-status-overview-content"
+        className="flex w-full min-w-0 items-center gap-3 rounded-[inherit] border-0 bg-transparent px-4 py-3.5 text-left shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-zinc-500 sm:px-5">
+        <span className={cn(iconBox, 'h-11 w-11', TONES.violet)}><StatusOverviewIcon size={19}/></span>
+        <span className="min-w-0 flex-1">
+          <span className={cn(heading, 'block text-base')}>Status overview</span>
+          <span className={cn('block text-xs leading-5', muted)}>{approvedCount} approved · {progressedCount} past draft · {total} total</span>
+        </span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+          <ChevronDown size={16} className={cn('transition-transform duration-300 motion-reduce:transition-none', open && 'rotate-180')}/>
+        </span>
+      </button>
+      <SmoothCollapse open={open} id="project-status-overview-content">
+      <div className="border-t border-zinc-100 px-4 py-4 dark:border-zinc-800 sm:px-5 sm:py-5">
+      <div className="flex min-w-0 items-center gap-4">
+        <StatusRing counts={counts} total={total} centerPercent={progressedPercent} />
+        <div className="min-w-0 flex-1">
+          <p className={cn('mb-2 text-xs font-medium', muted)}>Status distribution</p>
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
         {barSegments.length === 0 ? (
           <div className="h-full w-full bg-zinc-300 dark:bg-zinc-700" />
         ) : (
@@ -835,9 +877,11 @@ function StatusOverview({ projects }) {
               title={`${STATUS_META[key].label}: ${count} (${percent}%)`} />
           ))
         )}
+          </div>
+        </div>
       </div>
 
-      <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+      <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {ordered.map(({ key, count, percent }) => (
           <li key={key} className="flex items-center justify-between gap-3 text-sm">
             <span className="flex min-w-0 items-center gap-2">
@@ -860,7 +904,9 @@ function StatusOverview({ projects }) {
           </span>
         </p>
       )}
-    </SectionCard>
+      </div>
+      </SmoothCollapse>
+    </section>
   );
 }
 
@@ -890,7 +936,7 @@ function AttentionList({ projects, onOpenFilter }) {
           return (
             <li key={project.id}>
               <Link to={`/app/projects/${project.id}`}
-                className="group flex min-w-0 items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3 transition-colors hover:border-zinc-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:border-zinc-700/60 dark:bg-zinc-900 dark:hover:border-zinc-600">
+                className="group flex min-w-0 items-center gap-3 rounded-2xl border-0 bg-white p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:bg-zinc-900">
                 <span className={cn(iconBox, 'h-10 w-10', TONES[meta.tone])}>
                   <Icon size={18} aria-hidden="true" />
                 </span>
@@ -1007,15 +1053,17 @@ function ActionButtons({ project, onEdit, onDelete, isDeleting }) {
       <button type="button"
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); onEdit(project); }}
         disabled={isDeleting}
-        className={cn(secondaryButton, 'min-h-9 px-3 text-xs')}>
-        <ProjectEditGlyph project={project} size={14} /> Edit
+        className={cn(editButton, compactAction)}>
+        <ProjectEditGlyph project={project} size={15} className="text-sky-500 dark:text-sky-400" />
+        <span>Edit</span>
       </button>
       <button type="button"
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDelete(project, event.currentTarget); }}
         disabled={isDeleting}
         aria-haspopup="dialog"
-        className="projects-control inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:border-rose-300 hover:text-rose-600 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-rose-500/50 dark:hover:text-rose-400">
-        <Trash2 size={14} className="project-danger-glyph text-rose-600 dark:text-rose-400" /> Delete
+        className={cn(dangerButton, compactAction)}>
+        <Trash2 size={15} className="text-rose-600 dark:text-rose-400" />
+        <span>Delete</span>
       </button>
     </div>
   );
@@ -1101,8 +1149,8 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
   const progressColor = progress === 100 ? 'bg-emerald-500 dark:bg-emerald-400' : ownershipTone === 'violet' ? 'bg-violet-600 dark:bg-violet-400' : meta.bar;
 
   return (
-    <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col overflow-hidden transition-colors hover:border-zinc-300 dark:hover:border-zinc-600')}>
-      <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 flex-col focus-visible:outline-none">
+    <article className={cn(card, interactiveCard, 'flex min-w-0 flex-col overflow-hidden !border-0 !shadow-none')}>
+      <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 flex-col focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-zinc-500">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
@@ -1118,7 +1166,7 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
         </div>
 
         {/* Body */}
-        <div className="flex flex-1 flex-col p-4">
+        <div className="flex flex-1 flex-col px-4 py-4 sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={status} />
             <OwnershipBadge project={project} status={status} />
@@ -1146,11 +1194,11 @@ function ProjectCard({ project, onEdit, onDelete, isDeleting }) {
         </div>
       </Link>
 
-      {/* Footer */}
-      <div className="projects-card-footer flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-800/60 sm:px-5">
+      {/* Actions are part of the same card surface, never a separate grey strip. */}
+      <footer className="projects-card-footer mt-auto flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-white px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 sm:px-5">
         <CopyId code={project.project_code} />
         <ActionButtons project={project} onEdit={onEdit} onDelete={onDelete} isDeleting={isDeleting} />
-      </div>
+      </footer>
     </article>
   );
 }
@@ -1164,8 +1212,8 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
   const updatedAt = project.updated_at || project.created_at;
 
   return (
-    <article className={cn(card, interactiveCard, 'flex flex-col gap-3 p-4 transition-colors hover:border-zinc-300 dark:hover:border-zinc-600 lg:flex-row lg:items-center')}>
-      <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 items-center gap-4 focus-visible:outline-none">
+    <article className={cn(card, interactiveCard, 'flex flex-col gap-3 p-4 !border-0 !shadow-none lg:flex-row lg:items-center')}>
+      <Link to={`/app/projects/${project.id}`} className="flex min-w-0 flex-1 items-center gap-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-zinc-500">
         <ProjectFolder project={project} size={20} />
         <div className="min-w-0 flex-1">
           <h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">
@@ -1189,114 +1237,6 @@ function ProjectRow({ project, onEdit, onDelete, isDeleting }) {
         <ActionButtons project={project} onEdit={onEdit} onDelete={onDelete} isDeleting={isDeleting} />
       </div>
     </article>
-  );
-}
-
-/* Custom rounded sort dropdown — no native blue select popup */
-function SortDropdown({ value, onChange, ariaLabel = 'Sort projects', options = SORTS, icon: FieldIcon, tone = 'sky' }) {
-  const [open, setOpen] = useState(false);
-  const buttonRef = useRef(null);
-  const menuRef = useRef(null);
-  const [coords, setCoords] = useState({ left: 0, top: 0, width: 0 });
-
-  const selected = options.find((item) => item.id === value) || options[0];
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    function updatePosition() {
-      const rect = buttonRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const width = Math.min(Math.max(rect.width, 210), document.documentElement.clientWidth - 16);
-      const left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - width - 8));
-      const menuHeight = menuRef.current?.offsetHeight || 220;
-      const spaceBelow = window.innerHeight - rect.bottom - 8;
-      const top = spaceBelow >= menuHeight
-        ? rect.bottom + 8
-        : Math.max(8, rect.top - menuHeight - 8);
-      setCoords({ left, top, width });
-    }
-    updatePosition();
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    function handleOutside(event) {
-      if (!menuRef.current?.contains(event.target) && !buttonRef.current?.contains(event.target)) {
-        setOpen(false);
-      }
-    }
-    function handleEscape(event) {
-      if (event.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('pointerdown', handleOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('pointerdown', handleOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [open]);
-
-  return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-label={ariaLabel}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-        className="projects-control flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-left text-sm font-medium text-zinc-950 transition-colors hover:border-zinc-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:hover:border-zinc-600"
-      >
-        <span className="flex min-w-0 items-center gap-2">{FieldIcon && <FieldIcon size={16} className={ICON[tone]} />}<span className="truncate">{selected.label}</span></span>
-        <ChevronDown
-          size={16}
-          className={cn('shrink-0 text-zinc-500 transition-transform dark:text-zinc-400', open && 'rotate-180')}
-        />
-      </button>
-
-      {open &&
-        createPortal(
-          <div
-            ref={menuRef}
-            role="listbox"
-            aria-label={ariaLabel}
-            style={{ position: 'fixed', left: coords.left, top: coords.top, width: coords.width, zIndex: 120 }}
-            className="overflow-hidden rounded-[22px] border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
-          >
-            {options.map((item) => {
-              const active = item.id === value;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  onClick={() => {
-                    onChange(item.id);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-full px-3.5 py-2.5 text-left text-sm font-medium transition-colors',
-                    active
-                      ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white'
-                      : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800',
-                  )}
-                >
-                  <span className="truncate">{item.label}</span>
-                  {active && <Check size={14} className="shrink-0" />}
-                </button>
-              );
-            })}
-          </div>,
-          document.body,
-        )}
-    </>
   );
 }
 
@@ -1399,9 +1339,9 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
           Cancel
         </button>
         <button type="button" onClick={onConfirm} disabled={pending} aria-busy={pending}
-          className={cn(buttonBase, 'rf-delete-confirm min-h-11 w-full gap-1.5 whitespace-nowrap border border-rose-600 bg-rose-600 px-2 text-xs text-white hover:bg-rose-700 dark:border-rose-600 dark:bg-rose-600 dark:hover:bg-rose-700', pending && 'disabled:!opacity-100 disabled:!cursor-wait')}
+          className={cn(dangerButton, 'rf-delete-confirm min-h-11 w-full gap-1.5 whitespace-nowrap px-2 text-xs', pending && 'disabled:!opacity-100 disabled:!cursor-wait')}
           style={pending ? { opacity: 1, cursor: 'wait' } : undefined}>
-          {pending ? <RunningRabbit size={24} eyeColor="#be123c"/> : <Trash2 size={14}/>}
+          {pending ? <RunningRabbit size={24} running={true} eyeColor="var(--rf-project-action-rabbit-eye, #fff1f2)"/> : <Trash2 size={15} className="text-rose-600 dark:text-rose-400"/>}
           <span role={pending ? 'status' : undefined}>{pending ? 'Deleting…' : 'Delete'}</span>
         </button>
       </div>
@@ -1411,27 +1351,227 @@ function DeleteConfirmation({ anchor, title, pending, error, onCancel, onConfirm
   );
 }
 
-/* Inline filter panel, matching the Tasks page. */
-function MobileFilterSheet({ open, onClose, filter, setFilter, filterCounts, sort, setSort, dash, scope, setScope, scopeCounts, onReset, resultCount, totalCount }) {
-  if (!open) return null;
-  const withCounts = (items, counts) => items.map(item => ({ ...item, label: dash ? item.label : `${item.label} (${counts[item.id] ?? 0})` }));
+const COLLAPSE_MS = 300;
+const COLLAPSE_EASE = 'cubic-bezier(.22,1,.36,1)';
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function SmoothCollapse({ open, id, children }) {
+  const [mounted, setMounted] = useState(open);
+  const [expanded, setExpanded] = useState(open);
+  useLayoutEffect(() => {
+    let firstFrame = 0;
+    let secondFrame = 0;
+    let timer = 0;
+    if (prefersReducedMotion()) {
+      setMounted(open);
+      setExpanded(open);
+    } else if (open) {
+      setMounted(true);
+      // Paint the zero-height panel before transitioning into its natural height.
+      firstFrame = requestAnimationFrame(() => {
+        secondFrame = requestAnimationFrame(() => setExpanded(true));
+      });
+    } else {
+      setExpanded(false);
+      timer = window.setTimeout(() => setMounted(false), COLLAPSE_MS + 30);
+    }
+    return () => {
+      cancelAnimationFrame(firstFrame);
+      cancelAnimationFrame(secondFrame);
+      clearTimeout(timer);
+    };
+  }, [open]);
   return (
-    <div id="project-filter-panel" aria-label="Filter projects" className="mt-3 rounded-3xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/40 sm:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className={cn('text-sm', heading)}>Filter &amp; sort projects</h2>
-        <button type="button" onClick={onClose} aria-label="Close filters" className="grid h-8 w-8 place-items-center rounded-full text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-700"><X size={16} /></button>
-      </div>
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div><p className={cn('mb-1.5 text-xs font-medium', muted)}>Project category</p><SortDropdown value={scope} onChange={setScope} ariaLabel="Project category" options={withCounts(PROJECT_SCOPES, scopeCounts)} icon={FolderOpen} tone={PROJECT_SCOPES.find(item => item.id === scope)?.tone || 'sky'} /></div>
-        <div><p className={cn('mb-1.5 text-xs font-medium', muted)}>Status</p><SortDropdown value={filter} onChange={setFilter} ariaLabel="Project status" options={withCounts(FILTERS, filterCounts)} icon={StatusOverviewIcon} /></div>
-        <div><p className={cn('mb-1.5 text-xs font-medium', muted)}>Sort projects</p><SortDropdown value={sort} onChange={setSort} icon={Filter} /></div>
-      </div>
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
-        <button type="button" onClick={onReset} className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-zinc-700"><RefreshCw size={14} /> Reset filters</button>
-        <span className={cn('text-xs tabular-nums', muted)}>{resultCount} of {totalCount} projects</span>
-      </div>
+    <div id={id} className="rf-project-collapse" data-expanded={expanded && open}
+      aria-hidden={!open || undefined} inert={!open ? '' : undefined}>
+      <div className="rf-project-collapse-inner">{mounted ? children : null}</div>
     </div>
   );
+}
+
+// Animate changes in a result list's natural height without forcing a fixed
+// board height or changing html/body overflow. Reversals use the current height.
+function SmoothResults({ count, children }) {
+  const outer = useRef(null);
+  const inner = useRef(null);
+  const lastHeight = useRef(null);
+  const animation = useRef(null);
+
+  useLayoutEffect(() => {
+    const box = outer.current;
+    const content = inner.current;
+    if (!box || !content) return;
+    const height = content.getBoundingClientRect().height;
+    const start = animation.current ? box.getBoundingClientRect().height : lastHeight.current;
+    animation.current?.cancel();
+    animation.current = null;
+    lastHeight.current = height;
+    delete box.dataset.animating;
+    if (start == null || Math.abs(start - height) < 1 || prefersReducedMotion() || typeof box.animate !== 'function') return;
+    box.dataset.animating = 'true';
+    const next = box.animate([{ height: `${start}px` }, { height: `${height}px` }], {
+      duration: COLLAPSE_MS, easing: COLLAPSE_EASE,
+    });
+    animation.current = next;
+    const finish = () => {
+      if (animation.current !== next) return;
+      animation.current = null;
+      delete box.dataset.animating;
+    };
+    next.onfinish = finish;
+    next.oncancel = finish;
+  }, [count]);
+
+  useLayoutEffect(() => {
+    const content = inner.current;
+    if (!content || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      // Responsive changes and text wrapping update the starting height, but
+      // do not cause unwanted animations on ordinary window resize.
+      lastHeight.current = content.getBoundingClientRect().height;
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => () => { animation.current?.cancel(); animation.current = null; }, []);
+  return <div ref={outer} className="rf-project-height"><div ref={inner} className="rf-project-height-inner">{children}</div></div>;
+}
+
+/* One anchored popover, matching the Notifications filter interaction. */
+const FILTER_GLYPHS = {
+  all: [FolderKanban, 'sky'], draft: [FileEdit, 'neutral'], active: [PendingIcon, 'amber'],
+  review: [ReviewIcon, 'sky'], done: [CheckCircle2, 'emerald'], approved: [CheckCircle2, 'emerald'],
+};
+const SCOPE_GLYPHS = { all: FolderOpen, personal: Lock, team: Users, faculty: GraduationCap };
+const SORT_GLYPHS = { recent: CalendarDays, oldest: CalendarDays, title: List, status: StatusOverviewIcon };
+
+function FilterOption({ label, icon: Glyph, tone = 'neutral', selected, count, onClick }) {
+  const mutedIcon = count === 0 && !selected;
+  return (
+    <button type="button" aria-pressed={selected} onClick={onClick}
+      className={cn('flex min-h-11 w-full items-center gap-3 rounded-2xl border-0 px-3 py-2 text-left text-sm font-medium shadow-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-500',
+        selected ? 'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white' : 'bg-transparent text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}>
+      <Glyph size={16} className={cn('shrink-0', ICON[mutedIcon ? 'neutral' : tone])}/>
+      <span className="min-w-0 flex-1 break-words">{label}</span>
+      {count !== undefined && <span className="shrink-0 text-xs font-medium tabular-nums text-zinc-500 dark:text-zinc-400">{count}</span>}
+      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-emerald-600 dark:text-emerald-400" aria-hidden="true">
+        {selected && <Check size={15} className={ICON.emerald}/>}
+      </span>
+    </button>
+  );
+}
+
+function ProjectsFilterPopover({ open, anchorRef, onClose, filter, setFilter, filterCounts, sort, setSort, dash, scope, setScope, scopeCounts, onReset, resultCount, totalCount }) {
+  const panelRef = useRef(null);
+  const closeRef = useRef(null);
+  const [mounted, setMounted] = useState(open);
+  const [position, setPosition] = useState(null);
+
+  useLayoutEffect(() => {
+    if (open) { setMounted(true); return; }
+    if (prefersReducedMotion()) { setMounted(false); setPosition(null); return; }
+    const timer = window.setTimeout(() => { setMounted(false); setPosition(null); }, 160);
+    return () => clearTimeout(timer);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open || !mounted) return;
+    let frame = 0;
+    function positionPanel() {
+      const anchor = anchorRef.current;
+      if (!anchor?.isConnected) { onClose(); return; }
+      const rect = anchor.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth;
+      const vh = window.innerHeight;
+      const margin = 10;
+      if (rect.bottom < 0 || rect.top > vh) { onClose(); return; }
+      const width = Math.min(348, vw - margin * 2);
+      const left = Math.max(margin, Math.min(rect.right - width, vw - width - margin));
+      const below = Math.max(0, vh - rect.bottom - margin - 8);
+      const above = Math.max(0, rect.top - margin - 8);
+      const placeBelow = below >= Math.min(460, above) || below >= above;
+      const available = placeBelow ? below : above;
+      const maxHeight = Math.min(560, Math.max(120, available), Math.max(120, vh - margin * 2));
+      // A very short viewport may require overlapping the anchor instead of clipping content.
+      const top = placeBelow ? Math.max(margin, Math.min(rect.bottom + 8, vh - margin - maxHeight)) : undefined;
+      const bottom = !placeBelow ? Math.max(margin, Math.min(vh - rect.top + 8, vh - margin - maxHeight)) : undefined;
+      const next = { left, width, maxHeight, top, bottom, origin: placeBelow ? 'top right' : 'bottom right' };
+      setPosition(previous => previous && Object.keys(next).every(key => previous[key] === next[key]) ? previous : next);
+    }
+    function schedulePosition() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(positionPanel);
+    }
+    positionPanel();
+    window.addEventListener('resize', schedulePosition);
+    window.addEventListener('scroll', schedulePosition, true);
+    window.visualViewport?.addEventListener('resize', schedulePosition);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedulePosition);
+      window.removeEventListener('scroll', schedulePosition, true);
+      window.visualViewport?.removeEventListener('resize', schedulePosition);
+    };
+  }, [open, mounted, anchorRef, onClose]);
+
+  function closeAndFocus() {
+    anchorRef.current?.focus({ preventScroll: true });
+    onClose();
+  }
+  useEffect(() => {
+    if (!open || !mounted) return;
+    function handleOutside(event) {
+      if (!panelRef.current?.contains(event.target) && !anchorRef.current?.contains(event.target)) onClose();
+    }
+    function handleEscape(event) {
+      if (event.key === 'Escape') { event.preventDefault(); anchorRef.current?.focus({ preventScroll: true }); onClose(); }
+    }
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [open, mounted, anchorRef, onClose]);
+  useLayoutEffect(() => {
+    if (open && mounted && position) closeRef.current?.focus({ preventScroll: true });
+    // Focus only on first appearance; subsequent anchor changes do not steal focus.
+  }, [open, mounted, Boolean(position)]);
+
+  if (!mounted || !position) return null;
+  return createPortal(
+    <section ref={panelRef} id="project-filter-panel" role="dialog" aria-label="Filter projects"
+      aria-hidden={!open || undefined} inert={!open ? '' : undefined} data-open={open}
+      className="rf-project-filter-popover fixed z-[1500] flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-zinc-200 bg-white text-zinc-950 shadow-[0_12px_35px_-12px_rgba(24,24,27,.28)] dark:border-zinc-700/80 dark:bg-zinc-900 dark:text-white dark:shadow-black/40"
+      style={{ left: position.left, width: position.width, maxHeight: position.maxHeight, top: position.top, bottom: position.bottom, transformOrigin: position.origin }}>
+      <div className="flex shrink-0 items-center justify-between px-4 pb-1 pt-3">
+        <h2 className="text-sm font-semibold">Filter projects</h2>
+        <button ref={closeRef} type="button" onClick={closeAndFocus} aria-label="Close filters" className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-0 bg-transparent text-zinc-500 hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:text-zinc-400 dark:hover:bg-zinc-800"><X size={16}/></button>
+      </div>
+      <div className="rf-project-filter-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2" tabIndex={0} aria-label="Filter options" role="region">
+        <div role="group" aria-label="Project category">
+          <p className="px-3 pb-1 pt-1 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Category</p>
+          {PROJECT_SCOPES.map(item => <FilterOption key={item.id} label={item.label} icon={SCOPE_GLYPHS[item.id]} tone={item.tone} selected={scope === item.id} count={dash ? '—' : scopeCounts[item.id] ?? 0} onClick={() => setScope(item.id)}/>)}
+        </div>
+        <div role="group" aria-label="Project status" className="mt-2 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+          <p className="px-3 pb-1 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Status</p>
+          {FILTERS.map(item => {
+            const [Glyph, tone] = FILTER_GLYPHS[item.id];
+            return <FilterOption key={item.id} label={item.label} icon={Glyph} tone={tone} selected={filter === item.id} count={dash ? '—' : filterCounts[item.id] ?? 0} onClick={() => setFilter(item.id)}/>;
+          })}
+        </div>
+        <div role="group" aria-label="Sort projects" className="mt-2 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+          <p className="px-3 pb-1 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Sort by</p>
+          {SORTS.map(item => <FilterOption key={item.id} label={item.label} icon={SORT_GLYPHS[item.id]} selected={sort === item.id} onClick={() => setSort(item.id)}/>)}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
+        <button type="button" onClick={onReset} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-0 bg-zinc-100 px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-200/70 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"><RefreshCw size={14}/> Reset</button>
+        <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400" aria-live="polite">{dash ? '—' : `${resultCount} of ${totalCount} projects`}</span>
+      </div>
+    </section>, document.body);
 }
 
 /* -------------------------------------------------------
@@ -1469,7 +1609,7 @@ function MyJoinRequests() {
   return (
     <section className={cn(card, 'overflow-hidden')}>
       <div className="flex items-center gap-2 p-3 sm:px-5 sm:py-4">
-        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500">
+        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-controls="project-join-requests-panel" className="flex min-w-0 flex-1 items-center gap-3 rounded-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500">
           <span className={cn(iconBox, 'h-11 w-11', TONES.sky)}><Users size={19}/></span>
           <span className="min-w-0 flex-1"><span className={cn(heading, 'block text-base')}>My join requests</span><span className={cn('block text-xs', muted)}>{sent.length} {sent.length === 1 ? 'request' : 'requests'} · Track your responses</span></span>
           {pending > 0 && <span className="rounded-full bg-red-600 px-2 py-1 text-xs font-semibold text-white">{pending > 99 ? '99+' : pending}</span>}
@@ -1485,7 +1625,7 @@ function MyJoinRequests() {
           className={cn(secondaryButton, 'projects-rabbit-refresh h-11 w-11 shrink-0 px-0 !text-emerald-600 dark:!text-emerald-400')}
         />
       </div>
-      {open && <div className="space-y-2 border-t border-zinc-100 p-2.5 dark:border-zinc-700/60 sm:px-4 sm:py-3">
+      <SmoothCollapse open={open} id="project-join-requests-panel"><div className="space-y-2 border-t border-zinc-100 p-2.5 dark:border-zinc-700/60 sm:px-4 sm:py-3">
         <div className="min-w-0 max-w-full overflow-x-auto rounded-full border border-zinc-200 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden overscroll-x-contain dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none" role="group" aria-label="Filter join requests">
           <div className="flex divide-x divide-zinc-200 dark:divide-zinc-700/60" style={{ display: 'flex', width: '100%', minWidth: 720 }}>
             {options.map(({value,label,glyph: Glyph,tone}) => {
@@ -1498,14 +1638,14 @@ function MyJoinRequests() {
             })}
           </div>
         </div>
-        {query.isError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{query.error?.message || 'Unable to load requests.'}</p> : query.isLoading ? <div role="status" className={cn('flex items-center justify-center gap-2 py-5 text-sm',muted)}><RunningRabbit size={32}/> Loading requests…</div> : rows.length === 0 ? <div className="flex items-center justify-center gap-2 py-2"><FolderKanban size={19} className={ICON.neutral}/><p className={cn('text-sm',muted)}>No requests to show.</p></div> : <div className="flex flex-col gap-2">
+        {query.isError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{query.error?.message || 'Unable to load requests.'}</p> : query.isLoading ? <div role="status" className={cn('flex items-center justify-center gap-2 py-5 text-sm',muted)}><RunningRabbit size={32}/> Loading requests…</div> : rows.length === 0 ? <div className="flex items-center justify-center gap-2 py-2"><FolderKanban size={19} className={ICON.neutral}/><p className={cn('text-sm',muted)}>No requests to show.</p></div> : <SmoothResults count={Math.min(rows.length, limit)}><div className="flex flex-col gap-2">
           {rows.slice(0,limit).map(row => {
             const meta = options.find(o => o.value === row.status) || options[0];
             const Glyph = meta.glyph;
             const tone = meta.tone;
             const canRetry = row.status === 'rejected' && row.project?.join_requests_allowed && row.project?.project_code;
             const sending = retry.isPending && retry.variables?.id === row.id;
-            return <article key={row.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[28px] border border-zinc-200/90 bg-white px-3.5 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 lg:flex-nowrap sm:px-4">
+            return <article key={row.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[28px] border-0 bg-white px-3.5 py-3 dark:bg-zinc-900 lg:flex-nowrap sm:px-4">
               <span className={cn(iconBox,'h-10 w-10 rounded-full',TONES[tone])}><FolderKanban size={19}/></span>
               <div className="min-w-0 flex-1 basis-[65%] lg:basis-auto">
                 <h3 className={cn(heading,'break-words text-sm leading-5')}>{row.project?.title || 'Project'}</h3>
@@ -1517,14 +1657,30 @@ function MyJoinRequests() {
               </div>
               <div className="flex w-full flex-col items-start gap-2 border-t border-zinc-100 pt-2 dark:border-zinc-800 lg:w-auto lg:shrink-0 lg:flex-row lg:items-center lg:border-0 lg:pt-0">
                 <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold capitalize',TONES[tone])}><Glyph size={13}/>{row.status || 'Unknown'}</span>
-                <div className={cn("grid w-full gap-2 lg:flex lg:w-auto", row.already_member || canRetry ? "grid-cols-2" : "grid-cols-1")}>{row.already_member ? <Link className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')} to={`/app/projects/${row.project_id}`}>Open project <ArrowUpRight size={13}/></Link> : canRetry ? <button type="button" disabled={retry.isPending || remove.isPending} aria-busy={sending} onClick={() => retry.mutate(row)} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-4')}>{sending ? <RunningRabbit size={22}/> : <Send size={13} className={ICON.sky}/>} {sending ? 'Sending…' : 'Request again'}</button> : null}
-                <button type="button" disabled={remove.isPending || retry.isPending || query.isError} aria-busy={remove.isPending && remove.variables?.id === row.id} onClick={() => remove.mutate({direction:'sent',id:row.id})} className={cn(secondaryButton,'!min-h-10 !rounded-full !min-w-0 !w-full justify-center px-2 text-xs lg:!w-auto lg:px-3 !text-rose-600 dark:!text-rose-400 !border-rose-200 dark:!border-rose-500/30')}>{remove.isPending && remove.variables?.id === row.id ? <RunningRabbit size={21}/> : <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z"/></svg>} {remove.isPending && remove.variables?.id === row.id ? 'Deleting…' : 'Delete'}</button></div>
+                <div className={cn('grid w-full gap-2 lg:flex lg:w-auto', row.already_member || canRetry ? 'grid-cols-2' : 'grid-cols-1')}>
+                  {row.already_member ? (
+                    <Link className={cn(editButton, 'min-h-10 w-full px-2 text-xs lg:w-auto lg:px-4')} to={`/app/projects/${row.project_id}`}>
+                      <ArrowUpRight size={14}/> Open project
+                    </Link>
+                  ) : canRetry ? (
+                    <button type="button" disabled={retry.isPending || remove.isPending} aria-busy={sending} onClick={() => retry.mutate(row)} className={cn(editButton, 'min-h-10 w-full gap-1.5 px-2 text-xs lg:w-auto lg:px-4')}>
+                      {sending ? <RunningRabbit size={22} running={true} eyeColor="var(--rf-project-action-rabbit-eye, #f0f9ff)"/> : <Send size={14} className={ICON.sky}/>}
+                      <span className="min-w-0">{sending ? 'Sending…' : 'Request again'}</span>
+                    </button>
+                  ) : null}
+                  <button type="button" disabled={remove.isPending || retry.isPending || query.isError}
+                    aria-busy={remove.isPending && remove.variables?.id === row.id} onClick={() => remove.mutate({direction:'sent',id:row.id})}
+                    className={cn(dangerButton, 'min-h-10 w-full gap-1.5 px-2 text-xs lg:w-auto lg:px-3')}>
+                    {remove.isPending && remove.variables?.id === row.id ? <RunningRabbit size={22} running={true} eyeColor="var(--rf-project-action-rabbit-eye, #fff1f2)"/> : <Trash2 size={15} className="text-rose-600 dark:text-rose-400"/>}
+                    <span>{remove.isPending && remove.variables?.id === row.id ? 'Deleting…' : 'Delete'}</span>
+                  </button>
+                </div>
               </div>
             </article>;
           })}
-        </div>}
+        </div></SmoothResults>}
         {rows.length > limit && <div className="flex items-center justify-center gap-3"><span className={cn('text-xs',muted)}>{limit} of {rows.length}</span><button type="button" className={cn(secondaryButton,'min-h-9 px-4')} onClick={() => setLimit(n => n + 5)}>Show more <ChevronDown size={14}/></button></div>}
-      </div>}
+      </div></SmoothCollapse>
     </section>
   );
 }
@@ -1555,6 +1711,8 @@ export default function ProjectsPage() {
   const moreTimer = useRef(null);
   const moreLock = useRef(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const filterButtonRef = useRef(null);
+  const closeProjectFilter = useCallback(() => setMobileFilterOpen(false), []);
 
   useEffect(() => () => {
     clearTimeout(moreTimer.current);
@@ -1598,7 +1756,7 @@ export default function ProjectsPage() {
         queryClient.invalidateQueries({ queryKey: ['project', id] }),
       ]);
     },
-    onError: (err) => setEditError(err.message || 'Failed to update project.'),
+    onError: (err) => { const message = err?.message || 'Failed to update project.'; setEditError(message); toast.error(message); },
   });
 
   const deleteMutation = useMutation({
@@ -1615,7 +1773,7 @@ export default function ProjectsPage() {
       toast.success('Project deleted successfully');
       await queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
-    onError: (err) => setDeleteError(err.message || 'Failed to delete project.'),
+    onError: (err) => { const message = err?.message || 'Failed to delete project.'; setDeleteError(message); toast.error(message); },
   });
 
   const stats = useMemo(() => ({
@@ -1789,10 +1947,10 @@ export default function ProjectsPage() {
               size={28}
               className={cn(secondaryButton, 'projects-rabbit-refresh min-h-11 w-full whitespace-nowrap px-2 text-xs sm:w-auto sm:min-w-[145px] sm:px-3 sm:text-sm')}
             />
-            <Link to="/app/projects/join" className={cn(secondaryButton, 'min-h-10 w-full px-4 sm:w-auto')}>
+            <Link to="/app/projects/join" className={cn(secondaryButton, 'min-h-11 w-full px-4 sm:w-auto')}>
               <Hash size={16} /> Join by ID
             </Link>
-            <Link to="/app/projects/new" className={cn(primaryButton, 'min-h-10 w-full px-4 sm:w-auto')}>
+            <Link to="/app/projects/new" className={cn(primaryButton, 'min-h-11 w-full px-4 sm:w-auto')}>
               <ProjectNewIcon size={16} /> New project
             </Link>
           </div>
@@ -1829,18 +1987,13 @@ export default function ProjectsPage() {
         { id: 'approved', label: 'Approved', value: dash ? '—' : stats.approved, hint: 'Completed successfully', icon: CheckCircle2, tone: 'emerald' },
       ]} />
 
-      {/* Keep actionable attention visible on phones; summary chart is desktop-only. */}
-      {!dash && (
-        <section className={cn('projects-overview grid min-w-0 items-start gap-3 sm:gap-5', !hasAttention && 'no-attention')}>
-          <div className="projects-status-summary min-w-0"><StatusOverview projects={projects} /></div>
-          <AttentionList projects={projects} onOpenFilter={() => setFilter('active')} />
-        </section>
-      )}
+      {/* Keep actionable attention visible above the filters. */}
+      {!dash && hasAttention && <AttentionList projects={projects} onOpenFilter={() => setFilter('active')} />}
 
       {/* Filters */}
       <section className={cn(card, 'p-4 sm:p-5')}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:flex lg:flex-nowrap">
-          <div className="col-span-2 flex min-h-11 min-w-0 w-full flex-1 items-center lg:w-auto gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-950 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-zinc-400 dark:focus-within:ring-zinc-400/20">
+          <div className="flex min-h-11 min-w-0 w-full flex-1 items-center lg:w-auto gap-2.5 rounded-full border border-zinc-300 bg-white px-4 text-zinc-950 focus-within:border-zinc-500 focus-within:ring-2 focus-within:ring-zinc-500/15 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus-within:border-zinc-400 dark:focus-within:ring-zinc-400/20">
             <Search size={16} className="pointer-events-none shrink-0 text-sky-600 dark:text-sky-400" />
             <input
               type="search"
@@ -1862,8 +2015,8 @@ export default function ProjectsPage() {
             )}
           </div>
 
-          <button type="button" onClick={() => setMobileFilterOpen(value => !value)} aria-expanded={mobileFilterOpen} aria-controls="project-filter-panel" className={cn(secondaryButton, 'w-full justify-center shrink-0 px-4 lg:w-auto', mobileFilterOpen && 'border-zinc-400 dark:border-zinc-500')}><Filter size={16} className={ICON.sky} /> Filter <ChevronDown size={14} className={cn('transition-transform', mobileFilterOpen && 'rotate-180')} /></button>
-          <div className="flex w-fit rounded-full border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800"
+          <button ref={filterButtonRef} type="button" onClick={() => setMobileFilterOpen(value => !value)} aria-expanded={mobileFilterOpen} aria-haspopup="dialog" aria-controls="project-filter-panel" className={cn(secondaryButton, 'w-auto justify-center shrink-0 whitespace-nowrap px-3 sm:px-4', mobileFilterOpen && '!bg-zinc-200 dark:!bg-zinc-700')}><Filter size={16} className={ICON.sky} /> Filter <ChevronDown size={14} className={cn('transition-transform', mobileFilterOpen && 'rotate-180')} /></button>
+          <div className="col-span-2 justify-self-end flex w-fit rounded-full border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-800"
             role="group" aria-label="Change layout">
             {[
               { id: 'grid', icon: LayoutGrid, label: 'Grid view' },
@@ -1883,9 +2036,10 @@ export default function ProjectsPage() {
           </div>
         </div>
 
-      <MobileFilterSheet
+      <ProjectsFilterPopover
         open={mobileFilterOpen}
-        onClose={() => setMobileFilterOpen(false)}
+        anchorRef={filterButtonRef}
+        onClose={closeProjectFilter}
         filter={filter}
         setFilter={(value) => { setFilter(value); resetVisible(); }}
         scope={scope}
@@ -1942,6 +2096,7 @@ export default function ProjectsPage() {
           <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
         ) : (
           <>
+            <SmoothResults key={view} count={shownProjects.length}>
             <div id="projects-results-list" className={view === 'grid' ? 'projects-grid grid gap-4' : 'flex flex-col gap-3'}>
               {shownProjects.map((project) => {
                 const Item = view === 'grid' ? ProjectCard : ProjectRow;
@@ -1957,6 +2112,7 @@ export default function ProjectsPage() {
                 );
               })}
             </div>
+            </SmoothResults>
 
             {(canShowMore || canShowLess) && (
               <div className="flex justify-center pt-1">
@@ -1991,6 +2147,9 @@ export default function ProjectsPage() {
         )}
       </section>
 
+      {/* Status overview stays at the bottom and opens only on demand. */}
+      {!dash && <StatusOverview projects={projects} />}
+
       {/* Edit modal */}
       {editingProject && (
         <EditDialog onClose={closeEdit} busy={updateMutation.isPending}>
@@ -2007,7 +2166,7 @@ export default function ProjectsPage() {
               </div>
               <button type="button" onClick={closeEdit} disabled={updateMutation.isPending}
                 aria-label="Close edit form"
-                className="projects-control flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white transition-colors dark:border-zinc-700 dark:bg-zinc-800">
+                className="projects-control flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-0 bg-zinc-100 text-zinc-600 transition-colors hover:bg-zinc-200/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700">
                 <X size={17} />
               </button>
             </div>
@@ -2056,7 +2215,7 @@ export default function ProjectsPage() {
                 </button>
                 <button type="submit" disabled={updateMutation.isPending} aria-busy={updateMutation.isPending}
                   className={cn(primaryButton, updateMutation.isPending && 'disabled:!opacity-100 disabled:!cursor-wait')}>
-                  {updateMutation.isPending ? <RunningRabbit size={27} eyeColor="#3D5875"/> : <SaveIcon size={15} />}
+                  {updateMutation.isPending ? <RunningRabbit size={24} running={true} eyeColor="#3D5875"/> : <SaveIcon size={15} />}
                   {updateMutation.isPending ? 'Saving…' : 'Save changes'}
                 </button>
               </div>

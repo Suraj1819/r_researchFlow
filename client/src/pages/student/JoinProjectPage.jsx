@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useProjectJoinRequests } from '../../lib/projectJoinRequests';
-import SharedRunningRabbit from '../../components/ui/RunningRabbit';
+import SharedRunningRabbit, { RabbitRefreshButton } from '../../components/ui/RunningRabbit';
 import { cn, formatDate } from '../../lib/utils';
 import StudentGroupBreadcrumb from './StudentGroupBreadcrumb';
 
@@ -80,6 +80,14 @@ const ArrowLeft = ({style, ...props}) => <ArrowRight {...props} style={{rotate:'
 ------------------------------------------------------- */
 
 const layoutStyles = `
+  .join-project-page .join-member-grid { align-items:start; gap:12px; }
+  .join-project-page .join-member-grid > .join-member { align-self:start; border-radius:26px; border-color:#eeeeef; }
+  .dark .join-project-page .join-member-grid > .join-member { border-color:var(--rf-join-border); }
+  .join-project-page .join-preview-meta { gap:0; }
+  .join-project-page .join-member-avatar > div { width:52px; height:52px; }
+  .join-project-page .join-preview .join-member button { -webkit-tap-highlight-color:transparent; }
+  @media(max-width:639px){ .join-project-page .join-member-avatar > div {width:44px;height:44px;} }
+
   .join-project-page {
     padding-block-start: 0.35rem;
     inline-size: 100%;
@@ -245,6 +253,133 @@ const layoutStyles = `
     .join-project-layout-empty > .join-project-preview {align-self:stretch;display:flex;flex-direction:column;}
     .join-project-layout-empty .join-empty-preview {flex:1;}
   }
+
+  /* Keep the original lookup/preview layout. Only refine motion and recent projects. */
+  .join-project-page .join-rabbit-idle .rf-running-rabbit-track * {animation-play-state:paused!important;}
+  .join-project-page .join-rabbit-idle .rf-running-rabbit-speed {visibility:hidden;}
+  .join-project-page .join-smooth-collapse {display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;pointer-events:none;transition:grid-template-rows .32s cubic-bezier(.2,.75,.25,1),opacity .22s ease,visibility 0s linear .32s;}
+  .join-project-page .join-smooth-collapse[data-open="true"] {grid-template-rows:1fr;opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s;}
+  .join-project-page .join-smooth-collapse>div {min-height:0;overflow:hidden;}
+  .join-project-page .join-recent-grid {align-items:start;gap:.75rem;}
+  .join-project-page .join-recent-card {border-radius:26px;min-inline-size:0;overflow-wrap:anywhere;}
+  .join-project-page .join-recent-head {display:flex;align-items:flex-start;gap:.7rem;min-width:0;}
+  .join-project-page .join-recent-title {flex:1;min-width:0;text-align:left;}
+  .join-project-page .join-recent-toggle {width:40px;height:40px;min-width:40px;padding:0!important;flex:none;}
+  .join-project-page .join-recent-toggle[aria-expanded="true"] {background:#e4e4e7;}
+  .dark .join-project-page .join-recent-toggle[aria-expanded="true"] {background:var(--rf-join-hover);}
+  .join-project-page .join-recent-details {margin-top:.75rem;padding:.65rem .8rem;border-radius:18px;background:#f7f7f8;}
+  .dark .join-project-page .join-recent-details {background:var(--rf-join-inset);}
+  .join-project-page .join-recent-detail-row {display:grid;grid-template-columns:minmax(0,6.5rem) minmax(0,1fr);gap:.6rem;align-items:baseline;padding:.55rem 0;border-bottom:1px solid rgba(161,161,170,.18);}
+  .join-project-page .join-recent-detail-row:last-child {border-bottom:0;}
+  .join-project-page .join-recent-detail-row dd {min-width:0;margin:0;overflow-wrap:anywhere;}
+  .join-project-page .join-recent-footer {display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;min-width:0;padding:.75rem 1rem;border-top:1px solid #f4f4f5;}
+  .dark .join-project-page .join-recent-footer {border-color:var(--rf-join-divider);}
+  .join-project-page .join-recent-footer > * {min-height:38px;}
+  .join-project-page .join-recent-pager {display:flex;flex-direction:column;align-items:center;gap:.6rem;padding:.75rem 1rem 1rem;}
+  .join-project-page .join-recent-pager > div {display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;}
+  @media(max-width:767px) {
+    .join-project-page .join-recent-grid {grid-template-columns:minmax(0,1fr);}
+    .join-project-page .join-recent-card {border-radius:24px;}
+  }
+  @media(prefers-reduced-motion:reduce) {.join-project-page .join-smooth-collapse {transition:none!important;}}
+
+  .join-project-page .join-recent-grid {align-items:stretch;gap:12px;}
+  .join-project-page .join-recent-grid[data-view="list"] {grid-template-columns:minmax(0,1fr);}
+  .join-project-page .join-recent-card {display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:24px;overflow:hidden;box-shadow:none;transform:none;}
+  .join-recent-name,.join-recent-description {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
+  .join-recent-meta {display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;}
+  .join-project-page .join-recent-footer {margin-top:auto;padding:12px 0 0;justify-content:space-between;}
+  .join-recent-grid[data-view="card"] .join-recent-head {min-height:84px;}
+  .join-recent-grid[data-view="card"] .join-recent-badges {min-height:42px;}
+  .join-recent-header-actions {margin-inline-start:auto;flex-wrap:nowrap;}
+  @media(max-width:639px) {.join-recent-header-actions {width:100%;justify-content:flex-end;gap:4px;} .join-recent-header-actions .join-view-switch button {padding:7px 8px;}}
+  .join-view-switch {display:flex;gap:3px;padding:3px;border:1px solid #e4e4e7;border-radius:999px;}
+  .join-view-switch button {display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:12px;color:#71717a;}
+  .join-view-switch button[aria-pressed="true"] {background:#f4f4f5;color:#18181b;font-weight:600;}
+  .dark .join-view-switch {border-color:var(--rf-join-border);}
+  .dark .join-view-switch button {color:var(--rf-join-muted);}
+  .dark .join-view-switch button[aria-pressed="true"] {background:var(--rf-join-icon);color:var(--rf-join-title);}
+  @container join-project (min-width:64rem) {
+    .join-project-page .join-recent-grid[data-view="list"] .join-recent-card {display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:16px;}
+    .join-recent-grid[data-view="list"] .join-recent-name,.join-recent-grid[data-view="list"] .join-recent-description {-webkit-line-clamp:1;}
+    .join-project-page .join-recent-grid[data-view="list"] .join-recent-footer {border:0;padding:0;margin:0;flex-wrap:nowrap;}
+    .join-recent-grid[data-view="list"] .join-recent-meta {flex-direction:column;align-items:flex-start;}
+  }
+  @media(max-width:767px) {
+    .join-project-page .join-recent-card {padding:12px;gap:8px;border-radius:20px;}
+    .join-recent-grid[data-view="list"] .join-recent-description {-webkit-line-clamp:1;}
+    .join-project-page .join-recent-footer {padding-top:8px;}
+  }
+
+  .join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:minmax(0,1fr);gap:16px;}
+  @container join-project (min-width:38rem) {.join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @container join-project (min-width:64rem) {.join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:repeat(3,minmax(0,1fr));}}
+  .join-project-page .join-workspace-card {padding:0;gap:0;border-radius:28px;}
+  .join-workspace-head {display:flex;align-items:flex-start;gap:12px;padding:18px 20px;min-height:100px;border-bottom:1px solid #f4f4f5;}
+  .join-workspace-body {padding:16px 20px;display:flex;flex-direction:column;gap:12px;flex:1;}
+  .join-workspace-badges {min-height:28px;}
+  .join-workspace-description {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-height:72px;}
+  .join-workspace-meta {display:flex;flex-direction:column;gap:9px;border-top:1px solid #f4f4f5;padding-top:14px;margin-top:auto;}
+  .join-workspace-meta > span {display:flex;align-items:center;gap:10px;}
+  .join-project-page .join-workspace-card .join-recent-footer {padding:12px 20px;margin-top:auto;}
+  .dark .join-workspace-head,.dark .join-workspace-meta {border-color:var(--rf-join-divider);}
+  @media(max-width:767px) {.join-project-page .join-workspace-card {border-radius:24px;}.join-workspace-head,.join-workspace-body {padding:14px;}.join-project-page .join-workspace-card .join-recent-footer {padding:12px 14px;}}
+
+
+  .join-project-page .join-recent-grid[data-view="card"] {gap:16px;grid-template-columns:minmax(0,1fr);}
+  @container join-project (min-width:38rem) {.join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @container join-project (min-width:60rem) {.join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:repeat(3,minmax(0,1fr));}}
+  .join-reference-card,.join-reference-row {background:white;border-radius:28px;min-width:0;box-shadow:none;overflow:hidden;}
+  .dark .join-reference-card,.dark .join-reference-row {background:var(--rf-join-surface);}
+  .join-reference-card {display:flex;flex-direction:column;}
+  .join-reference-head {display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #f4f4f5;min-height:88px;}
+  .join-reference-meta {display:flex;flex-direction:column;gap:9px;}
+  .join-reference-meta > span {display:flex;align-items:center;gap:10px;}
+  .join-reference-footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 20px;border-top:1px solid #f4f4f5;margin-top:auto;min-height:64px;}
+  .dark .join-reference-head,.dark .join-reference-footer {border-color:var(--rf-join-divider);}
+  .join-reference-row {display:flex;flex-direction:column;gap:12px;padding:16px;}
+  .join-reference-row-meta {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;}
+  @container join-project (min-width:60rem) {.join-reference-row {flex-direction:row;align-items:center;gap:16px;}.join-reference-row-meta {justify-content:flex-end;}}
+  @media(min-width:640px) {.join-reference-card,.join-reference-row {border-radius:34px;}}
+  @media(max-width:639px) {.join-reference-row {padding:12px;}.join-reference-row-meta {gap:8px;}.join-reference-head,.join-reference-footer {padding-inline:16px;}}
+  .join-project-page .join-reference-card .join-project-icon,.join-project-page .join-reference-row .join-project-icon {background:revert-layer;}
+
+  /* Consistent section surfaces and distinct project cards. */
+  .join-project-page .join-unified-section {background:#fff;border-color:#e4e4e7;}
+  .join-project-page .join-unified-heading {background:transparent;min-height:76px;}
+  .dark .join-project-page .join-unified-section {background:var(--rf-join-surface);border-color:var(--rf-join-border);}
+  .join-project-page .join-separated-grid {background:transparent;gap:16px;}
+  .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {background:#fff;border:1px solid #dedee3;box-shadow:none;transform:none;}
+  .dark .join-project-page .join-separated-grid {background:transparent;}
+  .dark .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {background:var(--rf-join-surface);border-color:#383838;}
+  .join-project-page .join-separated-grid[data-view="list"] {gap:10px;}
+  .join-project-page .join-smooth-collapse {transition:grid-template-rows 320ms cubic-bezier(.2,.75,.25,1),opacity 220ms ease,visibility 0s linear 320ms;}
+  .join-project-page .join-smooth-collapse[data-open="true"] {transition-delay:0s;}
+  .join-unified-heading button > .rf-join-glyph:last-child {transition:transform 320ms cubic-bezier(.2,.75,.25,1);}
+  .join-separated-grid :is(.join-reference-card,.join-reference-row) {animation:none;}
+  @keyframes rfJoinProjectAppear {from {opacity:0;transform:translateY(4px);} to {opacity:1;transform:none;}}
+  @media(prefers-reduced-motion:reduce) {.join-project-page .join-smooth-collapse,.join-unified-heading button > .rf-join-glyph:last-child {transition:none!important;}.join-separated-grid :is(.join-reference-card,.join-reference-row) {animation:none!important;}}
+  /* Match the Projects workspace surfaces without nested outlines. */
+  .join-project-page .join-recent-section {background:transparent;border:0;box-shadow:none;}
+  .dark .join-project-page .join-recent-section {background:transparent;border:0;}
+  .join-project-page .join-recent-section .join-unified-heading {background:#fff;border:1px solid #e4e4e7;border-radius:34px;}
+  .dark .join-project-page .join-recent-section .join-unified-heading {background:var(--rf-join-surface);border-color:var(--rf-join-border);}
+  .join-project-page .join-separated-grid {padding:12px 0 0;gap:16px;}
+  .join-project-page .join-separated-grid[data-view="list"] {gap:12px;}
+  .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {border:0;box-shadow:none;background:#fff;border-radius:34px;}
+  .dark .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {background:#18181b;border:0;}
+  .join-project-page .join-reference-row {padding:16px;min-height:76px;}
+  .join-project-page .join-reference-row-meta {flex-shrink:0;}
+  .join-project-page .join-reference-head {min-height:94px;}
+  .join-project-page .join-reference-head h3 {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+  .join-project-page .join-reference-card .join-reference-meta {margin-top:auto;padding-top:14px;}
+  .join-project-page .join-reference-card .join-card-description {min-height:72px;margin-bottom:14px;}
+  @media(max-width:639px) {
+    .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {border-radius:28px;}
+    .join-project-page .join-reference-row {padding:12px;}
+    .join-project-page .join-reference-row-meta {width:100%;}
+  }
+
 `;
 
 const card =
@@ -273,12 +408,12 @@ const buttonBase =
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#304a65] dark:border-[#425c73] dark:bg-[#425c73] dark:hover:bg-[#4d6980] dark:hover:border-[#4d6980]',
+  'border border-[#3D5875] bg-[#3D5875] text-white  dark:border-[#425c73] dark:bg-[#425c73]  ',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-inset)] dark:text-[color:var(--rf-join-text)] dark:hover:bg-[var(--rf-join-hover)]',
+  'border border-zinc-200 bg-white text-zinc-700  dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-inset)] dark:text-[color:var(--rf-join-text)] ',
 );
 
 const fieldClass =
@@ -546,9 +681,11 @@ function StatusBadge({ status }) {
 
 function CopyProjectId({ code }) {
   const [copied,setCopied]=useState(false);
+  const copyTimer=useRef(null);
+  useEffect(()=>()=>{if(copyTimer.current!==null)window.clearTimeout(copyTimer.current);},[]);
   if (!code) return null;
   async function copy() {
-    try { await navigator.clipboard.writeText(String(code)); setCopied(true); toast.success('Project ID copied'); }
+    try { await navigator.clipboard.writeText(String(code)); setCopied(true); if(copyTimer.current!==null)window.clearTimeout(copyTimer.current);copyTimer.current=window.setTimeout(()=>setCopied(false),1800);toast.success('Project ID copied'); }
     catch { toast.error('Could not copy Project ID'); }
   }
   return <button type="button" onClick={copy} title="Copy Project ID" aria-label="Copy Project ID" className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1.5 font-mono text-xs font-medium text-zinc-700 dark:bg-[var(--rf-join-inset)] dark:text-[color:var(--rf-join-text)]">
@@ -659,13 +796,13 @@ function MemberProfileCard({ member, showAcademic }) {
   ];
   const [expanded, setExpanded] = useState(false);
   return (
-    <article className={cn(card, 'join-member flex h-full flex-col p-4 sm:p-5')}>
+    <article className={cn(card, 'join-member flex min-w-0 flex-col p-3.5 sm:p-4')}>
       <div className="flex items-center gap-3">
         <span className="join-member-avatar shrink-0"><Avatar name={member.name} src={member.avatar} size="lg" /></span>
         <div className="min-w-0 flex-1">
-          <p className={cn('text-[11px] font-semibold uppercase tracking-wide', muted)}>Team member</p>
-          <h4 className="mt-1 break-words text-base font-bold text-zinc-950 dark:text-[color:var(--rf-join-title)]">{member.name}</h4>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <p className={cn('text-[11px] font-medium', muted)}>{member.isLeader ? 'Project leader' : 'Team member'}</p>
+          <h4 className="mt-0.5 break-words text-sm font-semibold sm:text-base text-zinc-950 dark:text-[color:var(--rf-join-title)]">{member.name}</h4>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
             <span className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold', member.isLeader ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300' : 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-inset)] dark:text-[color:var(--rf-join-text)]')}>{member.isLeader ? <Crown size={12}/> : <MemberIcon size={12}/>} {member.isLeader ? 'Leader' : 'Member'}</span>
             {member.isOwner && <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">Owner</span>}
             {member.isSelf && <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">You</span>}
@@ -673,13 +810,13 @@ function MemberProfileCard({ member, showAcademic }) {
         </div>
       </div>
       {member.responsibility && <p className={cn('mt-3 break-words text-sm', muted)}>{member.responsibility}</p>}
-      {showAcademic && <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-[color:var(--rf-join-divider)]">
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)} className="flex w-full items-center justify-between gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-4 py-3 text-left text-sm font-semibold text-zinc-800 dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-inset)] dark:text-[color:var(--rf-join-text)]"><span className="flex items-center gap-2"><GraduationCap size={15} className={ICON.sky}/>Academic details</span><ChevronDown size={16} className={cn('shrink-0 transition-transform', expanded && 'rotate-180')}/></button>
-        <div inert={!expanded} aria-hidden={!expanded} className="grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none" style={{gridTemplateRows: expanded ? '1fr' : '0fr'}}><div className="min-h-0 overflow-hidden"><dl className="mt-2 divide-y divide-zinc-100 dark:divide-[color:var(--rf-join-divider)]">
+      {showAcademic && <div className="mt-3 border-t border-zinc-100 pt-2 dark:border-[color:var(--rf-join-divider)]">
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)} className="flex w-full items-center justify-between gap-2 rounded-full border border-transparent bg-transparent px-1 py-2 text-left text-sm font-semibold text-zinc-800 dark:border-transparent dark:bg-transparent dark:text-[color:var(--rf-join-text)]"><span className="flex items-center gap-2"><GraduationCap size={15} className={ICON.sky}/>Academic details</span><ChevronDown size={16} className={cn('shrink-0 transition-transform', expanded && 'rotate-180')}/></button>
+        <JoinCollapse open={expanded}><dl className="mt-2 divide-y divide-zinc-100 dark:divide-[color:var(--rf-join-divider)]">
           {fields.map(([label, value, Glyph, tone]) => {
             const missing = value == null || String(value).trim() === '' || String(value).trim().toLowerCase() === 'not specified';
             return (
-              <div key={label} className="flex items-start justify-between gap-3 py-3.5 text-sm leading-6">
+              <div key={label} className="flex items-start justify-between gap-3 py-2 text-xs leading-5">
                 <dt className={cn('flex min-w-0 items-center gap-2.5', muted)}>
                   <Glyph size={17} className={cn('shrink-0', missing ? 'text-zinc-400 dark:text-[color:var(--rf-join-muted)]' : ICON[tone])} />
                   <span>{label}</span>
@@ -690,9 +827,9 @@ function MemberProfileCard({ member, showAcademic }) {
               </div>
             );
           })}
-        </dl></div></div>
+        </dl></JoinCollapse>
       </div>}
-      {member.joinedAt && <div className="mt-4 flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs font-medium dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-inset)]"><CalendarDays size={15} className={ICON.sky}/><span>Member since {displayDate(member.joinedAt)}</span></div>}
+      {member.joinedAt && <div className="mt-2 flex items-center gap-2 px-1 py-2 text-xs font-medium text-zinc-500 dark:text-[color:var(--rf-join-muted)]"><CalendarDays size={15} className={ICON.sky}/><span>Member since {displayDate(member.joinedAt)}</span></div>}
     </article>
   );
 }
@@ -729,7 +866,7 @@ function ProjectPreviewCard({
         <div className="flex min-w-0 items-start gap-3">
           <span data-tone={ownershipTone(project)} className={cn(iconBox,'h-12 w-12')}><FolderKanban size={23}/></span>
           <div className="min-w-0 flex-1">
-            <h2 className="break-words text-xl font-semibold tracking-tight text-zinc-950 dark:text-[color:var(--rf-join-title)] sm:text-2xl">{project.title}</h2>
+            <h2 className="break-words text-lg font-semibold tracking-tight text-zinc-950 dark:text-[color:var(--rf-join-title)] sm:text-xl">{project.title}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-2"><CopyProjectId key={project.code} code={project.code}/><span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><ProjectType size={13}/>{project.project_type}</span></div>
           </div>
         </div>
@@ -745,7 +882,7 @@ function ProjectPreviewCard({
         <PreviewFact icon={CalendarCheck} label="Deadline" tone="amber" value={displayDate(project.end_date)}/>
       </div>
 
-      <div className="space-y-4 p-3.5 sm:space-y-5 sm:p-6">
+      <div className="space-y-4 p-3.5 sm:p-5">
         <div>
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-[color:var(--rf-join-title)]">{project.ownership_mode === 'solo' ? 'Project owner' : 'Project team'}</h3>
@@ -759,7 +896,7 @@ function ProjectPreviewCard({
 
           <div className={cn(!teamExpanded && 'hidden md:block')}>
           {members.length > 0 ? (
-            <div className="join-member-grid mt-4">
+            <div className="join-member-grid mt-3">
               {members.map((member) => <MemberProfileCard key={`${project.id}-${member.id}`} member={member} showAcademic={isAlreadyMember} />)}
             </div>
           ) : <p className={cn('mt-3 rounded-[24px] border border-dashed border-zinc-200 p-4 text-sm dark:border-[color:var(--rf-join-border)]', muted)}>Team member details are not available yet.</p>}
@@ -770,7 +907,7 @@ function ProjectPreviewCard({
         {project.start_date && <div className="flex items-center justify-between gap-3 border-t border-zinc-100 pt-3 text-sm dark:border-[color:var(--rf-join-divider)]"><span className={cn('flex items-center gap-2',muted)}><CalendarDays size={15} className={ICON.sky}/>Start date</span><span className="font-semibold">{displayDate(project.start_date)}</span></div>}
 
         {isAlreadyMember ? (
-          <div className="join-project-option border border-zinc-200 bg-zinc-50 p-4 dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-inset)]">
+          <div className="join-project-option border border-emerald-100 bg-emerald-50/50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/5">
             <div className="flex items-start gap-3">
               <CheckCircle2
                 size={19}
@@ -786,7 +923,7 @@ function ProjectPreviewCard({
                 <button
                   type="button"
                   onClick={onOpen}
-                  className={cn(primaryButton, 'mt-3')}
+                  className={cn(primaryButton, 'mt-3 min-h-10 w-full sm:w-auto')}
                 >
                   <FolderOpen size={15} />
                   Go to Project
@@ -859,10 +996,12 @@ function PreviewFact({icon:Glyph,label,value,tone='neutral'}) {
   return <div className="min-w-0 px-4 py-3.5 sm:px-5"><p className={cn('flex items-center gap-2 text-xs',muted)}><Glyph size={15} className={cn('shrink-0',ICON[tone])}/>{label}</p><p className="mt-1.5 break-words text-sm font-semibold text-zinc-950 dark:text-[color:var(--rf-join-title)]">{value || 'Not specified'}</p></div>;
 }
 
-function JoinRabbit({ size = 24 }) {
-  return <span className="join-busy-rabbit" style={{width:size,height:size}} aria-hidden="true"><SharedRunningRabbit size={size}/></span>;
+function JoinCollapse({open,id,children}) {
+  return <div id={id} className="join-smooth-collapse" data-open={open?'true':'false'} aria-hidden={!open}><div ref={node=>{if(node)node.inert=!open;}}>{children}</div></div>;
 }
-
+function JoinRabbit({size=24,running=true}) {
+  return <span className={cn("join-busy-rabbit",!running&&"join-rabbit-idle")} style={{width:size,height:size}} aria-hidden="true"><SharedRunningRabbit size={size}/></span>;
+}
 function JoinLoadingPanel({ label = 'Loading…', preview = false }) {
   return <div role="status" aria-live="polite" className={cn('join-loading-panel text-zinc-500 dark:text-[color:var(--rf-join-muted)]',preview && cn(card,'join-preview-loading'))}>
     <JoinRabbit size={38}/>
@@ -870,36 +1009,35 @@ function JoinLoadingPanel({ label = 'Loading…', preview = false }) {
   </div>;
 }
 
-function RecentProjectRow({ project }) {
-  const id=project.id || project.project_id;
-  return (
-    <article className={cn(card,'join-recent-card flex min-w-0 flex-col overflow-hidden')}>
-      <div className="flex min-w-0 items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-[color:var(--rf-join-divider)]">
-        <div className="flex min-w-0 items-center gap-3">
-          <span data-tone={ownershipTone(project)} className={cn(iconBox,'h-11 w-11')}><FolderOpen size={21}/></span>
-          <div className="min-w-0"><h3 className="break-words text-base font-semibold text-zinc-950 dark:text-[color:var(--rf-join-title)]">{project.title}</h3>{project.code && <p className={cn('mt-0.5 break-all font-mono text-[11px]',muted)}>{project.code}</p>}</div>
-        </div>
-        {id && <Link to={`/app/projects/${encodeURIComponent(id)}`} aria-label={`Open ${project.title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400"><ArrowUpRight size={17}/></Link>}
+function RecentProjectRow({project, view}) {
+  const id = project.id || project.project_id;
+  const title = project.title || 'Untitled project';
+  const status = getProjectStatus(project);
+  const tone = STATUS_CONFIG[status]?.tone || ownershipTone(project);
+  const updated = displayDate(project.updated_at || project.created_at);
+  const folder = <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full h-11 w-11', STATUS_TONES[tone] || STATUS_TONES.neutral)}><FolderOpen size={21} className={ICON[tone]}/></span>;
+  const href = `/app/projects/${encodeURIComponent(id)}`;
+  const open = id && <Link to={href} className={cn(buttonBase,'!min-h-10 !px-4 text-xs bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300')}>Open <ArrowUpRight size={15}/></Link>;
+  const actions = <><CopyProjectId key={project.code} code={project.code}/>{open}</>;
+  const badges = <div className="flex flex-wrap items-center gap-2"><StatusBadge status={status}/><OwnershipBadge project={project} status={status}/>{project.category?.name && <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs dark:bg-zinc-800">{project.category.name}</span>}</div>;
+  const identity = <>{folder}<div className="min-w-0 flex-1"><h3 className="truncate text-sm font-semibold text-zinc-950 dark:text-white">{title}</h3><p className={cn('mt-0.5 truncate text-xs',muted)}>{project.description || 'No description'}</p></div></>;
+  if(view === 'list') return <article className="join-reference-row">
+    {id ? <Link to={href} className="flex min-w-0 flex-1 items-center gap-4">{identity}</Link> : <div className="flex min-w-0 flex-1 items-center gap-4">{identity}</div>}
+    <div className="join-reference-row-meta">{badges}<span className={cn('inline-flex items-center gap-1.5 text-xs whitespace-nowrap',muted)}><CalendarDays size={13} className={ICON.sky}/>{updated}</span>{actions}</div>
+  </article>;
+  const head = <>{folder}<div className="min-w-0 flex-1"><h3 className="break-words text-base font-semibold text-zinc-950 dark:text-white">{title}</h3><p className={cn('mt-0.5 truncate font-mono text-[11px]',muted)}>{project.code}</p></div><ArrowUpRight size={17} className="mt-1 shrink-0 text-zinc-400"/></>;
+  return <article className="join-reference-card">
+    {id ? <Link to={href} className="join-reference-head">{head}</Link> : <div className="join-reference-head">{head}</div>}
+    <div className="flex flex-1 flex-col px-4 py-4 sm:px-5">{badges}
+      <p className={cn('join-card-description mt-3 line-clamp-3 break-words text-sm leading-6',muted)}>{project.description || 'No description'}</p>
+      <div className={cn('join-reference-meta mt-3.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60 text-sm',muted)}>
+        <span><ProjectType size={16}/>{project.project_type}</span>
+        <span><Users size={16}/>{project.members_count ?? project.member_count ?? project.members?.length ?? 0} members</span>
+        <span><CalendarDays size={16} className={ICON.sky}/>Updated {updated}</span>
       </div>
-      <div className="flex flex-1 flex-col p-4">
-        <ProjectBadges project={project}/>
-        {project.description && <p className={cn('mt-3 line-clamp-2 break-words text-sm leading-5',muted)}>{project.description}</p>}
-        {getProgress(project)!==null && <div className="mt-4"><ProjectProgress project={project}/></div>}
-        <div className="mt-auto pt-4"><div className="space-y-2.5 border-t border-zinc-100 pt-3 dark:border-[color:var(--rf-join-divider)]">
-          <RecentMeta icon={ProjectType} label="Category" tone="violet">{project.project_type}</RecentMeta>
-          <RecentMeta icon={Users} label="Members" tone="emerald">{project.member_count ?? project.members?.length ?? 0}</RecentMeta>
-          <RecentMeta icon={CalendarDays} label="Updated" tone="sky">{displayDate(project.updated_at || project.created_at)}</RecentMeta>
-        </div></div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-inset)]">
-        <CopyProjectId code={project.code}/>
-        {id && <Link to={`/app/projects/${encodeURIComponent(id)}`} className={cn(secondaryButton,'ml-auto min-h-9 px-3 text-xs')}>Open <ArrowRight size={13}/></Link>}
-      </div>
-    </article>
-  );
-}
-function RecentMeta({icon:Glyph,label,tone,children}) {
-  return <div className="flex min-w-0 items-center justify-between gap-2 text-xs"><span className={cn('inline-flex shrink-0 items-center gap-2',muted)}><Glyph size={14} className={ICON[tone]}/>{label}</span><span className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-[color:var(--rf-join-text)]">{children}</span></div>;
+    </div>
+    <footer className="join-reference-footer">{actions}</footer>
+  </article>;
 }
 
 function EmptyProjectPreview({ error, onFocusInput }) {
@@ -932,6 +1070,7 @@ function MyJoinRequests({ onRetried, joiningProject = false }) {
   const client = useQueryClient();
   const { query, sent, remove } = useProjectJoinRequests(userId, [], true);
   const [open, setOpen] = useState(false);
+  const historyId=useId();
   const [status, setStatus] = useState('all');
   const [limit, setLimit] = useState(5);
   const requestStatus = row => normalizeStatusKey(row.status) || 'unknown';
@@ -975,17 +1114,17 @@ function MyJoinRequests({ onRetried, joiningProject = false }) {
   const dateTime = value => value && Number.isFinite(new Date(value).getTime())
     ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
   return (
-    <section className={cn(card, 'overflow-hidden')}>
-      <div className="flex items-center gap-2 p-3 sm:px-5 sm:py-4">
-        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500">
+    <section className={cn(card, 'join-unified-section overflow-hidden')}>
+      <div className="join-unified-heading flex items-center gap-2 p-3.5 sm:px-5 sm:py-4">
+        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-controls={historyId} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500">
           <span className={cn(iconBox, 'h-11 w-11', TONES.sky)}><Users size={19}/></span>
           <span className="min-w-0 flex-1"><span className={cn(heading, 'block text-base')}>My join requests</span><span className={cn('block text-xs', muted)}>{query.isLoading ? 'Loading requests…' : `${sent.length} ${sent.length === 1 ? 'request' : 'requests'} · Track your responses`}</span></span>
           {pending > 0 && <span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{pending > 99 ? '99+' : pending}</span>}
           <ChevronDown size={16} className={cn(ICON.neutral, 'transition-transform', open && 'rotate-180')}/>
         </button>
-        <button type="button" aria-label="Refresh join requests" aria-busy={query.isFetching} disabled={query.isFetching} onClick={() => query.refetch()} className={cn(secondaryButton, 'h-11 w-11 shrink-0 px-0', query.isFetching && 'disabled:opacity-100')}>{query.isFetching ? <JoinRabbit size={25}/> : <RefreshCw size={16} className={ICON.emerald}/>}</button>
+        <RabbitRefreshButton onClick={() => query.refetch()} disabled={query.isFetching} aria-label="Refresh join requests" busyLabel="Refreshing requests…" size={28} className={cn(secondaryButton, 'min-h-11 shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm')} />
       </div>
-      {open && <div className="space-y-2 border-t border-zinc-100 p-2.5 dark:border-[color:var(--rf-join-divider)] sm:px-4 sm:py-3">
+      <JoinCollapse open={open} id={historyId}><div className="space-y-2 border-t border-zinc-100 p-2.5 dark:border-[color:var(--rf-join-divider)] sm:px-4 sm:py-3">
         <div className="join-request-filter-scroll rounded-full border border-zinc-200 dark:border-[color:var(--rf-join-border)]" aria-label="Join request filters">
           <div className="join-request-filters" role="group" aria-label="Filter join requests">
             {options.map(({value,label,glyph: Glyph,tone}) => {
@@ -1029,7 +1168,7 @@ function MyJoinRequests({ onRetried, joiningProject = false }) {
           })}
         </div>}
         {rows.length > limit && <div className="flex items-center justify-center gap-3"><span className={cn('text-xs',muted)}>{limit} of {rows.length}</span><button type="button" className={cn(secondaryButton,'min-h-9 px-4')} onClick={() => setLimit(n => n + 5)}>Show more <ChevronDown size={14}/></button></div>}
-      </div>}
+      </div></JoinCollapse>
     </section>
   );
 }
@@ -1104,7 +1243,25 @@ export default function JoinProjectPage() {
     return list.map(normalizeProject).filter(project => project && !isDraftProject(project));
   }, [projectsQuery.data]);
 
-  const recentProjects = [...allProjects].sort((a,b)=>(Date.parse(b.updated_at || b.created_at) || 0) - (Date.parse(a.updated_at || a.created_at) || 0)).slice(0,4);
+  const recentProjects=useMemo(()=>[...allProjects].sort((a,b)=>(Date.parse(b.updated_at||b.created_at)||0)-(Date.parse(a.updated_at||a.created_at)||0)),[allProjects]);
+  const [recentOpen,setRecentOpen]=useState(true);
+  const [recentView,setRecentView]=useState('list');
+  useEffect(()=>{
+    const media=window.matchMedia('(max-width: 767px)');
+    const sync=()=>{if(media.matches)setRecentView('list');};
+    sync(); media.addEventListener('change',sync);
+    return ()=>media.removeEventListener('change',sync);
+  },[]);
+  const [recentLimit,setRecentLimit]=useState(6);
+  const recentPageSize=recentView==='card'?3:6;
+  useEffect(()=>{setRecentLimit(recentPageSize);},[recentPageSize]);
+  const [recentBusy,setRecentBusy]=useState(false);
+  const recentTimer=useRef(null);
+  const recentFooter=useRef(null);
+  const recentId=useId();
+  useEffect(()=>()=>{if(recentTimer.current!==null)window.clearTimeout(recentTimer.current);},[]);
+  const showMoreRecent=()=>{if(recentTimer.current!==null||recentLimit>=recentProjects.length)return;setRecentBusy(true);recentTimer.current=window.setTimeout(()=>{recentTimer.current=null;setRecentLimit(n=>n+recentPageSize);setRecentBusy(false);},300);};
+  const showLessRecent=()=>{if(recentTimer.current!==null)window.clearTimeout(recentTimer.current);recentTimer.current=null;setRecentBusy(false);setRecentLimit(recentPageSize);window.requestAnimationFrame(()=>{recentFooter.current?.querySelector('button')?.focus({preventScroll:true});recentFooter.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});};
 
   const isAlreadyMember = useMemo(() => {
     if (!preview) return false;
@@ -1313,20 +1470,7 @@ export default function JoinProjectPage() {
           </div>
 
           <div className="join-header-actions grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
-            <button
-              type="button"
-              onClick={refresh}
-              disabled={refreshing || looking || loading}
-              aria-busy={refreshing}
-              className={cn(secondaryButton, 'min-h-11 w-full px-3.5 sm:w-auto sm:min-w-[130px]')}
-            >
-              {refreshing ? (
-                <JoinRabbit size={24}/>
-              ) : (
-                <RefreshCw size={15} className={ICON.emerald} />
-              )}
-              <span>{refreshing ? 'Refreshing' : 'Refresh'}</span>
-            </button>
+            <RabbitRefreshButton onClick={refresh} disabled={refreshing || looking || loading} aria-label="Refresh projects" busyLabel="Refreshing projects…" size={28} className={cn(secondaryButton, 'min-h-11 w-full whitespace-nowrap px-2 text-xs sm:w-auto sm:min-w-[145px] sm:px-3 sm:text-sm')} />
 
             <Link to="/app/projects" className={cn(secondaryButton, 'min-h-10 w-full px-3.5 sm:w-auto')}>
               <FolderOpen size={16} className={ICON.sky} />
@@ -1491,34 +1635,40 @@ export default function JoinProjectPage() {
           return matches ? {...current, ...patch} : current;
         });
       }} />
-      <section className={cn(card, 'hidden min-w-0 overflow-hidden md:block')}>
-        <div className={cn('join-card-heading flex flex-col gap-3 border-b p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5', panelSurface)}>
-          <SectionHeading
-            icon={Clock3}
-            title="Your recent projects"
-            description="Non-draft projects already associated with your account."
-            tone="amber"
-          />
-          <div className="flex shrink-0 items-center justify-end gap-2">
-            {projectsQuery.isFetching && recentProjects.length > 0 && <span role="status" aria-label="Refreshing recent projects" className={ICON.neutral}><JoinRabbit size={24}/></span>}
-            <Link to="/app/projects" className={cn(secondaryButton, 'shrink-0')}>
-              View all <ArrowRight size={15}/>
-            </Link>
+      <section className={cn(card,'join-unified-section join-recent-section min-w-0 overflow-hidden')}>
+        <div className="join-unified-heading flex flex-wrap items-center gap-2 p-3.5 sm:px-5 sm:py-4">
+          <button type="button" onClick={()=>setRecentOpen(v=>!v)} aria-expanded={recentOpen} aria-controls={recentId} className="flex min-w-0 flex-1 items-center gap-3 text-left rounded-xl">
+            <span className={cn(iconBox,'h-11 w-11',ICON.amber)}><Clock3 size={19}/></span>
+            <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-zinc-950 dark:text-[color:var(--rf-join-title)]">Your recent projects</span><span className={cn('block text-xs',muted)}>{projectsQuery.isLoading?'Loading projects…':recentProjects.length+' '+(recentProjects.length===1?'project':'projects')}</span></span>
+          </button>
+          <div className="join-recent-header-actions flex items-center gap-2">
+            <div role="group" aria-label="Project view" className="join-view-switch">
+              {['list','card'].map(view=><button key={view} type="button" aria-pressed={recentView===view} onClick={()=>{if(view===recentView)return;if(recentTimer.current!==null)window.clearTimeout(recentTimer.current);recentTimer.current=null;setRecentBusy(false);setRecentLimit(view==='card'?3:6);setRecentView(view);}}><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{view==='list'?<path d="M3 4h4v4H3zm6 0h12v4H9zM3 10h4v4H3zm6 0h12v4H9zM3 16h4v4H3zm6 0h12v4H9z"/>:<path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/>}</svg>{view==='list'?'List':'Cards'}</button>)}
+            </div>
+            <button type="button" aria-label={recentOpen ? "Collapse recent projects" : "Expand recent projects"} aria-expanded={recentOpen} aria-controls={recentId} onClick={()=>setRecentOpen(v=>!v)} className="inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-full"><ChevronDown size={16} className={cn("transition-transform duration-300",recentOpen&&"rotate-180")}/></button>
+            {projectsQuery.isFetching&&recentProjects.length>0&&<span role="status" aria-label="Refreshing recent projects" className={ICON.neutral}><JoinRabbit size={24}/></span>}
+            <Link to="/app/projects" className={cn(secondaryButton,'!px-3 text-xs')}>View all <ArrowRight size={14}/></Link>
           </div>
         </div>
-
+        <JoinCollapse open={recentOpen} id={recentId}><div className="min-w-0">
         {projectsQuery.isLoading || (projectsQuery.isFetching && !recentProjects.length) ? (
           <JoinLoadingPanel label="Loading projects…"/>
         ) : projectsQuery.isError && !recentProjects.length ? (
-          <div role="alert" className="flex flex-col items-center gap-3 px-5 py-8 text-center"><span className={cn(iconBox,'h-12 w-12',ICON.red)}><AlertCircle size={22}/></span><p className={muted}>Could not load recent projects.</p><button type="button" onClick={()=>projectsQuery.refetch()} disabled={projectsQuery.isFetching} className={secondaryButton}><RefreshCw size={15}/>Retry</button></div>
+          <div role="alert" className="flex flex-col items-center gap-3 px-5 py-8 text-center"><span className={cn(iconBox,'h-12 w-12',ICON.red)}><AlertCircle size={22}/></span><p className={muted}>Could not load recent projects.</p><button type="button" onClick={()=>projectsQuery.refetch()} disabled={projectsQuery.isFetching} className={secondaryButton}><JoinRabbit size={24} running={projectsQuery.isFetching}/>Retry</button></div>
         ) : recentProjects.length > 0 ? (
-          <div className="join-recent-grid p-4 sm:p-5">
-            {recentProjects.map((project) => (
+          <div><div className="join-recent-grid join-separated-grid" data-view={recentView}>
+            {recentProjects.slice(0,recentLimit).map((project) => (
               <RecentProjectRow
                 key={project.id || project.project_id || project.code}
                 project={project}
+                view={recentView}
               />
             ))}
+          </div>
+          {recentProjects.length>recentPageSize&&<div ref={recentFooter} className="join-recent-pager"><p className={cn('text-xs tabular-nums',muted)} aria-live="polite">Showing {Math.min(recentLimit,recentProjects.length)} of {recentProjects.length} projects</p><div>
+            {recentLimit<recentProjects.length&&<button type="button" className={secondaryButton} onClick={showMoreRecent} disabled={recentBusy} aria-busy={recentBusy}>{recentBusy?<JoinRabbit size={24}/>:<ChevronDown size={15}/>} {recentBusy?'Showing more…':'View more'}</button>}
+            {recentLimit>recentPageSize&&<button type="button" className={secondaryButton} onClick={showLessRecent} disabled={recentBusy}><ChevronDown size={15} className="rotate-180"/>View less</button>}
+          </div></div>}
           </div>
         ) : (
           <div className="flex flex-col items-center px-5 py-10 text-center sm:px-6">
@@ -1537,14 +1687,10 @@ export default function JoinProjectPage() {
             </Link>
           </div>
         )}
+        </div></JoinCollapse>
       </section>
 
-      <footer className={cn(card, 'hidden justify-end p-3.5 md:flex sm:p-4')}>
-        <Link to="/app/projects" className={cn(secondaryButton, 'w-full sm:w-auto')}>
-          <ArrowLeft aria-hidden="true" size={16} />
-          Back to My Projects
-        </Link>
-      </footer>
+
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -62,16 +62,14 @@ const InProgressIcon = solidIcon('rf-activity.png', 'M3 12.5h4.2l2.3-7.2 4.1 13.
 
 const Clock = solidIcon('rf-clock.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm.95 5.25a.95.95 0 1 0-1.9 0v4.75c0 .31.15.6.4.78l3.1 2.2a.95.95 0 1 0 1.1-1.55l-2.7-1.92V7.5Z');
 
+const ListViewIcon = solidIcon('rf-view-list.png','M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
+const CardViewIcon = solidIcon('rf-view-grid.png','M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
+
 const breadcrumbItems = [{ label: 'My Tasks', icon: CheckSquare }];
 const pageClass =
   'my-tasks-page w-full min-w-0 space-y-3 pb-6 text-zinc-950 dark:text-white sm:space-y-4 sm:pb-10';
 
 const layoutStyles = `
-  html {
-    scroll-behavior: smooth;
-    overscroll-behavior-y: none;
-  }
-
   .my-tasks-page {
     box-sizing: border-box;
     inline-size: 100%;
@@ -79,8 +77,7 @@ const layoutStyles = `
     container: my-tasks / inline-size;
     padding-block-start: 0.35rem;
     padding-inline: clamp(0.45rem, 1.2%, 1.25rem);
-    overflow-x: clip;
-    overscroll-behavior-y: contain;
+    overflow-x: visible;
     overflow-wrap: break-word;
     word-break: normal;
   }
@@ -100,12 +97,9 @@ const layoutStyles = `
   }
   @media (max-width: 639px) {
     .my-tasks-page .task-filter-popover {
-      position:static;
-      inset:auto;
-      inline-size:100%;
-      max-inline-size:none;
-      margin-block-start:.65rem;
-      box-shadow:none;
+      inline-size:min(20rem,calc(100vw - 2.5rem));
+      max-inline-size:100%;
+      margin-block-start:.45rem;
     }
     .my-tasks-page .task-filter-options {
       max-height:min(41dvh,300px);
@@ -168,12 +162,128 @@ const layoutStyles = `
     grid-template-columns: minmax(0, 1fr);
   }
   @container my-tasks (min-width: 42rem) {
-    .my-tasks-page .tasks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .my-tasks-page .tasks-grid[data-view="cards"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @container my-tasks (min-width: 68rem) {
-    .my-tasks-page .tasks-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .my-tasks-page .tasks-grid[data-view="cards"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
+  .my-tasks-page .rf-task-collapse { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; pointer-events:none; transition:grid-template-rows .32s cubic-bezier(.2,.75,.25,1),opacity .24s ease,visibility 0s linear .32s; }
+  .my-tasks-page .rf-task-collapse[data-open="true"] { grid-template-rows:1fr; opacity:1; visibility:visible; pointer-events:auto; transition-delay:0s; }
+  .my-tasks-page .rf-task-collapse > div { min-height:0; overflow:hidden; }
+  .my-tasks-page .rf-task-action { transition:background-color .18s ease,color .18s ease,transform .18s ease; }
+  .my-tasks-page .rf-task-action:active:not(:disabled) { transform:scale(.97); }
+  .my-tasks-page .rf-task-action[aria-busy="true"] { opacity:1; cursor:wait; }
+  .my-tasks-page .rf-task-refresh[data-running="false"] .rf-running-rabbit-track * { animation-play-state:paused!important; }
+  .my-tasks-page .rf-task-refresh[data-running="false"] .rf-running-rabbit-speed { visibility:hidden; }
+  .my-tasks-page .rf-task-toggle { text-align:left; border-radius:18px!important; }
+  .my-tasks-page .rf-task-expand { width:44px; height:44px; min-width:44px; padding:0!important; flex:none; }
+  .my-tasks-page .rf-task-expand[aria-expanded="true"] { background:#e4e4e7; }
+  .dark .my-tasks-page .rf-task-expand[aria-expanded="true"] { background:#3f3f46; }
+  .my-tasks-page .rf-task-row { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem .85rem; }
+  .my-tasks-page .rf-task-summary { flex:1 1 240px; display:flex; align-items:center; gap:.7rem; min-width:0; }
+  .my-tasks-page .rf-task-card-header { flex-wrap:nowrap; }
+  .my-tasks-page .rf-task-card-header .rf-task-summary { flex:1 1 0; }
+  .my-tasks-page .rf-task-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .6rem; min-width:0; }
+  .my-tasks-page .rf-task-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; min-inline-size:0; max-inline-size:100%; }
+  .my-tasks-page .rf-task-actions > * { min-height:44px; flex:0 0 auto; }
+  .my-tasks-page .rf-task-entry, .my-tasks-page .rf-task-activity-entry { overflow-wrap:anywhere; }
+  .my-tasks-page .rf-task-view-switch { display:inline-flex; flex:none; gap:.2rem; padding:.2rem; border-radius:9999px; }
+  .my-tasks-page .rf-task-view-switch button { min-height:37px; padding:.35rem .65rem; }
+  .my-tasks-page .rf-task-pagination { display:flex; flex-direction:column; align-items:center; gap:.65rem; padding:.75rem .25rem .25rem; }
+  .my-tasks-page .rf-task-pagination-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:.5rem; }
+  .my-tasks-page .rf-task-pagination-actions > button { min-height:44px; min-width:120px; }
+  /* A single flat details surface; no cards inside each field. The container
+     responds to the actual task width, not the viewport (important in Cards). */
+  .my-tasks-page .rf-task-details {
+    container: rf-task-details / inline-size;
+    min-inline-size:0;
+    margin-block-start:.75rem;
+    padding:.75rem .9rem;
+    border-radius:20px;
+    background:#f7f7f8;
+    color:#18181b;
+  }
+  .dark .my-tasks-page .rf-task-details { background:rgba(39,39,42,.55); color:#fafafa; }
+  .my-tasks-page .rf-task-detail-grid {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    column-gap:1.5rem;
+    margin:0;
+  }
+  .my-tasks-page .rf-task-detail-field {
+    display:grid;
+    grid-template-columns:minmax(0,7rem) minmax(0,1fr);
+    align-items:baseline;
+    column-gap:.75rem;
+    min-inline-size:0;
+    padding:.5rem 0;
+    border-block-end:1px solid rgba(161,161,170,.18);
+  }
+  .my-tasks-page .rf-task-detail-field:last-child { border-block-end:0; }
+  .my-tasks-page .rf-task-detail-field dt { font-size:.75rem; line-height:1.4; color:#71717a; overflow-wrap:anywhere; }
+  .dark .my-tasks-page .rf-task-detail-field dt { color:#a1a1aa; }
+  .my-tasks-page .rf-task-detail-field dd {
+    min-inline-size:0; margin:0; font-size:.8125rem; line-height:1.5;
+    font-weight:600; white-space:pre-wrap; overflow-wrap:anywhere;
+  }
+  .my-tasks-page .rf-task-detail-field dd > span { max-inline-size:100%; }
+  .my-tasks-page .rf-task-detail-description { white-space:pre-wrap; overflow-wrap:anywhere; margin:0 0 .5rem; padding:0 0 .75rem; border-block-end:1px solid rgba(161,161,170,.20); }
+  .my-tasks-page .rf-task-change-list { margin:0; }
+  .my-tasks-page .rf-task-change-row {
+    display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem;
+    padding:.65rem 0; border-block-end:1px solid rgba(161,161,170,.18);
+    min-inline-size:0;
+  }
+  .my-tasks-page .rf-task-change-row:last-child { border-block-end:0; padding-block-end:.1rem; }
+  .my-tasks-page .rf-task-change-values {
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    gap:.65rem; align-items:center; min-inline-size:0; max-inline-size:42rem;
+  }
+  .my-tasks-page .rf-task-change-values > div { min-inline-size:0; }
+  .my-tasks-page .rf-task-change-values[data-compact="true"] {
+    display:flex; flex-wrap:wrap; align-items:center; column-gap:1rem; row-gap:.5rem;
+  }
+  .my-tasks-page .rf-task-change-values[data-compact="true"] > div { max-inline-size:100%; }
+  .my-tasks-page .rf-task-change-arrow { align-self:end; margin-block-end:.45rem; color:#a1a1aa; }
+  .my-tasks-page .rf-task-change-values[data-compact="true"] .rf-task-change-arrow { align-self:center; margin-block-end:0; margin-block-start:1rem; }
+  @container rf-task-details (min-width: 34rem) {
+    .my-tasks-page .rf-task-detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .my-tasks-page .rf-task-detail-field:nth-child(2n+1):nth-last-child(-n+2) { border-block-end:0; }
+    .my-tasks-page .rf-task-change-row { grid-template-columns:8rem minmax(0,1fr); align-items:start; gap:1rem; }
+    .my-tasks-page .rf-task-change-label { padding-block-start:.2rem; }
+  }
+  @container rf-task-details (min-width: 62rem) {
+    .my-tasks-page .rf-task-detail-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .my-tasks-page .rf-task-detail-grid[data-activity="true"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .my-tasks-page .rf-task-detail-grid:not([data-activity="true"]) .rf-task-detail-field { border-block-end:1px solid rgba(161,161,170,.18); }
+    .my-tasks-page .rf-task-detail-grid:not([data-activity="true"]) .rf-task-detail-field:nth-child(3n+1):nth-last-child(-n+3),
+    .my-tasks-page .rf-task-detail-grid:not([data-activity="true"]) .rf-task-detail-field:nth-child(3n+2):nth-last-child(-n+2),
+    .my-tasks-page .rf-task-detail-grid:not([data-activity="true"]) .rf-task-detail-field:last-child { border-block-end:0; }
+  }
+  @container rf-task-details (max-width: 16rem) {
+    .my-tasks-page .rf-task-detail-field { grid-template-columns:minmax(0,1fr); gap:.2rem; }
+    .my-tasks-page .rf-task-change-values, .my-tasks-page .rf-task-change-values[data-compact="true"] { display:grid; grid-template-columns:minmax(0,1fr); gap:.35rem; }
+    .my-tasks-page .rf-task-change-arrow, .my-tasks-page .rf-task-change-values[data-compact="true"] .rf-task-change-arrow { margin:0; transform:rotate(90deg); inline-size:1rem; }
+  }
+  .my-tasks-page .rf-task-ghost { display:flex; flex-direction:column; justify-content:center; gap:clamp(.7rem,2dvh,1.25rem); padding:clamp(.85rem,2.5vw,1.6rem); height:clamp(128px,22dvh,190px); }
+  .my-tasks-page .rf-task-rabbit-card { height:clamp(155px,36dvh,280px); }
+  .my-tasks-page[data-loading="true"] { padding-block-end:.5rem; }
+  @media (max-width:767px) {
+    .my-tasks-page .rf-task-view-switch { display:none; }
+    .my-tasks-page .rf-task-summary { flex-basis:100%; }
+    .my-tasks-page .rf-task-meta { flex:1 1 100%; }
+    .my-tasks-page .rf-task-actions { flex:1 1 100%; }
+    .my-tasks-page .rf-task-delete { width:44px; min-width:44px; padding:0!important; }
+    .my-tasks-page .rf-task-delete .rf-task-delete-label { display:none; }
+  }
+  @media(max-height:550px) {
+    .my-tasks-page .rf-task-ghost { height:112px; padding:.7rem .85rem; gap:.5rem; }
+    .my-tasks-page .rf-task-rabbit-card { height:125px; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .my-tasks-page .rf-task-collapse,.my-tasks-page .rf-task-action { transition:none!important; }
+  }
   .my-tasks-page :is(a,button) { -webkit-tap-highlight-color:transparent; }
   .my-tasks-page :is(a,button):focus:not(:focus-visible) {outline:none;box-shadow:none;}
   .my-tasks-page .task-field-with-icon {
@@ -200,16 +310,16 @@ const ICON = {
 };
 
 const buttonBase =
-  'text-center leading-snug py-2 inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full task-control px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm';
+  'rf-task-action text-center leading-snug py-2 inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full task-control px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm';
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
+  'border-0 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20 sm:px-4',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 sm:px-4',
+  'border-0 bg-zinc-100/90 text-zinc-700 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:px-4',
 );
 
 const dangerButton = cn(
@@ -278,7 +388,8 @@ const DUE_STYLE = {
 };
 
 function normalizeStatus(status) {
-  return String(status || 'todo').toLowerCase().trim().replace(/[\s-]+/g, '_');
+  const key = String(status || 'todo').toLowerCase().trim().replace(/[\s-]+/g, '_');
+  return key === 'to_do' ? 'todo' : key;
 }
 
 function getDueInfo(date, status) {
@@ -388,58 +499,104 @@ function canDeleteTask(task, userId) {
   return Boolean(userId && task?.id && task.assigned_to === userId);
 }
 
-function TaskCard({ task, canDelete, selectMode, selected, onSelect, onDelete, busy, removing }) {
+const TASK_BATCH_SIZE = 10;
+function useTaskPagination(total, scope) {
+  const [limit,setLimit] = useState(TASK_BATCH_SIZE);
+  const [busy,setBusy] = useState(false);
+  const timer = useRef(null), footer = useRef(null);
+  const count = Math.min(total,limit), remaining = Math.max(0,total-count);
+  useEffect(()=>{
+    setLimit(TASK_BATCH_SIZE);setBusy(false);
+    return ()=>{if(timer.current!==null)window.clearTimeout(timer.current);timer.current=null;};
+  },[scope]);
+  const more = ()=>{
+    if(timer.current!==null||!remaining)return;
+    setBusy(true);
+    timer.current=window.setTimeout(()=>{timer.current=null;setLimit(n=>n+TASK_BATCH_SIZE);setBusy(false);},300);
+  };
+  const less = ()=>{
+    if(timer.current!==null)window.clearTimeout(timer.current);
+    timer.current=null;setBusy(false);setLimit(TASK_BATCH_SIZE);
+    window.requestAnimationFrame(()=>{footer.current?.querySelector('button')?.focus({preventScroll:true});footer.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+  };
+  return {limit,busy,count,total,remaining,more,less,footer};
+}
+
+function TaskPagination({pagination,noun}) {
+  const {count,total,remaining,busy,more,less,footer}=pagination;
+  if(total<=TASK_BATCH_SIZE)return null;
+  return <div ref={footer} className="rf-task-pagination">
+    <p className={cn('text-xs font-medium tabular-nums',muted)} aria-live="polite">Showing {count} of {total} {noun}</p>
+    <div className="rf-task-pagination-actions">
+      {remaining>0&&<button type="button" onClick={more} disabled={busy} aria-busy={busy} className={cn(secondaryButton,'!min-h-11 px-5',busy&&'disabled:opacity-100 disabled:cursor-wait')}>{busy?<RabbitBusy neutral/>:<ChevronDown size={15}/>}<span>{busy?'Showing more…':'View more'}</span>{!busy&&<span className="rounded-full bg-zinc-200/80 px-2 py-0.5 text-[11px] dark:bg-zinc-700">+{Math.min(TASK_BATCH_SIZE,remaining)}</span>}</button>}
+      {count>TASK_BATCH_SIZE&&<button type="button" onClick={less} disabled={busy} className={cn(secondaryButton,'!min-h-11 px-5')}><ChevronDown size={15} className="rotate-180"/>View less</button>}
+    </div>
+  </div>;
+}
+
+function TaskExpandButton({open,id,onClick,label='details'}) {
+  return <button type="button" aria-expanded={open} aria-controls={id} aria-label={(open?'Collapse ':'Expand ')+label} title={(open?'Collapse ':'Expand ')+label} onClick={onClick} className={cn(secondaryButton,'rf-task-expand')}><ChevronDown size={17} className={cn('transition-transform duration-300 motion-reduce:transition-none',open&&'rotate-180')}/></button>;
+}
+function TaskViewSwitch({view,onChange}) {
+  return <div className="rf-task-view-switch border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/70" role="group" aria-label="Task view">
+    {[['list',ListViewIcon,'List'],['cards',CardViewIcon,'Cards']].map(([id,Icon,label])=><button key={id} type="button" aria-pressed={view===id} aria-label={label+' view'} onClick={()=>onChange(id)} className={cn('rf-task-action inline-flex items-center gap-1.5 rounded-full text-xs font-semibold',view===id?'bg-zinc-200 text-zinc-950 dark:bg-zinc-600 dark:text-white':'text-zinc-500 dark:text-zinc-400')}><Icon size={15}/><span className="hidden lg:inline">{label}</span></button>)}
+  </div>;
+}
+function TaskDetailField({label,value,code=false}) {
+  if(value==null||value==='')return null;
+  return (
+    <div className="rf-task-detail-field">
+      <dt>{label}</dt>
+      <dd className={cn('text-zinc-800 dark:text-zinc-100',code&&'font-mono tracking-tight')}>{value}</dd>
+    </div>
+  );
+}
+
+function TaskCard({ task, view='list', canDelete, selectMode, selected, onSelect, onDelete, busy, removing }) {
+  const [expanded,setExpanded] = useState(false);
+  const detailsId = useId();
+  const isCard = view==='cards';
   const statusKey = normalizeStatus(task.status);
   const status = STATUS[statusKey] || { label: statusKey.replaceAll('_', ' '), tone: 'neutral' };
   const StatusIcon = status.icon || CheckSquare;
   const priorityKey = String(task.priority || 'medium').toLowerCase();
-  const due = getDueInfo(task.due_date, statusKey);
+  const due = getDueInfo(task.due_date,statusKey);
   const projectName = task.project?.title || 'Project';
   const updated = task.updated_at || task.created_at;
-  const changed = task.updated_at && task.created_at && new Date(task.updated_at).getTime() > new Date(task.created_at).getTime();
-  return (
-    <article className={cn(card, 'task-inbox-card group flex min-w-0 flex-col gap-2.5 p-3.5 transition-[border-color,box-shadow] duration-150 hover:border-zinc-300 hover:shadow-sm dark:hover:border-zinc-600 sm:p-4', selected && 'border-sky-400 ring-1 ring-sky-400/30 dark:border-sky-600')}>
-      <div className="flex min-w-0 items-start gap-3">
-        <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full', PILL_TONE[status.tone] || PILL_TONE.neutral)}>
-          <StatusIcon size={19} className={ICON[status.tone]} />
-        </span>
-        <div className="min-w-0 flex-1 pt-0.5">
-          <Link to={`/app/projects/${task.project_id}?tab=tasks`} className="line-clamp-2 break-words text-[15px] font-bold leading-5 text-zinc-950 hover:text-[#3D5875] dark:text-white dark:hover:text-sky-300" title={task.title || 'Untitled task'}>
-            {task.title || 'Untitled task'}
-          </Link>
-          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-            <ProjectIcon size={14} className={task.project?.title ? ICON.sky : ICON.neutral} />
-            <span className="truncate" title={projectName}>{projectName}</span>
-          </div>
-        </div>
-        {canDelete && selectMode && <label className="grid h-10 w-9 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800" title="Select task">
-          <input type="checkbox" checked={selected} onChange={() => onSelect(task.id)} disabled={busy} aria-label={`Select ${task.title || 'task'}`} className="h-4 w-4 accent-[#3D5875]" />
-        </label>}
+  const title = task.title || 'Untitled task';
+  const toggle = ()=>setExpanded(v=>!v);
+  const selection = canDelete&&selectMode&&<label className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-full" title="Select task"><input type="checkbox" checked={selected} onChange={()=>onSelect(task.id)} disabled={busy} aria-label={'Select '+title} className="h-4 w-4 accent-[#3D5875]"/></label>;
+  const summary = <button type="button" aria-expanded={expanded} aria-controls={detailsId} aria-label={(expanded?'Collapse ':'Expand ')+title} onClick={toggle} className="rf-task-summary rf-task-toggle">
+    <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full',PILL_TONE[status.tone]||PILL_TONE.neutral)}><StatusIcon size={19} className={ICON[status.tone]}/></span>
+    <span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold leading-5 sm:text-base">{title}</span><span className={cn('mt-1 flex items-center gap-1.5 text-xs',muted)}><ProjectIcon size={14} className={ICON.sky}/><span className="break-words">{projectName}</span></span>{task.description&&<span className={cn('mt-1 block line-clamp-1 text-xs leading-5',muted)}>{task.description}</span>}</span>
+  </button>;
+  const badges = <div className="rf-task-meta">
+    {STATUS[statusKey]?<StatusBadge statusKey={statusKey}/>:<span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs capitalize dark:bg-zinc-800">{status.label}</span>}
+    <PriorityBadge priorityKey={priorityKey}/>
+    <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium',due?PILL_TONE[due.tone==='overdue'?'red':due.tone==='normal'?'neutral':'amber']:PILL_TONE.neutral)}><DueIcon size={12} className={due?.tone==='overdue'?ICON.red:due&&['today','soon'].includes(due.tone)?ICON.amber:ICON.neutral}/>{due?.label||'No deadline'}</span>
+  </div>;
+  const actions = <div className="rf-task-actions">
+    {task.project_id&&<Link to={`/app/projects/${task.project_id}?tab=tasks`} className={cn(primaryButton,'!px-3')}>Open <ArrowUpRight size={13} className={ICON.sky}/></Link>}
+    {canDelete&&<button type="button" disabled={busy} aria-busy={removing} onClick={()=>onDelete([task.id])} aria-label={'Remove '+title+' from My Tasks'} title="Remove from My Tasks" className={cn(dangerButton,'rf-task-delete !px-3',removing&&'disabled:opacity-100 disabled:cursor-wait')}>{removing?<RabbitBusy/>:<Trash2 size={15} className={ICON.red}/>}<span className="rf-task-delete-label">{removing?'Removing…':'Remove'}</span></button>}
+    <TaskExpandButton open={expanded} id={detailsId} onClick={toggle}/>
+  </div>;
+  return <article className={cn(card,'rf-task-entry task-inbox-card min-w-0 p-3 sm:p-4',selected&&'ring-1 ring-sky-400/60')}>
+    {isCard?<><div className="rf-task-row rf-task-card-header">{summary}{selection}</div><div className="mt-3">{badges}</div></>:<div className="rf-task-row">{summary}{selection}{badges}{actions}</div>}
+    <SmoothCollapse open={expanded} id={detailsId}>
+      <div className="rf-task-details">
+        {task.description&&<p className="rf-task-detail-description text-sm leading-6 text-zinc-700 dark:text-zinc-200">{task.description}</p>}
+        <dl className="rf-task-detail-grid">
+          <TaskDetailField label="Project" value={projectName}/>
+          <TaskDetailField label="Project code" value={task.project?.project_code} code/>
+          <TaskDetailField label="Status" value={STATUS[statusKey]?<StatusBadge statusKey={statusKey}/>:status.label}/>
+          <TaskDetailField label="Priority" value={PRIORITY[priorityKey]?<ChangeValue change={{key:'priority'}} value={PRIORITY[priorityKey].label}/>:priorityKey}/>
+          <TaskDetailField label="Deadline" value={<span className={cn('inline-flex items-center gap-1.5',due?.tone==='overdue'?'text-rose-700 dark:text-rose-300':due&&['today','soon'].includes(due.tone)?'text-amber-700 dark:text-amber-300':'text-zinc-700 dark:text-zinc-300')}><DueIcon size={13}/><span>{task.due_date?formatDate(task.due_date):'No deadline'}</span></span>}/>
+          <TaskDetailField label="Last updated" value={updated?<span className="inline-flex items-center gap-1.5"><Clock size={13} className={ICON.neutral}/><span>{formatDate(updated)}</span></span>:null}/>
+        </dl>
       </div>
-      {task.description && <p title={task.description} className={cn('line-clamp-1 text-xs leading-5', muted)}>{task.description}</p>}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {STATUS[statusKey] ? <StatusBadge statusKey={statusKey} /> : <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] capitalize dark:bg-zinc-800">{status.label}</span>}
-        <PriorityBadge priorityKey={priorityKey} />
-        <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium', due ? DUE_STYLE[due.tone] : DUE_STYLE.normal)}>
-          <DueIcon size={12} className={due?.tone === 'overdue' ? ICON.red : due && ['today', 'soon'].includes(due.tone) ? ICON.amber : ICON.neutral} />
-          {due?.label || 'No deadline'}
-        </span>
-      </div>
-      <div className="task-card-footer mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
-        <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400" title={updated ? String(updated) : undefined}>
-          {updated ? `${changed ? 'Updated' : 'Created'} ${formatDate(updated)}` : 'No update date'}
-        </span>
-        <div className="task-card-actions flex shrink-0 items-center gap-1.5">
-          <Link to={`/app/projects/${task.project_id}?tab=tasks`} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#3D5875] px-3 text-xs font-semibold text-white hover:bg-[#324b65] dark:bg-[#4B6582] dark:hover:bg-[#577697]">
-            Open <ArrowUpRight size={13} />
-          </Link>
-          {canDelete && <button type="button" disabled={busy} onClick={() => onDelete([task.id])} aria-label={`Remove ${task.title || 'task'} from My Tasks`} title="Remove from My Tasks" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border-0 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20">
-            {removing ? <RabbitBusy /> : <Trash2 size={14} />} {removing ? 'Removing…' : 'Remove'}
-          </button>}
-        </div>
-      </div>
-    </article>
-  );
+    </SmoothCollapse>
+    {isCard&&<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800"><span className={cn('text-xs',muted)}>{updated?'Updated '+formatDate(updated):'No update date'}</span>{actions}</div>}
+  </article>;
 }
 
 function getTaskActivity(payload) {
@@ -456,21 +613,49 @@ function activityStyle(item) {
   if (event === 'task_deleted') return { label: 'Deleted', Icon: Trash2, tone: 'red' };
   if (event === 'task_deadline_updated') return { label: 'Deadline updated', Icon: DueIcon, tone: 'amber' };
   if (item.metadata?.changes?.status?.to === 'completed') return { label: 'Completed', Icon: CheckCircle2, tone: 'emerald' };
-  if (event === 'task_status_updated') return { label: 'Status updated', Icon: InProgressIcon, tone: 'sky' };
+  if (event === 'task_status_updated' || item.metadata?.changes?.status) { const target=STATUS[normalizeStatus(item.metadata?.changes?.status?.to)]; return { label:'Status updated', Icon:target?.icon||InProgressIcon, tone:target?.tone||'sky' }; }
   if (String(item.type || '').toLowerCase() === 'task_assigned') return { label: 'Assigned', Icon: CheckSquare, tone: 'sky' };
   if (event === 'task_updated') return { label: 'Updated', Icon: InProgressIcon, tone: 'sky' };
   return { label: event === 'task_assigned' ? 'Assigned' : 'Created', Icon: CheckSquare, tone: 'sky' };
 }
 
-function describeTaskChanges(changes) {
-  const allowed = { title: 'Title', status: 'Status', priority: 'Priority', due_date: 'Deadline', description: 'Description', assigned_to: 'Assignee', module_id: 'Module', estimated_effort: 'Effort' };
-  const display = (value) => value == null || value === '' ? 'Not set' : String(value).replaceAll('_', ' ').slice(0, 100);
-  return Object.entries(changes || {}).filter(([key, value]) => allowed[key] && value && typeof value === 'object').map(([key, value]) => ({
-    key,
-    text: ['assigned_to', 'module_id', 'description'].includes(key)
-      ? allowed[key] + ' changed'
-      : allowed[key] + ': ' + display(value.from) + ' → ' + display(value.to),
-  }));
+function readableTaskValue(value) {
+  if(typeof value!=='string'&&typeof value!=='number')return '';
+  const text=String(value).trim();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)?'':text;
+}
+function describeTaskChanges(item,userId) {
+  const m=item.metadata||{}, allowed={title:'Title',status:'Status',priority:'Priority',due_date:'Deadline',planned_date:'Planned date',description:'Description',assigned_to:'Assignee',module_id:'Module',estimated_effort:'Estimated effort',actual_effort:'Actual effort'};
+  const named=(values)=>values.map(readableTaskValue).find(Boolean);
+  return Object.entries(m.changes||{}).filter(([key,value])=>allowed[key]&&value&&typeof value==='object'&&('from' in value)&&('to' in value)).map(([key,change])=>{
+    const value=(raw,before)=>{
+      if(raw==null||raw==='')return key==='assigned_to'?'Unassigned':'Not set';
+      if(key==='assigned_to') {
+        if(userId&&String(raw)===String(userId))return 'You';
+        return named(before?[change.from_name,change.old_name,m.previous_assignee_name,m.old_assignee_name,m.previous_assignee?.full_name]:[change.to_name,change.new_name,m.new_assignee_name,m.assignee_name,m.assigned_to_name,m.new_assignee?.full_name])
+          || (m.actor_id&&String(raw)===String(m.actor_id)?readableTaskValue(m.actor_name):'')
+          || readableTaskValue(raw?.full_name||raw?.name||raw)||'Team member';
+      }
+      if(key==='module_id')return named(before?[change.from_name,m.old_module_name,raw?.title,raw]:[change.to_name,m.new_module_name,raw?.title,raw])||'Module';
+      if(key==='status')return STATUS[normalizeStatus(raw)]?.label||String(raw).replaceAll('_',' ');
+      if(key==='priority')return PRIORITY[String(raw).toLowerCase()]?.label||String(raw);
+      if(['due_date','planned_date'].includes(key)&&Number.isFinite(Date.parse(raw)))return formatDate(raw);
+      return readableTaskValue(raw)||'Not available';
+    };
+    const before=value(change.from,true),after=value(change.to,false);
+    return {key,label:allowed[key],before,after,summary:(key==='assigned_to'&&before==='Team member'&&after==='Team member'&&JSON.stringify(change.from)!==JSON.stringify(change.to))?'Reassigned to another team member':(key==='module_id'&&before==='Module'&&after==='Module'&&JSON.stringify(change.from)!==JSON.stringify(change.to))?'Module changed':null};
+  });
+}
+function taskChangeTone(key,value) {
+  if(key==='status')return PILL_TONE[STATUS[normalizeStatus(value)]?.tone]||PILL_TONE.neutral;
+  if(key==='priority')return PILL_TONE[PRIORITY[String(value).toLowerCase()]?.tone]||PILL_TONE.neutral;
+  return PILL_TONE.sky;
+}
+function ChangeValue({change,value}) {
+  const meta=change.key==='status'?STATUS[normalizeStatus(value)]:change.key==='priority'?PRIORITY[String(value).toLowerCase()]:null;
+  const Glyph=change.key==='status'?meta?.icon:change.key==='priority'?Flag:null;
+  const isPill=change.key==='status'||change.key==='priority';
+  return <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5 text-xs font-semibold whitespace-pre-wrap',isPill?'rounded-full px-2.5 py-1 '+taskChangeTone(change.key,value):'text-zinc-800 dark:text-zinc-100')}>{Glyph&&<Glyph size={13} className={ICON[meta.tone]}/>}<span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></span>;
 }
 
 // Classify only notification metadata already returned for this account.
@@ -497,22 +682,75 @@ function formatTaskEventTime(value) {
 }
 
 function SmoothCollapse({ open, id, children }) {
-  return (
-    <div id={id} aria-hidden={!open} inert={open ? undefined : ''}
-      className={cn('grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none', open ? 'grid-rows-[1fr] opacity-100 visible' : 'grid-rows-[0fr] opacity-0 invisible pointer-events-none')}>
-      <div className="min-h-0 overflow-hidden">{children}</div>
+  return <div id={id} aria-hidden={!open} data-open={open?'true':'false'} className="rf-task-collapse"><div ref={el=>{if(el)el.inert=!open;}}>{children}</div></div>;
+}
+
+function TaskActivityRow({item,userId,onRemove,removingId,removing}) {
+  const [expanded,setExpanded] = useState(false);
+  const detailsId = useId();
+  const {label,Icon:ActivityIcon,tone}=activityStyle(item);
+  const personal=isPersonalTaskNotice(item,userId), timestamp=formatTaskEventTime(item.created_at), m=item.metadata||{};
+  const actor=readableTaskValue(m.actor_name);
+  const message=typeof item.message==='string'?item.message:'';
+  const taskTitle=readableTaskValue(m.task_title||m.task_name)||(actor&&message.startsWith(actor+':')?message.slice(actor.length+1).trim():message);
+  const changes=describeTaskChanges(item,userId);
+  const preview=changes.find(change=>change.key==='status')||changes[0];
+  const deleting=removing&&removingId===item.id;
+  const toggle=()=>setExpanded(v=>!v);
+  return <article className="rf-task-activity-entry rounded-[24px] border border-zinc-100 bg-white px-3 py-3 dark:border-zinc-800 dark:bg-zinc-900 sm:px-4">
+    <div className="rf-task-row">
+      <button type="button" aria-expanded={expanded} aria-controls={detailsId} aria-label={(expanded?'Collapse ':'Expand ')+(item.title||label)} onClick={toggle} className="rf-task-summary rf-task-toggle">
+        <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full',PILL_TONE[tone]||PILL_TONE.neutral)}><ActivityIcon size={17} className={ICON[tone]}/></span>
+        <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-1.5"><span className={cn('rounded-full px-2 py-1 text-[11px] font-semibold',PILL_TONE[tone]||PILL_TONE.neutral)}>{label}</span><span className="rounded-full bg-zinc-100 px-2 py-1 text-[11px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{personal?'My task':'Project activity'}</span>{!item.is_read&&<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-label="Unread"/>}</span><span className="mt-1 block break-words text-sm font-semibold text-zinc-950 dark:text-white sm:text-base">{item.title||label}</span>{taskTitle&&<span className={cn('mt-0.5 block line-clamp-2 text-xs leading-5 sm:text-sm',muted)}>{taskTitle}</span>}{actor&&<span className={cn('mt-0.5 block text-xs',muted)}>By {actor}</span>}</span>
+      </button>
+      <div className="rf-task-meta">
+        {preview&&<div className="flex min-w-0 flex-wrap items-center gap-1.5">{preview.summary?<span className={cn('text-xs',muted)}>{preview.summary}</span>:preview.key==='status'||preview.key==='priority'?<><ChangeValue change={preview} value={preview.before}/><span className="text-zinc-400" aria-label="changed to">→</span><ChangeValue change={preview} value={preview.after}/></>:<span className={cn('text-xs',muted)}>{preview.label} changed</span>}</div>}
+        {timestamp&&<time dateTime={timestamp.exact} title={timestamp.exact} className={cn('inline-flex flex-wrap items-center gap-1.5 text-xs',muted)}><Clock size={13} className={ICON.neutral}/>{timestamp.date} · {timestamp.time}</time>}
+      </div>
+      <div className="rf-task-actions">
+        {item.id&&<button type="button" disabled={removing} aria-busy={deleting} onClick={()=>onRemove(item.id)} title="Remove only this notification" aria-label={'Remove update: '+(item.title||label)} className={cn(dangerButton,'rf-task-delete !px-3',deleting&&'disabled:opacity-100 disabled:cursor-wait')}>{deleting?<RabbitBusy/>:<Trash2 size={15} className={ICON.red}/>}<span className="rf-task-delete-label">{deleting?'Removing…':'Remove'}</span></button>}
+        <TaskExpandButton open={expanded} id={detailsId} onClick={toggle}/>
+      </div>
     </div>
-  );
+    <SmoothCollapse open={expanded} id={detailsId}>
+      <div className="rf-task-details">
+        {message&&message.trim()!==taskTitle?.trim()&&message.trim()!==[actor,taskTitle].filter(Boolean).join(': ')&&<p className="rf-task-detail-description text-sm leading-6 text-zinc-700 dark:text-zinc-200">{message}</p>}
+        <dl className="rf-task-detail-grid" data-activity="true">
+          <TaskDetailField label="Updated by" value={actor}/>
+          <TaskDetailField label="Task" value={taskTitle}/>
+          <TaskDetailField label="Project" value={readableTaskValue(m.project_title||m.project_name||m.project?.title)}/>
+          <TaskDetailField label="Project code" value={readableTaskValue(m.project_code||m.project?.project_code)} code/>
+          <TaskDetailField label="Date and time" value={timestamp?<time dateTime={timestamp.exact}>{timestamp.date} · {timestamp.time}</time>:null}/>
+          <TaskDetailField label="Activity" value={<span className={cn('inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',PILL_TONE[tone]||PILL_TONE.neutral)}><ActivityIcon size={13} className={ICON[tone]}/>{label}</span>}/>
+        </dl>
+        {changes.length>0&&<section className="mt-3 border-t border-zinc-200/70 pt-3 dark:border-zinc-700/60" aria-label="Changes">
+          <h4 className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200"><InProgressIcon size={14} className={ICON.sky}/>Changes <span className="rounded-full bg-zinc-200/80 px-1.5 py-0.5 text-[10px] tabular-nums dark:bg-zinc-700">{changes.length}</span></h4>
+          <dl className="rf-task-change-list">
+            {changes.map(change=><div key={change.key} className="rf-task-change-row">
+              <dt className="rf-task-change-label text-sm font-semibold text-zinc-800 dark:text-zinc-100">{change.label}</dt>
+              <dd className="m-0 min-w-0">
+                {change.summary?<p className="break-words text-sm text-sky-700 dark:text-sky-300">{change.summary}</p>:<div className="rf-task-change-values" data-compact={['status','priority','due_date','planned_date','assigned_to'].includes(change.key)?'true':'false'}>
+                  <div><p className={cn('mb-1 text-[11px] font-medium',muted)}>Previous</p><ChangeValue change={change} value={change.before}/></div>
+                  <span className="rf-task-change-arrow" aria-label="changed to">→</span>
+                  <div><p className={cn('mb-1 text-[11px] font-medium',muted)}>Updated</p><ChangeValue change={change} value={change.after}/></div>
+                </div>}
+              </dd>
+            </div>)}
+          </dl>
+        </section>}
+      </div>
+    </SmoothCollapse>
+  </article>;
 }
 
 function TaskActivity({ items, loading, error, userId, onRemove, removingId, removing }) {
   const [expanded, setExpanded] = useState(false);
   const [scope, setScope] = useState('all');
-  const [showAll, setShowAll] = useState(false);
   const personalCount = items.filter(item => isPersonalTaskNotice(item, userId)).length;
   const unread = items.filter(item => !item.is_read).length;
   const visible = items.filter(item => scope === 'all' || (scope === 'personal' ? isPersonalTaskNotice(item,userId) : !isPersonalTaskNotice(item,userId)));
-  const displayItems = showAll ? visible : visible.slice(0, 8);
+  const pagination = useTaskPagination(visible.length,JSON.stringify([scope,userId]));
+  const displayItems = visible.slice(0,pagination.limit);
   const tabs = [
     { id:'all', label:'All updates', count:items.length },
     { id:'personal', label:'My tasks', count:personalCount },
@@ -520,68 +758,35 @@ function TaskActivity({ items, loading, error, userId, onRemove, removingId, rem
   ];
   return (
     <section className={cn(card, 'overflow-hidden p-3.5 sm:p-4')} aria-label="Recent task updates">
-      <button type="button" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} aria-controls="task-activity-panel" className="flex w-full min-w-0 items-center gap-3 text-left">
+      <button type="button" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} aria-controls="task-activity-panel" className="rf-task-toggle flex w-full min-w-0 items-center gap-3 text-left">
         <span className={cn(iconBox, 'h-11 w-11')}><InProgressIcon size={18} className={items.length ? ICON.sky : 'text-zinc-400 dark:text-zinc-500'} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-zinc-950 dark:text-white">Task updates</span>
           <span className="block text-xs text-zinc-500 dark:text-zinc-400">{items.length ? `${items.length} recent ${items.length === 1 ? 'update' : 'updates'}` : loading ? 'Loading updates…' : error ? 'Could not load updates' : 'No recent updates'}</span>
         </span>
         {unread > 0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{unread > 99 ? '99+' : unread}</span>}
-        <ChevronDown size={14} className={cn('shrink-0 text-zinc-500 transition-transform duration-300 ease-out motion-reduce:transition-none', expanded && 'rotate-180')} />
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-800"><ChevronDown size={15} className={cn('text-zinc-500 transition-transform duration-300 motion-reduce:transition-none',expanded&&'rotate-180')}/></span>
       </button>
       <SmoothCollapse open={expanded} id="task-activity-panel"><div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
         <div className="mb-3 flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Task update scope">
-          {tabs.map(tab => <button key={tab.id} type="button" aria-pressed={scope === tab.id} onClick={() => {setScope(tab.id);setShowAll(false);}}
+          {tabs.map(tab => <button key={tab.id} type="button" aria-pressed={scope === tab.id} onClick={() => setScope(tab.id)}
             className={cn('inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-semibold transition-colors sm:min-h-10 sm:px-3 sm:text-xs',
               scope === tab.id ? 'border-[#3D5875] bg-[#3D5875] text-white dark:border-[#4B6582] dark:bg-[#4B6582]' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
             <span className="whitespace-nowrap">{tab.label}</span><span className={cn('rounded-full px-1.5 py-0.5 text-[10px] tabular-nums', scope === tab.id ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400')}>{tab.count}</span>
           </button>)}
         </div>
         <div className="space-y-2">
-          {displayItems.map((item, i) => {
-            const { label, Icon: ActivityIcon, tone } = activityStyle(item);
-            const personal = isPersonalTaskNotice(item,userId);
-            const timestamp = formatTaskEventTime(item.created_at);
-            const actor = item.metadata?.actor_name;
-            const message = typeof item.message === 'string' ? item.message : '';
-            const actorPrefix = actor && message.startsWith(actor + ':') ? message.slice(String(actor).length+1).trim() : message;
-            const deleting = removing && removingId === item.id;
-            return <article key={item.id || i} className="rounded-[22px] border border-zinc-200/80 bg-zinc-50/45 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/25 sm:px-4 sm:py-3">
-              <div className="flex min-w-0 items-start gap-2.5">
-                <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full', PILL_TONE[tone] || PILL_TONE.neutral)}><ActivityIcon size={16} className={ICON[tone]} /></span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={cn('text-[11px] font-semibold', ICON[tone])}>{label}</span>
-                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">{personal ? 'My task' : 'Project activity'}</span>
-                    {!item.is_read && <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-label="Unread" />}
-                  </div>
-                  <p className="mt-1 break-words text-[13px] font-bold text-zinc-950 dark:text-white sm:text-sm">{item.title || label}</p>
-                  {actorPrefix && <p className={cn('mt-0.5 break-words text-xs leading-5', muted)}>{actorPrefix}</p>}
-                  {actor && <p className="mt-0.5 break-words text-[11px] font-medium text-zinc-600 dark:text-zinc-300">By {actor}</p>}
-                  {describeTaskChanges(item.metadata?.changes).map(change => <p key={change.key} className="mt-1 break-words rounded-xl bg-white/80 px-2.5 py-1 text-[11px] font-medium text-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-300">{change.text}</p>)}
-                </div>
-              </div>
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 pt-2 dark:border-zinc-700/60">
-                {timestamp ? <time dateTime={timestamp.exact} title={timestamp.exact} className="inline-flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                  <Clock size={13} className={ICON.neutral}/><span>{timestamp.date}</span><span aria-hidden="true">·</span><span>{timestamp.time}</span>
-                </time> : <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Time unavailable</span>}
-                {item.id && <button type="button" disabled={removing} onClick={() => onRemove(item.id)} aria-label={`Remove update: ${item.title || label}`} title="Remove only this notification"
-                  className="ml-auto inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border-0 bg-rose-50 px-3 text-[11px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20">
-                  {deleting ? <RabbitBusy /> : <Trash2 size={13}/>}
-                  {deleting ? 'Removing…' : 'Remove'}
-                </button>}
-              </div>
-            </article>;
-          })}
+          {displayItems.map((item,i)=><TaskActivityRow key={item.id||i} item={item} userId={userId} onRemove={onRemove} removingId={removingId} removing={removing}/>)}
         </div>
         {!visible.length && <div role="status" className="flex min-w-0 flex-col items-center justify-center rounded-[22px] bg-zinc-50 px-3 py-6 text-center dark:bg-zinc-800/40">
           {loading ? <RunningRabbit size={44} running eyeColor="currentColor" /> : <span className={cn(iconBox, 'mb-2 h-10 w-10')}><InProgressIcon size={18} className="text-zinc-400 dark:text-zinc-500" /></span>}
           <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{loading ? 'Loading updates…' : error ? 'Unable to load updates' : 'No task updates'}</p>
           <p className={cn('mt-1 max-w-xs text-xs leading-5', muted)}>{loading ? 'Checking recent activity.' : error ? 'Refresh the page to try again.' : 'New activity will appear here.'}</p>
         </div>}
+        <TaskPagination pagination={pagination} noun="updates"/>
         <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
           <Link to="/app/notifications" className="inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-full bg-zinc-100 px-4 text-xs font-semibold text-[#3D5875] hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:w-auto">All notifications <ArrowUpRight size={13} /></Link>
-          {visible.length > 8 && <button type="button" onClick={() => setShowAll(v => !v)} className="min-h-10 px-3 text-xs font-semibold text-zinc-600 dark:text-zinc-300">{showAll ? 'Show less' : `Show all ${visible.length}`}</button>}
+
         </div>
       </div></SmoothCollapse>
     </section>
@@ -624,37 +829,23 @@ function EmptyState({ filtered = false, onClear }) {
   );
 }
 
-function RabbitBusy() {
-  return <span aria-hidden="true" className="inline-flex h-5 w-7 shrink-0 items-center justify-center text-rose-700 dark:text-rose-300"><RunningRabbit size={26} running eyeColor="currentColor" /></span>;
+function RabbitBusy({neutral=false}={}) {
+  return <span aria-hidden="true" className={cn('inline-flex h-5 w-7 shrink-0 items-center justify-center',neutral?'text-zinc-600 dark:text-zinc-300':'text-rose-700 dark:text-rose-300')}><RunningRabbit size={26} running eyeColor="#fafafa"/></span>;
 }
-
+function TaskRefreshGlyph({busy=false}) {
+  return <span aria-hidden="true" data-running={busy?'true':'false'} className="rf-task-refresh inline-flex h-5 w-7 shrink-0 items-center justify-center text-zinc-600 dark:text-zinc-300"><RunningRabbit size={26} running={busy} eyeColor="#fafafa"/></span>;
+}
 function TaskSkeleton({ pageRef }) {
-  return <div ref={pageRef} className={pageClass}>
+  return <div ref={pageRef} className={pageClass} data-loading="true">
     <style>{layoutStyles}</style>
-    <div className="hidden lg:contents"><StudentGroupBreadcrumb items={breadcrumbItems} /></div>
-        <section className="space-y-3 sm:space-y-4" role="status" aria-busy="true" aria-label="Loading tasks">
-          <div aria-hidden="true" className={cn(card, 'animate-pulse motion-reduce:animate-none overflow-hidden')}>
-            <div className="flex items-center gap-3 p-4 sm:p-5">
-              <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3.5 w-40 max-w-full rounded-full bg-zinc-200 dark:bg-zinc-800" />
-                <div className="h-3 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-              </div>
-            </div>
-            <div className="space-y-3 border-t border-zinc-100 p-4 dark:border-zinc-800 sm:p-5">
-              <div className="flex gap-2"><div className="h-6 w-20 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-6 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
-              <div className="h-3 w-full rounded-full bg-zinc-200 dark:bg-zinc-800"/>
-              <div className="h-3 w-2/3 rounded-full bg-zinc-200 dark:bg-zinc-800"/>
-            </div>
-            <div className="flex justify-between border-t border-zinc-100 p-4 dark:border-zinc-800"><div className="h-8 w-28 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-8 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
-          </div>
-          <div className={cn(card, 'grid h-[clamp(160px,calc(100dvh_-_29rem),320px)] place-items-center px-5 py-6 sm:h-[clamp(180px,calc(100dvh_-_30rem),380px)]')}>
-            <div className="flex flex-col items-center gap-4 text-center text-zinc-600 dark:text-zinc-300">
-              <span aria-hidden="true"><RunningRabbit size={64} running eyeColor="currentColor" /></span>
-              <p className="text-sm font-medium">Loading tasks...</p>
-            </div>
-          </div>
-        </section>
+    <div className="hidden lg:contents"><StudentGroupBreadcrumb items={breadcrumbItems}/></div>
+    <section className="space-y-3 sm:space-y-4" role="status" aria-busy="true" aria-label="Loading tasks">
+      <div aria-hidden="true" className={cn(card,'rf-task-ghost animate-pulse motion-reduce:animate-none')}>
+        <div className="flex items-center gap-3"><div className="h-12 w-12 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="min-w-0 flex-1 space-y-2.5"><div className="h-4 w-48 max-w-[85%] rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-3 w-80 max-w-full rounded-full bg-zinc-200 dark:bg-zinc-800"/></div></div>
+        <div className="flex gap-3"><div className="h-9 min-w-0 flex-1 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-9 w-[34%] rounded-full bg-zinc-200 dark:bg-zinc-800 sm:w-32"/></div>
+      </div>
+      <div className={cn(card,'rf-task-rabbit-card grid place-items-center px-4')}><div className="flex flex-col items-center gap-3 text-center text-zinc-600 dark:text-zinc-300"><RunningRabbit size={72} running eyeColor="#fafafa"/><p className="text-sm font-semibold text-zinc-900 dark:text-white">Loading tasks…</p></div></div>
+    </section>
   </div>;
 }
 
@@ -710,6 +901,17 @@ export default function MyTasksPage() {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [advancedFilterOpen, setAdvancedFilterOpen] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
+  const [desktopView,setDesktopView]=useState('list');
+  const [mobile,setMobile]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(max-width:767px)').matches);
+  useEffect(()=>{
+    const media=window.matchMedia('(max-width:767px)');
+    const update=()=>setMobile(media.matches);
+    update();
+    if(media.addEventListener){media.addEventListener('change',update);return()=>media.removeEventListener('change',update);}
+    media.addListener(update);return()=>media.removeListener(update);
+  },[]);
+  const view=mobile?'list':desktopView;
+
   const filterRef = useRef(null);
   const filterButtonRef = useRef(null);
 
@@ -970,6 +1172,13 @@ export default function MyTasksPage() {
     showCompleted,
   ]);
 
+  const groupedTasks = useMemo(()=>[
+    ...Object.keys(STATUS).flatMap(status=>filteredTasks.filter(task=>normalizeStatus(task.status)===status)),
+    ...filteredTasks.filter(task=>!STATUS[normalizeStatus(task.status)]),
+  ],[filteredTasks]);
+  const taskPagination=useTaskPagination(groupedTasks.length,JSON.stringify([user?.id,search.trim().toLowerCase(),statusFilter,priorityFilter,projectFilter,sort,showCompleted]));
+  const visibleTasks=groupedTasks.slice(0,taskPagination.limit);
+  const visibleDeletable=visibleTasks.filter(task=>deletableIds.has(task.id));
   const statusOptions = [
     { id: 'all', label: 'All tasks', icon: ListChecks, tone: 'sky', count: stats.total },
     { id: 'open', label: 'Open tasks', icon: CheckSquare, tone: 'sky', count: stats.active },
@@ -1045,13 +1254,14 @@ export default function MyTasksPage() {
               aria-busy={isFetching || noticeQuery.isFetching}
               className={cn(secondaryButton, 'min-h-10 w-full px-3.5 text-sm sm:w-auto')}
             >
-              <RunningRabbit size={28} running={isFetching || noticeQuery.isFetching} eyeColor="currentColor" />
+              <TaskRefreshGlyph busy={isFetching||noticeQuery.isFetching}/>
               <span>{isFetching || noticeQuery.isFetching ? 'Refreshing' : 'Refresh'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => removeTasks(deletableTaskIds, true)}
+              aria-busy={bulkDelete.isPending&&bulkDelete.variables?.clearAll}
               disabled={!deletableTaskIds.length || isFetching || bulkDelete.isPending}
               className={cn(dangerButton, 'min-h-10 w-full px-3.5 text-sm sm:w-auto')}
             >
@@ -1085,7 +1295,7 @@ export default function MyTasksPage() {
               disabled={isFetching}
               className={cn(secondaryButton, 'mt-3 min-h-9 text-xs')}
             >
-              <RunningRabbit size={28} running={isFetching || noticeQuery.isFetching} eyeColor="currentColor" />
+              <TaskRefreshGlyph busy={isFetching||noticeQuery.isFetching}/>
               <span>Try again</span>
             </button>
           </div>
@@ -1114,13 +1324,14 @@ export default function MyTasksPage() {
             <span>Filter</span>
             {filterCount > 0 ? <span className="rounded-full bg-[#3D5875] px-1.5 py-0.5 text-[10px] font-bold text-white">{filterCount}</span> : <ChevronDown size={13} className={cn('transition-transform duration-300 ease-out motion-reduce:transition-none', filterDrawerOpen && 'rotate-180')} />}
           </button>
+          <TaskViewSwitch view={view} onChange={setDesktopView}/>
         </div>
         {hasFilters && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
           <span className={muted}>{filteredTasks.length} of {stats.total} tasks{statusFilter !== 'all' && <span className="ml-1 font-semibold text-zinc-800 dark:text-zinc-200">· {activeStatusLabel}</span>}</span>
           <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1.5 px-2 py-1 font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"><RotateCcw size={12} /> Clear filters</button>
         </div>}
         {filterDrawerOpen && (
-          <div id="my-tasks-filter-panel" role="group" aria-label="Filter tasks" className="task-filter-popover absolute right-3 top-full z-30 mt-1.5 w-[292px] max-w-[calc(100vw_-_2.75rem)] rounded-[23px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4">
+          <div id="my-tasks-filter-panel" role="group" aria-label="Filter tasks" className="task-filter-popover absolute right-3 top-full z-30 mt-1.5 w-[292px] max-w-[calc(100vw_-_2.75rem)] rounded-[23px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4 md:right-[7rem] lg:right-[10rem]">
             <div className="flex items-center justify-between px-2">
               <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Filter tasks</span>
               <button type="button" onClick={() => {setFilterDrawerOpen(false);filterButtonRef.current?.focus();}} aria-label="Close filter options" className="grid h-8 w-8 place-items-center text-zinc-500 dark:text-zinc-400"><X size={14} /></button>
@@ -1189,14 +1400,14 @@ export default function MyTasksPage() {
         {selectionMode && deletableTaskIds.length > 0 && (
           <div className={cn(card, 'flex flex-wrap items-center justify-between gap-2 px-3 py-2')}>
             <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold">
-              <input type="checkbox" checked={filteredTasks.some(task => deletableIds.has(task.id)) && filteredTasks.filter(task => deletableIds.has(task.id)).every(task => validSelectedIds.includes(task.id))} disabled={bulkDelete.isPending || !filteredTasks.some(task => deletableIds.has(task.id))} onChange={event => {
-                const visibleIds = filteredTasks.filter(task => deletableIds.has(task.id)).map(task => task.id);
+              <input type="checkbox" checked={visibleDeletable.length>0 && visibleDeletable.every(task=>validSelectedIds.includes(task.id))} disabled={bulkDelete.isPending || !visibleDeletable.length} onChange={event => {
+                const visibleIds = visibleDeletable.map(task=>task.id);
                 setSelectedIds(old => event.target.checked ? [...new Set([...old, ...visibleIds])] : old.filter(id => !visibleIds.includes(id)));
               }} className="h-4 w-4 accent-[#3D5875]" />
               Select visible
             </label>
             <span className="text-xs text-zinc-500 dark:text-zinc-400">{validSelectedIds.length} selected</span>
-            <button type="button" onClick={() => removeTasks(validSelectedIds)} disabled={!validSelectedIds.length || bulkDelete.isPending} className={cn(dangerButton, 'min-h-9 px-3 text-xs')}>
+            <button type="button" onClick={() => removeTasks(validSelectedIds)} aria-busy={bulkDelete.isPending&&!bulkDelete.variables?.clearAll} disabled={!validSelectedIds.length || bulkDelete.isPending} className={cn(dangerButton, 'min-h-9 px-3 text-xs')}>
               {bulkDelete.isPending && !bulkDelete.variables?.clearAll ? <RabbitBusy /> : <Trash2 size={13} />} {bulkDelete.isPending && !bulkDelete.variables?.clearAll ? 'Removing…' : 'Remove selected'}
             </button>
           </div>
@@ -1208,7 +1419,7 @@ export default function MyTasksPage() {
         ) : !isError ? (
           <div className="space-y-4">
             {Object.entries(STATUS).map(([statusKey, config]) => {
-              const groupTasks = filteredTasks.filter(
+              const groupTasks = visibleTasks.filter(
                 (task) => normalizeStatus(task.status) === statusKey,
               );
 
@@ -1230,16 +1441,16 @@ export default function MyTasksPage() {
                     <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                   </div>
 
-                  <div className="tasks-grid min-w-0 gap-2.5 sm:gap-3">
+                  <div className="tasks-grid min-w-0 gap-2.5 sm:gap-3" data-view={view}>
                     {groupTasks.map((task) => (
-                      <TaskCard key={task.id} task={task} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={removeTasks} busy={bulkDelete.isPending || isFetching} removing={bulkDelete.isPending && (bulkDelete.variables?.clearAll || bulkDelete.variables?.ids?.includes(task.id))} />
+                      <TaskCard key={task.id} task={task} view={view} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={removeTasks} busy={bulkDelete.isPending || isFetching} removing={bulkDelete.isPending && (bulkDelete.variables?.clearAll || bulkDelete.variables?.ids?.includes(task.id))} />
                     ))}
                   </div>
                 </div>
               );
             })}
 
-            {filteredTasks.some((task) => !STATUS[normalizeStatus(task.status)]) && (
+            {visibleTasks.some((task) => !STATUS[normalizeStatus(task.status)]) && (
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <span className={cn(iconBox, 'h-8 w-8')}>
@@ -1251,15 +1462,16 @@ export default function MyTasksPage() {
                   <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                 </div>
 
-                <div className="tasks-grid gap-2.5 sm:gap-3">
-                  {filteredTasks
+                <div className="tasks-grid gap-2.5 sm:gap-3" data-view={view}>
+                  {visibleTasks
                     .filter((task) => !STATUS[normalizeStatus(task.status)])
                     .map((task) => (
-                      <TaskCard key={task.id} task={task} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={removeTasks} busy={bulkDelete.isPending || isFetching} removing={bulkDelete.isPending && (bulkDelete.variables?.clearAll || bulkDelete.variables?.ids?.includes(task.id))} />
+                      <TaskCard key={task.id} task={task} view={view} canDelete={deletableIds.has(task.id)} selectMode={selectionMode} selected={validSelectedIds.includes(task.id)} onSelect={toggleTaskSelection} onDelete={removeTasks} busy={bulkDelete.isPending || isFetching} removing={bulkDelete.isPending && (bulkDelete.variables?.clearAll || bulkDelete.variables?.ids?.includes(task.id))} />
                     ))}
                 </div>
               </div>
             )}
+            <TaskPagination pagination={taskPagination} noun="tasks"/>
           </div>
         ) : null}
       </section>

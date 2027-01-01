@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Link, useLocation } from 'react-router-dom';
@@ -55,19 +55,13 @@ const layoutStyles = `
     --rf-invitation-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.8) hue-rotate(290deg) brightness(1.75);
   }
 
-  html {
-    scroll-behavior: smooth;
-    overscroll-behavior-y: none;
-  }
-
   .invitations-page {
     padding-block-start: 0.35rem;
     inline-size: 100%;
     max-inline-size: none;
     box-sizing: border-box;
     padding-inline: clamp(0.45rem, 1.2%, 1.25rem);
-    overflow-x: clip;
-    overscroll-behavior-y: contain;
+    overflow-x: visible;
     overflow-wrap: break-word;
     word-break: normal;
   }
@@ -122,27 +116,83 @@ const layoutStyles = `
   }
 
 
-  .invitations-page .inbox-item-actions {
-    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  .invitations-page .rf-invite-action { transition: background-color .18s ease, color .18s ease, transform .18s ease; }
+  .invitations-page .rf-invite-action:active:not(:disabled) { transform:scale(.97); }
+  .invitations-page .rf-invite-action[aria-busy="true"] { opacity:1; cursor:wait; }
+  .invitations-page .rf-refresh-rabbit[data-running="false"] .rf-running-rabbit-track * { animation-play-state:paused !important; }
+  .invitations-page .rf-refresh-rabbit[data-running="false"] .rf-running-rabbit-speed { visibility:hidden; }
+  .invitations-page .rf-invite-view-switch { display:inline-flex; flex:none; gap:.2rem; padding:.2rem; border-radius:9999px; }
+  .invitations-page .rf-invite-view-switch button { min-height:37px; padding:.35rem .7rem; }
+  .invitations-page .rf-invite-entry { border-radius:30px; }
+  .invitations-page .rf-invite-top { display:flex; align-items:center; gap: .85rem; flex-wrap:wrap; }
+  .invitations-page .rf-invite-main { display:flex; flex:1 1 240px; align-items:center; min-width:0; gap:.7rem; }
+  .invitations-page .rf-invite-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:.5rem; }
+  .invitations-page .rf-invite-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.45rem; }
+  .invitations-page .rf-invite-actions > * { flex:none; min-height:44px; }
+  .invitations-page .rf-invite-collapse { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .3s cubic-bezier(.2,.75,.25,1), opacity .22s ease, visibility 0s linear .3s; }
+  .invitations-page .rf-invite-collapse[data-open="true"] { grid-template-rows:1fr; opacity:1; visibility:visible; transition-delay:0s; }
+  .invitations-page .rf-invite-collapse > div { min-height:0; overflow:hidden; }
+  .invitations-page .rf-invite-card-actions { justify-content:flex-start; margin-top:.85rem; padding-top:.85rem; border-top:1px solid #f0f0f1; }
+  .dark .invitations-page .rf-invite-card-actions { border-color:#27272a; }
+  .invitations-page .invitation-filter-popup { animation:rfInvitePopup .18s ease-out; width:min(22rem,calc(100vw - 2.5rem)); max-width:100%; transform-origin:top right; }
+  .invitations-page .invitation-filter-options { max-height:min(55dvh,400px); overflow-y:auto; }
+  @keyframes rfInvitePopup { from {opacity:0;transform:translateY(-5px) scale(.98)} to {opacity:1;transform:translateY(0) scale(1)} }
+  /* Sent project group: compact summary + independent student disclosure. */
+  .invitations-page .rf-sent-project-header { align-items:center; flex-wrap:wrap; }
+  .invitations-page .rf-sent-project-header > :nth-child(2) { flex:1 1 220px; min-width:0; }
+  .invitations-page .rf-sent-project-actions { margin-inline-start:auto; flex:0 0 auto; }
+  @media (max-width:767px) {
+    .invitations-page .rf-sent-project-header { align-items:flex-start; gap:.6rem; }
+    .invitations-page .rf-sent-project-header > :nth-child(2) { flex:1 1 0; }
+    .invitations-page .rf-sent-project-actions { flex:1 1 100%; margin-inline-start:0; justify-content:flex-start; }
+    .invitations-page .rf-sent-project-actions > :last-child { margin-inline-start:auto; }
   }
-  .invitations-page .inbox-item-actions > * { min-height: 44px; }
-  @media (min-width: 640px) {
-    .invitations-page .inbox-item-actions { margin-inline-start: 3.75rem; }
+  .invitations-page .rf-invite-summary-toggle { text-align:left; border-radius:18px !important; }
+  .invitations-page .rf-invite-expand[aria-expanded="true"] { background:#e4e4e7; }
+  .dark .invitations-page .rf-invite-expand[aria-expanded="true"] { background:#3f3f46; }
+  .invitations-page .rf-invite-pagination { display:flex; flex-direction:column; align-items:center; gap:.65rem; padding:.75rem .25rem .25rem; }
+  .invitations-page .rf-invite-pagination-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:.5rem; }
+  .invitations-page .rf-invite-pagination-actions > button { min-height:44px; min-width:120px; }
+  .invitations-page .rf-invite-entry { overflow-wrap:anywhere; }
+  .invitations-page .rf-invite-collapse { pointer-events:none; }
+  .invitations-page .rf-invite-collapse[data-open="true"] { pointer-events:auto; }
+  /* Bounded two-card loading layout, never a full-viewport overlay or body scroll lock. */
+  .invitations-page[data-loading="true"] { padding-block-end:.5rem; }
+  .invitations-page .rf-invite-loading {
+    display:grid; gap:clamp(.7rem,1.8dvh,1.1rem); width:100%;
   }
-  @media (max-width: 639px) {
-    .invitations-page {
-      padding-block-end: max(5.75rem, calc(5rem + env(safe-area-inset-bottom, 0px)));
-    }
-    .invitations-page .inbox-item-actions {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem;
-    }
-    .invitations-page .inbox-item-actions > * { width: 100%; min-width: 0; padding-inline: .55rem; }
-    .invitations-page .inbox-item-actions .inbox-delete,
-    .invitations-page .inbox-item-actions[data-action-count="1"] > :not(.inbox-delete) { grid-column: 1 / -1; }
-    .invitations-page .invitation-filter-popup {
-      position: static; inset: auto; width: 100%; max-width: none; margin-top: .75rem; box-shadow: none;
-    }
-    .invitations-page .invitation-filter-options { max-height: 240px; max-height: min(36dvh, 240px); overscroll-behavior-y: contain; }
+  .invitations-page .rf-invite-ghost-card {
+    box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;
+    gap:clamp(.7rem,2dvh,1.25rem); padding:clamp(.85rem,2.5vw,1.6rem);
+    height:clamp(128px,22dvh,190px); min-width:0;
+  }
+  .invitations-page .rf-invite-ghost-icon { width:clamp(42px,7dvh,60px); height:clamp(42px,7dvh,60px); }
+  .invitations-page .rf-invite-ghost-field { height:clamp(33px,5.5dvh,45px); }
+  .invitations-page .rf-invite-rabbit-card {
+    box-sizing:border-box; height:clamp(155px,36dvh,280px); min-width:0;
+  }
+  @media (max-height:550px) {
+    .invitations-page .rf-invite-ghost-card { height:112px; padding:.65rem .85rem; gap:.6rem; }
+    .invitations-page .rf-invite-ghost-icon { width:36px; height:36px; }
+    .invitations-page .rf-invite-ghost-field { height:26px; }
+    .invitations-page .rf-invite-rabbit-card { height:125px; }
+  }
+  @media (max-width:767px) {
+    .invitations-page .rf-invite-view-switch { display:none; }
+    .invitations-page .rf-invite-entry { border-radius:26px; }
+    .invitations-page .rf-invite-top { gap:.6rem; }
+    .invitations-page .rf-invite-main { flex-basis:100%; }
+    .invitations-page .rf-invite-meta { flex:1 1 100%; padding-inline-start:0; }
+    .invitations-page .rf-invite-actions { flex:1 1 100%; justify-content:flex-start; }
+    .invitations-page .rf-item-delete { width:44px; min-width:44px; height:44px; padding:0 !important; flex:none; }
+    .invitations-page .rf-item-delete[aria-busy="true"] { width:48px; }
+    .invitations-page .rf-item-delete .rf-action-label { display:none; }
+    .invitations-page .invitation-filter-options { max-height:min(45dvh,320px); }
+    .invitations-page { padding-block-end: max(3rem, calc(2rem + env(safe-area-inset-bottom, 0px))); }
+    .invitations-page[data-loading="true"] { padding-block-end:.5rem; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .invitations-page .rf-invite-collapse, .invitations-page .rf-invite-action, .invitations-page .invitation-filter-popup { transition:none !important; animation:none !important; }
   }
   .invitations-page input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
@@ -204,7 +254,6 @@ function solidIcon(file, path, rule = 'evenodd') {
   };
 }
 
-const Bell = solidIcon('rf-bell.png', 'M12 2a2.25 2.25 0 0 1 2.25 2.25v.28a6.75 6.75 0 0 1 4.5 6.37v3.35l1.95 2.45a1.1 1.1 0 0 1-.86 1.8H4.16a1.1 1.1 0 0 1-.86-1.8l1.95-2.45V10.9a6.75 6.75 0 0 1 4.5-6.37v-.28A2.25 2.25 0 0 1 12 2Zm-3 17.5h6a3 3 0 0 1-6 0Z');
 const AlertCircle = solidIcon('rf-alert.png', 'M12 2.25c-5.38 0-9.75 4.37-9.75 9.75s4.37 9.75 9.75 9.75 9.75-4.37 9.75-9.75S17.38 2.25 12 2.25Zm1.1 5.05a1.1 1.1 0 0 0-2.2 0v4.4a1.1 1.1 0 0 0 2.2 0V7.3Zm-.1 9.55a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z');
 const CalendarDays = solidIcon('rf-calendar.png', 'M7.5 2.25a1 1 0 0 1 1 1V4.5h7V3.25a1 1 0 1 1 2 0V4.5h1.25A2.75 2.75 0 0 1 21.5 7.25v11.5a2.75 2.75 0 0 1-2.75 2.75H5.25A2.75 2.75 0 0 1 2.5 18.75V7.25A2.75 2.75 0 0 1 5.25 4.5H6.5V3.25a1 1 0 0 1 1-1ZM4.75 9.75v9c0 .28.22.5.5.5h13.5a.5.5 0 0 0 .5-.5v-9H4.75Zm3 2.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-2.5Z');
 const Check = solidIcon('rf-check.png', 'M20.2 5.8a1.4 1.4 0 0 1 0 1.98l-9.9 9.9a1.4 1.4 0 0 1-1.98 0l-4.5-4.5a1.4 1.4 0 0 1 1.98-1.98l3.51 3.51 8.91-8.91a1.4 1.4 0 0 1 1.98 0Z');
@@ -268,22 +317,132 @@ const BADGE_TONE = {
 };
 
 const buttonBase =
-  'text-center leading-snug py-2 inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full profile-control px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm';
+  'rf-invite-action text-center leading-snug py-2 inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full profile-control px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm';
 
 const primaryButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324a63] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
+  'border-0 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20 sm:px-4',
 );
 
 const secondaryButton = cn(
   buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:px-4',
+  'border-0 bg-zinc-100/90 text-zinc-700 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:px-4',
 );
 
 const dangerButton = cn(
   buttonBase,
   'border-0 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 sm:px-4',
 );
+
+const successButton = cn(buttonBase, 'border-0 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20 sm:px-4');
+const ListViewIcon = solidIcon('rf-view-list.png', 'M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
+const CardViewIcon = solidIcon('rf-view-grid.png', 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
+
+function useInvitationView() {
+  const [desktopView, setDesktopView] = useState('list');
+  const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width:767px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width:767px)');
+    const change = () => setMobile(media.matches);
+    change();
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
+  return [mobile ? 'list' : desktopView, setDesktopView];
+}
+
+function InviteViewSwitch({view, onView}) {
+  return <div role="group" aria-label="Invitation view" className="rf-invite-view-switch border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/70">
+    {[['list',ListViewIcon,'List'],['cards',CardViewIcon,'Cards']].map(([id,Icon,label])=><button key={id} type="button" aria-label={label+' view'} aria-pressed={view===id} onClick={()=>onView(id)} className={cn('rf-invite-action inline-flex items-center gap-1.5 rounded-full text-xs font-semibold',view===id?'bg-zinc-200 text-zinc-950 dark:bg-zinc-600 dark:text-white':'text-zinc-500 dark:text-zinc-400')}><Icon size={15}/><span className="hidden lg:inline">{label}</span></button>)}
+  </div>;
+}
+
+function SmoothInviteCollapse({open, children, id}) {
+  return <div id={id} className="rf-invite-collapse" data-open={open?'true':'false'} aria-hidden={!open}><div ref={el=>{if(el)el.inert=!open;}}>{children}</div></div>;
+}
+
+function InviteExpandButton({open,id,onClick,label='details'}) {
+  return <button type="button" aria-label={(open?'Collapse ':'Expand ')+label} title={(open?'Collapse ':'Expand ')+label} aria-expanded={open} aria-controls={id} onClick={onClick} className={cn(secondaryButton,'rf-invite-expand !h-11 !w-11 !p-0 shrink-0')}><ChevronDown size={17} className={cn(READ_ICON_TONE,'transition-transform duration-300',open&&'rotate-180')}/></button>;
+}
+
+function InvitationEntry({view, title, subtitle, icon:Icon=InvitationIcon, tone='slate', badge, date, details, actions}) {
+  const [open,setOpen] = useState(false);
+  const detailsId = useId();
+  const isCard = view === 'cards';
+  const toggle = () => setOpen(v=>!v);
+  return <li className={cn(card,'rf-invite-entry min-w-0 p-3 sm:p-4',isCard&&'sm:p-5')}>
+    <div className="rf-invite-top">
+      <button type="button" aria-label={(open?'Collapse ':'Expand ')+title} aria-expanded={open} aria-controls={detailsId} onClick={toggle} className="rf-invite-main rf-invite-summary-toggle">
+        <span className={cn('inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full',BADGE_TONE[tone]||BADGE_TONE.slate)}><Icon size={18} className={ICON_TONE[tone]||READ_ICON_TONE}/></span>
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-sm font-semibold leading-5 text-zinc-950 dark:text-white sm:text-base">{title}</span>
+          {subtitle&&<span className={cn('mt-1 block break-words text-xs leading-4 sm:text-sm',muted)}>{subtitle}</span>}
+        </span>
+      </button>
+      <div className="rf-invite-meta">{badge}{date&&<span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><CalendarDays size={14} className={ICON_TONE.sky}/>{date}</span>}</div>
+      <div className="rf-invite-actions">{!isCard&&actions}<InviteExpandButton open={open} id={detailsId} onClick={toggle}/></div>
+    </div>
+    <SmoothInviteCollapse open={open} id={detailsId}><div className="mt-3 rounded-[22px] bg-zinc-50/90 p-3 dark:bg-zinc-800/50 sm:p-4">{details}</div></SmoothInviteCollapse>
+    {isCard&&<div className="rf-invite-actions rf-invite-card-actions">{actions}</div>}
+  </li>;
+}
+
+const INVITE_BATCH_SIZE = 10;
+
+// Client-side batching over cached, already-filtered results.
+function useInvitePagination(total, scope) {
+  const [limit,setLimit] = useState(INVITE_BATCH_SIZE);
+  const [busy,setBusy] = useState(false);
+  const timer = useRef(null);
+  const footerRef = useRef(null);
+  const count = Math.min(limit,total);
+  const remaining = Math.max(0,total-count);
+  useEffect(()=>{
+    setLimit(INVITE_BATCH_SIZE);
+    setBusy(false);
+    return ()=>{
+      if(timer.current!==null) window.clearTimeout(timer.current);
+      timer.current=null;
+    };
+  },[scope]);
+  const more = () => {
+    if(timer.current!==null||remaining===0) return;
+    setBusy(true);
+    timer.current=window.setTimeout(()=>{
+      timer.current=null;
+      setLimit(value=>value+INVITE_BATCH_SIZE);
+      setBusy(false);
+    },300);
+  };
+  const less = () => {
+    if(timer.current!==null) window.clearTimeout(timer.current);
+    timer.current=null;
+    setBusy(false);
+    setLimit(INVITE_BATCH_SIZE);
+    window.requestAnimationFrame(()=>{
+      const el=footerRef.current;
+      if(!el)return;
+      el.querySelector('button')?.focus({preventScroll:true});
+      el.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    });
+  };
+  return {limit,count,total,remaining,busy,more,less,footerRef};
+}
+
+function InvitePagination({pagination,noun='invitations'}) {
+  const {count,total,remaining,busy,more,less,footerRef}=pagination;
+  if(total<=INVITE_BATCH_SIZE)return null;
+  return <div ref={footerRef} className="rf-invite-pagination">
+    <p className={cn('text-xs font-medium tabular-nums',muted)} aria-live="polite">Showing {count} of {total} {noun}</p>
+    <div className="rf-invite-pagination-actions">
+      {remaining>0&&<button type="button" onClick={more} disabled={busy} aria-busy={busy} className={cn(secondaryButton,'!min-h-11 px-5',busy&&'disabled:opacity-100 disabled:cursor-wait')}>
+        {busy?<RabbitBusy/>:<ChevronDown size={15} className={READ_ICON_TONE}/>}<span>{busy?'Showing more…':'View more'}</span>
+        {!busy&&<span className="rounded-full bg-zinc-200/80 px-2 py-0.5 text-[11px] tabular-nums dark:bg-zinc-700">+{Math.min(INVITE_BATCH_SIZE,remaining)}</span>}
+      </button>}
+      {count>INVITE_BATCH_SIZE&&<button type="button" disabled={busy} onClick={less} className={cn(secondaryButton,'!min-h-11 px-5')}><ChevronDown size={15} className={cn(READ_ICON_TONE,'rotate-180')}/>View less</button>}
+    </div>
+  </div>;
+}
 
 /* -------------------------------------------------------
    Helpers
@@ -323,10 +482,8 @@ function invitationNotificationChanged(previous, next, cachedInvitations) {
   return false;
 }
 
-function RefreshGlyph({ busy, colored = false }) {
-  return <span className={cn('inline-flex h-5 w-7 shrink-0 items-center justify-center', colored && 'text-emerald-600 dark:text-emerald-400')} aria-hidden="true">
-    <RunningRabbit size={28} running={busy} eyeColor="currentColor" />
-  </span>;
+function RefreshGlyph({ busy = false }) {
+  return <span aria-hidden="true" data-running={busy?'true':'false'} className="rf-refresh-rabbit inline-flex h-5 w-7 shrink-0 items-center justify-center text-zinc-600 dark:text-zinc-300"><RunningRabbit size={26} running={busy} eyeColor="#fafafa" /></span>;
 }
 
 function getInvitationStatus(status) {
@@ -422,52 +579,69 @@ function SentDetailRow({icon: Icon, label, value, tone='sky'}) {
   </div>;
 }
 
-// Fixed-size pages keep cards compact even for large teams. Details expand only on demand.
-const SENT_PAGE_SIZE = 3;
-
-function SentProjectCard({group, options, onDelete, deleting, deletingProjectId}) {
-  const [page,setPage] = useState(0);
-  const [expandedId,setExpandedId] = useState(null);
+function SentProjectCard({group, options, onDelete, deleting, deletingProjectId, view}) {
+  const [expandedIds,setExpandedIds] = useState({});
+  const [groupExpanded,setGroupExpanded] = useState(false);
+  const groupDetailsId = useId();
+  const listMode = view === 'list';
+  const showStudents = groupExpanded;
+  const toggleGroup = () => setGroupExpanded(prev=>!prev);
   const project = group.project;
   const summary = sentCounts(group.all);
   const busy = deleting && deletingProjectId === project.id;
-  const totalPages = Math.max(1, Math.ceil(group.visible.length / SENT_PAGE_SIZE));
-  const currentPage = Math.min(page,totalPages-1);
-  const visible = group.visible.slice(currentPage*SENT_PAGE_SIZE,(currentPage+1)*SENT_PAGE_SIZE);
   const visibleSignature = group.visible.map(item=>item.id).join(',');
-  useEffect(()=>{setPage(0);setExpandedId(null);},[visibleSignature]);
-  const changePage = next => {setPage(next);setExpandedId(null);};
+  const studentPagination = useInvitePagination(group.visible.length,visibleSignature);
+  const visible = group.visible.slice(0,studentPagination.limit);
+  useEffect(()=>{setExpandedIds({});},[visibleSignature]);
+  const projectActions = <>
+        <Link to={`/app/projects/${project.id}`} aria-label={'Open project: '+(project.title||'Untitled project')}
+          className={cn(primaryButton,'min-h-11 !gap-1.5 !px-4 !text-xs sm:!text-sm')}>
+          <span>Open project</span><ExternalLink size={14} className={ICON_TONE.sky}/>
+        </Link>
+        <button type="button" title="Remove this project's invitations from sent history"
+          aria-label={(busy?'Deleting invitations for ':'Delete all sent invitations for ')+(project.title||'this project')}
+          disabled={deleting || !project.id} aria-busy={busy} onClick={()=>onDelete(project.id)}
+          className={cn(dangerButton,'rf-item-delete min-h-11 !gap-1.5 !px-4 !text-xs sm:!text-sm',busy && 'disabled:opacity-100 disabled:cursor-wait')}>
+          {busy?<RabbitBusy danger />:<Trash2 size={15} className={ICON_TONE.red}/>}
+          <span className="rf-action-label" aria-live="polite">{busy?'Deleting…':'Delete'}</span>
+        </button>
+
+  </>;
   return (
-    <li className={cn(card,'relative min-w-0 p-3.5 sm:p-4')}>
-      <div className="flex min-w-0 items-start gap-3">
+    <li className={cn(card,'relative rf-invite-entry min-w-0 p-3 sm:p-4',view==='cards'&&'sm:p-5')}>
+      <div className="rf-sent-project-header flex min-w-0 items-start gap-3">
         <div className={cn(iconBox,'h-10 w-10 sm:h-11 sm:w-11')}><InvitationIcon size={18} className={summary.pending ? ICON_TONE.amber : READ_ICON_TONE}/></div>
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-semibold leading-5 sm:text-base">{project.title || 'Untitled project'}</h3>
-          <div className={cn('mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs',muted)}>
+        <button type="button" aria-expanded={showStudents} aria-controls={groupDetailsId} aria-label={(showStudents?'Collapse ':'Expand ')+(project.title||'project invitations')} onClick={toggleGroup} className="rf-invite-summary-toggle min-w-0 flex-1">
+          <span className="block break-words text-sm font-semibold leading-5 sm:text-base">{project.title || 'Untitled project'}</span>
+          <span className={cn('mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs',muted)}>
             {project.project_code && <span>{project.project_code}</span>}
             <span className="font-medium text-zinc-700 dark:text-zinc-200">{summary.all} {summary.all===1?'student':'students'} invited</span>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
+          </span>
+          <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
             {options.slice(1).filter(option=>summary[option.id]>0).map(option=>{
               const Glyph=option.icon;
               return <span key={option.id} className={cn('inline-flex items-center gap-1.5',ICON_TONE[option.tone] || READ_ICON_TONE)}><Glyph size={13}/><span className="tabular-nums">{summary[option.id]} {option.label.toLowerCase()}</span></span>;
             })}
-          </div>
+          </span>
+        </button>
+        <div className="rf-sent-project-actions rf-invite-actions">
+          {listMode&&projectActions}
+          <InviteExpandButton open={showStudents} id={groupDetailsId} onClick={toggleGroup} label="project invitations"/>
         </div>
-
       </div>
+      <SmoothInviteCollapse open={showStudents} id={groupDetailsId}>
       <ul className="mt-3 divide-y divide-zinc-100 border-y border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
         {visible.map(item=>{
           const name=item.invitee?.full_name || 'Name unavailable';
           const ids=[item.invitee?.registration_number,item.invitee?.roll_number].filter(Boolean).join(' · ');
           const status=sentStatus(item), meta=getInvitationStatus(status);
-          const expanded=expandedId===item.id;
+          const expanded=expandedIds[item.id] ?? false;
           const response=sentDate(item.responded_at), expires=sentDate(item.expires_at);
           return <li key={item.id} className="min-w-0 py-2">
             <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
               <button type="button" aria-expanded={expanded} aria-label={(expanded?'Hide':'Show')+' details for '+name}
-                onClick={()=>setExpandedId(expanded?null:item.id)}
-                className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 !rounded-xl text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/60 sm:px-1">
+                onClick={()=>setExpandedIds(prev=>({...prev,[item.id]:!expanded}))}
+                className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 !rounded-xl text-left sm:px-1">
                 <span className={cn(iconBox,'h-9 w-9')}><UserRound size={16} className={ICON_TONE.sky}/></span>
                 <span className="min-w-0 flex-1">
                   <span className="block break-words text-sm font-semibold leading-5">{name}</span>
@@ -479,39 +653,22 @@ function SentProjectCard({group, options, onDelete, deleting, deletingProjectId}
               </button>
 
             </div>
-            {expanded && <dl className="mt-2 min-w-0 rounded-2xl bg-zinc-50 px-3 dark:bg-zinc-800/50">
+            <SmoothInviteCollapse open={expanded}><dl className="mt-2 min-w-0 rounded-2xl bg-zinc-50 px-3 dark:bg-zinc-800/50">
               <SentDetailRow icon={CalendarDays} label="Invitation date" value={sentDate(item.created_at)} tone="amber"/>
               {response && <SentDetailRow icon={meta.icon} label={status==='accepted'?'Accepted on':status==='declined'?'Declined on':'Responded on'} value={response} tone={meta.tone}/>}
               {expires && ['pending','expired'].includes(status) && <SentDetailRow icon={PendingIcon} label={status==='expired'?'Expired on':'Expires on'} value={expires} tone="amber"/>}
-            </dl>}
+            </dl></SmoothInviteCollapse>
           </li>;
         })}
       </ul>
-      {totalPages>1 && <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <span className={cn('text-xs tabular-nums',muted)}>{currentPage*SENT_PAGE_SIZE+1}–{Math.min((currentPage+1)*SENT_PAGE_SIZE,group.visible.length)} of {group.visible.length} students</span>
-        <div className="flex items-center gap-1">
-          <button type="button" disabled={currentPage===0} onClick={()=>changePage(currentPage-1)} aria-label="Previous students" className={cn(secondaryButton,'!min-h-9 !px-3')}><ChevronDown size={14} className="rotate-90"/></button>
-          <button type="button" disabled={currentPage>=totalPages-1} onClick={()=>changePage(currentPage+1)} aria-label="Next students" className={cn(secondaryButton,'!min-h-9 !px-3')}><ChevronDown size={14} className="-rotate-90"/></button>
-        </div>
-      </div>}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <Link to={`/app/projects/${project.id}`} aria-label={'Open project: '+(project.title||'Untitled project')}
-          className={cn(secondaryButton,'min-h-11 flex-1 !gap-1.5 !px-4 !text-xs sm:flex-none sm:!text-sm')}>
-          <span>Open project</span><ExternalLink size={14} className={ICON_TONE.slate}/>
-        </Link>
-        <button type="button" title="Remove this project's invitations from sent history"
-          aria-label={(busy?'Deleting invitations for ':'Delete all sent invitations for ')+(project.title||'this project')}
-          disabled={deleting || !project.id} aria-busy={busy} onClick={()=>onDelete(project.id)}
-          className={cn(dangerButton,'min-h-11 flex-1 !gap-1.5 !px-4 !text-xs sm:flex-none sm:min-w-[122px] sm:!text-sm',busy && 'disabled:opacity-100 disabled:cursor-wait')}>
-          {busy?<RabbitBusy danger />:<Trash2 size={15} className={ICON_TONE.red}/>}
-          <span aria-live="polite">{busy?'Deleting…':'Delete'}</span>
-        </button>
-      </div>
+      <InvitePagination pagination={studentPagination} noun="students"/>
+      </SmoothInviteCollapse>
+      {!listMode && <div className="rf-invite-actions rf-invite-card-actions">{projectActions}</div>}
     </li>
   );
 }
 
-function SentInvitationsPanel({ items, loading, error, onRefresh, fetching, onDelete, deleting, deletingProjectId }) {
+function SentInvitationsPanel({ items, loading, error, onRefresh, fetching, onDelete, deleting, deletingProjectId, view, onView }) {
   const [search,setSearch] = useState('');
   const [statusFilter,setStatusFilter] = useState('all');
   const [open,setOpen] = useState(false);
@@ -542,10 +699,11 @@ function SentInvitationsPanel({ items, loading, error, onRefresh, fetching, onDe
       (!term || [item.project?.title,item.project?.project_code,item.invitee?.full_name,item.invitee?.registration_number,item.invitee?.roll_number].some(value => String(value || '').toLowerCase().includes(term)));
   });
   const groups = groupSentInvitations(items,filtered);
+  const sentPagination = useInvitePagination(groups.length,JSON.stringify([term,statusFilter]));
   const clear = () => {setSearch('');setStatusFilter('all');};
   return <section className="space-y-4 sm:space-y-5" aria-label="Sent project invitations">
     {loading && <InvitationLoading label="Loading sent invitations" />}
-    {error && <div className={cn(card,'flex flex-wrap items-center justify-between gap-3 p-4')} role="alert"><div className="min-w-0"><p className="text-sm font-bold">Could not refresh sent invitations</p><p className={cn('mt-1 break-words text-xs',muted)}>{error.message || 'Please try again.'}</p></div><button type="button" className={secondaryButton} disabled={fetching} onClick={onRefresh}><RefreshCw size={15}/> Retry</button></div>}
+    {error && <div className={cn(card,'flex flex-wrap items-center justify-between gap-3 p-4')} role="alert"><div className="min-w-0"><p className="text-sm font-bold">Could not refresh sent invitations</p><p className={cn('mt-1 break-words text-xs',muted)}>{error.message || 'Please try again.'}</p></div><button type="button" className={secondaryButton} disabled={fetching} onClick={onRefresh}><RefreshGlyph busy={fetching}/> Retry</button></div>}
     {!loading && (!error || items.length > 0) && <>
       <InboxMetricStrip label="Sent invitation summary" selected={statusFilter} onSelect={setStatusFilter}
         ready={!loading} items={options.filter(option => ['all','pending','accepted','declined','expired'].includes(option.id)).map(option => ({...option, value: counts[option.id]}))}/>
@@ -553,11 +711,12 @@ function SentInvitationsPanel({ items, loading, error, onRefresh, fetching, onDe
         <div className="flex items-center gap-2.5">
           <div className="relative min-w-0 flex-1"><span className="pointer-events-none absolute inset-y-0 left-4 flex items-center"><Search size={16} className={term ? ICON_TONE.sky : READ_ICON_TONE}/></span><input value={search} onChange={event=>setSearch(event.target.value)} type="search" aria-label="Search sent invitations" placeholder="Search invitations..." className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-9 text-base text-zinc-950 outline-none placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white sm:text-sm"/>{search && <button type="button" aria-label="Clear search" onClick={()=>setSearch('')} className="absolute inset-y-0 right-2 my-auto grid h-8 w-8 place-items-center text-zinc-500"><X size={13}/></button>}</div>
           <button ref={buttonRef} type="button" className={cn(secondaryButton,'shrink-0 gap-1.5 px-2.5 sm:px-4', (open||statusFilter!=='all') && 'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white')} aria-expanded={open} aria-controls="sent-invitation-filter" onClick={()=>setOpen(v=>!v)}><FilterIcon size={15} className={ICON_TONE.slate}/><span>Filter</span><ChevronDown size={13} className={cn('transition-transform',open&&'rotate-180')}/></button>
+              <InviteViewSwitch view={view} onView={onView}/>
         </div>
         {(term || statusFilter!=='all') && <div className="mt-2 flex items-center justify-between gap-2 px-1 text-xs"><span className={muted}>{filtered.length} of {items.length} invitations</span><button type="button" className="font-semibold text-zinc-700 dark:text-zinc-200" onClick={clear}>Clear filters</button></div>}
-        {open && <div id="sent-invitation-filter" role="group" aria-label="Filter sent invitations" className="invitation-filter-popup absolute right-3 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4">
+        {open && <div id="sent-invitation-filter" role="group" aria-label="Filter sent invitations" className="invitation-filter-popup absolute right-3 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4 md:right-[7rem] lg:right-[10rem]">
           <div className="mb-1 flex items-center justify-between px-2"><span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Filter by status</span><button type="button" className="grid h-8 w-8 place-items-center text-zinc-500" aria-label="Close filter" onClick={()=>{setOpen(false);buttonRef.current?.focus();}}><X size={14}/></button></div>
-          <div className="invitation-filter-options max-h-80 space-y-0.5 overflow-y-auto">{options.map(option=>{const OptionIcon=option.icon;return <button key={option.id} type="button" aria-pressed={statusFilter===option.id} onClick={()=>{setStatusFilter(option.id);setOpen(false);buttonRef.current?.focus();}} className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-xs font-medium sm:min-h-9',statusFilter===option.id?'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white':'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}><OptionIcon size={16} className={counts[option.id]?ICON_TONE[option.tone]:READ_ICON_TONE}/><span className="min-w-0 flex-1">{option.label}</span><span className={cn('tabular-nums',option.id==='pending' && counts.pending ? 'font-bold text-rose-600 dark:text-rose-400' : muted)}>{counts[option.id]}</span><span className="inline-flex w-4 justify-center">{statusFilter===option.id&&<Check size={13} className={ICON_TONE.emerald}/>}</span></button>;})}</div>
+          <div className="invitation-filter-options max-h-80 space-y-0.5 overflow-y-auto">{options.map(option=>{const OptionIcon=option.icon;return <button key={option.id} type="button" aria-pressed={statusFilter===option.id} onClick={()=>{setStatusFilter(option.id);setOpen(false);buttonRef.current?.focus();}} className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-sm font-medium sm:min-h-10',statusFilter===option.id?'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white':'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}><OptionIcon size={16} className={counts[option.id]?ICON_TONE[option.tone]:READ_ICON_TONE}/><span className="min-w-0 flex-1">{option.label}</span><span className={cn('tabular-nums',option.id==='pending' && counts.pending ? 'font-bold text-rose-600 dark:text-rose-400' : muted)}>{counts[option.id]}</span><span className="inline-flex w-4 justify-center">{statusFilter===option.id&&<Check size={13} className={ICON_TONE.emerald}/>}</span></button>;})}</div>
         </div>}
       </div>}
       <div className="flex items-center justify-between gap-3 px-0.5">
@@ -571,8 +730,9 @@ function SentInvitationsPanel({ items, loading, error, onRefresh, fetching, onDe
         </span>
       </div>
       <ul className="space-y-3 sm:space-y-3.5">
-        {groups.map(group => <SentProjectCard key={group.project.id} group={group} options={options} onDelete={onDelete} deleting={deleting} deletingProjectId={deletingProjectId}/>)}
+        {groups.slice(0,sentPagination.limit).map(group => <SentProjectCard key={group.project.id} group={group} options={options} onDelete={onDelete} deleting={deleting} deletingProjectId={deletingProjectId} view={view}/>)}
       </ul>
+      <InvitePagination pagination={sentPagination} noun="projects"/>
       {!groups.length&&<div className={cn(card,'border-dashed px-5 py-8 text-center')}><span className={cn(iconBox,'mx-auto h-12 w-12')}><InvitationIcon size={21} className={READ_ICON_TONE}/></span><h3 className="mt-3 text-sm font-bold">{items.length?'No matching sent invitations':'No invitations sent yet'}</h3><p className={cn('mt-1 text-xs',muted)}>{items.length?'Try another search or status.':'Invite students to a team project to track their responses here.'}</p>{items.length>0?<button type="button" className={cn(secondaryButton,'mt-3')} onClick={clear}>Clear filters</button>:<Link className={cn(secondaryButton,'mt-3')} to="/app/projects">My projects <ExternalLink size={13}/></Link>}</div>}
     </>}
   </section>;
@@ -606,59 +766,39 @@ function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
   );
 }
 
-function RabbitBusy({ danger = false } = {}) {
-  return <span aria-hidden="true" className={cn("inline-flex h-5 w-7 shrink-0 items-center justify-center", danger ? "text-rose-700 dark:text-rose-300" : "text-zinc-500 dark:text-zinc-300")}><RunningRabbit size={26} running eyeColor="currentColor" /></span>;
+function RabbitBusy({ danger = false, success = false } = {}) {
+  return <span aria-hidden="true" className={cn("inline-flex h-5 w-7 shrink-0 items-center justify-center", danger ? "text-rose-700 dark:text-rose-300" : success ? "text-emerald-700 dark:text-emerald-300" : "text-zinc-500 dark:text-zinc-300")}><RunningRabbit size={26} running eyeColor="#fafafa" /></span>;
 }
 
 function InvitationLoading({ label = "Loading invitations" }) {
-  return (
-<section className="space-y-3 sm:space-y-4" role="status" aria-busy="true" aria-label={label}>
-          <div aria-hidden="true" className={cn(card, 'animate-pulse motion-reduce:animate-none overflow-hidden')}>
-            <div className="flex items-center gap-3 p-4 sm:p-5">
-              <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3.5 w-40 max-w-full rounded-full bg-zinc-200 dark:bg-zinc-800" />
-                <div className="h-3 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800" />
-              </div>
-            </div>
-            <div className="space-y-3 border-t border-zinc-100 p-4 dark:border-zinc-800 sm:p-5">
-              <div className="flex gap-2"><div className="h-6 w-20 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-6 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
-              <div className="h-3 w-full rounded-full bg-zinc-200 dark:bg-zinc-800"/>
-              <div className="h-3 w-2/3 rounded-full bg-zinc-200 dark:bg-zinc-800"/>
-            </div>
-            <div className="flex justify-between border-t border-zinc-100 p-4 dark:border-zinc-800"><div className="h-8 w-28 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-8 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
-          </div>
-          <div className={cn(card, 'grid h-[clamp(160px,calc(100dvh_-_29rem),320px)] place-items-center px-5 py-6 sm:h-[clamp(180px,calc(100dvh_-_30rem),380px)]')}>
-            <div className="flex flex-col items-center gap-4 text-center text-zinc-600 dark:text-zinc-300">
-              <span aria-hidden="true"><RunningRabbit size={64} running eyeColor="currentColor" /></span>
-              <p className="text-sm font-medium">{label}...</p>
-            </div>
-          </div>
-        </section>
-  );
-}
-
-function InvitationSkeleton() {
-  return (
-    <div className={cn(card, 'animate-pulse motion-reduce:animate-none p-4 sm:p-5')}>
-      <div className="flex gap-3.5 sm:gap-4">
-        <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-        <div className="min-w-0 flex-1 space-y-3">
-          <div className="h-3 w-28 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
-          <div className="h-4 w-3/4 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-          <div className="h-3 w-full max-w-lg rounded-full bg-zinc-100 dark:bg-zinc-800" />
-          <div className="h-3 w-2/3 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+  return <section className="rf-invite-loading" role="status" aria-busy="true" aria-label={label}>
+    <div aria-hidden="true" className={cn(card,'rf-invite-ghost-card animate-pulse motion-reduce:animate-none')}>
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="rf-invite-ghost-icon shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800"/>
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <div className="h-4 w-48 max-w-[85%] rounded-full bg-zinc-200 dark:bg-zinc-800"/>
+          <div className="h-3 w-80 max-w-full rounded-full bg-zinc-200 dark:bg-zinc-800"/>
         </div>
       </div>
+      <div className="rf-invite-ghost-actions flex items-center gap-2.5 sm:gap-3">
+        <div className="rf-invite-ghost-field min-w-0 flex-1 rounded-full bg-zinc-200 dark:bg-zinc-800"/>
+        <div className="rf-invite-ghost-field w-[36%] min-w-0 rounded-full bg-zinc-200 dark:bg-zinc-800 sm:w-32"/>
+      </div>
     </div>
-  );
+    <div className={cn(card,'rf-invite-rabbit-card grid place-items-center px-4')}>
+      <div className="flex flex-col items-center gap-3.5 text-center text-zinc-600 dark:text-zinc-300">
+        <RunningRabbit size={72} running eyeColor="#fafafa"/>
+        <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{label}…</p>
+      </div>
+    </div>
+  </section>;
 }
 
 /* -------------------------------------------------------
    Page
 ------------------------------------------------------- */
 
-function RequestedPanel({ requests, refresh, fetching, initialDirection }) {
+function RequestedPanel({ requests, refresh, fetching, initialDirection, view, onView }) {
   const {query, decision, remove, received, sent} = requests;
   const [direction,setDirection] = useState(initialDirection === 'sent' ? 'sent' : 'received');
   useEffect(() => { if (initialDirection === 'sent' || initialDirection === 'received') setDirection(initialDirection); },[initialDirection]);
@@ -686,22 +826,24 @@ function RequestedPanel({ requests, refresh, fetching, initialDirection }) {
   const term = search.trim().toLowerCase();
   const visible = items.filter(row => (filter==='all'||row.status===filter) &&
     (!term || [row.project?.title,row.project?.project_code,row.requester?.full_name,row.owner?.full_name,row.requester?.registration_number,row.requester?.roll_number].some(v=>String(v||'').toLowerCase().includes(term))));
+  const requestedPagination = useInvitePagination(visible.length,JSON.stringify([direction,term,filter]));
   const clear = () => {setSearch('');setFilter('all');};
   return <section className="space-y-3.5 sm:space-y-5" aria-label="Project join requests">
-    <div className={cn(card,'flex gap-1 p-1.5 sm:max-w-lg')}>
+    {!query.isLoading && <div className={cn(card,'flex gap-1 p-1.5 sm:max-w-lg')}>
       {[{id:'received',label:'Incoming requests',count:pending},{id:'sent',label:'My requests',count:sent.length}].map(tab=><button key={tab.id} type="button" aria-pressed={direction===tab.id}
         onClick={()=>{setDirection(tab.id);clear();setOpen(false);}} className={cn('flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold sm:text-sm',direction===tab.id?'bg-[#3D5875] text-white dark:bg-[#4B6582]':'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800')}>
         <span>{tab.label}</span><span className={cn('inline-flex !h-6 !w-6 shrink-0 items-center justify-center !rounded-full !p-0 text-[10px] font-bold leading-none tabular-nums',tab.id==='received'&&tab.count?'bg-red-600 text-white':direction===tab.id?'bg-white/20 text-white':'bg-zinc-100 dark:bg-zinc-800')} title={String(tab.count)}>{tab.count>99?'99+':tab.count}</span>
       </button>)}
-    </div>
+    </div>}
     {query.isLoading && <InvitationLoading label="Loading join requests" />}
-    {query.error && <div className={cn(card,'flex flex-wrap items-center justify-between gap-3 p-4')} role="alert"><div><p className="text-sm font-bold">Could not load join requests</p><p className={cn('mt-1 text-xs',muted)}>{query.error.message}</p></div><button type="button" className={secondaryButton} disabled={fetching} onClick={refresh}><RefreshCw size={15}/> Retry</button></div>}
+    {query.error && <div className={cn(card,'flex flex-wrap items-center justify-between gap-3 p-4')} role="alert"><div><p className="text-sm font-bold">Could not load join requests</p><p className={cn('mt-1 text-xs',muted)}>{query.error.message}</p></div><button type="button" className={secondaryButton} disabled={fetching} onClick={refresh}><RefreshGlyph busy={fetching}/> Retry</button></div>}
     {!query.isLoading && (!query.error||query.data) && <>
       <InboxMetricStrip label="Join request summary" selected={filter} onSelect={setFilter} ready={!query.isLoading} items={options}/>
       <div ref={filterRef} className={cn(card,'relative z-20 p-3 sm:px-4')}>
         <div className="flex items-center gap-2.5">
-          <div className="relative min-w-0 flex-1"><span className="pointer-events-none absolute inset-y-0 left-4 flex items-center"><Search size={16} className={term?ICON_TONE.sky:READ_ICON_TONE}/></span><input type="search" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Search join requests" placeholder="Search requests..." className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-9 text-base outline-none placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white sm:text-sm"/></div>
+          <div className="relative min-w-0 flex-1"><span className="pointer-events-none absolute inset-y-0 left-4 flex items-center"><Search size={16} className={term?ICON_TONE.sky:READ_ICON_TONE}/></span><input type="search" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Search join requests" placeholder="Search requests..." className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-9 text-base outline-none placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white sm:text-sm"/>{search&&<button type="button" aria-label="Clear search" onClick={()=>setSearch('')} className="absolute inset-y-0 right-2 my-auto grid h-8 w-8 place-items-center text-zinc-500"><X size={14}/></button>}</div>
           <button type="button" aria-expanded={open} aria-controls="join-request-filter" className={cn(secondaryButton,'shrink-0 gap-1.5 px-3')} onClick={()=>setOpen(v=>!v)}><FilterIcon size={15}/> Filter <ChevronDown size={13} className={open?'rotate-180':''}/></button>
+              <InviteViewSwitch view={view} onView={onView}/>
         </div>
         {open&&<div id="join-request-filter" className="invitation-filter-popup absolute right-3 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
           <div className="flex items-center justify-between px-2 py-1"><span className="text-xs font-semibold">Filter requests</span><button type="button" aria-label="Close filter" onClick={()=>setOpen(false)} className="grid h-8 w-8 place-items-center"><X size={14}/></button></div>
@@ -711,38 +853,33 @@ function RequestedPanel({ requests, refresh, fetching, initialDirection }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 px-1"><h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold sm:text-lg"><InvitationIcon size={18} className={pending&&incoming?ICON_TONE.amber:READ_ICON_TONE}/>{incoming?'Incoming join requests':'My join requests'}</h2><span className="shrink-0 whitespace-nowrap !rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-semibold dark:border-zinc-700">{visible.length} {visible.length===1?'item':'items'}</span><button type="button" className={cn(dangerButton,'ml-auto shrink-0 whitespace-nowrap !rounded-full px-3 disabled:cursor-wait',remove.isPending&&!remove.variables?.id&&'disabled:opacity-100')} disabled={!items.length||remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&!remove.variables?.id} onClick={()=>remove.mutate({direction})}>{remove.isPending&&!remove.variables?.id?<RabbitBusy danger />:<Trash2 size={15}/>} {remove.isPending&&!remove.variables?.id?'Deleting…':'Delete all'}</button></div>
       <ul className="space-y-3">
-        {visible.map(row=>{
+        {visible.slice(0,requestedPagination.limit).map(row=>{
           const option = options.find(o=>o.id===row.status)||options[0];
           const StatusIcon=option.icon;
           const person=incoming?row.requester:row.owner;
           const busy=decision.isPending&&decision.variables?.id===row.id;
           const action=decision.variables?.action;
           const canApprove=row.already_member||row.project?.join_requests_allowed!==false;
-          return <li key={row.id} className={cn(card,'!rounded-[32px] p-3.5 sm:!rounded-[34px] sm:p-4',row.status==='pending'&&incoming?'border-amber-200 dark:border-amber-500/25':'')}>
-            <div className="flex items-start gap-3">
-              <span className={cn(iconBox,'h-10 w-10')}><InvitationIcon size={18} className={ICON_TONE[option.tone]}/></span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words text-sm font-bold sm:text-base">{row.project?.title||'Project'}</h3><p className={cn('mt-0.5 text-xs',muted)}>{row.project?.project_code||'Project join request'}</p></div><span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold',BADGE_TONE[option.tone])}><StatusIcon size={13}/>{option.label}</span></div>
-                <div className="mt-3 space-y-1.5 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          return <InvitationEntry key={row.id} view={view} title={row.project?.title||'Project'}
+            subtitle={[row.project?.project_code,(incoming?'Requested by: ':'Owner: ')+(person?.full_name||'Student')].filter(Boolean).join(' · ')}
+            tone={option.tone} date={row.created_at ? formatDate(row.created_at) : null}
+            badge={<span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',BADGE_TONE[option.tone])}><StatusIcon size={13} className={ICON_TONE[option.tone]}/>{option.label}</span>}
+            details={<div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={cn('flex items-center gap-1.5',muted)}><UserRound size={14} className={ICON_TONE.sky}/>{incoming?'Requested by':'Project owner'}</span><span className="break-words font-semibold">{person?.full_name||'Student'}</span></div>
                   {incoming&&(person?.registration_number||person?.roll_number)&&<p className={cn('text-xs sm:text-right',muted)}>{[person.registration_number,person.roll_number,person.branch].filter(Boolean).join(' · ')}</p>}
                   <div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={cn('flex items-center gap-1.5',muted)}><CalendarDays size={14} className={ICON_TONE.amber}/>Requested on</span><span>{sentDate(row.created_at)}</span></div>
                   {row.responded_at&&<div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm"><span className={muted}>Responded on</span><span>{sentDate(row.responded_at)}</span></div>}
                   {row.status==='pending'&&<p className={cn('text-xs',muted)}>{row.already_member?'Student is already a team member. Approve to resolve this request.':incoming?(canApprove?'Student is waiting for your decision.':'Project is currently closed to new members.'):'Waiting for the project owner to respond.'}</p>}
-                </div>
-              </div>
-            </div>
-            <div className="mt-3 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap border-t border-zinc-100 pt-3 dark:border-zinc-800">
-              {incoming&&row.status==='pending'&&<>
-                <button type="button" disabled={remove.isPending||decision.isPending||!canApprove||Boolean(query.error)} onClick={()=>decision.mutate({id:row.id,action:'approve'})} className={cn(buttonBase,'min-h-11 w-full !rounded-full border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:w-auto')}>{busy&&action==='approve'?<RabbitBusy />:<Check size={15}/>} {busy&&action==='approve'?'Approving…':'Approve'}</button>
-                <button type="button" disabled={remove.isPending||decision.isPending||row.already_member||Boolean(query.error)} onClick={()=>decision.mutate({id:row.id,action:'reject'})} className={cn(dangerButton,'min-h-11 w-full !rounded-full px-3 sm:w-auto')}>{busy&&action==='reject'?<RabbitBusy danger />:<X size={15}/>} {busy&&action==='reject'?'Rejecting…':'Reject'}</button>
+                </div>} actions={<>{incoming&&row.status==='pending'&&<>
+                <button type="button" disabled={remove.isPending||decision.isPending||!canApprove||Boolean(query.error)} aria-busy={busy&&action==='approve'} onClick={()=>decision.mutate({id:row.id,action:'approve'})} className={cn(successButton,'min-h-11 px-4')}>{busy&&action==='approve'?<RabbitBusy success />:<Check size={15}/>} {busy&&action==='approve'?'Approving…':'Approve'}</button>
+                <button type="button" disabled={remove.isPending||decision.isPending||row.already_member||Boolean(query.error)} aria-busy={busy&&action==='reject'} onClick={()=>decision.mutate({id:row.id,action:'reject'})} className={cn(dangerButton,'min-h-11 px-4')}>{busy&&action==='reject'?<RabbitBusy danger />:<X size={15}/>} {busy&&action==='reject'?'Rejecting…':'Reject'}</button>
               </>}
-              {(incoming||row.status==='approved'&&row.already_member)&&<Link to={'/app/projects/'+encodeURIComponent(row.project_id)} className={cn(secondaryButton,'min-h-11 w-full !rounded-full whitespace-nowrap px-3 sm:ml-auto sm:w-auto')}>Open project <ExternalLink size={13}/></Link>}
-              <button type="button" className={cn(dangerButton,'min-h-11 w-full !rounded-full whitespace-nowrap px-3 sm:w-auto',remove.isPending&&remove.variables?.id===row.id&&'disabled:opacity-100 disabled:cursor-wait')} disabled={remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&remove.variables?.id===row.id} onClick={()=>remove.mutate({direction,id:row.id})}>{remove.isPending&&remove.variables?.id===row.id?<RabbitBusy danger />:<Trash2 size={15}/>} {remove.isPending&&remove.variables?.id===row.id?'Deleting…':'Delete'}</button>
-            </div>
-          </li>;
+              {(incoming||row.status==='approved'&&row.already_member)&&<Link to={'/app/projects/'+encodeURIComponent(row.project_id)} className={cn(primaryButton,'min-h-11 whitespace-nowrap px-4')}>Open project <ExternalLink size={13}/></Link>}
+              <button type="button" className={cn(dangerButton,'rf-item-delete min-h-11 whitespace-nowrap px-4',remove.isPending&&remove.variables?.id===row.id&&'disabled:opacity-100 disabled:cursor-wait')} disabled={remove.isPending||decision.isPending||Boolean(query.error)} aria-busy={remove.isPending&&remove.variables?.id===row.id} aria-label={remove.isPending&&remove.variables?.id===row.id?'Deleting request':'Delete request'} onClick={()=>remove.mutate({direction,id:row.id})}>{remove.isPending&&remove.variables?.id===row.id?<RabbitBusy danger />:<Trash2 size={15}/>} <span className="rf-action-label">{remove.isPending&&remove.variables?.id===row.id?'Deleting…':'Delete'}</span></button></>}/>;
+
         })}
       </ul>
+      <InvitePagination pagination={requestedPagination} noun="requests"/>
       {!visible.length&&<div className={cn(card,'border-dashed px-5 py-8 text-center')}><span className={cn(iconBox,'mx-auto h-12 w-12')}><InvitationIcon size={21} className={READ_ICON_TONE}/></span><h3 className="mt-3 text-sm font-bold">{items.length?'No matching requests':incoming?'No incoming requests':'No join requests sent'}</h3><p className={cn('mt-1 text-xs',muted)}>{items.length?'Try another search or filter.':incoming?'Requests from students will appear here.':'Use a project code to request access.'}</p>{items.length>0&&<button type="button" className={cn(secondaryButton,'mt-3')} onClick={clear}>Clear filters</button>}</div>}
     </>}
   </section>;
@@ -755,6 +892,7 @@ export default function InvitationsPage() {
   const [inboxMode,setInboxMode] = useState(() => new URLSearchParams(location.search).get('tab') === 'requested' ? 'requested' : 'received');
   useEffect(() => { if (new URLSearchParams(location.search).get('tab') === 'requested') setInboxMode('requested'); }, [location.search, location.key]);
   const pageRef = useRef(null);
+  const [view,onView] = useInvitationView();
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -863,8 +1001,7 @@ export default function InvitationsPage() {
       queryClient.invalidateQueries({ queryKey:['sent-project-invitations',user.id], exact:true }, { cancelRefetch:false });
     }
   },[user?.id,notificationQuery.data,queryClient]);
-  const unreadCount = Array.isArray(notificationQuery.data?.notifications)
-    ? notificationQuery.data.notifications.filter(item => !item.is_read).length : 0;
+
 
   // Refresh invitation data only when an incoming actionable notification is
   // new or its status/expiry changed; unrelated notifications and read flags
@@ -1025,6 +1162,7 @@ export default function InvitationsPage() {
       return matchesStatus && matchesSearch;
     });
   }, [invitations, activeFilter, search, notificationQuery.dataUpdatedAt]);
+  const receivedPagination = useInvitePagination(filteredInvitations.length,JSON.stringify([user?.id,inboxMode,activeFilter,search.trim().toLowerCase()]));
 
   const isResponding =
     acceptMutation.isPending ||
@@ -1042,12 +1180,15 @@ export default function InvitationsPage() {
     { id: 'cancelled', label: 'Cancelled', count: counts.cancelled, icon: X, tone: 'red' },
   ];
 
+  const pageLoading = inboxMode === 'received' ? isLoading : inboxMode === 'sent' ? sentQuery.isLoading : joinRequests.query.isLoading;
+
   const activeFilterOption =
     filterOptions.find((opt) => opt.id === activeFilter) || filterOptions[0];
 
   return (
     <div
       ref={pageRef}
+      data-loading={pageLoading}
       className="invitations-page w-full min-w-0 space-y-3.5 pb-6 text-zinc-950 dark:text-white sm:space-y-5 sm:pb-10"
     >
       <style>{layoutStyles}</style>
@@ -1056,7 +1197,7 @@ export default function InvitationsPage() {
         <StudentGroupBreadcrumb items={[{ label: 'Invitations', icon: InvitationIcon }]} />
       </div>
 
-      {!(inboxMode === 'received' && isLoading) && <>
+      {!pageLoading && <>
       {/* Header Section */}
       <section className={cn(card, 'min-h-[80px] px-4 py-3.5 sm:px-5')}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -1090,12 +1231,7 @@ export default function InvitationsPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
-            <Link to="/app/notifications" aria-label={unreadCount ? unreadCount + ' unread notifications' : 'Open notifications'}
-              className={cn(secondaryButton, 'relative col-span-2 min-h-11 w-full sm:w-auto')}>
-              <Bell size={17} className={unreadCount ? ICON_TONE.red : READ_ICON_TONE} />
-              <span>Notifications</span>
-              {unreadCount > 0 && <span aria-hidden="true" className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold tabular-nums text-white dark:bg-red-500">{formatCount(unreadCount)}</span>}
-            </Link>
+
             <button
               type="button"
               onClick={refresh}
@@ -1103,7 +1239,7 @@ export default function InvitationsPage() {
               aria-busy={refreshing}
               className={cn(secondaryButton, 'min-h-11 w-full whitespace-nowrap px-3.5 sm:w-auto sm:min-w-[145px]', refreshing && 'disabled:opacity-100 disabled:cursor-wait', inboxMode==='requested' && 'col-span-2')}
             >
-              <RefreshGlyph busy={refreshing} colored />
+              <RefreshGlyph busy={refreshing} />
               <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
             </button>
 
@@ -1152,8 +1288,8 @@ export default function InvitationsPage() {
         </div>
       </div>
       </>}
-      {inboxMode==='requested' ? <RequestedPanel requests={joinRequests} refresh={refresh} fetching={refreshing} initialDirection={new URLSearchParams(location.search).get('direction')}/> : inboxMode==='sent' ? <>
-        <SentInvitationsPanel items={sentInvitations} loading={sentQuery.isLoading} error={sentQuery.error} onRefresh={refresh} fetching={refreshing} onDelete={deleteSent} deleting={clearSentMutation.isPending} deletingProjectId={clearSentMutation.variables?.projectId}/>
+      {inboxMode==='requested' ? <RequestedPanel requests={joinRequests} refresh={refresh} fetching={refreshing} initialDirection={new URLSearchParams(location.search).get('direction')} view={view} onView={onView}/> : inboxMode==='sent' ? <>
+        <SentInvitationsPanel items={sentInvitations} loading={sentQuery.isLoading} error={sentQuery.error} onRefresh={refresh} fetching={refreshing} onDelete={deleteSent} deleting={clearSentMutation.isPending} deletingProjectId={clearSentMutation.variables?.projectId} view={view} onView={onView}/>
       </> : <>
       {!isLoading && <InboxMetricStrip label="Invitation summary" selected={activeFilter} onSelect={(id) => {
         setActiveFilter(id);
@@ -1228,7 +1364,7 @@ export default function InvitationsPage() {
             disabled={isFetching}
             className={cn(secondaryButton, 'mt-5')}
           >
-            <RefreshGlyph busy={refreshing} colored />
+            <RefreshGlyph busy={refreshing} />
             <span>Check again</span>
           </button>
         </section>
@@ -1277,6 +1413,7 @@ export default function InvitationsPage() {
                   )}
                 />
               </button>
+              <InviteViewSwitch view={view} onView={onView}/>
             </div>
 
             {activeFilter !== 'all' && (
@@ -1299,7 +1436,7 @@ export default function InvitationsPage() {
 
             {filterDrawerOpen && (
               <div id="invitations-filter-panel" role="group" aria-label="Filter by status"
-                className="invitation-filter-popup absolute right-3 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4">
+                className="invitation-filter-popup absolute right-3 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4 md:right-[7rem] lg:right-[10rem]">
                 <div className="mb-1 flex items-center justify-between px-2">
                   <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Filter by status</span>
                   <button type="button" onClick={() => setFilterDrawerOpen(false)} aria-label="Close filter options" className="inline-flex h-8 w-8 items-center justify-center text-zinc-500 dark:text-zinc-400"><X size={14}/></button>
@@ -1310,7 +1447,7 @@ export default function InvitationsPage() {
                     const OptionIcon = option.icon;
                     return <button key={option.id} type="button" aria-pressed={selected}
                       onClick={() => {setActiveFilter(option.id);setFilterDrawerOpen(false);}}
-                      className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-xs font-medium sm:min-h-9',
+                      className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-sm font-medium sm:min-h-10',
                         selected ? 'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white' : 'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}>
                       <OptionIcon size={16} className={option.count ? ICON_TONE[option.tone] : READ_ICON_TONE}/>
                       <span className="flex-1">{option.label}</span>
@@ -1374,13 +1511,14 @@ export default function InvitationsPage() {
                 }}
                 className={cn(secondaryButton, 'mt-4 min-h-9 text-xs')}
               >
-                <RefreshCw size={14} />
+                <X size={14} />
                 <span>Clear filters</span>
               </button>
             </div>
           ) : (
+            <>
             <ul className="space-y-3 sm:space-y-3.5">
-              {filteredInvitations.map((invitation) => {
+              {filteredInvitations.slice(0,receivedPagination.limit).map((invitation) => {
                 const currentStatus = effectiveInvitationStatus(invitation);
                 const isPending = currentStatus === 'pending';
                 const status = getInvitationStatus(currentStatus);
@@ -1401,40 +1539,12 @@ export default function InvitationsPage() {
                 const mainIconClass = getStatusIconClass(isPending, 'amber');
                 const statusIconClass = ICON_TONE[status.tone] || READ_ICON_TONE;
 
-                return (
-                  <li
-                    key={invitation.id}
-                    className={cn(
-                      card,
-                      'relative min-w-0 p-3.5 transition-colors sm:p-4',
-                      isPending ? 'border-amber-200/90 dark:border-amber-400/25' : 'hover:border-zinc-300 dark:hover:border-zinc-600',
-                    )}
-                  >
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
-                        <InvitationIcon size={18} className={mainIconClass} />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                          <div className="min-w-0">
-                            <h3
-                              className={cn(
-                                'break-words text-sm leading-6 text-zinc-950 dark:text-white sm:text-base',
-                                isPending ? 'font-bold' : 'font-semibold',
-                              )}
-                            >
-                              {invitation.project?.title || 'Untitled project'}
-                            </h3>
-                          </div>
-
-                          <span className={cn('inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', BADGE_TONE[status.tone] || BADGE_TONE.slate)}>
-                            <StatusIcon size={13} className={statusIconClass} />
-                            <span>{status.label}</span>
-                          </span>
-                        </div>
-
-                        <dl className="mt-2 min-w-0 divide-y divide-zinc-100 border-y border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+                return <InvitationEntry key={invitation.id} view={view}
+                  title={invitation.project?.title || 'Untitled project'}
+                  subtitle={'Invited by '+inviterName}
+                  tone={status.tone} date={invitation.created_at ? formatDate(invitation.created_at) : null}
+                  badge={<span className={cn('inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', BADGE_TONE[status.tone] || BADGE_TONE.slate)}><StatusIcon size={13} className={statusIconClass}/>{status.label}</span>}
+                  details={<><dl className="min-w-0 divide-y divide-zinc-200/70 dark:divide-zinc-800">
                           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2 py-2 text-xs sm:text-sm">
                             <dt className={cn('flex min-w-0 items-center gap-2', muted)}><UserRound size={15} className={invitation.inviter?.full_name ? ICON_TONE.sky : READ_ICON_TONE}/>Invited by</dt>
                             <dd className="min-w-0 break-words text-right font-semibold text-zinc-800 dark:text-zinc-200">{inviterName}</dd>
@@ -1453,7 +1563,7 @@ export default function InvitationsPage() {
 
                         {/* Message */}
                         {invitation.message && (
-                          <div className="mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/90 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
+                          <div className="mt-3 rounded-[22px] bg-white p-3 dark:bg-zinc-900/60">
                             <div className="flex items-center gap-2">
                               <MessageSquareText
                                 size={15}
@@ -1499,36 +1609,30 @@ export default function InvitationsPage() {
 
                         {currentStatus === 'expired' && (
                           <p className={cn('mt-3 flex items-center gap-2 text-xs', muted)}><CalendarDays size={14} className={ICON_TONE.amber}/>This invitation has expired.</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="inbox-item-actions mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800"
-                      data-action-count={isPending ? 2 : (currentStatus === 'accepted' && invitation.project?.id ? 1 : 0)}>
-                          {isPending && (
+                        )}</>}
+                  actions={<>{isPending && (
                             <>
                               <button
                                 type="button"
-                                disabled={isResponding}
+                                disabled={isResponding} aria-busy={isAccepting}
                                 onClick={() => acceptMutation.mutate(invitation.id)}
-                                className={cn(buttonBase, 'min-h-10 border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300', isAccepting && 'disabled:opacity-100 disabled:cursor-wait')}
+                                className={cn(successButton, 'min-h-11 px-4 py-1.5', isAccepting && 'disabled:opacity-100 disabled:cursor-wait')}
                               >
                                 {isAccepting ? (
-                                  <RabbitBusy />
+                                  <RabbitBusy success />
                                 ) : (
                                   <Check size={14} />
                                 )}
                                 <span>
-                                  {isAccepting ? 'Accepting...' : 'Accept invitation'}
+                                  {isAccepting ? 'Accepting...' : 'Accept'}
                                 </span>
                               </button>
 
                               <button
                                 type="button"
-                                disabled={isResponding}
+                                disabled={isResponding} aria-busy={isDeclining}
                                 onClick={() => declineMutation.mutate(invitation.id)}
-                                className={cn(dangerButton, 'min-h-10 px-4 py-1.5 text-xs', isDeclining && 'disabled:opacity-100 disabled:cursor-wait')}
+                                className={cn(dangerButton, 'min-h-11 px-4 py-1.5', isDeclining && 'disabled:opacity-100 disabled:cursor-wait')}
                               >
                                 {isDeclining ? (
                                   <RabbitBusy danger />
@@ -1543,7 +1647,7 @@ export default function InvitationsPage() {
                           {currentStatus === 'accepted' && invitation.project?.id && (
                             <Link
                               to={`/app/projects/${invitation.project.id}`}
-                              className={cn(primaryButton, 'min-h-9 px-4 py-1.5 text-xs')}
+                              className={cn(primaryButton, 'min-h-11 px-4 py-1.5')}
                             >
                               <span>Open project</span>
                               <ExternalLink size={13} />
@@ -1553,24 +1657,25 @@ export default function InvitationsPage() {
                           <button
                             type="button"
                             disabled={isResponding || !invitation.id}
-                            aria-busy={isDeletingItem}
+                            aria-busy={isDeletingItem} aria-label={isDeletingItem ? "Deleting invitation" : "Delete invitation"}
                             onClick={() =>
                               clearInboxMutation.mutate({ id: invitation.id })
                             }
-                            className={cn(dangerButton, 'inbox-delete min-h-11 px-4 py-2 text-xs sm:text-sm sm:min-w-[104px]',isDeletingItem && 'disabled:opacity-100 disabled:cursor-wait')}
+                            className={cn(dangerButton, 'rf-item-delete min-h-11 px-4',isDeletingItem && 'disabled:opacity-100 disabled:cursor-wait')}
                           >
                             {isDeletingItem ? (
                               <RabbitBusy danger />
                             ) : (
                               <Trash2 size={14} className={ICON_TONE.red} />
                             )}
-                            <span>{isDeletingItem ? 'Deleting...' : 'Delete'}</span>
-                          </button>
-                    </div>
-                  </li>
-                );
+                            <span className="rf-action-label">{isDeletingItem ? 'Deleting...' : 'Delete'}</span>
+                          </button></>}
+                />;
+
               })}
             </ul>
+            <InvitePagination pagination={receivedPagination} noun="invitations"/>
+            </>
           )}
         </section>
       )}

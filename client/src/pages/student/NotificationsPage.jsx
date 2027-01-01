@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useProjectJoinRequests, joinRequestEvent, joinRequestStatus } from '../../lib/projectJoinRequests';
@@ -53,10 +54,6 @@ const layoutStyles = `
     --rf-notification-image-tone: grayscale(1) contrast(.65) sepia(1) saturate(3.8) hue-rotate(290deg) brightness(1.75);
   }
 
-  html {
-    scroll-behavior: smooth;
-    overscroll-behavior-y: none;
-  }
 
   .notifications-page {
     padding-block-start: 0.35rem;
@@ -65,7 +62,6 @@ const layoutStyles = `
     box-sizing: border-box;
     padding-inline: clamp(0.45rem, 1.2%, 1.25rem);
     overflow-x: clip;
-    overscroll-behavior-y: contain;
     overflow-wrap: break-word;
     word-break: normal;
   }
@@ -155,8 +151,8 @@ const layoutStyles = `
       padding-inline: .55rem;
       gap: .35rem;
     }
-    .notifications-page .inbox-item-actions .inbox-delete,
-    .notifications-page .inbox-item-actions[data-action-count="1"] > :not(.inbox-delete) {
+    .notifications-page .inbox-item-actions[data-action-count="0"] .inbox-delete,
+    .notifications-page .inbox-item-actions[data-action-count="2"] .inbox-delete {
       grid-column: 1 / -1;
     }
   }
@@ -194,6 +190,185 @@ const layoutStyles = `
   }
   .notifications-page .profile-field-with-icon {
     padding-inline-start: 2.75rem;
+  }
+  .notifications-page .rf-refresh-rabbit[data-running="false"] .rf-running-rabbit-track * {
+    animation-play-state: paused !important;
+  }
+  .notifications-page .rf-refresh-rabbit[data-running="false"] .rf-running-rabbit-speed {
+    visibility: hidden;
+  }
+  .notifications-page .rf-inbox-action {
+    transition: background-color .18s ease, color .18s ease, opacity .18s ease, transform .16s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .notifications-page .rf-inbox-action:active:not(:disabled) { transform: scale(.97); }
+  .notifications-page .rf-inbox-action[aria-busy="true"] { opacity: 1; cursor: wait; }
+  .notifications-page .rf-inbox-item { animation: rfInboxEnter .24s cubic-bezier(.2,.75,.25,1) both; }
+  @keyframes rfInboxEnter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  .notifications-page .rf-inbox-collapse {
+    display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; pointer-events: none;
+    transition: grid-template-rows .32s cubic-bezier(.2,.75,.25,1), opacity .24s ease, visibility 0s linear .32s;
+  }
+  .notifications-page .rf-inbox-collapse[data-open="true"] { grid-template-rows: 1fr; opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  .notifications-page .rf-inbox-collapse > div { min-height: 0; overflow: hidden; }
+  .notifications-page .inbox-filter-popover {
+    animation: none; opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(-5px) scale(.985); transform-origin: top right;
+    transition: opacity .18s ease, transform .22s ease, visibility 0s linear .22s;
+  }
+  .notifications-page .inbox-filter-popover[data-open="true"] {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+    transition-delay: 0s;
+  }
+  @media (max-width: 639px) {
+    .notifications-page .rf-filter-shell { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s cubic-bezier(.2,.75,.25,1); }
+    .notifications-page .rf-filter-shell[data-open="true"] { grid-template-rows: 1fr; }
+    .notifications-page .rf-filter-shell > div { min-height: 0; overflow: hidden; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .notifications-page .rf-inbox-item { animation: none; }
+    .notifications-page :is(.rf-inbox-action, .rf-inbox-collapse, .rf-filter-shell, .inbox-filter-popover) { transition: none !important; transform: none !important; }
+  }
+  /* List mode follows the compact project rows, measured against the available
+     content width rather than the screen width (the app has a collapsible sidebar). */
+  .notifications-page .rf-notification-results { container-type: inline-size; }
+  .notifications-page .rf-notification-collection { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+  .notifications-page .rf-notification-collection[data-view="cards"] { grid-template-columns: minmax(0, 1fr); gap: .85rem; align-items: stretch; }
+  .notifications-page .rf-notification-row {
+    border-radius: 26px;
+    padding: .75rem;
+    min-width: 0;
+  }
+  .notifications-page .rf-notification-change-row {
+    display: grid; grid-template-columns: minmax(0,1fr); gap: .45rem;
+  }
+  .notifications-page .rf-notification-change-values {
+    display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: start; gap: .45rem;
+  }
+  @container (min-width: 560px) {
+    .notifications-page .rf-notification-change-row {
+      grid-template-columns: minmax(100px,140px) minmax(0,1fr); align-items: center; gap: .9rem;
+    }
+    .notifications-page .rf-notification-change-values { max-width: 44rem; gap: .8rem; }
+  }
+  .notifications-page .rf-notification-row-top {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .8rem;
+  }
+  .notifications-page .rf-notification-row-main {
+    display: flex; align-items: center; gap: .7rem; min-width: 0; flex: 1 1 100%;
+  }
+  .notifications-page .rf-notification-row-meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem;
+    flex: 1 1 auto; min-width: 0;
+  }
+  .notifications-page .rf-notification-row-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-left: auto;
+  }
+  .notifications-page .rf-notification-row-actions > :is(button,a) {
+    min-height: 42px; min-width: 42px; padding: .55rem .72rem; gap: .35rem; flex: 0 0 auto;
+  }
+  .notifications-page .rf-notification-row-actions .rf-row-details-button { width: 42px; padding: 0; }
+  .notifications-page .rf-notification-row-actions .rf-row-details-button[aria-expanded="true"] {
+    background: #e4e4e7; color: #3f3f46;
+  }
+  .dark .notifications-page .rf-notification-row-actions .rf-row-details-button[aria-expanded="true"] {
+    background: #3f3f46; color: #fafafa;
+  }
+  .notifications-page .rf-list-icon { width: 44px; height: 44px; }
+  .notifications-page .rf-list-preview { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .notifications-page .rf-notification-row .rf-invitation-description { display: none; }
+  .notifications-page .rf-notification-row .rf-invitation-box {
+    padding: 0; border: 0; background: transparent; margin-top: .5rem;
+  }
+  .notifications-page .rf-notification-row .rf-decision-buttons { margin-top: .5rem; }
+  .notifications-page .rf-view-switch { display: inline-flex; flex: 0 0 auto; gap: .2rem; padding: .2rem; border-radius: 9999px; }
+  .notifications-page .rf-view-switch button { min-height: 37px; min-width: 38px; padding: .35rem .65rem; }
+  @container (min-width: 560px) {
+    .notifications-page .rf-notification-row { padding: .85rem 1rem; border-radius: 30px; }
+    .notifications-page .rf-notification-row-main { flex-basis: 100%; }
+    .notifications-page .rf-notification-row-meta { padding-left: 3.45rem; }
+    .notifications-page .rf-notification-row .rf-invitation-box,
+    .notifications-page .rf-notification-row > .rf-decision-buttons,
+    .notifications-page .rf-notification-row .rf-row-expanded-content { margin-left: 3.45rem; }
+  }
+  @container (min-width: 1050px) {
+    .notifications-page .rf-notification-row-main { flex: 1 1 250px; }
+    .notifications-page .rf-notification-row-meta { flex: 0 1 auto; padding-left: 0; }
+    .notifications-page .rf-notification-row-actions { flex: 0 0 auto; }
+  }
+  @media (max-width: 639px) {
+    .notifications-page .rf-list-icon { width: 40px; height: 40px; }
+    .notifications-page .rf-notification-row-actions { margin-left: 0; }
+    .notifications-page .rf-notification-row-actions > :is(button,a) { min-height: 44px; min-width: 44px; padding: .45rem .6rem; }
+    .notifications-page .rf-notification-row-meta { flex: 1 1 100%; padding-left: 3.2rem; }
+  }
+  @media (min-width: 640px) {
+    .notifications-page .inbox-filter-popover { right: .75rem; }
+  }
+  @media (min-width: 768px) {
+    .notifications-page .inbox-filter-popover { right: min(11rem, max(.75rem, calc(100% - 18.75rem))); }
+  }
+  @media (max-width: 767px) {
+    .notifications-page .rf-notification-row-actions {
+      flex: 1 1 100%; width: 100%; padding-left: 0; margin-left: 0;
+      gap: .4rem; align-items: stretch;
+    }
+    .notifications-page .rf-notification-row-actions > :is(button,a) {
+      flex: 1 1 auto; min-width: 0; min-height: 44px;
+      padding: .5rem .64rem; font-size: .75rem; line-height: 1.2;
+      gap: .35rem; white-space: normal; text-align: center;
+    }
+    .notifications-page .rf-notification-row-actions .rf-list-action-label {
+      display: inline; min-width: 0; overflow-wrap: anywhere;
+    }
+    .notifications-page .rf-notification-row-actions > :is(.inbox-delete,.rf-row-details-button) {
+      flex: 0 0 44px; width: 44px; min-width: 44px; max-width: 44px; height: 44px; padding: 0;
+    }
+    .notifications-page .rf-notification-row-actions .inbox-delete .rf-list-action-label { display: none; }
+    .notifications-page .rf-notification-row-actions > :is(button,a):not(.inbox-delete):not(.rf-row-details-button) {
+      flex: 1 1 auto; min-width: max-content;
+    }
+    .notifications-page .rf-notification-row .rf-decision-buttons > button {
+      min-height: 44px; min-width: 0; padding-inline: .65rem; white-space: normal;
+    }
+    .notifications-page .rf-view-switch { display: none; }
+    .notifications-page .rf-toolbar { flex-wrap: nowrap; }
+    .notifications-page .rf-toolbar-search { flex: 1 1 0%; min-width: 0; }
+    .notifications-page .rf-toolbar-filter { flex: 0 0 auto; min-height: 44px; }
+  }
+  .notifications-page .rf-card-summary-toggle { display:flex; flex:1 1 0; min-width:0; align-items:flex-start; gap:.75rem; text-align:left; border-radius:18px !important; }
+  .notifications-page .rf-card-preview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+  .notifications-page .rf-notification-card .rf-card-expand { width:44px; min-width:44px; height:44px; padding:0; flex:none; }
+  .notifications-page .rf-notification-card .rf-card-expand[aria-expanded="true"] { background:#e4e4e7; }
+  .dark .notifications-page .rf-notification-card .rf-card-expand[aria-expanded="true"] { background:#3f3f46; }
+  .notifications-page .rf-notification-pagination { display:flex; flex-direction:column; align-items:center; gap:.65rem; padding:.75rem .25rem .25rem; }
+  .notifications-page .rf-notification-pagination-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; }
+  .notifications-page .rf-notification-pagination-actions > button { min-height:44px; min-width:120px; }
+  /* Compact row stays stable; its complete details open in one rounded panel. */
+  .notifications-page .rf-row-summary-toggle { flex:1 1 100%; min-width:0; text-align:left; border-radius:18px !important; }
+  .notifications-page .rf-row-summary-toggle:focus-visible { outline:2px solid #71717a; outline-offset:3px; }
+  .notifications-page .rf-row-summary-title { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; }
+  .notifications-page .rf-list-preview { overflow-wrap:anywhere; }
+  .notifications-page .rf-row-expanded-content { margin-left:0 !important; }
+  .notifications-page .rf-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem 1.1rem; }
+  .notifications-page .rf-detail-value { overflow-wrap:anywhere; }
+  .notifications-page .rf-detail-field-wide { grid-column:1 / -1; }
+  .notifications-page .rf-row-message { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .notifications-page .rf-notification-row-actions .rf-row-details-button { border-radius:9999px; }
+  @container (min-width: 700px) {
+    .notifications-page .rf-detail-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  }
+  @container (min-width: 1050px) {
+    .notifications-page .rf-row-summary-toggle { flex:1 1 250px; }
+    .notifications-page .rf-detail-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  }
+  @media (max-width:360px) {
+    .notifications-page .rf-detail-grid { grid-template-columns:minmax(0,1fr); }
+  }
+  @media (max-width: 360px) {
+    .notifications-page .rf-notification-row-actions > :is(button,a):not(.inbox-delete):not(.rf-row-details-button) {
+      min-width: min(100%, 112px);
+    }
   }
 `;
 
@@ -267,12 +442,13 @@ const ExternalLink = solidIcon('rf-arrow-up-right.png', 'M7.5 5.25a1.25 1.25 0 0
 const FilterIcon = solidIcon('rf-sliders.png', 'M3.75 5.25A1.25 1.25 0 0 1 5 4h14a1.25 1.25 0 0 1 .98 2.02L14.5 13v5.75a1.25 1.25 0 0 1-1.95 1.03l-2.5-1.67A1.25 1.25 0 0 1 9.5 17.07V13L4.02 6.02A1.25 1.25 0 0 1 3.75 5.25Z');
 const FolderOpen = solidIcon('rf-projects.png', 'M5 3.5A2.75 2.75 0 0 0 2.25 6.25v11.5A2.75 2.75 0 0 0 5 20.5h14a2.75 2.75 0 0 0 2.75-2.75V8.75A2.75 2.75 0 0 0 19 6h-6.38l-1.41-1.69A2.25 2.25 0 0 0 9.48 3.5H5Zm3.25 7.25a.9.9 0 0 0 0 1.8h7.5a.9.9 0 1 0 0-1.8h-7.5Zm0 3.75a.9.9 0 0 0 0 1.8h4.5a.9.9 0 1 0 0-1.8h-4.5Z');
 const Inbox = solidIcon('rf-inbox.png', 'M4.75 3.5h14.5A2.25 2.25 0 0 1 21.5 5.75v12.5A2.25 2.25 0 0 1 19.25 20.5H4.75A2.25 2.25 0 0 1 2.5 18.25V5.75A2.25 2.25 0 0 1 4.75 3.5Zm.25 9.5v5.25h14V13h-3.6l-1.2 2.4a1 1 0 0 1-.9.55h-4.2a1 1 0 0 1-.9-.55L8.6 13H5Z');
-const RefreshCw = solidIcon('rf-refresh.png', 'M12 3.25a8.75 8.75 0 0 1 6.72 3.15V4.5a1.1 1.1 0 1 1 2.2 0v4.65c0 .61-.49 1.1-1.1 1.1h-4.65a1.1 1.1 0 1 1 0-2.2h1.94A6.55 6.55 0 1 0 18.4 13.4a1.1 1.1 0 1 1 2.15.46A8.75 8.75 0 1 1 12 3.25Z');
 const Search = solidIcon('rf-search.png', 'M10.75 3a7.75 7.75 0 1 0 4.82 13.82l3.87 3.87a1.3 1.3 0 0 0 1.84-1.84l-3.87-3.87A7.75 7.75 0 0 0 10.75 3Zm0 2.5a5.25 5.25 0 1 1 0 10.5 5.25 5.25 0 0 1 0-10.5Z');
 const ProjectMeetings = solidIcon('rf-project-meetings.png', 'M5 3.5h5a2.4 2.4 0 0 1 1.7.7l1.7 1.7H19a2.75 2.75 0 0 1 2.75 2.75v9.1A2.75 2.75 0 0 1 19 20.5H5a2.75 2.75 0 0 1-2.75-2.75V6.25A2.75 2.75 0 0 1 5 3.5Zm3 6A1.5 1.5 0 0 0 6.5 11v5A1.5 1.5 0 0 0 8 17.5h5a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 13 9.5H8Zm7.5 2.6v2.8l2.8 1.7a.65.65 0 0 0 .95-.56v-5.08a.65.65 0 0 0-.95-.56l-2.8 1.7Z');
 const Trash2 = solidIcon('rf-trash.png', 'M9.5 2.5h5A1.75 1.75 0 0 1 16.25 4.25v.5h3.25a1.1 1.1 0 0 1 0 2.2h-15a1.1 1.1 0 0 1 0-2.2h3.25v-.5A1.75 1.75 0 0 1 9.5 2.5ZM5.75 8.5h12.5l-.78 11.02a2.15 2.15 0 0 1-2.15 1.98H8.68a2.15 2.15 0 0 1-2.15-1.98L5.75 8.5Zm4.25 2.75a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Zm4 0a.9.9 0 0 0-.9.9v5.6a.9.9 0 0 0 1.8 0v-5.6a.9.9 0 0 0-.9-.9Z');
 const InvitationIcon = solidIcon('rf-invitation.png', 'M4.5 4.5h15A2.5 2.5 0 0 1 22 7v2c-3.8 0-3.8 6 0 6v2A2.5 2.5 0 0 1 19.5 19.5h-15A2.5 2.5 0 0 1 2 17v-2c3.8 0 3.8-6 0-6V7a2.5 2.5 0 0 1 2.5-2.5Zm5 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Zm0 5.6c-2.1 0-3.8 1.35-3.8 3.05v.35h7.6v-.35c0-1.7-1.7-3.05-3.8-3.05ZM16.2 9.9a.75.75 0 0 0-.75.75v1.15H14.3a.75.75 0 0 0 0 1.5h1.15v1.15a.75.75 0 0 0 1.5 0V13.3h1.15a.75.75 0 0 0 0-1.5h-1.15v-1.15a.75.75 0 0 0-.75-.75Z');
 const Users = solidIcon('rf-submission-groups.png', 'M9 11.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm7.75 0a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM2.25 18.5c0-3.04 2.91-5.5 6.75-5.5s6.75 2.46 6.75 5.5v.25A1.5 1.5 0 0 1 14.25 20.25h-10.5a1.5 1.5 0 0 1-1.5-1.5v-.25Zm14.58 1.75c.56-.41.92-1.06.92-1.78v-.22c0-1.64-.81-3.11-2.1-4.12.35-.08.72-.13 1.1-.13 2.9 0 5.25 1.94 5.25 4.33v.42a1.5 1.5 0 0 1-1.5 1.5h-3.67Z');
+const ListViewIcon = solidIcon('rf-view-list.png', 'M2 5h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7zm-5 6h3v3H2zm5 0h15v3H7z');
+const CardViewIcon = solidIcon('rf-view-grid.png', 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z');
 const X = solidIcon('rf-close.png', 'M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.94-3.94a1.3 1.3 0 1 1 1.84 1.84L13.84 12l3.94 3.94a1.3 1.3 0 1 1-1.84 1.84L12 13.84l-3.94 3.94a1.3 1.3 0 1 1-1.84-1.84L10.16 12 6.22 8.06a1.3 1.3 0 0 1 0-1.84Z');
 
 /* -------------------------------------------------------
@@ -316,22 +492,20 @@ const BADGE_TONE = {
 };
 
 const buttonBase =
-  'text-center leading-snug py-2 inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full profile-control px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm';
+  'rf-inbox-action text-center leading-snug py-2 inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full profile-control px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm';
 
-const primaryButton = cn(
+const neutralActionButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324a63] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#577494]',
+  'border-0 bg-zinc-100/90 text-zinc-700 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:px-4',
 );
-
-const secondaryButton = cn(
-  buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:px-4',
-);
-
-const dangerButton = cn(
-  buttonBase,
-  'border-0 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 sm:px-4',
-);
+const refreshButton = neutralActionButton;
+const primaryButton = cn(buttonBase,
+  'border-0 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20 sm:px-4');
+const secondaryButton = neutralActionButton;
+const dangerButton = cn(buttonBase,
+  'border-0 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 sm:px-4');
+const successButton = cn(buttonBase,
+  'border-0 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20 sm:px-4');
 
 /* -------------------------------------------------------
    Helpers
@@ -442,10 +616,13 @@ function getNotificationDestination(item) {
   return { url: '/app/projects/' + encodeURIComponent(item.project_id), label: getNotificationStyle(item).category === 'reviews' ? 'View review' : 'Open project' };
 }
 
-function RefreshGlyph({ busy, colored = false }) {
-  return <span className={cn('inline-flex h-5 w-7 shrink-0 items-center justify-center', colored && 'text-emerald-600 dark:text-emerald-400')} aria-hidden="true">
-    <RunningRabbit size={28} running={busy} eyeColor="currentColor" />
-  </span>;
+function RefreshGlyph({ busy = false }) {
+  return (
+    <span aria-hidden="true" data-running={busy ? 'true' : 'false'}
+      className="rf-refresh-rabbit inline-flex h-5 w-7 shrink-0 items-center justify-center text-zinc-600 dark:text-zinc-300">
+      <RunningRabbit size={26} running={busy} eyeColor="#fafafa" />
+    </span>
+  );
 }
 
 function formatRelativeOrDate(dateValue) {
@@ -490,8 +667,278 @@ function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
   );
 }
 
-function RabbitBusy({ danger = false } = {}) {
-  return <span aria-hidden="true" className={cn("inline-flex h-5 w-7 shrink-0 items-center justify-center", danger ? "text-rose-700 dark:text-rose-300" : "text-zinc-500 dark:text-zinc-300")}><RunningRabbit size={26} running eyeColor="currentColor" /></span>;
+function RabbitBusy({ danger = false, tone = 'slate' } = {}) {
+  return <span aria-hidden="true" className={cn("inline-flex h-5 w-7 shrink-0 items-center justify-center", ICON_TONE[danger ? 'rose' : tone] || ICON_TONE.slate)}><RunningRabbit size={26} running eyeColor="#fafafa" /></span>;
+}
+
+// Use the fields already available in the notification payload, never fetch per card.
+const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+function readable(value) {
+  if (typeof value !== 'string' && typeof value !== 'number') return '';
+  const clean = String(value).trim();
+  return clean && !isUuid(clean) ? clean : '';
+}
+function humanStatus(value) {
+  const text = readable(value);
+  return text ? text.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '';
+}
+function exactTime(value, dateOnly = false) {
+  if (!value || !Number.isFinite(Date.parse(value))) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return formatDate(value);
+  return new Intl.DateTimeFormat(undefined, dateOnly ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
+function getNotificationDetails(item, joinRow, userId) {
+  const m = item.metadata || {};
+  const category = getNotificationStyle(item).category;
+  const rows = [];
+  const add = (label, ...values) => {
+    const value = values.map(readable).find(Boolean);
+    if (value) rows.push({label, value});
+  };
+  add('Updated by', m.actor_name, m.faculty_name, m.sender_name, m.inviter_name, m.actor?.full_name);
+  add('Project', m.project_title, m.project_name, m.project?.title, joinRow?.project?.title);
+  add('Project code', m.project_code, m.project?.project_code, joinRow?.project?.project_code);
+  add('Team member', m.member_name, m.member_full_name, m.member?.full_name, m.removed_member_name, m.added_member_name);
+  add('Role', humanStatus(m.member_role || m.role));
+  add('Task', m.task_title, m.task_name, m.task?.title, category === 'tasks' && !/^(milestone|module)_/.test(String(m.event || '')) ? m.item_title : '');
+  add('Group', m.group_name, m.group_title, m.submission_group_name);
+  add('Milestone', m.milestone_title, m.milestone_name, category === 'tasks' && String(m.event || '').startsWith('milestone_') ? m.item_title : '');
+  add('Module', m.module_title, m.module_name, category === 'tasks' && String(m.event || '').startsWith('module_') ? m.item_title : '');
+  add('Meeting', m.meeting_title, m.meeting_name);
+  add('Requested by', m.requester_name, m.student_name, joinRow?.requester?.full_name, joinRow?.student?.full_name);
+  add('Project owner', m.owner_name, joinRow?.owner?.full_name);
+  if (category !== 'invitations' || readable(m.inviter_name) !== rows.find(row=>row.label==='Updated by')?.value) add('Invited by', m.inviter_name, m.inviter?.full_name);
+  add('Invitee', m.invitee_name, m.invitee?.full_name);
+  add('Responded on', exactTime(m.responded_at || joinRow?.responded_at));
+  add('Requested on', exactTime(joinRow?.created_at || m.requested_at));
+  add('Assigned to', m.assignee_name, m.assigned_to_name, m.new_assignee_name, m.assigned_to && String(m.assigned_to) === String(userId) ? 'You' : '');
+  add('Deadline', exactTime(m.due_date || m.deadline || m.submission_deadline));
+  add('Meeting time', exactTime(m.scheduled_at || m.starts_at || m.start_time));
+  add('Expires', exactTime(m.expires_at));
+  add('Previous meeting time', exactTime(m.previous_scheduled_at || m.old_scheduled_at));
+  add('Meeting end', exactTime(m.ends_at || m.end_time));
+  add('Location', m.meeting_location, m.location, m.venue);
+  add('Feedback', m.feedback, m.review_feedback, m.remarks);
+  add('Reason', m.reason, m.rejection_reason, m.cancellation_reason);
+  add('Revision', m.revision);
+  add('Priority', humanStatus(m.priority));
+  add('Status', humanStatus(category === 'invitations' ? getInvitationStatus(item) : category === 'join-requests' ? joinRequestStatus(item) : m.status || m.decision));
+  const changes = [];
+  const fields = {status:'Status', priority:'Priority', due_date:'Deadline', planned_date:'Planned date', title:'Title', description:'Description', estimated_effort:'Estimated effort', actual_effort:'Actual effort', assigned_to:'Assignee'};
+  for (const [key,label] of Object.entries(fields)) {
+    const change = m.changes?.[key];
+    if (!change || typeof change !== 'object' || !('from' in change) || !('to' in change)) continue;
+    const value = (raw, before) => {
+      if (key === 'assigned_to') {
+        if (raw == null || raw === '') return 'Unassigned';
+        const named = before
+          ? [m.previous_assignee_name, m.old_assignee_name, m.previous_assignee?.full_name, change.from_name, change.old_name]
+          : [m.new_assignee_name, m.assignee_name, m.assigned_to_name, m.new_assignee?.full_name, change.to_name, change.new_name];
+        return (userId && String(raw) === String(userId) ? 'You' : '')
+          || named.map(readable).find(Boolean)
+          || (m.actor_id && String(raw) === String(m.actor_id) ? readable(m.actor_name) : '')
+          || readable(raw?.full_name || raw?.name || raw) || 'Team member';
+      }
+      if (raw == null || raw === '') return 'Not set';
+      if (key === 'due_date' || key === 'planned_date') return exactTime(raw) || readable(raw);
+      return key === 'status' || key === 'priority' ? humanStatus(raw) : readable(raw);
+    };
+    const before = value(change.from,true), after = value(change.to,false);
+    if (key === 'assigned_to' && before === 'Team member' && after === 'Team member') {
+      if (JSON.stringify(change.from) !== JSON.stringify(change.to)) changes.push({label,summary:'Reassigned to another team member',note:'Member names not included in this notification'});
+    } else if (before && after && (before !== after || (key === 'assigned_to' && JSON.stringify(change.from) !== JSON.stringify(change.to)))) {
+      changes.push({label,before,after});
+    }
+  }
+  if (!changes.some(c => c.label === 'Assignee') && (readable(m.previous_assignee_name) || readable(m.new_assignee_name))) {
+    const before = readable(m.previous_assignee_name), after = readable(m.new_assignee_name);
+    if (before && after && before !== after) changes.push({label:'Assignee',before,after});
+  }
+  if (!changes.some(c => c.label === 'Status') && readable(m.status_before) && readable(m.status_after) && m.status_before !== m.status_after) {
+    changes.push({label:'Status',before:humanStatus(m.status_before),after:humanStatus(m.status_after)});
+  }
+  return {rows, changes, received:exactTime(item.created_at)};
+}
+
+function AnimatedNotifications({ children, view }) {
+  const ref = useRef(null);
+  const previous = useRef(new Map());
+  useLayoutEffect(() => {
+    const nodes = Array.from(ref.current?.children || []);
+    const next = new Map(nodes.map(node=>[node.dataset.notificationId,{x:node.offsetLeft,y:node.offsetTop}]));
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const node of nodes) {
+        const old = previous.current.get(node.dataset.notificationId);
+        const current = next.get(node.dataset.notificationId);
+        const dx = old ? old.x-current.x : 0, dy = old ? old.y-current.y : 0;
+        if ((dx || dy) && typeof node.animate === 'function') node.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate(0,0)'}],{duration:230,easing:'cubic-bezier(.2,.75,.25,1)'});
+      }
+    }
+    previous.current = next;
+  });
+  return <ul ref={ref} data-view={view} className="rf-notification-collection relative">{children}</ul>;
+}
+function changeTone(label, value) {
+  if (label !== 'Status' && label !== 'Priority') return BADGE_TONE.sky;
+  const v = String(value).toLowerCase();
+  if (['completed','done','approved','accepted','active'].includes(v)) return BADGE_TONE.emerald;
+  if (['blocked','rejected','declined','cancelled','expired','urgent'].includes(v)) return BADGE_TONE.rose;
+  if (['pending','planned','high','waiting','changes requested'].includes(v)) return BADGE_TONE.amber;
+  if (['in progress','medium'].includes(v)) return BADGE_TONE.sky;
+  return BADGE_TONE.slate;
+}
+function NotificationDetails({ item, joinRow, userId, allDetails = false }) {
+  const {rows, changes, received} = getNotificationDetails(item, joinRow, userId);
+  const [open,setOpen] = useState(false);
+  const id = useId();
+  const visible = allDetails ? rows : rows.slice(0, 4);
+  const remaining = allDetails ? [] : rows.slice(4);
+  if (!rows.length && !changes.length && !received) return null;
+  const content = (list) => list.map(({label,value}) => <div key={label} className={cn("min-w-0 rounded-2xl bg-white/90 px-3 py-2.5 dark:bg-zinc-900/60",String(value).length>90&&"rf-detail-field-wide")}>
+    <dt className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</dt>
+    <dd className="rf-detail-value mt-1 whitespace-pre-wrap break-words text-sm font-semibold leading-5 text-zinc-800 dark:text-zinc-200">{value}</dd>
+  </div>);
+  return <div className="rf-notification-detail-panel mt-3 min-w-0 rounded-[24px] border border-zinc-100 bg-zinc-50/80 p-3 dark:border-zinc-800 dark:bg-zinc-800/40 sm:p-4">
+    {visible.length > 0 && <dl className="rf-detail-grid">{content(visible)}</dl>}
+    {changes.length > 0 && <div className={cn('min-w-0', visible.length && 'mt-3 border-t border-zinc-200/70 pt-3 dark:border-zinc-700/60')}>
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200"><Activity size={14} className={ICON_TONE.sky} /> Changes <span className="ml-0.5 rounded-full bg-zinc-200/70 px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">{changes.length}</span></p>
+      <div className="grid gap-2">
+        {changes.map(({label,before,after,summary,note}) => <div key={label} className="rf-notification-change-row min-w-0 rounded-[16px] bg-white px-3 py-2.5 dark:bg-zinc-900/70">
+          <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 sm:text-sm">{label}</span>
+          {summary ? <div className="min-w-0">
+            <p className="break-words text-xs font-medium text-sky-700 dark:text-sky-300 sm:text-sm">{summary}</p>
+            {note && <p className="mt-0.5 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">{note}</p>}
+          </div> : <div className="rf-notification-change-values min-w-0">
+            <div className="min-w-0">
+              <p className="mb-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">Previous</p>
+              <p className="min-w-0 whitespace-pre-wrap break-words rounded-xl bg-zinc-100 px-2.5 py-1.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 sm:text-sm">{before}</p>
+            </div>
+            <span aria-label="changed to" className="self-center pt-3 text-sm text-zinc-400">→</span>
+            <div className="min-w-0">
+              <p className="mb-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">Updated</p>
+              <p className={cn('min-w-0 whitespace-pre-wrap break-words rounded-xl px-2.5 py-1.5 text-xs font-medium sm:text-sm',changeTone(label,after))}>{after}</p>
+            </div>
+          </div>}
+        </div>)}
+      </div>
+    </div>}
+    {allDetails && received && <div className={cn("flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300",(visible.length>0||changes.length>0)&&"mt-3 border-t border-zinc-200/70 pt-3 dark:border-zinc-700/60")}><Clock size={14} className={ICON_TONE.sky}/><span>Received on: <strong className="font-semibold text-zinc-800 dark:text-zinc-100">{received}</strong></span></div>}
+    {!allDetails && (remaining.length > 0 || received) && <>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}
+        className={cn(secondaryButton, 'min-h-8 gap-1.5 px-3 py-1 text-xs', (visible.length > 0 || changes.length > 0) && 'mt-2.5')}>
+        {open ? 'Less details' : 'More details'} <ChevronDown size={13} className={cn('transition-transform duration-200',open && 'rotate-180')} />
+      </button>
+      <div id={id} className="rf-inbox-collapse" data-open={open} aria-hidden={!open}><div ref={el=>{if(el)el.inert=!open;}}>
+        <dl className="rf-detail-grid mt-2 border-t border-zinc-200/70 pt-2.5 dark:border-zinc-700/60">
+          {content(remaining)}
+          {received && content([{label:'Received on',value:received}])}
+        </dl>
+      </div></div>
+    </>}
+  </div>;
+}
+
+function NotificationViewSwitch({ view, onChange }) {
+  return <div role="group" aria-label="Notification view" className="rf-view-switch border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/70">
+    {[['list',ListViewIcon,'List view','List'],['cards',CardViewIcon,'Card view','Cards']].map(([value,Icon,label,short])=>
+      <button key={value} type="button" title={label} aria-label={label} aria-pressed={view===value} onClick={()=>onChange(value)}
+        className={cn('rf-inbox-action inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',view===value?'bg-zinc-200 text-zinc-950 dark:bg-zinc-600 dark:text-white':'text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-700')}>
+        <Icon size={15} className={view===value?ICON_TONE.slate:READ_ICON_TONE}/><span className="hidden md:inline">{short}</span>
+      </button>
+    )}
+  </div>;
+}
+
+function CompactNotification({ item, style, unread, actions, decisions, joinRow, userId }) {
+  const [expanded,setExpanded] = useState(false);
+  const detailsId = useId();
+  const title = item.title || style.label;
+  const NotificationIcon = style.icon;
+  const toggle = () => setExpanded(v=>!v);
+  return <li data-notification-id={item.id} data-expanded={expanded?'true':'false'} className={cn('rf-inbox-item rf-notification-row min-w-0 bg-white dark:bg-zinc-900',unread && 'ring-1 ring-inset ring-indigo-200/70 dark:ring-indigo-400/20')}>
+    <div className="rf-notification-row-top">
+      <button type="button" aria-expanded={expanded} aria-controls={detailsId} aria-label={(expanded?'Collapse ':'Expand ')+title} onClick={toggle} className="rf-notification-row-main rf-row-summary-toggle">
+        <span className={cn('rf-list-icon inline-flex shrink-0 items-center justify-center rounded-full',BADGE_TONE[style.tone] || BADGE_TONE.slate)}>
+          <NotificationIcon size={19} className={ICON_TONE[style.tone] || ICON_TONE.slate}/>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-start gap-1.5 text-sm font-semibold leading-5 text-zinc-950 dark:text-white sm:text-base">
+            {unread && <span aria-label="Unread" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500"/>}
+            <span className="rf-row-summary-title min-w-0">{title}</span>
+          </span>
+          {item.message && <span title={item.message} className="rf-list-preview mt-0.5 block text-xs leading-5 text-zinc-500 dark:text-zinc-400 sm:text-sm">{item.message}</span>}
+        </span>
+      </button>
+      <div className="rf-notification-row-meta">
+        <span className={cn('inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-4 sm:text-xs',BADGE_TONE[style.tone] || BADGE_TONE.slate)}>
+          <NotificationIcon size={12} className={ICON_TONE[style.tone] || ICON_TONE.slate}/>{style.label}
+        </span>
+        <span title={exactTime(item.created_at)||formatDate(item.created_at)} className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs',muted)}>
+          <Clock size={13} className={READ_ICON_TONE}/>{formatRelativeOrDate(item.created_at)}
+        </span>
+      </div>
+      <div className="rf-notification-row-actions">
+        {actions}
+        <button type="button" aria-label={expanded?'Hide notification details':'Show notification details'} title={expanded?'Hide details':'Show details'} aria-expanded={expanded} aria-controls={detailsId}
+          onClick={toggle} className={cn(secondaryButton,'rf-row-details-button shrink-0')}>
+          <ChevronDown size={17} className={cn('transition-transform duration-300',expanded && 'rotate-180')}/>
+        </button>
+      </div>
+    </div>
+    {decisions}
+    <div id={detailsId} className="rf-inbox-collapse" data-open={expanded} aria-hidden={!expanded}>
+      <div ref={el=>{if(el)el.inert=!expanded;}}>
+        <div className="rf-row-expanded-content mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <h4 className="rf-detail-value text-sm font-semibold leading-5 text-zinc-900 dark:text-zinc-100">{title}</h4>
+          {item.message && <p className="rf-row-message mt-1 text-sm leading-6 text-zinc-700 dark:text-zinc-200">{item.message}</p>}
+          <NotificationDetails item={item} joinRow={joinRow} userId={userId} allDetails/>
+        </div>
+      </div>
+    </div>
+  </li>;
+}
+
+const NOTIFICATION_BATCH_SIZE = 10;
+const NOTIFICATION_REVEAL_MS = 300;
+
+function ExpandableNotificationCard({ item, style, unread, actions, decisions, joinRow, userId }) {
+  const [expanded,setExpanded] = useState(false);
+  const detailsId = useId();
+  const title = item.title || style.label;
+  const NotificationIcon = style.icon;
+  const toggle = () => setExpanded(v=>!v);
+  return <li data-notification-id={item.id} className={cn(card,'rf-inbox-item rf-notification-card relative w-full min-w-0 p-4 sm:p-5',unread&&'border-indigo-200/90 dark:border-indigo-400/25')}>
+    <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+      <button type="button" aria-expanded={expanded} aria-controls={detailsId} aria-label={(expanded?'Collapse ':'Expand ')+title} onClick={toggle} className="rf-card-summary-toggle">
+        <span className={cn('inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full',BADGE_TONE[style.tone]||BADGE_TONE.slate)}>
+          <NotificationIcon size={19} className={ICON_TONE[style.tone]||ICON_TONE.slate}/>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
+            <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',BADGE_TONE[style.tone]||BADGE_TONE.slate)}>{style.label}</span>
+            {unread&&<span className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-300"><Circle size={6} className={ICON_TONE.violet}/>Unread</span>}
+          </span>
+          <span className="rf-row-summary-title block text-base font-semibold leading-6 text-zinc-950 dark:text-white">{title}</span>
+          {item.message&&<span className={cn('rf-card-preview mt-1 block text-sm leading-6',muted)}>{item.message}</span>}
+          <span title={exactTime(item.created_at)||formatDate(item.created_at)} className={cn('mt-2 inline-flex items-center gap-1.5 text-xs',muted)}><Clock size={13} className={READ_ICON_TONE}/>{formatRelativeOrDate(item.created_at)}</span>
+        </span>
+      </button>
+      <button type="button" aria-expanded={expanded} aria-controls={detailsId} aria-label={expanded?'Hide notification details':'Show notification details'} title={expanded?'Hide details':'Show details'} onClick={toggle} className={cn(secondaryButton,'rf-card-expand')}>
+        <ChevronDown size={17} className={cn('transition-transform duration-300',expanded&&'rotate-180')}/>
+      </button>
+    </div>
+    <div id={detailsId} className="rf-inbox-collapse" data-open={expanded} aria-hidden={!expanded}>
+      <div ref={el=>{if(el)el.inert=!expanded;}}>
+        <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <h4 className="rf-detail-value text-sm font-semibold text-zinc-900 dark:text-zinc-100">{title}</h4>
+          {item.message&&<p className="rf-row-message mt-1 text-sm leading-6 text-zinc-700 dark:text-zinc-200">{item.message}</p>}
+          <NotificationDetails item={item} joinRow={joinRow} userId={userId} allDetails/>
+        </div>
+      </div>
+    </div>
+    {decisions}
+    <div className="rf-notification-row-actions mt-3 !ml-0 border-t border-zinc-100 pt-3 dark:border-zinc-800">{actions}</div>
+  </li>;
 }
 
 function NotificationSkeleton() {
@@ -535,6 +982,23 @@ export default function NotificationsPage() {
 
   const [deletingItemId, setDeletingItemId] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
+  // Mobile uses compact list permanently; keep desktop preference separately.
+  const [desktopViewMode,setDesktopViewMode] = useState('list');
+  const [isMobileView,setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  );
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsMobileView(media.matches);
+    update();
+    if (media.addEventListener) {
+      media.addEventListener('change', update);
+      return () => media.removeEventListener('change', update);
+    }
+    media.addListener(update);
+    return () => media.removeListener(update);
+  }, []);
+  const viewMode = isMobileView ? 'list' : desktopViewMode;
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const filterRef = useRef(null);
@@ -567,7 +1031,8 @@ export default function NotificationsPage() {
   );
 
   const requests = useProjectJoinRequests(user?.id, items, items.some(joinRequestEvent));
-  const requestMap = useMemo(() => new Map(requests.received.map(row => [row.id,row])), [requests.received]);
+  const requestMap = useMemo(() => new Map(requests.received.map(row => [String(row.id),row])), [requests.received]);
+  const requestDetailsMap = useMemo(() => new Map([...(requests.sent || []), ...(requests.received || [])].map(row => [String(row.id),row])), [requests.sent, requests.received]);
   const unreadCount = useMemo(
     () => items.filter((item) => !item.is_read).length,
     [items],
@@ -594,15 +1059,64 @@ export default function NotificationsPage() {
       if (activeFilter === 'project-activity' && !['projects', 'meetings'].includes(style.category)) return false;
       if (!['all', 'unread', 'read', 'project-activity'].includes(activeFilter) && activeFilter !== style.category) return false;
       if (!query) return true;
-      return [item.title, item.message, style.label, item.metadata?.faculty_name, item.metadata?.actor_name]
+      const {rows,changes} = getNotificationDetails(item, requestDetailsMap.get(String(item.metadata?.join_request_id)), user?.id);
+      return [item.title, item.message, style.label, ...rows.map(r=>r.value), ...changes.flatMap(c=>[c.label,c.before,c.after,c.summary,c.note])]
         .some(value => String(value || '').toLowerCase().includes(query));
     });
-  }, [items, activeFilter, searchQuery]);
+  }, [items, activeFilter, searchQuery, requestDetailsMap, user?.id]);
+
+  // Reveal in batches from the existing cached result, without network requests.
+  const [visibleCount,setVisibleCount] = useState(NOTIFICATION_BATCH_SIZE);
+  const [revealing,setRevealing] = useState(false);
+  const revealTimer = useRef(null);
+  const paginationRef = useRef(null);
+  const visibleItems = filteredItems.slice(0,visibleCount);
+  const remainingCount = Math.max(0,filteredItems.length-visibleItems.length);
+  const canShowLess = visibleItems.length > NOTIFICATION_BATCH_SIZE;
+
+  useEffect(() => {
+    setVisibleCount(NOTIFICATION_BATCH_SIZE);
+    setRevealing(false);
+    return () => {
+      if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
+      revealTimer.current = null;
+    };
+  },[activeFilter,searchQuery,user?.id]);
+
+  const showMoreNotifications = () => {
+    if (revealTimer.current !== null || remainingCount === 0) return;
+    setRevealing(true);
+    // Short local reveal transition so the requested rabbit is visible.
+    revealTimer.current = window.setTimeout(() => {
+      revealTimer.current = null;
+      setVisibleCount(count=>count+NOTIFICATION_BATCH_SIZE);
+      setRevealing(false);
+    }, NOTIFICATION_REVEAL_MS);
+  };
+
+  const showLessNotifications = () => {
+    if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
+    revealTimer.current = null;
+    setRevealing(false);
+    setVisibleCount(NOTIFICATION_BATCH_SIZE);
+    window.requestAnimationFrame(()=>{
+      const el = paginationRef.current;
+      if (!el) return;
+      el.querySelector('button')?.focus({preventScroll:true});
+      el.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    });
+  };
 
   const refreshNotifications = async () => {
-    const result = await refetch({ cancelRefetch: false });
-    if (items.some(joinRequestEvent)) await requests.query.refetch({ cancelRefetch: false });
-    return result;
+    try {
+      const result = await refetch({ cancelRefetch: false });
+      const joinResult = items.some(joinRequestEvent) ? await requests.query.refetch({ cancelRefetch: false }) : null;
+      if (result.error || joinResult?.error) throw result.error || joinResult.error;
+      toast.success('Notifications refreshed');
+      return result;
+    } catch (error) {
+      toast.error(error?.message || 'Could not refresh notifications');
+    }
   };
   const refreshing = (isFetching && !isLoading) || (requests.query.isFetching && !requests.query.isLoading);
 
@@ -618,13 +1132,21 @@ export default function NotificationsPage() {
   const markRead = useMutation({
     mutationFn: (id) => api.markNotificationRead(id),
     onMutate: cancelNotificationFetch,
-    onSuccess: (_result, id) => updateNotificationCache(list => list.map(item => item.id === id ? { ...item, is_read: true } : item)),
+    onSuccess: (_result, id) => {
+      updateNotificationCache(list => list.map(item => item.id === id ? { ...item, is_read: true } : item));
+      toast.success('Marked as read');
+    },
+    onError: error => toast.error(error?.message || 'Unable to mark as read'),
   });
 
   const markAllRead = useMutation({
     mutationFn: () => api.markAllNotificationsRead(),
     onMutate: cancelNotificationFetch,
-    onSuccess: () => updateNotificationCache(list => list.map(item => ({ ...item, is_read: true }))),
+    onSuccess: () => {
+      updateNotificationCache(list => list.map(item => ({ ...item, is_read: true })));
+      toast.success('All notifications marked as read');
+    },
+    onError: error => toast.error(error?.message || 'Unable to mark all as read'),
   });
 
   const respondToInvitation = useMutation({
@@ -640,50 +1162,12 @@ export default function NotificationsPage() {
         : api.declineInvitation(invitationId);
     },
 
-    onMutate: async ({ invitationId, accept }) => {
-      await queryClient.cancelQueries({ queryKey: ['notifications'] });
-
-      const previousData = queryClient.getQueryData(['notifications']);
-
-      queryClient.setQueryData(['notifications'], (old) => {
-        if (!old || !Array.isArray(old.notifications)) return old;
-
-        return {
-          ...old,
-          notifications: old.notifications.map((item) => {
-            if (
-              item.type !== 'invitation' ||
-              String(item.metadata?.invitation_id) !== String(invitationId) ||
-              getInvitationStatus(item) !== 'pending'
-            ) {
-              return item;
-            }
-
-            return {
-              ...item,
-              metadata: {
-                ...item.metadata,
-                invitation_status: accept ? 'accepted' : 'declined',
-              },
-            };
-          }),
-        };
-      });
-
-      return { previousData };
-    },
-
-    onError: (_error, variables, context) => {
-      const oldList = context?.previousData?.notifications;
-      if (Array.isArray(oldList)) {
-        const previous = new Map(oldList.filter(item => item.type === 'invitation' &&
-          String(item.metadata?.invitation_id) === String(variables.invitationId)).map(item => [item.id, item.metadata]));
-        updateNotificationCache(list => list.map(item => previous.has(item.id)
-          ? { ...item, metadata: previous.get(item.id) } : item));
-      }
-    },
-
-    onSuccess: async () => {
+    onMutate: cancelNotificationFetch,
+    onError: error => toast.error(error?.message || 'Unable to respond to invitation'),
+    onSuccess: async (_result, { invitationId, accept }) => {
+      updateNotificationCache(list => list.map(item => item.type === 'invitation' && String(item.metadata?.invitation_id) === String(invitationId)
+        ? { ...item, metadata: { ...item.metadata, invitation_status: accept ? 'accepted' : 'declined' } } : item));
+      toast.success(accept ? 'Invitation accepted' : 'Invitation declined');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['notifications'] }),
         queryClient.invalidateQueries({ queryKey: ['projects'] }),
@@ -700,13 +1184,21 @@ export default function NotificationsPage() {
       await cancelNotificationFetch();
     },
     onSettled: () => setDeletingItemId(null),
-    onSuccess: (_result, id) => updateNotificationCache(list => list.filter(item => item.id !== id)),
+    onSuccess: (_result, id) => {
+      updateNotificationCache(list => list.filter(item => item.id !== id));
+      toast.success('Notification deleted');
+    },
+    onError: error => toast.error(error?.message || 'Unable to delete notification'),
   });
 
   const deleteAllNotifications = useMutation({
     mutationFn: () => api.deleteAllNotifications(),
     onMutate: cancelNotificationFetch,
-    onSuccess: () => updateNotificationCache(() => []),
+    onSuccess: () => {
+      updateNotificationCache(() => []);
+      toast.success('All notifications deleted');
+    },
+    onError: error => toast.error(error?.message || 'Unable to delete notifications'),
   });
 
   const mutationError =
@@ -803,18 +1295,18 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={refreshNotifications}
-              disabled={isFetching || anyDeletePending || markRead.isPending || markAllRead.isPending || respondToInvitation.isPending}
+              disabled={refreshing || requests.decision.isPending || anyDeletePending || markRead.isPending || markAllRead.isPending || respondToInvitation.isPending}
               aria-busy={refreshing}
-              className={cn(secondaryButton, 'min-h-10 w-full whitespace-nowrap px-3.5 sm:w-auto sm:min-w-[148px]', refreshing && 'disabled:opacity-100 disabled:cursor-wait')}
+              className={cn(refreshButton, 'min-h-10 w-full whitespace-nowrap px-3.5 sm:w-auto sm:min-w-[148px]', refreshing && 'disabled:opacity-100 disabled:cursor-wait')}
             >
-              <RefreshGlyph busy={refreshing} colored />
+              <RefreshGlyph busy={refreshing} />
               <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => deleteAllNotifications.mutate()}
-              disabled={items.length === 0 || anyDeletePending || respondToInvitation.isPending || markAllRead.isPending || markRead.isPending}
+              disabled={items.length === 0 || requests.decision.isPending || anyDeletePending || respondToInvitation.isPending || markAllRead.isPending || markRead.isPending}
               aria-busy={deleteAllNotifications.isPending}
               className={cn(dangerButton, 'min-h-10 w-full px-3.5 sm:w-auto', deleteAllNotifications.isPending && 'disabled:opacity-100 disabled:cursor-wait')}
             >
@@ -830,13 +1322,14 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={() => markAllRead.mutate()}
-                disabled={markAllRead.isPending || anyDeletePending}
-                className={cn(primaryButton, 'col-span-2 min-h-10 w-full px-3.5 sm:col-span-1 sm:w-auto')}
+                disabled={markAllRead.isPending || markRead.isPending || anyDeletePending || respondToInvitation.isPending || requests.decision.isPending}
+                aria-busy={markAllRead.isPending}
+                className={cn(successButton, 'col-span-2 min-h-10 w-full px-3.5 sm:col-span-1 sm:w-auto')}
               >
                 {markAllRead.isPending ? (
-                  <RabbitBusy />
+                  <RabbitBusy tone="emerald" />
                 ) : (
-                  <NotificationRead size={15} />
+                  <NotificationRead size={15} className={ICON_TONE.emerald} />
                 )}
                 <span>{markAllRead.isPending ? 'Marking…' : 'Mark all read'}</span>
               </button>
@@ -919,11 +1412,12 @@ export default function NotificationsPage() {
           <button
             type="button"
             onClick={refreshNotifications}
-            disabled={isFetching}
-            className={cn(primaryButton, 'mt-5')}
+            disabled={refreshing || isFetching}
+            aria-busy={refreshing || isFetching}
+            className={cn(refreshButton, 'mt-5')}
           >
-            <RefreshGlyph busy={isFetching} />
-            <span>Try again</span>
+            <RefreshGlyph busy={refreshing || isFetching} />
+            <span>{refreshing || isFetching ? 'Refreshing…' : 'Try again'}</span>
           </button>
         </section>
       )}
@@ -946,9 +1440,9 @@ export default function NotificationsPage() {
             </div>
             <div className="flex justify-between border-t border-zinc-100 p-4 dark:border-zinc-800"><div className="h-8 w-28 rounded-full bg-zinc-200 dark:bg-zinc-800"/><div className="h-8 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800"/></div>
           </div>
-          <div className={cn(card, 'grid h-[clamp(160px,calc(100dvh_-_29rem),320px)] place-items-center px-5 py-6 sm:h-[clamp(180px,calc(100dvh_-_30rem),380px)]')}>
+          <div className={cn(card, 'grid h-[clamp(104px,calc(100dvh_-_35rem),260px)] place-items-center px-5 py-6 sm:h-[clamp(120px,calc(100dvh_-_32rem),320px)]')}>
             <div className="flex flex-col items-center gap-4 text-center text-zinc-600 dark:text-zinc-300">
-              <span aria-hidden="true"><RunningRabbit size={64} running eyeColor="currentColor" /></span>
+              <span aria-hidden="true"><RunningRabbit size={64} running eyeColor="#fafafa" /></span>
               <p className="text-sm font-medium">Loading notifications...</p>
             </div>
           </div>
@@ -976,22 +1470,23 @@ export default function NotificationsPage() {
           <button
             type="button"
             onClick={refreshNotifications}
-            disabled={isFetching}
-            className={cn(secondaryButton, 'mt-5')}
+            disabled={refreshing || isFetching}
+            aria-busy={refreshing || isFetching}
+            className={cn(refreshButton, 'mt-5')}
           >
-            <RefreshGlyph busy={isFetching} />
-            <span>Check again</span>
+            <RefreshGlyph busy={refreshing || isFetching} />
+            <span>{refreshing || isFetching ? 'Refreshing…' : 'Check again'}</span>
           </button>
         </section>
       )}
 
       {/* Search + Desktop Filter + Recent Activity */}
       {!isLoading && !hasLoadError && items.length > 0 && (
-        <section className="space-y-4 sm:space-y-5">
-          {/* Search Card: Mobile shows ONLY simple search input; Tablet/Desktop shows search + Filter button & clean drawer */}
+        <section className="rf-notification-results space-y-4 sm:space-y-5">
+          {/* Search, filter, and view switch */}
           <div ref={filterRef} className={cn(card, 'relative z-20 p-3 sm:px-4 sm:py-3')}>
-            <div className="flex items-center gap-2.5">
-              <div className="relative min-w-0 flex-1">
+            <div className="rf-toolbar flex items-center gap-2 sm:gap-2.5">
+              <div className="rf-toolbar-search relative min-w-0 flex-1">
                 <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-zinc-500 dark:text-zinc-400">
                   <Search size={16} className={searchQuery.trim() ? ICON_TONE.sky : READ_ICON_TONE} />
                 </span>
@@ -999,7 +1494,7 @@ export default function NotificationsPage() {
                   type="search"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search notifications..."
+                  placeholder="Search..."
                   aria-label="Search notifications"
                   className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-9 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
                 />
@@ -1013,7 +1508,7 @@ export default function NotificationsPage() {
                 aria-controls="notifications-filter-panel"
                 className={cn(
                   secondaryButton,
-                  'shrink-0 gap-1.5 px-2.5 sm:px-4',
+                  'rf-toolbar-filter shrink-0 gap-1.5 px-2.5 sm:px-4',
                   (filterDrawerOpen || activeFilter !== 'all') &&
                     'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white',
                 )}
@@ -1028,6 +1523,7 @@ export default function NotificationsPage() {
                   )}
                 />
               </button>
+              {!isMobileView && <NotificationViewSwitch view={viewMode} onChange={value=>{setDesktopViewMode(value);setFilterDrawerOpen(false);}} />}
             </div>
 
             {activeFilter !== 'all' && (
@@ -1048,9 +1544,9 @@ export default function NotificationsPage() {
               </div>
             )}
 
-            {filterDrawerOpen && (
-              <div id="notifications-filter-panel" role="group" aria-label="Filter notifications"
-                className="inbox-filter-popover absolute right-3 top-full z-30 mt-1.5 w-72 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-4">
+            <div className="rf-filter-shell" data-open={filterDrawerOpen}><div ref={el => { if (el) el.inert = !filterDrawerOpen; }}>
+              <div id="notifications-filter-panel" data-open={filterDrawerOpen} aria-hidden={!filterDrawerOpen} role="group" aria-label="Filter notifications"
+                className="inbox-filter-popover absolute right-3 top-full z-30 mt-1.5 w-72 max-w-[calc(100vw_-_2.75rem)] rounded-[22px] border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:right-3 md:right-44">
                 <div className="mb-1 flex items-center justify-between px-2">
                   <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Filter notifications</span>
                   <button type="button" onClick={() => setFilterDrawerOpen(false)} aria-label="Close filter options"
@@ -1072,7 +1568,7 @@ export default function NotificationsPage() {
                   })}
                 </div>
               </div>
-            )}
+            </div></div>
           </div>
 
           {/* Section Heading */}
@@ -1125,13 +1621,14 @@ export default function NotificationsPage() {
                 }}
                 className={cn(secondaryButton, 'mt-4 min-h-9 text-xs')}
               >
-                <RefreshCw size={14} />
+                <X size={14} className={ICON_TONE.slate} />
                 <span>Reset filters</span>
               </button>
             </div>
           ) : (
-            <ul className="space-y-3 sm:space-y-3.5">
-              {filteredItems.map((item) => {
+            <>
+            <AnimatedNotifications key={viewMode} view={viewMode}>
+              {visibleItems.map((item) => {
                 const unread = !item.is_read;
                 const style = getNotificationStyle(item);
                 const NotificationIcon = style.icon;
@@ -1147,12 +1644,11 @@ export default function NotificationsPage() {
                   (invitationStatus === 'pending' || responding);
                 const destination = getNotificationDestination(item);
                 const metadata = item.metadata || {};
-                const joinRow = metadata.event === 'project_join_requested' ? requestMap.get(metadata.join_request_id) : null;
-                const pendingJoin = joinRow?.status === 'pending' && joinRequestStatus(item) === 'pending';
-                const joinBusy = requests.decision.isPending && requests.decision.variables?.id === joinRow?.id;
+                const joinRow = metadata.event === 'project_join_requested' ? requestMap.get(String(metadata.join_request_id)) : null;
+                const detailJoinRow = requestDetailsMap.get(String(metadata.join_request_id)) || joinRow;
+                const pendingJoin = joinRow?.can_decide !== false && joinRow?.status === 'pending' && joinRequestStatus(item) === 'pending';
+                const joinBusy = Boolean(joinRow) && requests.decision.isPending && String(requests.decision.variables?.id) === String(joinRow.id);
                 const canApproveJoin = joinRow?.already_member || joinRow?.project?.join_requests_allowed !== false;
-                const actorName = metadata.faculty_name || metadata.actor_name;
-                const showActor = actorName && !String(item.message || '').toLowerCase().includes(String(actorName).toLowerCase());
 
                 const deleting =
                   deleteNotification.isPending && deletingItemId === item.id;
@@ -1160,194 +1656,19 @@ export default function NotificationsPage() {
                 const markingRead =
                   markRead.isPending && markRead.variables === item.id;
 
-                return (
-                  <li
-                    key={item.id}
-                    className={cn(
-                      card,
-                      'relative min-w-0 p-3 transition-colors sm:p-4',
-                      unread ? 'border-indigo-200/90 dark:border-indigo-400/25' : 'hover:border-zinc-300 dark:hover:border-zinc-600',
-                    )}
-                  >
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <div className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11')}>
-                        <NotificationIcon size={18} className={mainIconClass} />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                          <div className="min-w-0">
-                            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={cn(
-                                  'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
-                                  BADGE_TONE[style.tone] || BADGE_TONE.slate,
-                                )}
-                              >
-                                {style.label}
-                              </span>
-
-                              {unread && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-300">
-                                  <Circle size={6} className={ICON_TONE.violet} />
-                                  <span>Unread</span>
-                                </span>
-                              )}
-                            </div>
-
-                            <h3
-                              className={cn(
-                                'break-words text-sm leading-6 text-zinc-950 dark:text-white sm:text-base',
-                                unread ? 'font-bold' : 'font-semibold',
-                              )}
-                            >
-                              {destination && !responding ? (
-                                <Link
-                                  to={destination.url}
-                                  onClick={() => {
-                                    if (unread && !markRead.isPending) markRead.mutate(item.id);
-                                  }}
-                                  className="transition-colors hover:text-[#3D5875] dark:hover:text-sky-300"
-                                >
-                                  {item.title || style.label}
-                                </Link>
-                              ) : (
-                                item.title || 'Notification'
-                              )}
-                            </h3>
-                          </div>
-
-                          <span
-                            title={formatDate(item.created_at)}
-                            className={cn(
-                              'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium',
-                              muted,
-                            )}
-                          >
-                            <Clock size={13} className={READ_ICON_TONE} />
-                            <span>{formatRelativeOrDate(item.created_at)}</span>
-                          </span>
-                        </div>
-
-                        {(showActor || (metadata.revision && !String(item.message || '').includes('Revision ' + metadata.revision))) && (
-                          <div className={cn('mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]', muted)}>
-                            {showActor && <span className="inline-flex items-center gap-1"><Users size={12} className={READ_ICON_TONE} />{actorName}</span>}
-                            {metadata.revision && !String(item.message || '').includes('Revision ' + metadata.revision) && <span>Revision {metadata.revision}</span>}
-                          </div>
-                        )}
-
-                        {item.message && (
-                          <p
-                            className={cn(
-                              'mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 sm:mt-2 sm:text-sm sm:leading-6',
-                              muted,
-                            )}
-                          >
-                            {item.message}
-                          </p>
-                        )}
-
-                        {(pendingJoin || joinBusy) && !requests.query.error && (
-                          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                            <button type="button" disabled={requests.decision.isPending || anyDeletePending || !canApproveJoin}
-                              onClick={() => requests.decision.mutate({id:joinRow.id,action:'approve'})}
-                              className={cn(buttonBase,'min-h-11 border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300')}>
-                              {joinBusy && requests.decision.variables?.action==='approve' ? <RabbitBusy /> : <Check size={15}/>}
-                              {joinBusy && requests.decision.variables?.action==='approve' ? 'Approving…' : 'Approve'}
-                            </button>
-                            <button type="button" disabled={requests.decision.isPending || anyDeletePending || joinRow.already_member}
-                              onClick={() => requests.decision.mutate({id:joinRow.id,action:'reject'})}
-                              className={cn(dangerButton,'min-h-11 px-4 text-sm')}>
-                              {joinBusy && requests.decision.variables?.action==='reject' ? <RabbitBusy /> : <X size={15}/>}
-                              {joinBusy && requests.decision.variables?.action==='reject' ? 'Rejecting…' : 'Reject'}
-                            </button>
-                            {joinRow.already_member && <p className={cn('col-span-2 w-full text-xs',muted)}>Already a member. Approve to resolve the request.</p>}
-                            {!canApproveJoin && <p className={cn('col-span-2 w-full text-xs',muted)}>Project is closed to new members.</p>}
-                          </div>
-                        )}
-                        {metadata.event === 'project_join_requested' && joinRequestStatus(item)==='pending' && requests.query.error && <p className={cn('mt-2 text-xs',muted)}>Unable to verify this request. Open Requested to retry.</p>}
-
-                        {isInvitation && (
-                          <div className="mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/90 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
-                            <div className="flex items-start gap-2.5">
-                              <span className={cn(iconBox, 'h-8 w-8')}>
-                                <InvitationIcon size={14} className={mainIconClass} />
-                              </span>
-                              <div>
-                                <p className="text-xs font-bold text-zinc-950 dark:text-white sm:text-sm">
-                                  Project team invitation
-                                </p>
-                                <p className={cn('mt-0.5 text-xs', muted)}>
-                                  Accept to join the project team, or decline this invitation.
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                              <button
-                                type="button"
-                                disabled={
-                                  respondToInvitation.isPending || anyDeletePending
-                                }
-                                onClick={() =>
-                                  respondToInvitation.mutate({
-                                    invitationId,
-                                    accept: true,
-                                  })
-                                }
-                                className={cn(buttonBase, 'min-h-10 border border-emerald-200 bg-emerald-50 py-1.5 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300')}
-                              >
-                                {responding &&
-                                respondToInvitation.variables?.accept ? (
-                                  <RabbitBusy />
-                                ) : (
-                                  <Check size={14} />
-                                )}
-                                <span>{responding && respondToInvitation.variables?.accept ? 'Accepting…' : 'Accept'}</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                disabled={
-                                  respondToInvitation.isPending || anyDeletePending
-                                }
-                                onClick={() =>
-                                  respondToInvitation.mutate({
-                                    invitationId,
-                                    accept: false,
-                                  })
-                                }
-                                className={cn(dangerButton, 'min-h-10 py-1.5 text-xs')}
-                              >
-                                {responding &&
-                                !respondToInvitation.variables?.accept ? (
-                                  <RabbitBusy />
-                                ) : (
-                                  <X size={14} />
-                                )}
-                                <span>{responding && !respondToInvitation.variables?.accept ? 'Declining…' : 'Decline'}</span>
-                              </button>
-                            </div>
-                          </div>
-                        )}
-
-                      </div>
-                    </div>
-
-                    <div
-                      className="inbox-item-actions mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800"
-                      data-action-count={Number(Boolean(destination && !responding)) + Number(unread)}
-                    >
+                const itemActions = (<>
                           {destination && !responding && (
                               <Link
                                 to={destination.url}
+                                aria-label={destination.label}
+                                title={destination.label}
                                 onClick={() => {
                                   if (unread && !markRead.isPending) markRead.mutate(item.id);
                                 }}
                                 className={cn(primaryButton, 'min-h-11 px-4 py-2 text-xs sm:text-sm')}
                               >
-                                <span>{destination.label}</span>
-                                <ExternalLink size={13} />
+                                <span className="rf-list-action-label">{destination.label}</span>
+                                <ExternalLink size={13} className={ICON_TONE.sky} />
                               </Link>
                             )}
 
@@ -1356,18 +1677,21 @@ export default function NotificationsPage() {
                               type="button"
                               onClick={() => markRead.mutate(item.id)}
                               disabled={
-                                markRead.isPending ||
+                                markRead.isPending || markAllRead.isPending || requests.decision.isPending ||
                                 anyDeletePending ||
                                 respondToInvitation.isPending
                               }
-                              className={cn(secondaryButton, 'min-h-11 px-4 py-2 text-xs sm:text-sm')}
+                              aria-busy={markingRead}
+                              aria-label={markingRead ? "Marking as read" : "Mark as read"}
+                              title="Mark as read"
+                              className={cn(successButton, 'min-h-11 px-4 py-2 text-xs sm:text-sm')}
                             >
                               {markingRead ? (
-                                <RabbitBusy />
+                                <RabbitBusy tone="emerald" />
                               ) : (
                                 <NotificationRead size={13} className={ICON_TONE.emerald} />
                               )}
-                              <span>{markingRead ? 'Marking…' : 'Mark as read'}</span>
+                              <span className="rf-list-action-label">{markingRead ? 'Marking…' : 'Mark as read'}</span>
                             </button>
                           )}
 
@@ -1375,7 +1699,7 @@ export default function NotificationsPage() {
                             type="button"
                             onClick={() => deleteNotification.mutate(item.id)}
                             disabled={
-                              anyDeletePending ||
+                              anyDeletePending || requests.decision.isPending ||
                               markRead.isPending ||
                               markAllRead.isPending ||
                               respondToInvitation.isPending
@@ -1390,13 +1714,116 @@ export default function NotificationsPage() {
                             ) : (
                               <Trash2 size={16} className={ICON_TONE.red} />
                             )}
-                            <span>{deleting ? 'Deleting…' : 'Delete'}</span>
+                            <span className="rf-list-action-label">{deleting ? 'Deleting…' : 'Delete'}</span>
                           </button>
-                    </div>
-                  </li>
-                );
+                </>);
+                const decisionActions = (<>
+                        {(pendingJoin || joinBusy) && !requests.query.error && (
+                          <div className="rf-decision-buttons mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                            <button type="button" disabled={requests.decision.isPending || respondToInvitation.isPending || anyDeletePending || !canApproveJoin}
+                              onClick={() => requests.decision.mutate({id:joinRow.id,action:'approve'})}
+                              aria-busy={joinBusy && requests.decision.variables?.action==='approve'} className={cn(successButton,'min-h-11 px-4 text-sm')}>
+                              {joinBusy && requests.decision.variables?.action==='approve' ? <RabbitBusy tone="emerald" /> : <Check size={15} className={ICON_TONE.emerald}/>}
+                              {joinBusy && requests.decision.variables?.action==='approve' ? 'Approving…' : 'Approve'}
+                            </button>
+                            <button type="button" disabled={requests.decision.isPending || respondToInvitation.isPending || anyDeletePending || joinRow.already_member}
+                              onClick={() => requests.decision.mutate({id:joinRow.id,action:'reject'})}
+                              aria-busy={joinBusy && requests.decision.variables?.action==='reject'} className={cn(dangerButton,'min-h-11 px-4 text-sm')}>
+                              {joinBusy && requests.decision.variables?.action==='reject' ? <RabbitBusy danger /> : <X size={15} className={ICON_TONE.red}/>}
+                              {joinBusy && requests.decision.variables?.action==='reject' ? 'Rejecting…' : 'Reject'}
+                            </button>
+                            {joinRow.already_member && <p className={cn('col-span-2 w-full text-xs',muted)}>Already a member. Approve to resolve the request.</p>}
+                            {!canApproveJoin && <p className={cn('col-span-2 w-full text-xs',muted)}>Project is closed to new members.</p>}
+                          </div>
+                        )}
+                        {metadata.event === 'project_join_requested' && joinRequestStatus(item)==='pending' && requests.query.error && <p className={cn('mt-2 text-xs',muted)}>Unable to verify this request. Open Requested to retry.</p>}
+
+                        {isInvitation && (
+                          <div className="rf-invitation-box mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/90 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
+                            <div className="rf-invitation-description flex items-start gap-2.5">
+                              <span className={cn(iconBox, 'h-8 w-8')}>
+                                <InvitationIcon size={14} className={mainIconClass} />
+                              </span>
+                              <div>
+                                <p className="text-xs font-bold text-zinc-950 dark:text-white sm:text-sm">
+                                  Project team invitation
+                                </p>
+                                <p className={cn('mt-0.5 text-xs', muted)}>
+                                  Accept to join the project team, or decline this invitation.
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="rf-decision-buttons mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                              <button
+                                type="button"
+                                disabled={
+                                  respondToInvitation.isPending || requests.decision.isPending || anyDeletePending
+                                }
+                                onClick={() =>
+                                  respondToInvitation.mutate({
+                                    invitationId,
+                                    accept: true,
+                                  })
+                                }
+                                aria-busy={responding && respondToInvitation.variables?.accept}
+                                className={cn(successButton, 'min-h-10 py-1.5 text-xs')}
+                              >
+                                {responding &&
+                                respondToInvitation.variables?.accept ? (
+                                  <RabbitBusy tone="emerald" />
+                                ) : (
+                                  <Check size={14} className={ICON_TONE.emerald} />
+                                )}
+                                <span>{responding && respondToInvitation.variables?.accept ? 'Accepting…' : 'Accept'}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={
+                                  respondToInvitation.isPending || requests.decision.isPending || anyDeletePending
+                                }
+                                onClick={() =>
+                                  respondToInvitation.mutate({
+                                    invitationId,
+                                    accept: false,
+                                  })
+                                }
+                                aria-busy={responding && !respondToInvitation.variables?.accept}
+                                className={cn(dangerButton, 'min-h-10 py-1.5 text-xs')}
+                              >
+                                {responding &&
+                                !respondToInvitation.variables?.accept ? (
+                                  <RabbitBusy danger />
+                                ) : (
+                                  <X size={14} className={ICON_TONE.red} />
+                                )}
+                                <span>{responding && !respondToInvitation.variables?.accept ? 'Declining…' : 'Decline'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                </>);
+
+                if (viewMode === 'list') return <CompactNotification key={item.id} item={item} style={style} unread={unread} actions={itemActions} decisions={decisionActions} joinRow={detailJoinRow} userId={user?.id} />;
+
+                return <ExpandableNotificationCard key={item.id} item={item} style={style} unread={unread} actions={itemActions} decisions={decisionActions} joinRow={detailJoinRow} userId={user?.id}/>;
+
               })}
-            </ul>
+            </AnimatedNotifications>
+            {filteredItems.length>NOTIFICATION_BATCH_SIZE&&<div ref={paginationRef} className="rf-notification-pagination">
+              <p className={cn('text-xs font-medium tabular-nums',muted)} aria-live="polite">Showing {visibleItems.length} of {filteredItems.length} notifications</p>
+              <div className="rf-notification-pagination-actions">
+                {remainingCount>0&&<button type="button" onClick={showMoreNotifications} disabled={revealing} aria-busy={revealing} className={cn(secondaryButton,'!min-h-11 px-5',revealing&&'disabled:opacity-100 disabled:cursor-wait')}>
+                  {revealing?<RabbitBusy/>:<ChevronDown size={15} className={READ_ICON_TONE}/>}
+                  <span>{revealing?'Showing more…':'View more'}</span>
+                  {!revealing&&<span className="rounded-full bg-zinc-200/80 px-2 py-0.5 text-[11px] tabular-nums dark:bg-zinc-700">+{Math.min(NOTIFICATION_BATCH_SIZE,remainingCount)}</span>}
+                </button>}
+                {canShowLess&&<button type="button" disabled={revealing} onClick={showLessNotifications} className={cn(secondaryButton,'!min-h-11 px-5')}><ChevronDown size={15} className={cn(READ_ICON_TONE,'rotate-180')}/>View less</button>}
+              </div>
+            </div>}
+            </>
           )}
         </section>
       )}

@@ -11,6 +11,7 @@ import { api } from '../../lib/api';
 import { useProjectJoinRequestsQuery } from '../../lib/projectJoinRequests';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
+import RunningRabbit from '../../components/ui/RunningRabbit';
 
 export function WorkspaceLoading({ label = "Loading Research Flow Workspace..." } = {}) {
   return (
@@ -230,12 +231,27 @@ function SolidLogoutIcon({ size = 20, className }) {
     </WorkspaceGlyph>
   );
 }
-function SolidSpinnerIcon({ size = 18, className }) {
+// Shared soft-danger action for both the full sidebar and account popover.
+function LogoutButton({ onClick, pending, className }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={cn('animate-spin', className)}>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3.2" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-    </svg>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={pending}
+      aria-busy={pending}
+      aria-label={pending ? 'Logging out' : 'Logout'}
+      className={cn(
+        'relative z-10 inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-2 rounded-full border-0 bg-rose-50 px-3 text-[13px] font-semibold text-rose-700 shadow-none transition-colors duration-150 hover:bg-rose-100/80 active:bg-rose-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500 disabled:cursor-wait disabled:opacity-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/15 dark:active:bg-rose-500/20 motion-reduce:transition-none',
+        className,
+      )}
+    >
+      <span className="inline-flex shrink-0 items-center justify-center text-rose-500 dark:text-rose-400">
+        {pending ? <RunningRabbit size={23} running={true} eyeColor="var(--rf-logout-eye, #fff1f2)" className="[--rf-logout-eye:#fff1f2] dark:[--rf-logout-eye:#2a1821]" /> : <SolidLogoutIcon size={17} />}
+      </span>
+      <span className="min-w-0 truncate">
+        {pending ? 'Logging out...' : 'Logout'}
+      </span>
+    </button>
   );
 }
 function SolidMenuIcon({ size = 20, className }) {
@@ -638,18 +654,7 @@ function CollapsedProfileMenu({
           </span>
         </button>
 
-        <button
-          type="button"
-          onClick={onSignOut}
-          data-rf-sidebar-item
-          disabled={isSigningOut}
-          className="relative z-10 mt-1 flex w-full items-center gap-3 rounded-full px-3 py-2.5 text-left text-sm font-semibold text-rose-600 transition-colors disabled:cursor-not-allowed disabled:opacity-70 dark:text-rose-400"
-        >
-          <span className="grid h-7 w-7 shrink-0 place-items-center text-current">
-            {isSigningOut ? <SolidSpinnerIcon size={16} /> : <SolidLogoutIcon size={17} />}
-          </span>
-          <span>{isSigningOut ? 'Logging out...' : 'Logout'}</span>
-        </button>
+        <LogoutButton onClick={onSignOut} pending={isSigningOut} className="mt-1.5 min-h-11" />
       </SidebarHoverNavigation>
     </div>
   );
@@ -901,6 +906,7 @@ function CommandPaletteModal({ open, onClose, onNavigate, onToggleTheme, theme, 
       }}
     >
       <div
+        data-rf-layout-modal="open"
         role="dialog"
         aria-modal="true"
         aria-label="Quick navigation"
@@ -1168,6 +1174,7 @@ function AppLayoutShell() {
 
   useEffect(() => {
     const onKeyDown = (e) => {
+      if (signingOutRef.current) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandOpen((p) => !p);
@@ -1192,8 +1199,10 @@ function AppLayoutShell() {
     }
   }, [sidebarWidth]);
 
-  useEffect(() => {
+  // Close the outgoing route's overlays before the next route paints.
+  useLayoutEffect(() => {
     setMobileOpen(false);
+    setCommandOpen(false);
     setProfileMenuOpen(false);
     setNotifOpen(false);
     setInviteOpen(false);
@@ -1207,16 +1216,12 @@ function AppLayoutShell() {
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // Scroll locking is declarative below; never capture/restore body overflow.
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (e.key === 'Escape' && !signingOutRef.current) setMobileOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKeyDown);
-    };
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
   useLayoutEffect(() => {
@@ -1227,6 +1232,7 @@ function AppLayoutShell() {
   }, [location.pathname]);
 
   const handleDrawerTouchStart = (e) => {
+    if (signingOutRef.current) return;
     const touch = e.touches?.[0];
     if (!touch) return;
     swipeStartRef.current = { x: touch.clientX, y: touch.clientY, tracking: true };
@@ -1312,22 +1318,25 @@ function AppLayoutShell() {
   async function handleSignOut() {
     if (signingOutRef.current || isSigningOut || !user?.id) return;
     signingOutRef.current = true;
-    // Commit the disabled observers and detach protected route content before
-    // ending the session. A double-click cannot start a second sign-out.
+    // Keep the clicked logout button mounted in every sidebar mode.
+    // Disable the layout's query observers and prevent duplicate submissions.
     flushSync(() => {
       setIsSigningOut(true);
       setNotifOpen(false);
       setInviteOpen(false);
-      setProfileMenuOpen(false);
       setCommandOpen(false);
-      setMobileOpen(false);
     });
 
     try {
       // Stop queued/refetching workspace queries, including the active page.
       // Requests whose transport does not accept AbortSignal may still finish;
       // do not try to bypass authentication or swallow their server errors.
-      await queryClient.cancelQueries();
+      // Let one rabbit gallop paint before signOut can trigger the auth guard
+      // and unmount this layout. Cancellation runs during the same interval.
+      await Promise.all([
+        queryClient.cancelQueries(),
+        new Promise((resolve) => window.setTimeout(resolve, 650)),
+      ]);
       const result = await signOut();
       if (result?.error) throw result.error;
 
@@ -1469,7 +1478,7 @@ function AppLayoutShell() {
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="inline-flex h-10 w-full touch-manipulation items-center justify-center gap-1.5 rounded-full border border-zinc-200/85 bg-white text-[12px] font-semibold text-zinc-700 shadow-2xs transition-colors hover:bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-2 rounded-full border-0 bg-zinc-100 px-3 text-[12px] font-semibold text-zinc-700 shadow-none transition-colors duration-150 hover:bg-zinc-200/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:bg-zinc-800/80 dark:text-zinc-200 dark:hover:bg-zinc-800 motion-reduce:transition-none"
                   title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                   aria-label="Toggle theme"
                 >
@@ -1485,26 +1494,7 @@ function AppLayoutShell() {
                     </>
                   )}
                 </button>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  disabled={isSigningOut}
-                  className="inline-flex h-10 w-full touch-manipulation items-center justify-center gap-1.5 rounded-full border border-rose-200/80 bg-rose-50 px-2.5 text-[12px] font-semibold text-rose-600 shadow-2xs transition-colors hover:bg-rose-100/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:cursor-not-allowed disabled:opacity-70 dark:border-rose-500/25 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-500/20"
-                  title="Sign out"
-                  aria-label="Sign out"
-                >
-                  {isSigningOut ? (
-                    <>
-                      <SolidSpinnerIcon size={15} />
-                      <span className="truncate">Logging out...</span>
-                    </>
-                  ) : (
-                    <>
-                      <SolidLogoutIcon size={15} />
-                      <span>Logout</span>
-                    </>
-                  )}
-                </button>
+                <LogoutButton onClick={handleSignOut} pending={isSigningOut} className="!text-[12px]" />
               </div>
             </>
           ) : (
@@ -1526,12 +1516,22 @@ function AppLayoutShell() {
     );
   }
 
-  // Hooks always run in the same order, including the loading/logout render.
-  if (isSigningOut) return <WorkspaceLoading label="Signing out of Research Flow..." />;
-  if (loading || !user?.id) return <WorkspaceLoading />;
+  // During logout the existing layout remains visible. Never render private
+  // content once the auth context has actually removed the user.
+  if (!user?.id) return isSigningOut ? null : <WorkspaceLoading />;
+  if (loading && !isSigningOut) return <WorkspaceLoading />;
 
   return (
-    <div className="min-h-dvh overflow-x-clip bg-[#FAFAFA] text-zinc-950 antialiased selection:bg-zinc-500/20 dark:bg-[#09090B] dark:text-zinc-50">
+    <div
+      data-rf-student-layout=""
+      data-rf-scroll-shell=""
+      onClickCapture={(event) => {
+        if (signingOutRef.current) { event.preventDefault(); event.stopPropagation(); }
+      }}
+      onSubmitCapture={(event) => {
+        if (signingOutRef.current) { event.preventDefault(); event.stopPropagation(); }
+      }}
+      className="min-h-dvh overflow-x-clip bg-[#FAFAFA] text-zinc-950 antialiased selection:bg-zinc-500/20 dark:bg-[#09090B] dark:text-zinc-50">
       <style>{`
         .rf-workspace-glyph { grid-template: 100% / 100%; vertical-align: middle; pointer-events: none; }
         .rf-workspace-glyph-source, .rf-workspace-glyph-mask, .rf-workspace-glyph-fallback { grid-area: 1 / 1; width: 100%; height: 100%; pointer-events: none; }
@@ -1560,6 +1560,36 @@ function AppLayoutShell() {
         .rf-nav-track a:focus:not(:focus-visible) { outline: none !important; box-shadow: none !important; }
         input.rf-command-input, input.rf-command-input:focus, input.rf-command-input:focus-visible { outline: none !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
         html { scrollbar-gutter: stable; -webkit-tap-highlight-color: transparent; }
+
+        /* The document owns vertical scrolling throughout the student app.
+           Legacy loaders/dialogs may restore stale inline overflow:hidden
+           after a route transition. These scoped rules take precedence over
+           such writes, without overriding board columns or dialog bodies. */
+        html:has([data-rf-student-layout]) {
+          overflow-y: auto !important;
+        }
+        body:has([data-rf-student-layout]),
+        [data-rf-student-layout] [data-rf-scroll-shell],
+        [data-rf-student-layout][data-rf-scroll-shell] {
+          overflow-y: visible !important;
+        }
+
+        /* The background is locked only for real open modal surfaces.
+           Native dialogs are detected even if they use a body portal.
+           Explicit markers support non-native modals; menus/popovers do not
+           lock scrolling. No page changes to an inline body style are needed. */
+        html:has([data-rf-student-layout]):has(dialog:modal, [data-rf-layout-modal="open"]) {
+          overflow-y: hidden !important;
+        }
+        body:has([data-rf-student-layout]):has(dialog:modal, [data-rf-layout-modal="open"]) {
+          overflow-y: hidden !important;
+        }
+        @media (max-width: 1023px) {
+          html:has([data-rf-student-layout] [data-rf-layout-drawer="open"]),
+          body:has([data-rf-student-layout] [data-rf-layout-drawer="open"]) {
+            overflow-y: hidden !important;
+          }
+        }
         @keyframes rfPageEnter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes rfModalEnter { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
         .rf-page-enter { animation: rfPageEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -1582,6 +1612,7 @@ function AppLayoutShell() {
 
       {/* Mobile Drawer */}
       <div
+        data-rf-layout-drawer={mobileOpen ? 'open' : 'closed'}
         aria-hidden={!mobileOpen}
         className={cn(
           'fixed inset-0 z-50 lg:hidden',
@@ -1623,7 +1654,7 @@ function AppLayoutShell() {
 
       <CollapsedProfileMenu
         open={iconOnly && profileMenuOpen}
-        onClose={() => setProfileMenuOpen(false)}
+        onClose={() => { if (!signingOutRef.current) setProfileMenuOpen(false); }}
         displayName={displayName}
         email={user?.email}
         avatarUrl={profile?.avatar_url}
@@ -1669,7 +1700,7 @@ function AppLayoutShell() {
         taskCount={taskCount}
       />
 
-      <div className="flex w-full min-w-0 overflow-x-clip">
+      <div data-rf-scroll-shell="" className="flex w-full min-w-0 overflow-x-clip">
         {/* Desktop Sidebar */}
         <div
           className={cn('sticky top-0 hidden h-dvh shrink-0 lg:flex', isResizing && 'select-none')}
@@ -1717,7 +1748,7 @@ function AppLayoutShell() {
         </div>
 
         {/* Right Workspace */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
+        <div data-rf-scroll-shell="" className="flex min-w-0 flex-1 flex-col overflow-x-clip">
           <header
             className={cn(
               'sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-1 border-b border-zinc-200/85 bg-white px-2.5 transition-shadow duration-200 dark:border-zinc-800/85 dark:bg-zinc-950 sm:px-5 lg:hidden',
@@ -1809,6 +1840,8 @@ function AppLayoutShell() {
           </header>
 
           <main
+            inert={isSigningOut ? '' : undefined}
+            data-rf-scroll-shell=""
             className={cn(
               'min-h-[calc(100dvh-4rem)] min-w-0 flex-1 overflow-x-clip lg:min-h-dvh',
               'pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0',
@@ -1816,6 +1849,7 @@ function AppLayoutShell() {
           >
             <div
               key={location.pathname}
+              data-rf-scroll-shell=""
               className={cn(
                 'rf-page-enter w-full min-w-0',
                 usesProjectFrame
