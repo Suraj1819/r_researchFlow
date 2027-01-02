@@ -389,22 +389,112 @@ const pageStyles = `
   }
   .meeting-room-page .rf-project-style-meeting.meeting-featured { border-radius:0; }
 
+  /* ResearchFlow's shared white, borderless card family. No extra gray tray. */
+  .meeting-room-page {
+    --rf-meeting-surface:#fff;
+    --rf-meeting-child:#fff;
+    --rf-meeting-elevation:0 2px 12px rgba(24,24,27,.065),0 1px 3px rgba(24,24,27,.035);
+    --rf-meeting-divider:#f0f0f1;
+  }
+  .dark .meeting-room-page {
+    --rf-meeting-surface:#18181b;
+    --rf-meeting-child:#222225;
+    --rf-meeting-elevation:none;
+    --rf-meeting-divider:#303035;
+  }
+  .meeting-room-page .rf-meeting-surface {
+    background:var(--rf-meeting-surface);
+    border:0!important;
+    box-shadow:none!important;
+    border-radius:36px;
+  }
+  .meeting-room-page .rf-project-style-meeting:not(.meeting-featured) {
+    background:var(--rf-meeting-child);
+    border:0!important;
+    box-shadow:var(--rf-meeting-elevation)!important;
+    border-radius:36px;
+    animation:rfMeetingReveal .26s ease-out both;
+  }
+  .meeting-room-page .rf-project-style-meeting.meeting-featured {
+    background:var(--rf-meeting-surface);
+    box-shadow:none!important;
+    border-radius:0;
+  }
+  .meeting-room-page .rf-project-style-meeting:not(.meeting-list-row) :is(.meeting-row-heading,.meeting-row-actions,.meeting-facts-grid) {
+    border-color:var(--rf-meeting-divider);
+    background:transparent;
+  }
+  .meeting-room-page .rf-meeting-section-head {background:transparent;}
+  .meeting-room-page .meeting-result-grid {gap:12px;align-items:stretch;}
+  .meeting-room-page .meeting-result-grid.meeting-invitation-grid {gap:16px;}
+  .meeting-room-page .meeting-card-more {padding:12px 5px 10px;margin-inline:-5px;}
+  .meeting-room-page .meeting-list-row:not(.meeting-featured) {padding:14px 18px;}
+  .meeting-room-page .meeting-list-row .meeting-row-actions > * {flex:0 1 auto;white-space:normal;overflow-wrap:anywhere;}
+  .meeting-room-page .rf-meeting-control {
+    border:0;
+    box-shadow:none;
+    min-height:40px;
+    border-radius:9999px;
+    font-weight:600;
+    line-height:1.25;
+  }
+  .meeting-room-page .rf-meeting-control[aria-busy=true] {opacity:1;cursor:wait;}
+  .meeting-room-page .rf-rabbit-mascot {color:#71717a!important;}
+  .dark .meeting-room-page .rf-rabbit-mascot {color:#a1a1aa!important;}
+  .meeting-room-page .meeting-pager {display:flex;justify-content:center;padding:4px 0 12px;}
+  .meeting-room-page .meeting-pager button {min-width:134px;}
+  .meeting-room-page .meeting-pager-icon {display:inline-flex;width:28px;height:20px;flex:none;align-items:center;justify-content:center;}
+  .meeting-room-page .meeting-collapse {transition:grid-template-rows .32s cubic-bezier(.22,.61,.36,1),opacity .24s ease,visibility 0s linear .32s;}
+  .meeting-room-page .meeting-collapse[data-open=true] {transition-delay:0s;}
+  /* Match the My Groups view switch, including mobile. */
+  .meeting-room-page .meeting-view-switch {
+    display:inline-flex;align-items:center;gap:3px;padding:4px;
+    border-radius:9999px;background:#f4f4f5;flex-shrink:0;
+  }
+  .dark .meeting-room-page .meeting-view-switch {background:#27272a;}
+  .meeting-room-page .meeting-view-switch button {
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    min-height:33px;padding:7px 12px;border:0;border-radius:9999px;
+    white-space:nowrap;color:#71717a;font-size:12px;font-weight:600;
+    background:transparent;transition:background-color .18s ease,color .18s ease;
+  }
+  .dark .meeting-room-page .meeting-view-switch button {color:#a1a1aa;}
+  .meeting-room-page .meeting-view-switch button[aria-pressed=true] {background:#fff;color:#18181b;}
+  .dark .meeting-room-page .meeting-view-switch button[aria-pressed=true] {background:#18181b;color:#fafafa;}
+  .meeting-room-page .rf-project-style-meeting.meeting-list-row:not(.meeting-featured) {animation-name:rfMeetingListReveal;}
+  @keyframes rfMeetingReveal {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes rfMeetingListReveal {from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  @media(max-width:420px) {
+    .meeting-room-page .meeting-view-switch button {padding:6px 9px;gap:4px;}
+  }
+  @media(max-width:767px) {
+    .meeting-room-page .rf-meeting-surface,
+    .meeting-room-page .rf-project-style-meeting:not(.meeting-featured) {border-radius:30px;}
+    .meeting-room-page .meeting-list-row:not(.meeting-featured) {padding:12px;}
+    .meeting-room-page .meeting-list-row .meeting-row-actions > * {flex:1 1 130px;}
+    .meeting-room-page .meeting-result-grid.meeting-invitation-grid {gap:12px;}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .meeting-room-page .rf-project-style-meeting:not(.meeting-featured) {animation:none!important;}
+    .meeting-room-page .meeting-collapse {transition:none!important;}
+  }
+
 `;
 
 const card =
-  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[34px]';
+  'rf-meeting-surface min-w-0 bg-white dark:bg-zinc-900';
 
 const buttonBase =
-  'inline-flex min-h-12 max-w-full min-w-0 items-center justify-center gap-2 rounded-full border px-4 text-center text-sm font-semibold leading-snug touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-150';
+  'rf-meeting-control inline-flex min-h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-full px-4 text-center text-sm font-semibold leading-snug touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-150';
 
 const primary = cn(
   buttonBase,
-  'border-[#3D5875] bg-[#3D5875] text-white hover:bg-[#324A64] hover:border-[#324A64] dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#587694]',
+  'bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20',
 );
 
 const secondary = cn(
   buttonBase,
-  'border-zinc-200/90 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
+  'bg-zinc-100 text-zinc-700 hover:bg-zinc-200/70 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700',
 );
 
 const heading = 'font-semibold tracking-tight text-zinc-950 dark:text-white';
@@ -451,7 +541,7 @@ function SectionCard({
     >
       <div
         className={cn(
-          'flex flex-wrap items-start justify-between gap-2 border-b border-zinc-100 bg-white px-3.5 py-3.5 dark:border-zinc-800 dark:bg-zinc-900 sm:gap-3 sm:px-5 sm:py-4',
+          'rf-meeting-section-head flex flex-wrap items-start justify-between gap-2 border-b border-zinc-100 px-3.5 py-3.5 dark:border-zinc-800 sm:gap-3 sm:px-5 sm:py-4',
           headerClassName,
         )}
       >
@@ -1850,7 +1940,7 @@ function MeetingCard({
     <article
       className={cn(
         card,
-        'meeting-detail-card rf-project-style-meeting relative isolate flex h-full min-w-0 flex-col overflow-hidden !border-0 !shadow-none',
+        'meeting-detail-card rf-project-style-meeting relative isolate flex h-full min-w-0 flex-col overflow-hidden',
         featured && 'meeting-featured h-auto flex-1 rounded-none border-0 shadow-none dark:border-0',
         listView && 'meeting-list-row',
       )}
@@ -1974,7 +2064,7 @@ function UpcomingMeeting({ meeting, studentId, invitation }) {
 /* Toolbar + pagination                                               */
 /* ------------------------------------------------------------------ */
 
-function MeetingToolbar({ values, view, update, setView, clear, hasFilters, meetings, studentId, now }) {
+function MeetingToolbar({ values, update, clear, hasFilters, meetings, studentId, now }) {
   const [open, setOpen] = useState(false);
   const filterRef = useRef(null);
   useEffect(() => {
@@ -1999,31 +2089,7 @@ function MeetingToolbar({ values, view, update, setView, clear, hasFilters, meet
         <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-controls="meeting-filter-panel" className={cn(secondary, 'h-11 !min-h-11 w-auto justify-self-end shrink-0 !rounded-full gap-1.5 px-3 md:gap-2 md:px-4', (open || filtered) && 'border-zinc-400 bg-zinc-100 dark:border-zinc-500 dark:bg-zinc-700')}>
           <Filter size={15} className={iconTone.slate}/><span>{filtered ? 'Filtered' : 'Filter'}</span><ChevronDown size={14} className={cn('transition-transform duration-200', open && 'rotate-180')}/>
         </button>
-        <div
-          role="group"
-          aria-label="Meeting view"
-          className="hidden md:flex h-10 md:h-11 w-fit shrink-0 justify-self-end items-center gap-1 !rounded-full border border-zinc-200 bg-zinc-50 p-[3px] dark:border-zinc-700 dark:bg-zinc-800"
-        >
-          {[
-            ['grid', 'Cards', LayoutGrid],
-            ['list', 'List', List],
-          ].map(([value, label, IconComp]) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={view === value}
-              aria-label={label === "Cards" ? "Grid view" : "List view"}
-              title={label}
-              onClick={() => setView(value)}
-              className={cn(
-                'flex h-8 w-8 md:h-9 md:w-9 shrink-0 items-center justify-center !rounded-full border-0 transition-colors duration-200',
-                view === value ? 'bg-[#DADBDD] text-zinc-900 dark:bg-[#505359] dark:text-white' : 'bg-transparent text-zinc-500 dark:text-zinc-400',
-              )}
-            >
-              <IconComp size={16} aria-hidden="true" />
-            </button>
-          ))}
-        </div>
+
 
       </div>
       {filtered && <div className="mt-2.5 flex items-center justify-between gap-2 px-1 text-xs"><span className={muted}>Active filters: <strong className="font-semibold text-zinc-800 dark:text-zinc-200">{['status','mode','date','order'].filter(key => values[key] !== defaultFilters[key]).map(key => filterOptions[key].find(([id]) => id === values[key])?.[1]).concat(values.day ? [values.day] : []).join(' · ')}</strong></span><button type="button" onClick={reset} className="shrink-0 font-semibold text-zinc-700 underline underline-offset-2 dark:text-zinc-300">Clear filters</button></div>}
@@ -2177,28 +2243,50 @@ function MeetingList({ studentId }) {
   const queryClient = useQueryClient();
   const listKey = ['student-supervision-meetings', studentId];
   const [values, setValues] = useState(defaultFilters);
-  const [view, setView] = useState('grid');
-  const [isMobileView, setIsMobileView] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 767px)');
-    const sync = () => setIsMobileView(media.matches);
-    sync();
-    media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
-  }, []);
-  const effectiveView = isMobileView ? 'list' : view;
+  // Same default as My Groups, with either view available on every screen.
+  const [view, setView] = useState('list');
+  const effectiveView = view;
+  const pageSize = effectiveView === 'list' ? 6 : 3;
   const [showAll, setShowAll] = useState(false);
   const [showBusy, setShowBusy] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const showTimer = useRef(null);
+  const showLock = useRef(false);
+  const pagerRef = useRef(null);
+  const closingMore = useRef(false);
   useEffect(() => () => clearTimeout(showTimer.current), []);
-  useEffect(() => { clearTimeout(showTimer.current); setShowAll(false); setShowBusy(false); }, [values, effectiveView]);
+  useEffect(() => {
+    clearTimeout(showTimer.current);
+    showLock.current = false;
+    closingMore.current = false;
+    setShowAll(false);
+    setShowBusy(false);
+  }, [values, effectiveView]);
   function toggleMore() {
-    if (showBusy) return;
-    if (showAll) { setShowAll(false); return; }
+    if (showBusy || showLock.current) return;
+    if (showAll) {
+      closingMore.current = true;
+      setShowAll(false);
+      return;
+    }
+    showLock.current = true;
     setShowBusy(true);
-    showTimer.current = setTimeout(() => { setShowAll(true); setShowBusy(false); }, 420);
+    showTimer.current = setTimeout(() => {
+      showLock.current = false;
+      setShowAll(true);
+      setShowBusy(false);
+    }, 350);
   }
+  useEffect(() => {
+    if (showAll || !closingMore.current) return;
+    closingMore.current = false;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => {
+      pagerRef.current?.scrollIntoView({block:'nearest',behavior:reduced?'auto':'smooth'});
+      pagerRef.current?.querySelector('button')?.focus({preventScroll:true});
+    }, reduced ? 0 : 340);
+    return () => window.clearTimeout(timer);
+  }, [showAll]);
   const [joinOpen, setJoinOpen] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [joinResult, setJoinResult] = useState(null);
@@ -2409,9 +2497,7 @@ function MeetingList({ studentId }) {
       )}
       <MeetingToolbar
         values={values}
-        view={effectiveView}
         update={update}
-        setView={setView}
         clear={clear}
         hasFilters={hasFilters}
         meetings={meetings}
@@ -2424,7 +2510,7 @@ function MeetingList({ studentId }) {
         className="scroll-mt-24 space-y-3 sm:space-y-4"
       >
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-0.5">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span className={cn(iconBox, 'h-9 w-9')}>
               <CalendarClock size={17} className={iconTone.sky} />
             </span>
@@ -2438,10 +2524,19 @@ function MeetingList({ studentId }) {
               </h2>
               {ready && (
                 <p role="status" className={cn('text-xs tabular-nums', muted)}>
-                  {visible.length} of {meetings.length} meetings
+                  Showing {showAll ? visible.length : Math.min(pageSize,visible.length)} of {visible.length} meetings
                 </p>
               )}
             </div>
+          </div>
+          <div className="meeting-result-tools flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div role="group" aria-label="Meeting view" className="meeting-view-switch">
+            {[['list','List',List],['grid','Cards',LayoutGrid]].map(([mode,label,IconComp]) => (
+              <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)}>
+                <IconComp size={16}/>
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
           {ready && meetings.length > 0 && (
             <a
@@ -2456,6 +2551,7 @@ function MeetingList({ studentId }) {
               overview
             </a>
           )}
+          </div>
         </div>
         <div className="space-y-4">
           {meetingsQuery.isError && !meetingsQuery.data ? (
@@ -2487,12 +2583,12 @@ function MeetingList({ studentId }) {
                 <>
                 <div
                   className={cn(
-                    'grid min-w-0 gap-3 sm:gap-3.5',
+                    'meeting-result-grid grid min-w-0',
                     effectiveView === 'grid' && 'meeting-invitation-grid',
                   )}
-                  data-count={Math.min(3, visible.length)}
+                  data-count={Math.min(pageSize, visible.length)}
                 >
-                  {visible.slice(0, 3).map((meeting) => (
+                  {visible.slice(0, pageSize).map((meeting) => (
                     <MeetingCard
                       key={meeting.id}
                       meeting={meeting}
@@ -2502,15 +2598,16 @@ function MeetingList({ studentId }) {
                     />
                   ))}
                 </div>
-                {visible.length > 3 && <>
+                {visible.length > pageSize && <>
                   <MeetingCollapse open={showAll}>
-                    <div className={cn('grid min-w-0 gap-3 pt-3 sm:gap-3.5', effectiveView === 'grid' && 'meeting-invitation-grid')} data-count={visible.length - 3}>
-                      {visible.slice(3).map(meeting => <MeetingCard key={meeting.id} meeting={meeting} studentId={studentId} listView={effectiveView === 'list'} invitation={invitation} />)}
+                    <div className={cn('meeting-card-more meeting-result-grid grid min-w-0',effectiveView === 'grid' && 'meeting-invitation-grid')} data-count={visible.length - pageSize}>
+                      {visible.slice(pageSize).map(meeting => <MeetingCard key={meeting.id} meeting={meeting} studentId={studentId} listView={effectiveView === 'list'} invitation={invitation} />)}
                     </div>
                   </MeetingCollapse>
-                  <div className="flex justify-center">
+                  <div ref={pagerRef} className="meeting-pager">
                     <button type="button" className={cn(secondary, 'min-h-10 rounded-full px-5')} onClick={toggleMore} disabled={showBusy} aria-busy={showBusy} aria-expanded={showAll}>
-                      {showBusy ? <><RunningRabbit size={28} running /> Loading…</> : <>{showAll ? 'View less' : 'Show more'} <ChevronDown size={14} className={cn('transition-transform duration-300', showAll && 'rotate-180')} /></>}
+                      <span className="meeting-pager-icon">{showBusy ? <RunningRabbit size={28} running/> : <ChevronDown size={14} className={cn('transition-transform duration-300',showAll && 'rotate-180')}/>}</span>
+                      <span>{showAll ? 'View less' : 'View more'}</span>
                     </button>
                   </div>
                 </>}
@@ -2551,9 +2648,9 @@ function MeetingList({ studentId }) {
         <section
           id="meeting-schedule"
           aria-label="Schedule and overview"
-          className="meeting-desktop-overview scroll-mt-24 space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-700/60 sm:space-y-4"
+          className="meeting-desktop-overview scroll-mt-24 space-y-3 sm:space-y-4"
         >
-          <button type="button" aria-expanded={overviewOpen} onClick={() => setOverviewOpen(v => !v)} className="flex w-full items-center justify-between gap-3 rounded-[28px] bg-white px-4 py-3 text-left font-semibold text-zinc-900 dark:bg-zinc-900 dark:text-white">
+          <button type="button" aria-expanded={overviewOpen} onClick={() => setOverviewOpen(v => !v)} className="rf-meeting-surface flex w-full min-h-[64px] items-center justify-between gap-3 px-5 py-3 text-left font-semibold text-zinc-900 dark:text-white">
             <span className="flex items-center gap-3"><CalendarDays size={19} className={iconTone.sky} /> Schedule &amp; overview</span>
             <ChevronDown size={16} className={cn('transition-transform duration-300', overviewOpen && 'rotate-180')} />
           </button>

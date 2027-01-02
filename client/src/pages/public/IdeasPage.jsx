@@ -7,7 +7,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
 import { cn } from '../../lib/utils';
 import StudentGroupBreadcrumb from '../student/StudentGroupBreadcrumb';
-import RunningRabbit from '../../components/ui/RunningRabbit';
+import RunningRabbit, { RabbitRefreshButton } from '../../components/ui/RunningRabbit';
 
 const IDEA_ICON_BASE = '/researchFlowIcons';
 
@@ -276,6 +276,65 @@ const layoutStyles = `
   .rf-idea-select-option:hover:not([aria-selected="true"]) { background:#f4f4f5; }
   .dark .rf-idea-select-option:hover:not([aria-selected="true"]), .rf-idea-select-dark .rf-idea-select-option:hover:not([aria-selected="true"]) { background:#27272a; }
 
+  /* Same ResearchFlow visual system as Projects, Groups and Meeting Room. */
+  .ideas-page {--rf-idea-surface:#fff;--rf-idea-card:#fff;--rf-idea-shadow:0 2px 12px rgba(24,24,27,.065),0 1px 3px rgba(24,24,27,.035);}
+  .dark .ideas-page {--rf-idea-surface:#18181b;--rf-idea-card:#222225;--rf-idea-shadow:none;}
+  .ideas-page .rf-idea-surface, .rf-modal-backdrop .rf-idea-surface {
+    border:0!important;box-shadow:none;border-radius:36px;
+  }
+  .ideas-page .rf-idea-surface {background:var(--rf-idea-surface);}
+  .ideas-page :is(.idea-card,.idea-list-row) {
+    border:0!important;background:var(--rf-idea-card);box-shadow:var(--rf-idea-shadow)!important;border-radius:36px;
+    animation:rfIdeaCardIn .26s ease-out both;
+  }
+  .ideas-page .idea-list-row {animation-name:rfIdeaListIn;}
+  .ideas-page .ideas-grid {gap:16px;align-items:stretch;}
+  .ideas-page .ideas-list {display:flex;flex-direction:column;gap:12px;}
+  .ideas-page .idea-list-row {display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:10px;padding:14px 18px;}
+  .ideas-page .idea-list-meta {display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;min-width:0;}
+  .ideas-page .idea-list-actions {display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  @container ideas-page (min-width:59rem) {
+    .ideas-page .idea-list-row {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:16px;}
+    .ideas-page .idea-list-actions {justify-content:flex-end;}
+  }
+  .ideas-page .idea-card .idea-actions {border-top:1px solid #f0f0f1;margin-top:auto;padding-top:12px;}
+  .dark .ideas-page .idea-card .idea-actions {border-color:#303035;}
+  .ideas-page .idea-expected {border:0;background:transparent;padding:0;}
+  .ideas-page .idea-results-tools {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .ideas-page .idea-view-switch {display:inline-flex;align-items:center;gap:3px;padding:4px;border-radius:9999px;background:#f4f4f5;flex-shrink:0;}
+  .dark .ideas-page .idea-view-switch {background:#27272a;}
+  .ideas-page .idea-view-switch button {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:33px;padding:7px 12px;color:#71717a;font-size:12px;font-weight:600;white-space:nowrap;border-radius:9999px;transition:background-color .18s,color .18s;}
+  .dark .ideas-page .idea-view-switch button {color:#a1a1aa;}
+  .ideas-page .idea-view-switch button[aria-pressed=true] {background:#fff;color:#18181b;}
+  .dark .ideas-page .idea-view-switch button[aria-pressed=true] {background:#18181b;color:#fafafa;}
+  .ideas-page .idea-pager {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:6px 0 14px;}
+  .ideas-page .idea-pager button {min-width:130px;}
+  .ideas-page .idea-pager-icon {display:inline-flex;width:26px;flex:none;height:20px;align-items:center;justify-content:center;}
+  .ideas-page .idea-loading-panel {display:flex;min-height:220px;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
+  .ideas-page .rf-idea-control,.rf-modal-backdrop .rf-idea-control {border:0;box-shadow:none;min-height:40px;border-radius:9999px;font-weight:600;}
+  .ideas-page .rf-idea-control[aria-busy=true],.rf-modal-backdrop .rf-idea-control[aria-busy=true] {opacity:1;cursor:wait;}
+  .ideas-page .rf-rabbit-mascot,.rf-modal-backdrop .rf-rabbit-mascot {color:#71717a!important;}
+  .dark .ideas-page .rf-rabbit-mascot,.dark .rf-modal-backdrop .rf-rabbit-mascot {color:#a1a1aa!important;}
+  .ideas-page .rf-idea-danger .rf-rabbit-mascot,.rf-modal-backdrop .rf-idea-danger .rf-rabbit-mascot {color:#be123c!important;}
+  .dark .ideas-page .rf-idea-danger .rf-rabbit-mascot,.dark .rf-modal-backdrop .rf-idea-danger .rf-rabbit-mascot {color:#fda4af!important;}
+  .ideas-page .ideas-header-actions .rf-ideas-refresh,.ideas-page .ideas-header-actions .rf-ideas-create {background:#f4f4f5;border:0;color:#3f3f46;}
+  .dark .ideas-page .ideas-header-actions .rf-ideas-refresh,.dark .ideas-page .ideas-header-actions .rf-ideas-create {background:#27272a;border:0;color:#e4e4e7;}
+  .ideas-page .ideas-branch-strip,.ideas-page .ideas-summary {border:0;box-shadow:none;background:var(--rf-idea-surface);}
+  .ideas-page .ideas-filter-fields {border:0;background:transparent;padding:4px 0;animation:rfIdeaListIn .24s ease-out;}
+  .rf-modal-backdrop .rf-modal-panel {border:0;}
+  @keyframes rfIdeaCardIn {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes rfIdeaListIn {from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  @media(max-width:767px) {
+    .ideas-page :is(.rf-idea-surface,.idea-card,.idea-list-row) {border-radius:30px;}
+    .ideas-page .idea-list-row {padding:12px;}
+    .ideas-page .idea-list-actions > button {flex:1 1 auto;}
+    .ideas-page .idea-view-switch button {padding:7px 9px;}
+    .ideas-page .ideas-grid {gap:12px;}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .ideas-page :is(.idea-card,.idea-list-row,.ideas-filter-fields) {animation:none!important;}
+  }
+
   .rf-clean-textarea,
   .rf-clean-textarea:focus,
   .rf-clean-textarea:focus-visible {
@@ -287,7 +346,7 @@ const layoutStyles = `
 `;
 
 const card =
-  'min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[34px]';
+  'rf-idea-surface min-w-0 bg-white dark:bg-zinc-900';
 const muted = 'text-zinc-600 dark:text-zinc-400';
 const iconBox = 'flex shrink-0 items-center justify-center rounded-full';
 
@@ -305,14 +364,14 @@ const ICON = {
   violet: 'text-violet-600 dark:text-violet-300',
 };
 
-const IDEAS_PER_PAGE = 12;
+const IDEAS_PAGE_SIZE = { list:6, cards:3 };
 
 const primaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#3D5875] bg-[#3D5875] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#324962] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6885A5] dark:bg-[#4B6582] dark:hover:bg-[#587596] sm:px-5';
+  'rf-idea-control inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-sky-50 px-4 text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20 sm:px-5';
 const secondaryButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-3.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-white/[0.05] sm:px-4';
+  'rf-idea-control inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-zinc-100 px-3.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/70 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:px-4';
 const dangerButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20';
+  'rf-idea-control rf-idea-danger inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-rose-50 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20';
 
 function safeTrim(v) {
   return typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim();
@@ -780,7 +839,7 @@ function useCopyFeedback() {
 }
 
 
-function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDeleting, busy }) {
+function IdeaCard({ idea, view, onInspect, onUse, onDelete, canDelete, isUsing, isDeleting, busy }) {
   const difficulty = getDifficulty(idea);
   const meta = DIFFICULTY[difficulty];
   const deptCodes = getDepartmentCodes(idea);
@@ -802,8 +861,35 @@ function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDele
     return copy(technologies.map(techName).join(', '), 'tech stack');
   }
 
+  if (view === 'list') return (
+    <article className={cn(card,'idea-list-row')}>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className={cn(iconBox,'h-11 w-11',TONES[meta.tone])}><Lightbulb size={21}/></span>
+        <button type="button" onClick={() => onInspect(idea)} className="min-w-0 flex-1 text-left rounded-xl">
+          <h3 className="line-clamp-2 break-words text-sm font-semibold text-zinc-900 dark:text-white">{title}</h3>
+          <p className={cn('mt-0.5 line-clamp-2 text-xs leading-5',muted)}>{summary}</p>
+        </button>
+      </div>
+      <div className="idea-list-meta">
+        <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',badgeTone[difficulty])}><Target size={12}/>{meta.label}</span>
+        {deptCodes.slice(0,2).map(code => <span key={code} className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs dark:bg-zinc-800">{code}</span>)}
+        {deptCodes.length > 2 && <span className={cn('text-xs',muted)}>+{deptCodes.length-2}</span>}
+        {category && <span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><Layers size={13} className={ICON.amber}/>{category}</span>}
+        <span className={cn('inline-flex items-center gap-1.5 text-xs',muted)}><Clock size={13} className={ICON.sky}/>{idea.estimated_duration || 'Flexible'}</span>
+        {idea.is_published === false && <span className="rounded-full bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Draft</span>}
+        {canDelete && <span className={cn('text-xs',muted)}>Your idea</span>}
+      </div>
+      <div className="idea-list-actions">
+        {technologies.length > 0 && <button type="button" onClick={copyStack} disabled={copyBusy} className={cn(secondaryButton,'px-3 text-xs')} aria-label={copied?'Copied':'Copy tech stack'}>{copied?<CheckCircle size={14}/>:<Copy size={14} className={ICON.sky}/>} {copied?'Copied':'Stack'}</button>}
+        <button type="button" onClick={() => onInspect(idea)} className={cn(secondaryButton,'px-3 text-xs')}><Eye size={15} className={ICON.sky}/>Details</button>
+        <button type="button" onClick={() => onUse(idea)} disabled={busy || isUsing || !idea.id} aria-busy={isUsing} className={cn(primaryButton,'px-3 text-xs')}>{isUsing?<RunningRabbit size={25} running/>:<ProjectNew size={15}/>} {isUsing?'Creating…':'Use idea'}</button>
+        {canDelete && <button type="button" onClick={() => onDelete(idea)} disabled={busy || isDeleting} aria-busy={isDeleting} className={cn(dangerButton,'px-3 text-xs')} aria-label={`Delete ${title}`}>{isDeleting?<RunningRabbit size={25} running/>:<Trash2 size={15}/>} {isDeleting?'Deleting…':'Delete'}</button>}
+      </div>
+    </article>
+  );
+
   return (
-    <article className={cn(card, 'idea-card flex h-full min-w-0 flex-col p-3.5 sm:p-5')}>
+    <article className={cn(card, 'idea-card flex h-full min-w-0 flex-col gap-1 p-3.5 sm:p-5')}>
       <div className="flex min-w-0 items-start gap-2.5">
         <span className={cn(iconBox, 'h-10 w-10 sm:h-11 sm:w-11', TONES[meta.tone])}><Lightbulb size={19} /></span>
 
@@ -842,9 +928,10 @@ function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDele
             onClick={() => onDelete(idea)}
             disabled={busy || isDeleting}
             aria-label={`Delete ${title}`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+            aria-busy={isDeleting}
+            className={cn(dangerButton,'h-10 w-10 shrink-0 !px-0')}
           >
-            {isDeleting ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+            {isDeleting ? <RunningRabbit size={25} running/> : <Trash2 size={15} />}
           </button>
         )}
       </div>
@@ -853,7 +940,7 @@ function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDele
         <p className={cn('line-clamp-3 break-words text-sm leading-6', muted)}>{summary}</p>
 
         {idea.expected_outcome && (
-          <div className="rounded-[24px] border border-zinc-200/70 bg-zinc-50/70 px-3.5 py-2.5 text-xs leading-5 dark:border-zinc-700/60 dark:bg-zinc-800/40">
+          <div className="idea-expected text-xs leading-5">
             <span className="font-semibold text-zinc-900 dark:text-white">Expected outcome: </span>
             <span className={muted}><span className="line-clamp-2 sm:line-clamp-3">{idea.expected_outcome}</span></span>
           </div>
@@ -899,8 +986,8 @@ function IdeaCard({ idea, onInspect, onUse, onDelete, canDelete, isUsing, isDele
 
       <div className="idea-actions mt-auto grid grid-cols-2 gap-2 pt-4">
         <button type="button" onClick={() => onInspect(idea)} className={cn(secondaryButton, "min-w-0 px-2.5 text-xs sm:text-sm")}><Eye size={15} className={ICON.sky} /> Details</button>
-        <button type="button" onClick={() => onUse(idea)} disabled={busy || isUsing || !idea.id} className={cn(primaryButton, "min-w-0 px-2.5 text-xs sm:text-sm")}>
-          {isUsing ? <Loader2 size={15} className="animate-spin" /> : <ProjectNew size={15} />}
+        <button type="button" onClick={() => onUse(idea)} disabled={busy || isUsing || !idea.id} aria-busy={isUsing} className={cn(primaryButton, "min-w-0 px-2.5 text-xs sm:text-sm")}>
+          {isUsing ? <RunningRabbit size={25} running/> : <ProjectNew size={15} />}
           {isUsing ? 'Creating…' : 'Use idea'}
         </button>
       </div>
@@ -1072,9 +1159,9 @@ function IdeaDetailsModal({ idea, onClose, onUse, isUsing, busy }) {
 
         <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-zinc-100 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-900 sm:px-6 sm:py-4">
           <button type="button" onClick={onClose} className={secondaryButton}>Close</button>
-          <button type="button" onClick={() => onUse(idea)} disabled={busy || isUsing} className={primaryButton}>
-            {isUsing ? <Loader2 size={15} className="animate-spin" /> : <ProjectNew size={15} />}
-            Use this idea
+          <button type="button" onClick={() => onUse(idea)} disabled={busy || isUsing} aria-busy={isUsing} className={primaryButton}>
+            {isUsing ? <RunningRabbit size={25} running/> : <ProjectNew size={15} />}
+            {isUsing ? 'Creating…' : 'Use this idea'}
           </button>
         </div>
       </div>
@@ -1108,10 +1195,11 @@ function NewProjectChoiceModal({ open, ideasCount, onClose, onUseRandom, onConti
             type="button"
             onClick={onUseRandom}
             disabled={isUsingRandom || ideasCount === 0}
+            aria-busy={isUsingRandom}
             className={cn(primaryButton, 'w-full justify-between px-5 py-3.5')}
           >
             <span className="flex items-center gap-2.5">
-              {isUsingRandom ? <Loader2 size={16} className="animate-spin" /> : <Shuffle size={16} />}
+              {isUsingRandom ? <RunningRabbit size={26} running/> : <Shuffle size={16} />}
               <span>{isUsingRandom ? 'Creating from random idea…' : 'Use random idea'}</span>
             </span>
             <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">{ideasCount} available</span>
@@ -1556,8 +1644,8 @@ function AddIdeaModal({ open, categories, serverTitleError, onClearTitleError, o
 
           <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-zinc-100 bg-white px-5 py-4 dark:border-zinc-800 dark:bg-zinc-900 sm:px-7">
             <button type="button" onClick={onClose} disabled={isSubmitting} className={secondaryButton}>Cancel</button>
-            <button type="submit" disabled={isSubmitting} className={primaryButton}>
-              {isSubmitting && <Loader2 size={15} className="animate-spin" />}
+            <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className={primaryButton}>
+              {isSubmitting && <RunningRabbit size={25} running/>}
               {isSubmitting ? 'Saving…' : 'Publish idea'}
             </button>
           </div>
@@ -1586,8 +1674,8 @@ function DeleteIdeaModal({ idea, onClose, onConfirm, isDeleting }) {
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} disabled={isDeleting} className={secondaryButton}>Cancel</button>
-          <button type="button" onClick={() => onConfirm(idea)} disabled={isDeleting} className={dangerButton}>
-            {isDeleting && <Loader2 size={15} className="animate-spin" />}
+          <button type="button" onClick={() => onConfirm(idea)} disabled={isDeleting} aria-busy={isDeleting} className={dangerButton}>
+            {isDeleting && <RunningRabbit size={25} running/>}
             {isDeleting ? 'Deleting…' : 'Delete idea'}
           </button>
         </div>
@@ -1615,7 +1703,44 @@ export default function IdeasPage() {
   const [difficultyFilter, setDifficultyFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sort, setSort] = useState('default');
-  const [page, setPage] = useState(1);
+  const [view, setView] = useState('list');
+  const pageSize = IDEAS_PAGE_SIZE[view];
+  const [limit, setLimit] = useState(IDEAS_PAGE_SIZE.list);
+  const [revealing, setRevealing] = useState(false);
+  const revealTimer = useRef(null);
+  const pagerRef = useRef(null);
+  const focusAfter = useRef(null);
+  useEffect(() => {
+    window.clearTimeout(revealTimer.current);
+    revealTimer.current = null;
+    focusAfter.current = null;
+    setLimit(pageSize);
+    setRevealing(false);
+    return () => window.clearTimeout(revealTimer.current);
+  }, [search,branchFilter,difficultyFilter,categoryFilter,sort,view,pageSize]);
+  useLayoutEffect(() => {
+    const action = focusAfter.current;
+    focusAfter.current = null;
+    if (!action || !pagerRef.current) return;
+    (pagerRef.current.querySelector('[data-idea-more]') || pagerRef.current.querySelector('[data-idea-less]'))?.focus({preventScroll:true});
+    if (action === 'less') pagerRef.current.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  },[limit]);
+  function revealMore(total) {
+    if (revealing || revealTimer.current !== null || limit >= total) return;
+    setRevealing(true);
+    const focused = pagerRef.current?.querySelector('[data-idea-more]') === document.activeElement;
+    revealTimer.current = window.setTimeout(() => {
+      revealTimer.current = null;
+      if (focused) focusAfter.current = 'more';
+      setLimit(n => Math.min(n + pageSize,total));
+      setRevealing(false);
+    },350);
+  }
+  function revealLess() {
+    if (revealing || revealTimer.current !== null) return;
+    focusAfter.current = 'less';
+    setLimit(pageSize);
+  }
   const [filterOpen, setFilterOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [newProjectModalOpen, setNewProjectModalOpen] = useState(false);
@@ -1692,10 +1817,7 @@ export default function IdeasPage() {
     return list;
   }, [ideas, search, branchFilter, difficultyFilter, categoryFilter, sort]);
 
-  const pageCount = Math.max(1, Math.ceil(filteredIdeas.length / IDEAS_PER_PAGE));
-  const currentPage = Math.min(page, pageCount);
-  const startIndex = (currentPage - 1) * IDEAS_PER_PAGE;
-  const visibleIdeas = filteredIdeas.slice(startIndex, startIndex + IDEAS_PER_PAGE);
+  const visibleIdeas = filteredIdeas.slice(0,limit);
 
   const createIdeaMutation = useMutation({
     mutationFn: async (payload) => {
@@ -1756,7 +1878,7 @@ export default function IdeasPage() {
   }
 
   const hasFilters = Boolean(safeTrim(search)) || branchFilter !== 'ALL' || difficultyFilter !== 'all' || categoryFilter !== 'all' || sort !== 'default';
-  const clearFilters = () => { setPage(1); setSearch(''); setBranchFilter('ALL'); setDifficultyFilter('all'); setCategoryFilter('all'); setSort('default'); };
+  const clearFilters = () => { setSearch(''); setBranchFilter('ALL'); setDifficultyFilter('all'); setCategoryFilter('all'); setSort('default'); };
   const anyBusy = useIdeaMutation.isPending || deleteIdeaMutation.isPending;
 
   return (
@@ -1778,18 +1900,9 @@ export default function IdeasPage() {
           </div>
 
           <div className="ideas-header-actions">
-            <button type="button" onClick={refreshIdeas} disabled={isFetching || refreshing}
-              aria-busy={refreshing} aria-label={refreshing ? "Refreshing ideas" : "Refresh ideas"}
-              className={cn(secondaryButton, "rf-ideas-refresh", refreshing && "rf-ideas-refreshing")}>
-              <span className="rf-refresh-glyph">
-                {refreshing
-                  ? <RunningRabbit size={26} eyeColor="var(--rf-refresh-eye)" />
-                  : <RefreshCw size={17} />}
-              </span>
-              <span className="rf-refresh-label" aria-live="polite">
-                {refreshing ? 'Refreshing…' : 'Refresh'}
-              </span>
-            </button>
+            <RabbitRefreshButton onClick={refreshIdeas} refreshing={refreshing || (isFetching && !isLoading)}
+              disabled={isLoading} size={28} eyeColor="#888888" label="Refresh"
+              aria-label="Refresh ideas" className={cn(secondaryButton,'rf-ideas-refresh')}/>
             <button type="button" onClick={() => setNewProjectModalOpen(true)} className={cn(primaryButton, 'rf-ideas-new-project')}>
               <ProjectNew size={16} /> New project
             </button>
@@ -1808,11 +1921,11 @@ export default function IdeasPage() {
                 key={code}
                 type="button"
                 aria-pressed={active}
-                onClick={() => { setBranchFilter(code); setPage(1); }}
+                onClick={() => { setBranchFilter(code); }}
                 className={cn(
                   'shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
                   active
-                    ? 'bg-[#3D5875] text-white dark:bg-[#4B6582] dark:text-white'
+                    ? 'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white'
                     : 'bg-transparent text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800',
                 )}
               >
@@ -1822,7 +1935,7 @@ export default function IdeasPage() {
           })}
         </div>
 
-      <SummaryStrip stats={stats} loading={isLoading && !data} selected={difficultyFilter} onSelect={(v) => { setDifficultyFilter(v); setPage(1); }} />
+      <SummaryStrip stats={stats} loading={isLoading && !data} selected={difficultyFilter} onSelect={(v) => { setDifficultyFilter(v); }} />
 
       {isError && (
         <div className={cn(card, 'flex items-start gap-3 p-4 text-sm')}>
@@ -1840,11 +1953,11 @@ export default function IdeasPage() {
             <input
               type="search"
               value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              onChange={(e) => { setSearch(e.target.value); }}
               placeholder="Search ideas…"
               className="ideas-search min-h-10 w-full min-w-0 flex-1 bg-transparent text-sm text-zinc-900 placeholder:text-zinc-500 dark:text-white"
             />
-            {search && <button type="button" onClick={() => { setSearch(''); setPage(1); }} aria-label="Clear search"><X size={15} /></button>}
+            {search && <button type="button" onClick={() => { setSearch(''); }} aria-label="Clear search"><X size={15} /></button>}
           </IconInput>
 
           <div className="flex items-center gap-2">
@@ -1856,19 +1969,19 @@ export default function IdeasPage() {
         {filterOpen && (
           <div id="ideas-filter-fields" className="ideas-filter-fields grid items-start gap-2.5 rounded-[24px] border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/40">
             <IdeaSelect icon={GraduationCap} colorClass={ICON.sky} filled={branchFilter !== 'ALL'}
-              label="Branch" value={branchFilter} onChange={(value) => { setBranchFilter(value); setPage(1); }}
+              label="Branch" value={branchFilter} onChange={(value) => { setBranchFilter(value); }}
               options={[{ value: "ALL", label: "All branches (" + DEPARTMENTS.length + ")" }, ...DEPARTMENTS.map((d) => ({ value: d.code, label: d.code + " — " + d.name }))]}
             />
             <IdeaSelect icon={Layers} colorClass={ICON.amber} filled={categoryFilter !== 'all'}
-              label="Domain" value={categoryFilter} onChange={(value) => { setCategoryFilter(value); setPage(1); }}
+              label="Domain" value={categoryFilter} onChange={(value) => { setCategoryFilter(value); }}
               options={[{ value: "all", label: "All domains" }, ...categories.map((c) => ({ value: c, label: c }))]}
             />
             <IdeaSelect icon={Target} colorClass={ICON.emerald} filled={difficultyFilter !== 'all'}
-              label="Difficulty" value={difficultyFilter} onChange={(value) => { setDifficultyFilter(value); setPage(1); }}
+              label="Difficulty" value={difficultyFilter} onChange={(value) => { setDifficultyFilter(value); }}
               options={[{ value: "all", label: "All difficulty levels" }, ...Object.entries(DIFFICULTY).map(([value, item]) => ({ value, label: item.label }))]}
             />
             <IdeaSelect icon={SortIcon} colorClass={ICON.violet} filled={sort !== 'default'}
-              label="Sort order" value={sort} onChange={(value) => { setSort(value); setPage(1); }}
+              label="Sort order" value={sort} onChange={(value) => { setSort(value); }}
               options={[{ value: "default", label: "Default order" }, { value: "az", label: "Title A–Z" }, { value: "easiest", label: "Easiest first" }, { value: "hardest", label: "Hardest first" }]}
             />
           </div>
@@ -1877,19 +1990,26 @@ export default function IdeasPage() {
       </section>
 
       <section className="space-y-4">
-        <div className="flex items-center gap-3">
-          <span className={cn(iconBox, 'h-9 w-9', TONES.emerald)}><BookOpen size={17} /></span>
-          <div>
-            <h2 ref={ideasHeadingRef} tabIndex={-1} className="text-lg font-semibold text-zinc-900 dark:text-white">Explore ideas</h2>
-            <p className={cn('text-sm', muted)}>
-              {isLoading ? 'Loading…' : `${filteredIdeas.length} of ${ideas.length} ideas · ${branchFilter === 'ALL' ? 'All branches' : branchFilter}`}
-            </p>
+        <div className="idea-results-tools">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className={cn(iconBox,'h-9 w-9',TONES.emerald)}><BookOpen size={17}/></span>
+            <div className="min-w-0">
+              <h2 ref={ideasHeadingRef} tabIndex={-1} className="text-lg font-semibold text-zinc-900 dark:text-white">Explore ideas</h2>
+              <p className={cn('text-xs',muted)} aria-live="polite">{isLoading?'Loading…':`Showing ${visibleIdeas.length} of ${filteredIdeas.length} ideas`}</p>
+            </div>
+          </div>
+          <div className="idea-view-switch" role="group" aria-label="Ideas view">
+            {['list','cards'].map(mode => <button type="button" key={mode} aria-pressed={view === mode} onClick={() => setView(mode)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{mode==='list'?<path d="M3 4h4v4H3zm6 0h12v4H9zM3 10h4v4H3zm6 0h12v4H9zM3 16h4v4H3zm6 0h12v4H9z"/>:<path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/>}</svg>
+              {mode==='list'?'List':'Cards'}
+            </button>)}
           </div>
         </div>
 
         {isLoading ? (
-          <div className="ideas-grid grid gap-3 sm:gap-4" role="status" aria-label="Loading project ideas">
-            {Array.from({ length: 6 }, (_, index) => <div key={index} className={cn(card, 'min-h-48 space-y-4 p-4 motion-safe:animate-pulse')}><div className="flex items-center gap-3"><span className="h-11 w-11 rounded-full bg-zinc-100 dark:bg-zinc-800"/><span className="h-4 w-2/3 rounded-full bg-zinc-100 dark:bg-zinc-800"/></div><div className="h-3 w-full rounded-full bg-zinc-100 dark:bg-zinc-800"/><div className="h-3 w-3/4 rounded-full bg-zinc-100 dark:bg-zinc-800"/><div className="h-10 rounded-full bg-zinc-100 dark:bg-zinc-800"/></div>)}
+          <div className={cn(card,'idea-loading-panel')} role="status" aria-live="polite" aria-busy="true">
+            <RunningRabbit size={60} running/>
+            <span className={cn('text-sm font-medium',muted)}>Loading ideas…</span>
           </div>
         ) : visibleIdeas.length === 0 && !isError ? (
           <div className={cn(card, 'border-dashed px-5 py-14 text-center')}>
@@ -1900,11 +2020,12 @@ export default function IdeasPage() {
             </div>
           </div>
         ) : (
-          <div className="ideas-grid grid gap-3 sm:gap-4">
+          <div className={view === 'cards' ? 'ideas-grid grid' : 'ideas-list'}>
             {visibleIdeas.map((idea, i) => (
               <IdeaCard
-                key={idea.id ?? `${idea.title}-${startIndex + i}`}
+                key={idea.id ?? `${idea.title}-${i}`}
                 idea={idea}
+                view={view}
                 onInspect={(item) => setInspectedIdea(item)}
                 canDelete={isIdeaAuthor(idea, currentUserId)}
                 onDelete={(item) => setIdeaToDelete(item)}
@@ -1917,12 +2038,15 @@ export default function IdeasPage() {
           </div>
         )}
 
-        {pageCount > 1 && (
-          <nav className="flex items-center justify-between">
-            <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} className={secondaryButton}><ArrowLeft size={15} /> Previous</button>
-            <span className={cn('text-sm', muted)}>Page {currentPage} of {pageCount}</span>
-            <button type="button" onClick={() => setPage((p) => Math.min(pageCount, p + 1))} disabled={currentPage === pageCount} className={secondaryButton}>Next <ArrowRight size={15} /></button>
-          </nav>
+        {!isLoading && filteredIdeas.length > pageSize && (
+          <div ref={pagerRef} className="idea-pager">
+            {limit < filteredIdeas.length && <button type="button" data-idea-more onClick={() => revealMore(filteredIdeas.length)} disabled={revealing} aria-busy={revealing} className={secondaryButton}>
+              <span className="idea-pager-icon">{revealing?<RunningRabbit size={26} running/>:<ChevronDown size={15}/>}</span>View more
+            </button>}
+            {limit > pageSize && <button type="button" data-idea-less onClick={revealLess} disabled={revealing} className={secondaryButton}>
+              <span className="idea-pager-icon"><ChevronDown size={15} className="rotate-180"/></span>View less
+            </button>}
+          </div>
         )}
       </section>
 

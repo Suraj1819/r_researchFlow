@@ -268,12 +268,6 @@ const layoutStyles = `
     min-height: 42px; min-width: 42px; padding: .55rem .72rem; gap: .35rem; flex: 0 0 auto;
   }
   .notifications-page .rf-notification-row-actions .rf-row-details-button { width: 42px; padding: 0; }
-  .notifications-page .rf-notification-row-actions .rf-row-details-button[aria-expanded="true"] {
-    background: #e4e4e7; color: #3f3f46;
-  }
-  .dark .notifications-page .rf-notification-row-actions .rf-row-details-button[aria-expanded="true"] {
-    background: #3f3f46; color: #fafafa;
-  }
   .notifications-page .rf-list-icon { width: 44px; height: 44px; }
   .notifications-page .rf-list-preview { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .notifications-page .rf-notification-row .rf-invitation-description { display: none; }
@@ -339,8 +333,6 @@ const layoutStyles = `
   .notifications-page .rf-card-summary-toggle { display:flex; flex:1 1 0; min-width:0; align-items:flex-start; gap:.75rem; text-align:left; border-radius:18px !important; }
   .notifications-page .rf-card-preview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
   .notifications-page .rf-notification-card .rf-card-expand { width:44px; min-width:44px; height:44px; padding:0; flex:none; }
-  .notifications-page .rf-notification-card .rf-card-expand[aria-expanded="true"] { background:#e4e4e7; }
-  .dark .notifications-page .rf-notification-card .rf-card-expand[aria-expanded="true"] { background:#3f3f46; }
   .notifications-page .rf-notification-pagination { display:flex; flex-direction:column; align-items:center; gap:.65rem; padding:.75rem .25rem .25rem; }
   .notifications-page .rf-notification-pagination-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; }
   .notifications-page .rf-notification-pagination-actions > button { min-height:44px; min-width:120px; }
@@ -379,9 +371,117 @@ const layoutStyles = `
     .notifications-page .rf-change-arrow { justify-self:center; transform:rotate(90deg); }
   }
   .notifications-page .rf-change-comparison p { overflow-wrap:anywhere; }
-  .notifications-page .rf-notification-row { border:1px solid #e4e4e780; }
-  .dark .notifications-page .rf-notification-row { border-color:#3f3f4666; }
-  .notifications-page .rf-notification-collection { gap:.85rem; }
+
+  /* Match ResearchFlow workspace surfaces: distinct cards, no outer borders or gray tray. */
+  .notifications-page {
+    --rf-inbox-surface: #fff;
+    --rf-inbox-item: #fff;
+    --rf-inbox-elevation: 0 2px 12px rgba(24,24,27,.065), 0 1px 3px rgba(24,24,27,.035);
+    --rf-rabbit-eye-default: #fff;
+    padding-block-start: .65rem;
+  }
+  .dark .notifications-page {
+    --rf-inbox-surface: #18181b;
+    --rf-inbox-item: #222225;
+    --rf-inbox-elevation: 0 2px 8px rgba(0,0,0,.14);
+    --rf-rabbit-eye-default: #222225;
+  }
+  .notifications-page :is(.profile-card, .rf-notification-row, .rf-inbox-metric-surface) {
+    background: var(--rf-inbox-surface);
+    border: 0;
+    box-shadow: var(--rf-inbox-elevation);
+  }
+  .notifications-page :is(.rf-notification-row, .rf-notification-card) {
+    background: var(--rf-inbox-item);
+    border: 0;
+    box-shadow: var(--rf-inbox-elevation);
+    border-radius: 28px;
+  }
+  .notifications-page .rf-notification-collection {
+    gap: .75rem;
+    padding: .15rem .1rem;
+    margin: 0;
+    list-style: none;
+    background: transparent;
+  }
+  .notifications-page .rf-notification-collection[data-view="cards"] {
+    gap: 1rem;
+    align-items: stretch;
+  }
+  .notifications-page .rf-notification-card { display:flex; flex-direction:column; }
+  .notifications-page .rf-notification-card > .rf-card-footer { margin-top:auto; padding-top:.85rem; }
+  .notifications-page .rf-notification-row .rf-row-expanded-content { padding: .9rem .15rem .2rem; }
+  .notifications-page .rf-invitation-box {
+    background: transparent; border: 0; padding: .75rem 0 0;
+    border-top: 1px solid rgba(161,161,170,.15); border-radius: 0;
+  }
+  @container (min-width: 690px) {
+    .notifications-page .rf-notification-collection[data-view="cards"] {
+      grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+    .notifications-page .rf-notification-row { border-radius: 32px; }
+  }
+  @container (min-width: 1150px) {
+    .notifications-page .rf-notification-collection[data-view="cards"] {
+      grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+  }
+  .notifications-page .rf-notification-card .rf-detail-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .notifications-page .rf-notification-card .rf-change-comparison {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .notifications-page .rf-notification-card .rf-change-arrow { justify-self:center; transform:rotate(90deg); }
+  .notifications-page .rf-notification-card .rf-notification-row-actions > :is(button,a) {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+  }
+  .notifications-page .rf-notification-card .rf-notification-row-actions { gap:.45rem; }
+  .notifications-page .inbox-metric-cell + .inbox-metric-cell { border-inline-start:0; }
+  /* Clicking filters changes the results, not the surface background. */
+  .notifications-page .inbox-metric-button:is(:hover,:active,:focus,[aria-pressed="true"]),
+  .dark .notifications-page .inbox-metric-button:is(:hover,:active,:focus,[aria-pressed="true"]),
+  .notifications-page .rf-view-switch button,
+  .notifications-page .inbox-filter-options button {
+    background:transparent !important;
+    box-shadow:none !important;
+  }
+  .notifications-page .rf-view-switch { background:transparent; border:0; }
+  .notifications-page .rf-view-switch button[aria-pressed="true"] { font-weight:700; }
+  .notifications-page :is(button,a) { -webkit-tap-highlight-color:transparent; }
+  .notifications-page button { user-select:none; }
+  .notifications-page :is(.rf-row-details-button,.rf-card-expand,.rf-toolbar-filter):is(:hover,:active,[aria-expanded="true"]) {
+    background:rgb(244 244 245 / .9);
+  }
+  .dark .notifications-page :is(.rf-row-details-button,.rf-card-expand,.rf-toolbar-filter):is(:hover,:active,[aria-expanded="true"]) {
+    background:#27272a;
+  }
+  .notifications-page .rf-notification-results[data-collapsing="true"] .rf-notification-collection > li:nth-child(n+7) {
+    animation: rfInboxExit .2s ease both;
+    pointer-events:none;
+  }
+  @keyframes rfInboxExit { to { opacity:0; transform:translateY(-5px); } }
+  @media(prefers-reduced-motion:reduce) {
+    .notifications-page .rf-notification-results[data-collapsing="true"] .rf-notification-collection > li:nth-child(n+7) { animation:none; }
+  }
+  .notifications-page .rf-notification-pagination-actions > button {
+    background:var(--rf-inbox-surface);
+    box-shadow:var(--rf-inbox-elevation);
+  }
+  .notifications-page .rf-inbox-action:active:not(:disabled) { transform:none; }
+  @media(max-width:639px) {
+    .notifications-page .rf-notification-row { padding:.85rem; border-radius:26px; }
+    .notifications-page .rf-notification-row-actions { justify-content:flex-end; }
+    .notifications-page .rf-notification-row-actions > :is(button,a):not(.inbox-delete):not(.rf-row-details-button) {
+      min-width:0; flex:1 1 100px;
+    }
+    .notifications-page .rf-notification-row-actions .inbox-delete[aria-busy="true"] {
+      width:auto; max-width:none; flex:1 1 104px; padding-inline:.65rem;
+    }
+    .notifications-page .rf-notification-row-actions .inbox-delete[aria-busy="true"] .rf-list-action-label { display:inline; }
+  }
   .notifications-page .rf-inbox-collapse { transition-duration:.38s,.28s,0s; transition-delay:0s,0s,.38s; }
   .notifications-page .rf-inbox-collapse[data-open="true"] { transition-delay:0s; }
   @media(max-width:420px) { .notifications-page .rf-change-comparison { gap:.4rem; } .notifications-page .rf-change-comparison .rf-notification-glyph { flex-shrink:0; } }
@@ -471,7 +571,7 @@ const X = solidIcon('rf-close.png', 'M6.22 6.22a1.3 1.3 0 0 1 1.84 0L12 10.16l3.
 ------------------------------------------------------- */
 
 const card =
-  'profile-card min-w-0 border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none';
+  'profile-card min-w-0 border-0 bg-white dark:bg-zinc-900';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
 
@@ -635,7 +735,7 @@ function RefreshGlyph({ busy = false }) {
   return (
     <span aria-hidden="true" data-running={busy ? 'true' : 'false'}
       className="rf-refresh-rabbit inline-flex h-5 w-7 shrink-0 items-center justify-center text-zinc-600 dark:text-zinc-300">
-      <RunningRabbit size={26} running={busy} eyeColor="#fafafa" />
+      <RunningRabbit size={26} running={busy} eyeColor="var(--rf-rabbit-eye-default)" />
     </span>
   );
 }
@@ -661,7 +761,7 @@ function formatRelativeOrDate(dateValue) {
 function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
   return (
     <section className="inbox-metrics min-w-0" aria-label={label}>
-      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
+      <div className="rf-inbox-metric-surface min-w-0 max-w-full rounded-full">
         <div className="inbox-metric-scroll rounded-[inherit] py-1.5" role="region" aria-label={label} tabIndex={0}>
           <div className="inbox-metric-track" role="group" style={{ '--metric-count': items.length }}>
             {items.map(({ id, label: metricLabel, value, icon: MetricIcon, tone }) => {
@@ -682,8 +782,8 @@ function InboxMetricStrip({ items, selected, onSelect, ready, label }) {
   );
 }
 
-function RabbitBusy({ danger = false, tone = 'slate' } = {}) {
-  return <span aria-hidden="true" className={cn("inline-flex h-5 w-7 shrink-0 items-center justify-center", ICON_TONE[danger ? 'rose' : tone] || ICON_TONE.slate)}><RunningRabbit size={26} running eyeColor="#fafafa" /></span>;
+function RabbitBusy({ danger = false } = {}) {
+  return <span aria-hidden="true" className={cn("inline-flex h-5 w-7 shrink-0 items-center justify-center", danger ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-600 dark:text-zinc-300')}><RunningRabbit size={26} running eyeColor="var(--rf-rabbit-eye-default)" /></span>;
 }
 
 // Use the fields already available in the notification payload, never fetch per card.
@@ -856,15 +956,55 @@ const detailGlyphs = {
   pin: 'M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8Zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z',
   arrow: 'M3 11h14l-5-5 2-2 8 8-8 8-2-2 5-5H3Z',
   hash: 'M8 2h2L9 8h6l1-6h2l-1 6h5v2h-5l-1 5h5v2h-5l-1 5h-2l1-5H8l-1 5H5l1-5H2v-2h4l1-5H3V8h4Zm1 8-1 5h6l1-5Z',
+  academic: 'M12 2 1 7l11 5 9-4.1V15h2V7L12 2ZM5 11v5c0 2.4 3.1 4 7 4s7-1.6 7-4v-5l-7 3.2L5 11Z',
+  layers: 'M12 2 2 7l10 5 10-5-10-5ZM2 11v2l10 5 10-5v-2l-10 5-10-5ZM2 17v2l10 5 10-5v-2l-10 5-10-5Z',
+  task: 'M6 3h12a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm4.5 13 6.5-6.5-1.4-1.4-5.1 5.1-2.1-2.1L7 12.5l3.5 3.5Z',
 };
-function DetailGlyph({ label, size = 17, className }) {
-  if (/start time|end time|duration|received on/i.test(label)) return <Clock size={size} className={className}/>;
-  const key = /assignee|assigned to|updated by|requested by|owner|invited by|invitee|member|role/i.test(label) ? 'person' : /date|deadline|time|expires|received on|responded on|requested on|meeting end/i.test(label) ? 'calendar' : /priority/i.test(label) ? 'flag' : /location/i.test(label) ? 'pin' : /code|revision|registration number|semester/i.test(label) ? 'hash' : label === 'arrow' ? 'arrow' : /status/i.test(label) ? 'flag' : null;
-  if (!key) {
-    const Glyph = /project|module/i.test(label) ? FolderOpen : /group|branch/i.test(label) ? Users : /meeting/i.test(label) ? MeetingIcon : /effort|milestone/i.test(label) ? Clock : null;
-    if (Glyph) return <Glyph size={size} className={className}/>;
+// Keep field icon colors semantic and consistent in both themes.
+function detailTone(label, value) {
+  const name = String(label || '').toLowerCase();
+  const status = String(value || '').trim().toLowerCase().replace(/[_-]+/g,' ');
+  if (/status|priority/.test(name)) {
+    if (/^(approved|accepted|completed|done|active|resolved|success|low)$/.test(status)) return 'emerald';
+    if (/^(rejected|declined|blocked|cancelled|canceled|failed|expired|urgent|critical|high)$/.test(status)) return 'rose';
+    if (/^(in progress|ongoing|medium|scheduled)$/.test(status)) return 'sky';
+    return 'amber';
   }
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={cn('shrink-0',className)}><path fillRule="evenodd" d={detailGlyphs[key || 'text']}/></svg>;
+  if (/deadline|expires/.test(name)) return 'orange';
+  if (/date|time|duration|received on|responded on|requested on|meeting end/.test(name)) return 'sky';
+  if (/owner|role/.test(name)) return 'amber';
+  if (/requested by|invited by|updated by/.test(name)) return 'violet';
+  if (/assignee|assigned to|invitee|member/.test(name)) return 'emerald';
+  if (/registration number|code|revision/.test(name)) return 'violet';
+  if (/branch/.test(name)) return 'orange';
+  if (/semester/.test(name)) return 'emerald';
+  if (/project/.test(name)) return 'amber';
+  if (/group|module/.test(name)) return 'violet';
+  if (/task|milestone/.test(name)) return 'emerald';
+  if (/meeting/.test(name)) return 'sky';
+  if (/location/.test(name)) return 'rose';
+  if (/feedback/.test(name)) return 'emerald';
+  if (/reason/.test(name)) return 'orange';
+  if (/agenda|description|title/.test(name)) return 'violet';
+  return 'slate';
+}
+function DetailGlyph({ label, value, size = 17, className }) {
+  const toneClass = className || ICON_TONE[detailTone(label, value)] || ICON_TONE.slate;
+  if (/start time|end time|duration|received on/i.test(label)) return <Clock size={size} className={toneClass}/>;
+  const key = /assignee|assigned to|updated by|requested by|owner|invited by|invitee|member|role/i.test(label) ? 'person'
+    : /date|deadline|time|expires|received on|responded on|requested on|meeting end/i.test(label) ? 'calendar'
+    : /priority|status/i.test(label) ? 'flag'
+    : /location/i.test(label) ? 'pin'
+    : /branch/i.test(label) ? 'academic'
+    : /semester/i.test(label) ? 'layers'
+    : /code|revision|registration number/i.test(label) ? 'hash'
+    : /task|milestone/i.test(label) ? 'task'
+    : label === 'arrow' ? 'arrow' : null;
+  if (!key) {
+    const Glyph = /project|module/i.test(label) ? FolderOpen : /group/i.test(label) ? Users : /meeting/i.test(label) ? MeetingIcon : /effort/i.test(label) ? Clock : null;
+    if (Glyph) return <Glyph size={size} className={toneClass}/>;
+  }
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={cn('shrink-0',toneClass)}><path fillRule="evenodd" d={detailGlyphs[key || 'text']}/></svg>;
 }
 function NotificationDetails({ item, joinRow, userId, allDetails = false }) {
   const {rows, changes, received} = getNotificationDetails(item, joinRow, userId);
@@ -874,13 +1014,13 @@ function NotificationDetails({ item, joinRow, userId, allDetails = false }) {
   const remaining = allDetails ? [] : rows.slice(4);
   if (!rows.length && !changes.length && !received) return null;
   const content = (list) => list.map(({label,value}) => <div key={label} className={cn('rf-detail-field min-w-0 grid gap-1.5 py-2',String(value).length>90&&'rf-detail-field-wide')}>
-    <dt className="flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400"><DetailGlyph label={label} size={17} className={ICON_TONE.sky}/>{label}</dt><dd className="rf-detail-value whitespace-pre-wrap break-words text-sm font-semibold leading-5 text-zinc-800 dark:text-zinc-200">{value}</dd>
+    <dt className="flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400"><DetailGlyph label={label} value={value} size={17}/>{label}</dt><dd className="rf-detail-value whitespace-pre-wrap break-words text-sm font-semibold leading-5 text-zinc-800 dark:text-zinc-200">{value}</dd>
   </div>);
   const actor = visible.find(row => row.label === 'Updated by');
   const fields = visible.filter(row => row.label !== 'Updated by');
   return <div className="rf-notification-detail-panel mt-3 min-w-0 border-t border-zinc-100 pt-3 dark:border-zinc-800 sm:pt-4">
     {actor && <div className="flex items-center gap-3 py-1">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 dark:bg-sky-500/10"><DetailGlyph label="Updated by" size={18} className={ICON_TONE.sky}/></span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-50 dark:bg-violet-500/10"><DetailGlyph label="Updated by" size={18}/></span>
       <div className="min-w-0"><p className="text-xs text-zinc-500 dark:text-zinc-400">Updated by</p><p className="break-words text-sm font-semibold text-zinc-950 dark:text-white">{actor.value}</p></div>
     </div>}
     {fields.length > 0 && <dl className={cn('rf-detail-grid',actor && 'mt-2')}>{content(fields)}</dl>}
@@ -888,16 +1028,16 @@ function NotificationDetails({ item, joinRow, userId, allDetails = false }) {
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-zinc-200"><Activity size={16} className={ICON_TONE.sky}/> Change history <span className="ml-auto text-xs font-medium text-zinc-500 dark:text-zinc-400">{changes.length} {changes.length === 1 ? 'change' : 'changes'}</span></div>
       <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
         {changes.map(({label,before,after,summary,note}) => <div key={label} className="min-w-0 py-3 first:pt-0 last:pb-0">
-          <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200 sm:text-sm"><DetailGlyph label={label} size={16} className={ICON_TONE.sky}/>{label}</p>
+          <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200 sm:text-sm"><DetailGlyph label={label} value={after} size={16}/>{label}</p>
           {summary ? <div className="min-w-0"><p className="break-words text-sm font-medium text-sky-700 dark:text-sky-300">{summary}</p>{note && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{note}</p>}</div> : <div className="rf-change-comparison">
             <div className="min-w-0">
               <p className="mb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">{label === 'Assignee' ? 'Previous assignee' : 'Previous value'}</p>
-              <div className="flex min-w-0 items-center gap-2.5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300"><DetailGlyph label={label}/></span><p className="min-w-0 whitespace-pre-wrap break-words text-sm font-semibold text-zinc-700 dark:text-zinc-200">{before}</p></div>
+              <div className="flex min-w-0 items-center gap-2.5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300"><DetailGlyph label={label} value={before} className={ICON_TONE.slate}/></span><p className="min-w-0 whitespace-pre-wrap break-words text-sm font-semibold text-zinc-700 dark:text-zinc-200">{before}</p></div>
             </div>
             <span aria-label="changed to" className="rf-change-arrow flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full text-zinc-400 dark:text-zinc-500"><DetailGlyph label="arrow" size={18}/></span>
             <div className="min-w-0">
               <p className="mb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">{label === 'Assignee' ? 'New assignee' : 'Updated value'}</p>
-              <div className="flex min-w-0 items-center gap-2.5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 dark:bg-sky-500/10"><DetailGlyph label={label} className={ICON_TONE.sky}/></span><p className={cn('min-w-0 whitespace-pre-wrap break-words text-sm font-semibold',changeTone(label,after).split(' ').filter(token => !token.includes('bg-')).join(' '))}>{after}</p></div>
+              <div className="flex min-w-0 items-center gap-2.5"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 dark:bg-sky-500/10"><DetailGlyph label={label} value={after}/></span><p className={cn('min-w-0 whitespace-pre-wrap break-words text-sm font-semibold',changeTone(label,after).split(' ').filter(token => !token.includes('bg-')).join(' '))}>{after}</p></div>
             </div>
           </div>}
         </div>)}
@@ -920,10 +1060,10 @@ function NotificationDetails({ item, joinRow, userId, allDetails = false }) {
 }
 
 function NotificationViewSwitch({ view, onChange }) {
-  return <div role="group" aria-label="Notification view" className="rf-view-switch border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/70">
+  return <div role="group" aria-label="Notification view" className="rf-view-switch">
     {[['list',ListViewIcon,'List view','List'],['cards',CardViewIcon,'Card view','Cards']].map(([value,Icon,label,short])=>
       <button key={value} type="button" title={label} aria-label={label} aria-pressed={view===value} onClick={()=>onChange(value)}
-        className={cn('rf-inbox-action inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',view===value?'bg-zinc-200 text-zinc-950 dark:bg-zinc-600 dark:text-white':'text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-700')}>
+        className={cn('rf-inbox-action inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',view===value?'text-zinc-950 dark:text-white':'text-zinc-500 dark:text-zinc-400')}>
         <Icon size={15} className={view===value?ICON_TONE.slate:READ_ICON_TONE}/><span className="hidden md:inline">{short}</span>
       </button>
     )}
@@ -936,7 +1076,7 @@ function CompactNotification({ item, style, unread, actions, decisions, joinRow,
   const title = item.title || style.label;
   const NotificationIcon = style.icon;
   const toggle = () => setExpanded(v=>!v);
-  return <li data-notification-id={item.id} data-expanded={expanded?'true':'false'} className={cn('rf-inbox-item rf-notification-row min-w-0 bg-white dark:bg-zinc-900',unread && 'ring-1 ring-inset ring-indigo-200/70 dark:ring-indigo-400/20')}>
+  return <li data-notification-id={item.id} data-expanded={expanded?'true':'false'} className="rf-inbox-item rf-notification-row min-w-0">
     <div className="rf-notification-row-top">
       <button type="button" aria-expanded={expanded} aria-controls={detailsId} aria-label={(expanded?'Collapse ':'Expand ')+title} onClick={toggle} className="rf-notification-row-main rf-row-summary-toggle">
         <span className={cn('rf-list-icon inline-flex shrink-0 items-center justify-center rounded-full',BADGE_TONE[style.tone] || BADGE_TONE.slate)}>
@@ -979,8 +1119,8 @@ function CompactNotification({ item, style, unread, actions, decisions, joinRow,
   </li>;
 }
 
-const NOTIFICATION_BATCH_SIZE = 10;
-const NOTIFICATION_REVEAL_MS = 300;
+const NOTIFICATION_BATCH_SIZE = 6;
+const NOTIFICATION_REVEAL_MS = 360;
 
 function ExpandableNotificationCard({ item, style, unread, actions, decisions, joinRow, userId }) {
   const [expanded,setExpanded] = useState(false);
@@ -988,7 +1128,7 @@ function ExpandableNotificationCard({ item, style, unread, actions, decisions, j
   const title = item.title || style.label;
   const NotificationIcon = style.icon;
   const toggle = () => setExpanded(v=>!v);
-  return <li data-notification-id={item.id} className={cn(card,'rf-inbox-item rf-notification-card relative w-full min-w-0 p-4 sm:p-5',unread&&'border-indigo-200/90 dark:border-indigo-400/25')}>
+  return <li data-notification-id={item.id} className={cn(card,'rf-inbox-item rf-notification-card relative w-full min-w-0 p-4 sm:p-5')}>
     <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
       <button type="button" aria-expanded={expanded} aria-controls={detailsId} aria-label={(expanded?'Collapse ':'Expand ')+title} onClick={toggle} className="rf-card-summary-toggle">
         <span className={cn('inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full',BADGE_TONE[style.tone]||BADGE_TONE.slate)}>
@@ -1018,24 +1158,8 @@ function ExpandableNotificationCard({ item, style, unread, actions, decisions, j
       </div>
     </div>
     {decisions}
-    <div className="rf-notification-row-actions mt-3 !ml-0 border-t border-zinc-100 pt-3 dark:border-zinc-800">{actions}</div>
+    <div className="rf-card-footer"><div className="rf-notification-row-actions !ml-0 border-t border-zinc-100 pt-3 dark:border-zinc-700/60">{actions}</div></div>
   </li>;
-}
-
-function NotificationSkeleton() {
-  return (
-    <div className={cn(card, 'animate-pulse motion-reduce:animate-none p-4 sm:p-5')}>
-      <div className="flex gap-3.5 sm:gap-4">
-        <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-        <div className="min-w-0 flex-1 space-y-3">
-          <div className="h-3 w-28 max-w-full rounded-full bg-zinc-100 dark:bg-zinc-800" />
-          <div className="h-4 w-3/4 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-          <div className="h-3 w-full max-w-lg rounded-full bg-zinc-100 dark:bg-zinc-800" />
-          <div className="h-3 w-2/3 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-        </div>
-      </div>
-    </div>
-  );
 }
 
 /* -------------------------------------------------------
@@ -1149,6 +1273,7 @@ export default function NotificationsPage() {
   // Reveal in batches from the existing cached result, without network requests.
   const [visibleCount,setVisibleCount] = useState(NOTIFICATION_BATCH_SIZE);
   const [revealing,setRevealing] = useState(false);
+  const [collapsing,setCollapsing] = useState(false);
   const revealTimer = useRef(null);
   const paginationRef = useRef(null);
   const visibleItems = filteredItems.slice(0,visibleCount);
@@ -1158,6 +1283,7 @@ export default function NotificationsPage() {
   useEffect(() => {
     setVisibleCount(NOTIFICATION_BATCH_SIZE);
     setRevealing(false);
+    setCollapsing(false);
     return () => {
       if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
       revealTimer.current = null;
@@ -1176,30 +1302,47 @@ export default function NotificationsPage() {
   };
 
   const showLessNotifications = () => {
-    if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
-    revealTimer.current = null;
-    setRevealing(false);
-    setVisibleCount(NOTIFICATION_BATCH_SIZE);
-    window.requestAnimationFrame(()=>{
-      const el = paginationRef.current;
-      if (!el) return;
-      el.querySelector('button')?.focus({preventScroll:true});
-      el.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-    });
+    if (revealTimer.current !== null) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finish = () => {
+      revealTimer.current = null;
+      setVisibleCount(NOTIFICATION_BATCH_SIZE);
+      setCollapsing(false);
+      window.requestAnimationFrame(() => {
+        const el = paginationRef.current;
+        if (!el) return;
+        el.querySelector('button')?.focus({preventScroll:true});
+        el.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'});
+      });
+    };
+    if (reducedMotion) { finish(); return; }
+    setCollapsing(true);
+    revealTimer.current = window.setTimeout(finish, 200);
   };
 
+  const [manualRefreshing, setManualRefreshing] = useState(false);
+  const refreshLock = useRef(false);
   const refreshNotifications = async () => {
+    if (refreshLock.current) return;
+    refreshLock.current = true;
+    setManualRefreshing(true);
+    const started = Date.now();
     try {
       const result = await refetch({ cancelRefetch: false });
-      const joinResult = items.some(joinRequestEvent) ? await requests.query.refetch({ cancelRefetch: false }) : null;
+      const joinResult = !result.error && items.some(joinRequestEvent) ? await requests.query.refetch({ cancelRefetch: false }) : null;
       if (result.error || joinResult?.error) throw result.error || joinResult.error;
       toast.success('Notifications refreshed');
       return result;
     } catch (error) {
       toast.error(error?.message || 'Could not refresh notifications');
+    } finally {
+      const remaining = Math.max(0, 450 - (Date.now() - started));
+      if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
+      refreshLock.current = false;
+      setManualRefreshing(false);
     }
   };
-  const refreshing = (isFetching && !isLoading) || (requests.query.isFetching && !requests.query.isLoading);
+  const refreshing = manualRefreshing || (isFetching && !isLoading) || (requests.query.isFetching && !requests.query.isLoading);
 
   const updateNotificationCache = (transform) => {
     queryClient.setQueryData(['notifications'], old => (
@@ -1281,21 +1424,6 @@ export default function NotificationsPage() {
     },
     onError: error => toast.error(error?.message || 'Unable to delete notifications'),
   });
-
-  const mutationError =
-    respondToInvitation.error ||
-    deleteAllNotifications.error ||
-    deleteNotification.error ||
-    markAllRead.error ||
-    markRead.error;
-
-  const dismissMutationError = () => {
-    respondToInvitation.reset();
-    deleteAllNotifications.reset();
-    deleteNotification.reset();
-    markAllRead.reset();
-    markRead.reset();
-  };
 
   const anyDeletePending =
     deleteNotification.isPending || deleteAllNotifications.isPending;
@@ -1408,7 +1536,7 @@ export default function NotificationsPage() {
                 className={cn(successButton, 'col-span-2 min-h-10 w-full px-3.5 sm:col-span-1 sm:w-auto')}
               >
                 {markAllRead.isPending ? (
-                  <RabbitBusy tone="emerald" />
+                  <RabbitBusy />
                 ) : (
                   <NotificationRead size={15} className={ICON_TONE.emerald} />
                 )}
@@ -1434,44 +1562,6 @@ export default function NotificationsPage() {
       ]}/>
 
       </>)}
-
-      {/* Mutation error */}
-      {mutationError && (
-        <div
-          role="alert"
-          className={cn(
-            card,
-            'flex items-start gap-3 p-4 text-sm',
-          )}
-        >
-          <span className={cn(iconBox, 'h-9 w-9')}>
-            <AlertCircle size={16} className={ICON_TONE.red} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-zinc-950 dark:text-white">
-              Could not update notifications
-            </p>
-            <p className={cn('mt-1 break-words', muted)}>
-              {mutationError.message || 'Please try again.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={dismissMutationError}
-            aria-label="Dismiss error"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-500"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
-      {error && data && (
-        <div role="status" className="flex items-center gap-2 px-2 text-xs text-amber-700 dark:text-amber-300">
-          <AlertCircle size={14} className={ICON_TONE.amber} />
-          Refresh failed. Showing your last loaded notifications.
-        </div>
-      )}
 
       {/* Load error */}
       {hasLoadError && !isLoading && (
@@ -1523,7 +1613,7 @@ export default function NotificationsPage() {
           </div>
           <div className={cn(card, 'grid h-[clamp(104px,calc(100dvh_-_35rem),260px)] place-items-center px-5 py-6 sm:h-[clamp(120px,calc(100dvh_-_32rem),320px)]')}>
             <div className="flex flex-col items-center gap-4 text-center text-zinc-600 dark:text-zinc-300">
-              <span aria-hidden="true"><RunningRabbit size={64} running eyeColor="#fafafa" /></span>
+              <span aria-hidden="true"><RunningRabbit size={64} running eyeColor="var(--rf-rabbit-eye-default)" /></span>
               <p className="text-sm font-medium">Loading notifications...</p>
             </div>
           </div>
@@ -1563,7 +1653,7 @@ export default function NotificationsPage() {
 
       {/* Search + Desktop Filter + Recent Activity */}
       {!isLoading && !hasLoadError && items.length > 0 && (
-        <section className="rf-notification-results space-y-4 sm:space-y-5">
+        <section className="rf-notification-results space-y-4 sm:space-y-5" data-collapsing={collapsing}>
           {/* Search, filter, and view switch */}
           <div ref={filterRef} className={cn(card, 'relative z-20 p-3 sm:px-4 sm:py-3')}>
             <div className="rf-toolbar flex items-center gap-2 sm:gap-2.5">
@@ -1577,7 +1667,7 @@ export default function NotificationsPage() {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search..."
                   aria-label="Search notifications"
-                  className="profile-field-with-icon min-h-11 w-full rounded-full border border-zinc-200 bg-zinc-50 pr-9 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
+                  className="profile-field-with-icon min-h-11 w-full rounded-full border border-transparent bg-zinc-100/80 pr-9 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-2 focus:ring-zinc-500/10 dark:border-transparent dark:bg-zinc-800 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 sm:text-sm"
                 />
                 {searchQuery && <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')} className="absolute inset-y-0 right-2 my-auto flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400"><X size={14}/></button>}
               </div>
@@ -1590,8 +1680,6 @@ export default function NotificationsPage() {
                 className={cn(
                   secondaryButton,
                   'rf-toolbar-filter shrink-0 gap-1.5 px-2.5 sm:px-4',
-                  (filterDrawerOpen || activeFilter !== 'all') &&
-                    'border-zinc-400 bg-zinc-100 text-zinc-950 dark:border-zinc-500 dark:bg-zinc-700 dark:text-white',
                 )}
               >
                 <FilterIcon size={15} className={ICON_TONE.slate} />
@@ -1640,7 +1728,7 @@ export default function NotificationsPage() {
                     return <button key={option.id} type="button" aria-pressed={selected}
                       onClick={() => { setActiveFilter(option.id); setFilterDrawerOpen(false); }}
                       className={cn('flex min-h-10 w-full items-center gap-2.5 !rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition-colors sm:min-h-9',
-                        selected ? 'bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-white' : 'text-zinc-600 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70')}>
+                        selected ? 'text-zinc-950 dark:text-white' : 'text-zinc-600 dark:text-zinc-300')}>
                       <OptionIcon size={16} className={option.count ? ICON_TONE[option.tone] : READ_ICON_TONE} />
                       <span className="min-w-0 flex-1 truncate">{option.label}</span>
                       <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{option.count}</span>
@@ -1666,7 +1754,7 @@ export default function NotificationsPage() {
               </h2>
             </div>
 
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:border-zinc-700/60 dark:bg-zinc-900 dark:text-zinc-200">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold tabular-nums text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
               <Bell
                 size={13}
                 className={unreadCount > 0 ? ICON_TONE.violet : READ_ICON_TONE}
@@ -1744,7 +1832,7 @@ export default function NotificationsPage() {
                                 aria-label={destination.label}
                                 title={destination.label}
                                 onClick={() => {
-                                  if (unread && !markRead.isPending) markRead.mutate(item.id);
+                                  if (unread && !markRead.isPending && !markAllRead.isPending && !anyDeletePending && !respondToInvitation.isPending && !requests.decision.isPending) markRead.mutate(item.id);
                                 }}
                                 className={cn(primaryButton, 'min-h-11 px-4 py-2 text-xs sm:text-sm')}
                               >
@@ -1768,7 +1856,7 @@ export default function NotificationsPage() {
                               className={cn(successButton, 'min-h-11 px-4 py-2 text-xs sm:text-sm')}
                             >
                               {markingRead ? (
-                                <RabbitBusy tone="emerald" />
+                                <RabbitBusy />
                               ) : (
                                 <NotificationRead size={13} className={ICON_TONE.emerald} />
                               )}
@@ -1786,8 +1874,8 @@ export default function NotificationsPage() {
                               respondToInvitation.isPending
                             }
                             aria-busy={deleting}
-                            aria-label={`Delete ${item.title || 'notification'}`}
-                            title="Delete notification"
+                            aria-label={`${deleting ? 'Deleting' : 'Delete'} ${item.title || 'notification'}`}
+                            title={deleting ? "Deleting notification" : "Delete notification"}
                             className={cn(dangerButton, 'inbox-delete min-h-11 px-4 py-2 text-xs sm:text-sm', deleting && 'disabled:opacity-100 disabled:cursor-wait')}
                           >
                             {deleting ? (
@@ -1804,7 +1892,7 @@ export default function NotificationsPage() {
                             <button type="button" disabled={requests.decision.isPending || respondToInvitation.isPending || anyDeletePending || !canApproveJoin}
                               onClick={() => requests.decision.mutate({id:joinRow.id,action:'approve'})}
                               aria-busy={joinBusy && requests.decision.variables?.action==='approve'} className={cn(successButton,'min-h-11 px-4 text-sm')}>
-                              {joinBusy && requests.decision.variables?.action==='approve' ? <RabbitBusy tone="emerald" /> : <Check size={15} className={ICON_TONE.emerald}/>}
+                              {joinBusy && requests.decision.variables?.action==='approve' ? <RabbitBusy /> : <Check size={15} className={ICON_TONE.emerald}/>}
                               {joinBusy && requests.decision.variables?.action==='approve' ? 'Approving…' : 'Approve'}
                             </button>
                             <button type="button" disabled={requests.decision.isPending || respondToInvitation.isPending || anyDeletePending || joinRow.already_member}
@@ -1820,7 +1908,7 @@ export default function NotificationsPage() {
                         {metadata.event === 'project_join_requested' && joinRequestStatus(item)==='pending' && requests.query.error && <p className={cn('mt-2 text-xs',muted)}>Unable to verify this request. Open Requested to retry.</p>}
 
                         {isInvitation && (
-                          <div className="rf-invitation-box mt-3 rounded-[22px] border border-zinc-200/80 bg-zinc-50/90 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
+                          <div className="rf-invitation-box mt-3">
                             <div className="rf-invitation-description flex items-start gap-2.5">
                               <span className={cn(iconBox, 'h-8 w-8')}>
                                 <InvitationIcon size={14} className={mainIconClass} />
@@ -1852,7 +1940,7 @@ export default function NotificationsPage() {
                               >
                                 {responding &&
                                 respondToInvitation.variables?.accept ? (
-                                  <RabbitBusy tone="emerald" />
+                                  <RabbitBusy />
                                 ) : (
                                   <Check size={14} className={ICON_TONE.emerald} />
                                 )}
@@ -1896,12 +1984,12 @@ export default function NotificationsPage() {
             {filteredItems.length>NOTIFICATION_BATCH_SIZE&&<div ref={paginationRef} className="rf-notification-pagination">
               <p className={cn('text-xs font-medium tabular-nums',muted)} aria-live="polite">Showing {visibleItems.length} of {filteredItems.length} notifications</p>
               <div className="rf-notification-pagination-actions">
-                {remainingCount>0&&<button type="button" onClick={showMoreNotifications} disabled={revealing} aria-busy={revealing} className={cn(secondaryButton,'!min-h-11 px-5',revealing&&'disabled:opacity-100 disabled:cursor-wait')}>
+                {remainingCount>0&&<button type="button" onClick={showMoreNotifications} disabled={revealing || collapsing} aria-busy={revealing} className={cn(secondaryButton,'!min-h-11 px-5',revealing&&'disabled:opacity-100 disabled:cursor-wait')}>
                   {revealing?<RabbitBusy/>:<ChevronDown size={15} className={READ_ICON_TONE}/>}
                   <span>{revealing?'Showing more…':'View more'}</span>
                   {!revealing&&<span className="rounded-full bg-zinc-200/80 px-2 py-0.5 text-[11px] tabular-nums dark:bg-zinc-700">+{Math.min(NOTIFICATION_BATCH_SIZE,remainingCount)}</span>}
                 </button>}
-                {canShowLess&&<button type="button" disabled={revealing} onClick={showLessNotifications} className={cn(secondaryButton,'!min-h-11 px-5')}><ChevronDown size={15} className={cn(READ_ICON_TONE,'rotate-180')}/>View less</button>}
+                {canShowLess&&<button type="button" disabled={revealing || collapsing} aria-busy={collapsing} onClick={showLessNotifications} className={cn(secondaryButton,'!min-h-11 px-5')}>{collapsing?<RabbitBusy/>:<ChevronDown size={15} className={cn(READ_ICON_TONE,'rotate-180')}/>}<span>{collapsing?'Showing less…':'View less'}</span></button>}
               </div>
             </div>}
             </>

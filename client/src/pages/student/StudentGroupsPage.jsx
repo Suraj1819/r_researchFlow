@@ -140,6 +140,58 @@ const layoutStyles = `
     .groups-card-header > :first-child { flex: 1 1 0; }
     .groups-card-header > :last-child { flex: 0 1 auto; max-inline-size: 42%; }
   }
+  /* Shared ResearchFlow surfaces: independent white cards, no gray tray or outlines. */
+  .student-groups {
+    --rf-groups-surface:#fff;
+    --rf-groups-control:#f4f4f5;
+    --rf-groups-elevation:0 2px 12px rgba(24,24,27,.065),0 1px 3px rgba(24,24,27,.035);
+  }
+  .dark .student-groups {
+    --rf-groups-surface:#18181b;
+    --rf-groups-control:#27272a;
+    --rf-groups-elevation:none;
+  }
+  .student-groups .groups-card {
+    background:var(--rf-groups-surface);
+    border:0!important;
+    box-shadow:none!important;
+    border-radius:36px;
+  }
+  .student-groups :is(.groups-result-row,.groups-detail-card) {
+    background:var(--rf-groups-surface);
+    border:0!important;
+    box-shadow:var(--rf-groups-elevation)!important;
+  }
+  .dark .student-groups :is(.groups-result-row,.groups-detail-card) {background:#222225;}
+  .student-groups .groups-detail-card footer {background:transparent;}
+  .student-groups .groups-list {gap:12px;}
+  .student-groups .groups-grid {gap:16px;align-items:stretch;}
+  .student-groups .groups-result-row {padding:14px 18px;animation:groupsReveal 260ms ease-out both;}
+  .student-groups .groups-results-header {padding:0 2px 4px;}
+  .student-groups .groups-result-row .groups-row-actions .groups-submission-buttons {gap:6px;}
+  .student-groups .groups-metric-surface {background:var(--rf-groups-surface);border:0;box-shadow:none;}
+  .student-groups .groups-control {
+    min-height:40px;border:0;box-shadow:none;border-radius:9999px;
+    font-weight:600;line-height:1.25;
+  }
+  .student-groups .groups-open-action {background:#eff9fd;color:#036991;}
+  .dark .student-groups .groups-open-action {background:#17323f;color:#7dd3fc;}
+  .student-groups .groups-neutral-action {background:var(--rf-groups-control);color:#3f3f46;}
+  .dark .student-groups .groups-neutral-action {color:#e4e4e7;}
+  .student-groups .groups-control[aria-busy=true] {opacity:1;cursor:wait;}
+  .student-groups .rf-rabbit-mascot {color:#71717a!important;}
+  .dark .student-groups .rf-rabbit-mascot {color:#a1a1aa!important;}
+  .student-groups .groups-pager {display:flex;justify-content:center;padding:6px 0 12px;}
+  .student-groups .groups-pager button {min-width:144px;}
+  .student-groups .groups-pager-icon {width:26px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none;}
+  .student-groups .groups-summary {transition:grid-template-rows .32s cubic-bezier(.22,.61,.36,1),opacity .24s ease,visibility 0s linear .32s;}
+  .student-groups .groups-summary[data-open=true] {transition-delay:0s;}
+  @media(max-width:767px) {
+    .student-groups .groups-card {border-radius:30px;}
+    .student-groups .groups-result-row {padding:12px;}
+    .student-groups .groups-grid {gap:12px;}
+    .student-groups .groups-result-row .groups-row-actions {max-width:100%;}
+  }
   @media (prefers-reduced-motion: reduce) {
     .student-groups * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
@@ -204,19 +256,20 @@ const SolidReviewIcon = solidIcon('rf-review.png', 'M5.05 4H8v3h8V4h2.95A2.05 2.
 ------------------------------------------------------- */
 
 const card =
-  'groups-card min-w-0 rounded-[28px] border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none sm:rounded-[34px]';
+  'groups-card min-w-0 bg-white dark:bg-zinc-900';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
 const iconBox =
   'groups-icon inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-700/80 dark:text-zinc-300';
 
 const buttonBase =
-  'inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm';
+  'groups-control inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm';
 
 const actionButton = cn(
   buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white dark:border-[#6885A5] dark:bg-[#4B6582]',
+  'groups-open-action',
 );
+const neutralButton = cn(buttonBase, 'groups-neutral-action');
 
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All Groups' },
@@ -443,7 +496,7 @@ function StatusBadge({ status }) {
 function GroupMetricStrip({ items }) {
   return (
     <section className="groups-stats min-w-0" aria-label="Group statistics">
-      <div className="min-w-0 max-w-full rounded-full border border-zinc-200 bg-white shadow-sm dark:border-zinc-700/60 dark:bg-zinc-900 dark:shadow-none">
+      <div className="groups-metric-surface min-w-0 max-w-full rounded-full">
         <div className="groups-metric-scroll rounded-[inherit] py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
           role="region" aria-label="Group statistics" tabIndex={0}>
           <dl className="groups-metric-track" style={{ '--metric-count': items.length }}>
@@ -502,7 +555,7 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
     const statusChip = (
       <span
         className={cn(
-          'inline-flex h-11 w-full min-w-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm',
+          'inline-flex h-11 w-full min-w-0 select-none items-center justify-center gap-2 rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-sm',
           groupStatusTones[hasAcceptedSubmission ? 'green' : hasRejectedSubmission ? 'rose' : 'blue'],
         )}
       >
@@ -532,7 +585,7 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
         {canRequestApproval && (
           <Link
             to={`${groupPath}#request-approval`}
-            className="inline-flex h-10 w-full min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-4 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-200 dark:hover:bg-zinc-700/80"
+            className={cn(neutralButton, "h-10 w-full min-w-0 px-3 py-2 text-center leading-tight")}
           >
             <SolidReviewIcon size={15} className="shrink-0" />
             <span>Request for Approval</span>
@@ -544,8 +597,8 @@ function SubmissionActions({ group, id, name, status, isExpired, groupPath, onRe
 
   if (group.submission_status_unavailable) {
     return (
-      <button type="button" onClick={onRetry} disabled={retrying} className={cn(actionButton, 'h-11 w-full min-w-0 whitespace-nowrap')}>
-        <SolidRefreshIcon size={16} className="shrink-0" />
+      <button type="button" onClick={onRetry} disabled={retrying} aria-busy={retrying} className={cn(neutralButton, 'h-11 w-full min-w-0 whitespace-nowrap')}>
+        {retrying ? <RunningRabbit size={26} running/> : <SolidRefreshIcon size={16} className="shrink-0" />}
         <span>{retrying ? 'Retrying…' : 'Retry status'}</span>
       </button>
     );
@@ -637,7 +690,7 @@ function GroupCard({ group, retrying, view }) {
   const title = <div className="min-w-0 flex-1"><h3 className="break-words text-sm font-bold text-zinc-950 dark:text-white">{name}</h3><p className={cn('mt-0.5 truncate text-xs',muted)}>{description || supervisor}</p></div>;
   const approvals = <><StatusBadge status={finalApprovalStatus}/>{showResubmissionApproval && editApprovalStatus !== 'not_requested' && <StatusBadge status={editApprovalStatus}/>}</>;
   if (view === 'list') return (
-    <article className={cn(card, 'flex flex-col gap-2.5 p-4 !border-0 !shadow-none lg:flex-row lg:items-center')}>
+    <article className={cn(card, 'groups-result-row flex flex-col gap-2.5 lg:flex-row lg:items-center')}>
       <div className="flex min-w-0 flex-1 items-center gap-4">{folder}{title}</div>
       <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-end">
         <div className="flex flex-wrap items-center gap-2"><StatusBadge status={headerBadgeStatus}/>{approvals}</div>
@@ -647,7 +700,7 @@ function GroupCard({ group, retrying, view }) {
     </article>
   );
   return (
-    <article className={cn(card, 'groups-detail-card flex min-w-0 flex-col overflow-hidden !border-0 !shadow-none')}>
+    <article className={cn(card, 'groups-detail-card flex min-w-0 flex-col overflow-hidden')}>
       <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-700/60 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">{folder}<h3 className="break-words text-base font-bold text-zinc-950 dark:text-white">{name}</h3></div>
         <SolidArrowUpRightIcon size={17} className="mt-1 shrink-0 text-zinc-400"/>
@@ -667,7 +720,7 @@ function GroupCard({ group, retrying, view }) {
           {showResubmissionApproval && <InfoRow icon={SolidReviewIcon} label="Resubmission" filled={editApprovalStatus !== 'not_requested' && editApprovalStatus !== 'unavailable'} tone="text-purple-600 dark:text-purple-400"><StatusBadge status={editApprovalStatus}/></InfoRow>}
         </div>
       </div>
-      <footer className="mt-auto min-h-16 shrink-0 border-t border-zinc-100 bg-white px-4 py-3 dark:border-zinc-700/60 dark:bg-zinc-900 sm:px-5">{actions}</footer>
+      <footer className="mt-auto min-h-16 shrink-0 border-t border-zinc-100 px-4 py-3 dark:border-zinc-700/60 sm:px-5">{actions}</footer>
     </article>
   );
 }
@@ -685,7 +738,7 @@ function EmptyState({ filtered, onClear }) {
         {filtered ? 'Try another search term or change the status filter.' : 'Groups assigned to you by your faculty will appear here.'}
       </p>
       {filtered && (
-        <button type="button" onClick={onClear} className={cn(actionButton, 'mt-5')}>
+        <button type="button" onClick={onClear} className={cn(neutralButton, 'mt-5')}>
           <SolidResetIcon size={16} />
           <span>Clear filters</span>
         </button>
@@ -738,22 +791,40 @@ export default function StudentGroupsPage() {
   const [showAllGroups, setShowAllGroups] = useState(false);
   const [revealingGroups, setRevealingGroups] = useState(false);
   const revealTimer = useRef(null);
+  const pagerRef = useRef(null);
+  const collapsingRef = useRef(false);
+  const busyRef = useRef(false);
 
   useEffect(() => {
     setShowAllGroups(false);
     setRevealingGroups(false);
+    busyRef.current = false;
+    collapsingRef.current = false;
     return () => window.clearTimeout(revealTimer.current);
   }, [search, filter, view]);
 
   function toggleGroups() {
-    if (revealingGroups) return;
-    if (showAllGroups) { setShowAllGroups(false); return; }
+    if (revealingGroups || busyRef.current) return;
+    if (showAllGroups) {
+      collapsingRef.current = true;
+      setShowAllGroups(false);
+      return;
+    }
+    busyRef.current = true;
     setRevealingGroups(true);
     revealTimer.current = window.setTimeout(() => {
+      busyRef.current = false;
       setShowAllGroups(true);
       setRevealingGroups(false);
     }, 350);
   }
+
+  useLayoutEffect(() => {
+    if (!collapsingRef.current || showAllGroups) return;
+    collapsingRef.current = false;
+    pagerRef.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    pagerRef.current?.querySelector('button')?.focus({preventScroll:true});
+  }, [showAllGroups]);
 
   useLayoutEffect(() => {
     function resetScroll() {
@@ -868,7 +939,7 @@ export default function StudentGroupsPage() {
             </div>
           </div>
           <RabbitRefreshButton refreshing={isFetching} onClick={handleManualRefresh} size={30} aria-label="Refresh groups"
-            className={cn(buttonBase, 'min-h-11 w-full shrink-0 border border-zinc-200 bg-white px-4 text-sm text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 sm:w-auto')} />
+            className={cn(neutralButton, 'min-h-11 w-full shrink-0 px-4 text-sm sm:w-auto')} />
         </div>
       </section>
 
@@ -881,8 +952,8 @@ export default function StudentGroupsPage() {
           <div className="min-w-0 flex-1">
             <p className="font-bold text-zinc-950 dark:text-white">Unable to load your groups</p>
             <p className={cn('mt-1', muted)}>{error?.message || 'Something went wrong while loading groups.'}</p>
-            <button type="button" onClick={handleManualRefresh} disabled={isFetching} className={cn(actionButton, 'mt-3 min-h-9 px-4 text-xs')}>
-              <SolidResetIcon size={14} className={cn('shrink-0', '')} />
+            <button type="button" onClick={handleManualRefresh} disabled={isFetching} aria-busy={isFetching} className={cn(neutralButton, 'mt-3 min-h-9 px-4 text-xs')}>
+              {isFetching ? <RunningRabbit size={26} running/> : <SolidResetIcon size={14} className="shrink-0" />}
               <span>{isFetching ? 'Retrying…' : 'Try again'}</span>
             </button>
           </div>
@@ -921,11 +992,11 @@ export default function StudentGroupsPage() {
 
       {/* Groups List */}
       <section className="min-w-0 space-y-3" aria-labelledby="your-groups-heading">
-        <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="groups-results-header flex min-w-0 flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <span className={cn(iconBox, 'hidden h-9 w-9 sm:inline-flex')}><SolidGroupsIcon size={18} className="text-sky-600 dark:text-sky-400" /></span>
           <div>
-            <h2 id="your-groups-heading" className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white">Your groups</h2><p className={cn('text-xs',muted)}>{Math.min(filteredGroups.length,showAllGroups ? filteredGroups.length : limit)} of {filteredGroups.length} groups</p>
+            <h2 id="your-groups-heading" className="text-lg font-bold tracking-tight text-zinc-950 dark:text-white">Your groups</h2><p className={cn('text-xs',muted)} aria-live="polite">Showing {Math.min(filteredGroups.length,showAllGroups ? filteredGroups.length : limit)} of {filteredGroups.length} groups</p>
           </div>
         </div>
 
@@ -941,11 +1012,12 @@ export default function StudentGroupsPage() {
           </div>
         ) : null}
         {!isError && filteredGroups.length > limit && (
-          <div className="flex justify-center pt-1">
+          <div ref={pagerRef} className="groups-pager">
             <button type="button" onClick={toggleGroups} disabled={revealingGroups}
               aria-expanded={showAllGroups} aria-busy={revealingGroups}
-              className={cn(buttonBase, 'min-w-[150px] border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 disabled:opacity-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800')}>
-              {revealingGroups ? <><RunningRabbit size={26} running /><span>Loading…</span></> : <><span>{showAllGroups ? 'View less' : `View more (${filteredGroups.length - limit})`}</span><SolidChevronDownIcon size={14} className={cn('transition-transform duration-300 motion-reduce:transition-none', showAllGroups && 'rotate-180')} /></>}
+              className={neutralButton}>
+              <span className="groups-pager-icon">{revealingGroups ? <RunningRabbit size={26} running/> : <SolidChevronDownIcon size={14} className={cn('transition-transform duration-300 motion-reduce:transition-none',showAllGroups && 'rotate-180')}/>}</span>
+              <span>{showAllGroups ? 'View less' : 'View more'}</span>
             </button>
           </div>
         )}

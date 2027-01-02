@@ -73,6 +73,7 @@ const Eye = solidIcon('rf-eye.png', 'M12 4c4.2 0 8 3 10 8-2 5-5.8 8-10 8S4 17 2 
 const ShieldCheck = solidIcon('rf-shield-check.png', 'M11.46 2.38a1.3 1.3 0 0 1 1.08 0l7.25 3.16c.48.21.79.68.79 1.2v4.92c0 5.14-3.3 9.45-8.17 10.97a1.3 1.3 0 0 1-.82 0C6.72 21.11 3.42 16.8 3.42 11.66V6.74c0-.52.31-.99.79-1.2l7.25-3.16Zm4.32 7.4a1 1 0 0 0-1.42-1.4l-3.26 3.3-1.36-1.36a1 1 0 1 0-1.42 1.42l2.07 2.07a1 1 0 0 0 1.42 0l3.97-4.03Z', 'evenodd');
 const KeyRound = solidIcon('rf-key.png', 'M8 2a6 6 0 1 0 3.7 10.7L14 15v3h3v3h4v-4l-7.2-7.2A6 6 0 0 0 8 2ZM7 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z', 'evenodd');
 const CircleHelp = solidIcon('rf-faq.png', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4c2 0 3.5 1.3 3.5 3.1 0 2.5-2.5 3-2.5 4.9h-2c0-3 2.5-3.4 2.5-4.9 0-.7-.6-1.1-1.5-1.1s-1.5.5-1.5 1.3h-2C8.5 7.4 10 6 12 6Zm0 9.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z', 'evenodd');
+const TrashAction = solidIcon('rf-trash.png', 'M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z', 'evenodd');
 const ArrowLeft = ({style, ...props}) => <ArrowRight {...props} style={{rotate:'180deg',...style}}/>;
 
 /* -------------------------------------------------------
@@ -80,341 +81,520 @@ const ArrowLeft = ({style, ...props}) => <ArrowRight {...props} style={{rotate:'
 ------------------------------------------------------- */
 
 const layoutStyles = `
-  .join-project-page .join-request-rabbit {font-size:0!important;gap:0!important;min-width:44px!important;width:44px!important;}
-  .join-project-page .join-request-rabbit > span:not(:has(.rf-running-rabbit-track)):not(.rf-running-rabbit-track) {font-size:0!important;}
-
-  .join-project-page .join-member-grid { align-items:start; gap:12px; }
-  .join-project-page .join-member-grid > .join-member { align-self:start; border-radius:26px; border-color:#eeeeef; }
-  .dark .join-project-page .join-member-grid > .join-member { border-color:var(--rf-join-border); }
-  .join-project-page .join-preview-meta { gap:0; }
-  .join-project-page .join-member-avatar > div { width:52px; height:52px; }
-  .join-project-page .join-preview .join-member button { -webkit-tap-highlight-color:transparent; }
-  @media(max-width:639px){ .join-project-page .join-member-avatar > div {width:44px;height:44px;} }
-
   .join-project-page {
-    padding-block-start: 0.35rem;
-    inline-size: 100%;
-    max-inline-size: none;
-    box-sizing: border-box;
-    container: join-project / inline-size;
-    padding-inline: clamp(0.5rem, 1.4%, 1.25rem);
-    overflow-wrap: break-word;
-    word-break: normal;
-    overflow-x: clip;
-    overflow-y: visible;
+    --rf-join-surface:#fff; --rf-join-inset:#f6f6f7; --rf-join-icon:#efeff1;
+    --rf-join-hover:#e7e7ea; --rf-join-border:#e5e5e8; --rf-join-divider:#e8e8eb;
+    --rf-join-title:#18181b; --rf-join-text:#3f3f46; --rf-join-muted:#71717a; --rf-join-focus:#71717a;
+    padding:12px clamp(.5rem,1.4%,1.25rem) 1.5rem;
+    inline-size:100%; max-inline-size:none; box-sizing:border-box; container:join-project / inline-size;
+    overflow-wrap:break-word; min-width:0;
   }
-
-  /* Page-scoped dark palette. One neutral surface hierarchy, shared across
-     cards, inputs, request history, preview, member cards and filters. */
   .dark .join-project-page {
-    --rf-join-surface: #191919;
-    --rf-join-inset: #1f1f1f;
-    --rf-join-icon: #242424;
-    --rf-join-hover: #292929;
-    --rf-join-border: #333333;
-    --rf-join-divider: #2c2c2c;
-    --rf-join-title: #f0f0f0;
-    --rf-join-text: #d0d0d0;
-    --rf-join-muted: #a3a3a3;
-    --rf-join-focus: #909090;
-    /* Let AppLayout own the page canvas; do not paint a second rectangle. */
-    background-color:transparent;
-    color:var(--rf-join-text);
+    --rf-join-surface:#18181b; --rf-join-inset:#222225; --rf-join-icon:#2c2c30;
+    --rf-join-hover:#343439; --rf-join-border:#333338; --rf-join-divider:#303035;
+    --rf-join-title:#f4f4f5; --rf-join-text:#d4d4d8; --rf-join-muted:#a1a1aa; --rf-join-focus:#a1a1aa;
     color-scheme:dark;
-    scrollbar-color:#414141 transparent;
   }
-
-  .join-project-page .join-project-card { border-radius: 34px; }
-  .join-project-page .join-card-heading { border-start-start-radius:inherit; border-start-end-radius:inherit; }
-  .dark .join-project-page .join-card-heading { background:transparent; border-bottom-color:var(--rf-join-divider); }
-  .join-member-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; }
-  @container join-preview (min-width: 33rem) { .join-member-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-
-  @media (max-width: 767px) {
-    .join-project-page .join-project-card {border-radius:26px;}
-    .join-project-page .join-project-lookup {position:static;max-height:none;overflow:hidden;}
-    .join-project-page .join-project-preview {scroll-margin-top:5rem;}
-  }
-  .join-project-page .join-project-panel { border-radius: 28px; }
-  .join-project-page .join-project-option { border-radius: 24px; }
-  .join-project-control { border-radius: 9999px; }
-  .join-project-page .join-project-icon { border-radius: 9999px; }
-  .join-project-page * { min-inline-size: 0; }
-  .join-project-page :is(button,a,summary):focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
-  .join-project-page :is(a,button) { -webkit-tap-highlight-color:transparent; }
-  .join-project-page :is(a,button):focus:not(:focus-visible) { outline:none; box-shadow:none; }
-  .join-project-page .join-project-icon { background:#f4f4f5; }
-  .dark .join-project-page .join-project-icon { background:var(--rf-join-icon); }
-  .join-project-page .join-project-icon[data-tone="violet"] {background:#f5f3ff;color:#7c3aed;}
-  .join-project-page .join-project-icon[data-tone="yellow"] {background:#fefce8;color:#a16207;}
-  .join-project-page .join-project-icon[data-tone="sky"] {background:#f0f9ff;color:#0369a1;}
-  .dark .join-project-page .join-project-icon[data-tone="violet"] {background:var(--rf-join-icon);color:#c4b5fd;}
-  .dark .join-project-page .join-project-icon[data-tone="yellow"] {background:var(--rf-join-icon);color:#fde047;}
-  .dark .join-project-page .join-project-icon[data-tone="sky"] {background:var(--rf-join-icon);color:#7dd3fc;}
-  .join-recent-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:0.875rem;}
-  @container join-project (min-width:38rem) {.join-recent-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-  @container join-project (min-width:78rem) {.join-recent-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
-  .join-project-page .join-recent-card:focus-within {border-color:#a1a1aa;}
-  .dark .join-project-page .join-recent-card:focus-within {border-color:var(--rf-join-focus);}
-  .join-project-page .join-preview-meta {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;}
-  .join-project-page .join-preview-meta > * {border-bottom:1px solid #f4f4f5;}
-  .dark .join-project-page .join-preview-meta > * {border-color:var(--rf-join-divider);}
-  .join-project-page .join-preview-meta > :nth-child(even) {border-inline-start:1px solid #f4f4f5;}
-  .dark .join-project-page .join-preview-meta > :nth-child(even) {border-color:var(--rf-join-divider);}
-  .join-project-page .join-code-input:focus {box-shadow:none !important;}
-  .dark .join-project-page .join-code-input:-webkit-autofill,
-  .dark .join-project-page .join-code-input:-webkit-autofill:focus {
-    -webkit-box-shadow:0 0 0 1000px var(--rf-join-inset) inset !important;
-    -webkit-text-fill-color:var(--rf-join-title);
-    caret-color:var(--rf-join-title);
-  }
-  .dark .join-project-page :is(button,a,summary):focus-visible {outline-color:var(--rf-join-focus);}
-  .dark .join-project-page .join-request-filter-scroll {background-color:var(--rf-join-surface);}
-  .dark .join-project-page .join-code-input {caret-color:var(--rf-join-title);}
-  .dark .join-project-page .join-project-lookup {scrollbar-color:#414141 transparent;}
-  .join-project-page .join-project-icon .rf-join-glyph {flex-shrink:0;}
-  /* The shared RunningRabbit is used for every in-flight action. */
-  .join-project-page .join-search-button[data-searching="true"] { opacity:1; cursor:wait; }
-  .join-busy-rabbit { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; vertical-align:middle; line-height:1; }
-  .join-project-page :is(button,a)[aria-busy="true"] { cursor:wait; }
-  .join-project-page button[aria-busy="true"]:disabled { opacity:0.85; }
-  .join-loading-panel { display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:132px; gap:8px; text-align:center; padding:18px; }
-  .join-preview-loading { min-height:170px; }
-  .join-header-actions > :is(button,a), .join-search-actions > button { min-height:44px; min-width:0; line-height:1.25; text-align:center; }
-  .join-member-grid { align-items:stretch; }
-  .join-member-grid > .join-member { align-self:stretch; }
-  @media (max-width:767px) {
-    .join-project-page .join-page-header { padding:12px; }
-    .join-project-page .join-header-actions > :is(button,a) { padding-inline:8px; font-size:12px; }
-    .join-project-page .join-search-actions > button { padding-inline:10px; font-size:13px; }
-    .join-project-page .join-member { padding:12px; }
-    .join-project-page .join-member-avatar > div { width:44px; height:44px; font-size:14px; }
-    .join-project-page .join-preview-meta > div { padding:12px; }
-    .join-project-page .join-preview-meta > div > p { overflow-wrap:anywhere; }
-    .join-preview-loading { min-height:112px; }
-  }
-  @media (prefers-reduced-motion: reduce) { .join-project-page * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
-
-  /* Request history shares the workspace's compact status and action layout. */
-  .join-request-filter-scroll { min-width:0; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
-  .join-request-filter-scroll::-webkit-scrollbar { display:none; }
-  .join-request-filters { display:flex; align-items:center; min-width:576px; width:100%; padding-block:5px; }
-  .join-project-page .join-request-filters > button {
-    display:flex; flex:1 0 144px; align-items:center; gap:7px; min-height:36px;
-    padding:5px 14px; border:0 !important; border-radius:0 !important;
-    background:transparent !important; box-shadow:none !important;
-    transform:none !important; transition:none !important; white-space:nowrap;
-  }
-  .join-project-page .join-request-filters > button + button { border-inline-start:1px solid #e4e4e7 !important; }
-  .dark .join-project-page .join-request-filters > button + button { border-inline-start-color:var(--rf-join-divider) !important; }
-  .join-project-page .join-request-filters > button:focus-visible { outline:2px solid #71717a; outline-offset:-3px; }
-  .dark .join-project-page .join-request-filters > button:focus-visible { outline-color:var(--rf-join-focus); }
-  .join-project-page .join-request-filters > button:is(:hover,:active,[aria-pressed="true"]) { background:transparent !important; box-shadow:none !important; transform:none !important; }
-  .join-request-state { display:grid; gap:12px; padding:14px; }
-  .join-request-state-main { display:flex; align-items:flex-start; gap:10px; min-width:0; }
-  .join-request-state-icon { display:inline-flex; flex:0 0 38px; width:38px; height:38px; align-items:center; justify-content:center; border-radius:50%; }
-  .join-request-state-title { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
-  .join-request-state .join-preview-actions { margin-top:0; padding-top:10px; border-top:1px solid #e4e4e7; }
-  .dark .join-project-page .join-request-state .join-preview-actions { border-color:var(--rf-join-divider); }
-  .join-request-state .join-preview-actions > :is(a,button) { flex:1 1 108px; min-width:0; min-height:40px; padding:6px 10px; line-height:1.25; white-space:normal; }
-  @container join-preview (min-width:30rem) {
-    .join-request-state { padding:16px; }
-    .join-request-state .join-preview-actions { justify-content:flex-end; }
-    .join-request-state .join-preview-actions > :is(a,button) { flex:0 0 auto; padding-inline:16px; }
-  }
-  .join-request-row { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; align-items:center; }
-  .join-request-person { display:flex; align-items:flex-start; gap:10px; min-width:0; }
-  .join-request-title { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; }
-  .join-request-actions { display:flex; align-items:stretch; gap:8px; border-top:1px solid #f4f4f5; padding-top:10px; }
-  .dark .join-project-page .join-request-actions { border-color:var(--rf-join-divider); }
-  .join-request-actions > :is(a,button) { flex:1 1 0; min-width:0; min-height:40px; padding:6px 8px; white-space:normal; text-align:center; line-height:1.25; }
-  .join-preview-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-  .join-preview-actions > :is(a,button) { flex:1 1 125px; padding-inline:10px; min-height:40px; text-align:center; }
+  .join-project-page .join-project-card {background:var(--rf-join-surface);border:0;box-shadow:none;border-radius:30px;}
+  .join-project-page .join-project-panel,.join-project-page .join-project-option {border:0;border-radius:22px;background:var(--rf-join-inset);}
+  .join-project-page .join-card-heading {border-bottom:1px solid var(--rf-join-divider);background:transparent;}
+  .join-project-page .join-project-icon {border-radius:50%;background:var(--rf-join-icon);}
+  .join-project-page .join-project-icon[data-tone="violet"] {color:#7c3aed;}
+  .join-project-page .join-project-icon[data-tone="yellow"] {color:#a16207;}
+  .join-project-page .join-project-icon[data-tone="sky"] {color:#0369a1;}
+  .dark .join-project-page .join-project-icon[data-tone="violet"] {color:#c4b5fd;}
+  .dark .join-project-page .join-project-icon[data-tone="yellow"] {color:#fde047;}
+  .dark .join-project-page .join-project-icon[data-tone="sky"] {color:#7dd3fc;}
+  .join-project-page :is(button,a,input):focus-visible {outline:2px solid var(--rf-join-focus);outline-offset:2px;}
+  .join-project-page :is(button,a) {-webkit-tap-highlight-color:transparent;}
+  .join-project-page .join-project-control {border:0;box-shadow:none;min-height:38px;border-radius:999px;line-height:1.2;}
+  .join-project-page .join-neutral-action {background:var(--rf-join-inset);color:var(--rf-join-text);}
+  .join-project-page .join-primary-action {background:#e4e4e7;color:#18181b;}
+  .dark .join-project-page .join-primary-action {background:#38383e;color:#fafafa;}
+  .join-project-page .join-open-action {background:#eaf6fd;color:#0369a1;}
+  .dark .join-project-page .join-open-action {background:#17323f;color:#7dd3fc;}
+  .join-project-page .join-copy-action {background:var(--rf-join-inset);color:var(--rf-join-text);min-height:36px;}
+  .join-project-page .join-busy-rabbit,.join-project-page .rf-rabbit-mascot {color:var(--rf-join-muted)!important;}
+  .join-project-page .join-busy-rabbit {display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;}
+  .join-project-page .join-danger-action .join-busy-rabbit,
+  .join-project-page .join-danger-action .rf-rabbit-mascot {color:inherit!important;}
+  .join-project-page :is(button,a)[aria-busy="true"] {cursor:wait;opacity:1;}
+  .join-project-page .join-code-input {background:var(--rf-join-inset);border:1px solid transparent;box-shadow:none;padding-block:11px;}
+  .join-project-page .join-code-input:focus {border-color:var(--rf-join-focus);box-shadow:none;}
+  .join-project-page .join-code-input[aria-invalid=true] {border-color:#e11d48;}
+  .join-project-page .join-code-input:-webkit-autofill {-webkit-box-shadow:0 0 0 1000px var(--rf-join-inset) inset!important;-webkit-text-fill-color:var(--rf-join-title);}
+  .join-project-page .join-header-actions > :is(button,a),.join-project-page .join-search-actions > button {min-height:40px;}
+  .join-project-layout {grid-template-columns:minmax(0,1fr);}
+  .join-project-preview {container:join-preview / inline-size;min-width:0;}
   @container join-project (min-width:48rem) {
-    .join-request-row { grid-template-columns:minmax(0,1fr) auto; gap:16px; }
-    .join-request-person { align-items:center; }
-    .join-request-actions { border:0; padding:0; }
-    .join-request-actions > :is(a,button) { flex:0 0 auto; padding-inline:14px; white-space:nowrap; }
-  }
-
-  .join-project-layout { grid-template-columns: minmax(0, 1fr); }
-  @container join-project (min-width: 48rem) {
-    .join-project-layout { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .join-project-lookup { position: sticky; top: var(--join-sticky-offset, 5.5rem); align-self: start; max-height: calc(100dvh - var(--join-sticky-offset, 5.5rem) - 2rem); overflow-y: auto; scrollbar-width: thin; }
-  }
-  @media (min-width: 1024px) { .join-project-page { --join-sticky-offset: 5.5rem; } }
-  @media (max-width: 1023px) { .join-project-page .join-project-lookup { position: static; max-height: none; overflow:hidden; } }
-  .join-project-preview { container: join-preview / inline-size; min-width:0; }
-  .join-project-page .join-empty-preview {
-    display:flex; flex-direction:column; width:100%; min-height:18rem;
-    border:1.5px dotted #d4d4d8; background:#fafafa;
-  }
-  .dark .join-project-page .join-empty-preview {border:1px solid var(--rf-join-border);background:var(--rf-join-surface);}
-  @container join-project (min-width:48rem) {
+    .join-project-layout {grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);}
     .join-project-layout-empty {align-items:stretch;}
-    .join-project-layout-empty > .join-project-lookup {align-self:stretch;position:static;max-height:none;overflow:hidden;display:flex;flex-direction:column;}
-    .join-project-layout-empty > .join-project-preview {align-self:stretch;display:flex;flex-direction:column;}
+    .join-project-layout-empty > .join-project-lookup,.join-project-layout-empty > .join-project-preview {align-self:stretch;display:flex;flex-direction:column;}
     .join-project-layout-empty .join-empty-preview {flex:1;}
   }
-
-  /* Keep the original lookup/preview layout. Only refine motion and recent projects. */
-  .join-project-page .join-rabbit-idle .rf-running-rabbit-track * {animation-play-state:paused!important;}
-  .join-project-page .join-rabbit-idle .rf-running-rabbit-speed {visibility:hidden;}
-  .join-project-page .join-smooth-collapse {display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;pointer-events:none;transition:grid-template-rows .32s cubic-bezier(.2,.75,.25,1),opacity .22s ease,visibility 0s linear .32s;}
-  .join-project-page .join-smooth-collapse[data-open="true"] {grid-template-rows:1fr;opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s;}
+  @media(min-width:1024px) {
+    .join-project-layout:not(.join-project-layout-empty) .join-project-lookup {position:sticky;top:var(--join-sticky-offset,5.5rem);align-self:start;}
+  }
+  .join-project-page .join-empty-preview {display:flex;flex-direction:column;min-height:230px;}
+  .join-project-page .join-empty-preview .join-empty-body {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;}
+  /* Flat metadata grid, part of the preview itself (not a nested card). */
+  .join-project-page .join-preview-meta {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    margin:0;gap:0;background:transparent;border:0;border-radius:0;
+    border-bottom:1px solid var(--rf-join-divider);
+  }
+  .join-project-page .join-preview-meta > div {
+    background:transparent;padding:14px 20px;min-width:0;
+  }
+  .join-project-page .join-preview-meta > div:nth-child(even) {border-inline-start:1px solid var(--rf-join-divider);}
+  .join-project-page .join-preview-meta > div:nth-child(n+3) {border-top:1px solid var(--rf-join-divider);}
+  .join-member-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;}
+  @container join-preview (min-width:34rem) {.join-member-grid {grid-template-columns:repeat(2,minmax(0,1fr));}}
+  .join-project-page .join-member-grid > .join-member,.join-project-page .join-member {background:var(--rf-join-inset);border-radius:22px;align-self:start;}
+  .join-project-page .join-member-avatar > div {width:44px;height:44px;border:0;}
+  .join-project-page .join-loading-panel {display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:104px;gap:6px;padding:18px;text-align:center;}
+  .join-project-page .join-preview-loading {min-height:190px;}
+  .join-project-page .join-unified-section {background:var(--rf-join-surface);border-radius:30px;}
+  .join-project-page .join-unified-heading {min-height:64px;background:transparent;}
+  .join-project-page :is(.join-request-heading,.join-recent-heading)>button:first-child {gap:9px;min-height:42px;}
+  .join-project-page .join-unified-heading .join-project-icon {width:38px;height:38px;}
+  .join-project-page .join-request-rabbit {width:38px!important;min-width:38px!important;height:38px!important;padding:0!important;gap:0!important;border:0!important;background:var(--rf-join-inset)!important;}
+  /* One compact status strip; no tinted tab backgrounds. */
+  .join-project-page .join-request-filter-scroll {
+    max-width:100%;padding:3px;background:var(--rf-join-surface);
+    border:1px solid var(--rf-join-divider);border-radius:999px;
+  }
+  .join-project-page .join-request-filters {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  }
+  .join-project-page .join-request-filters>button {
+    position:relative;display:flex;align-items:center;gap:8px;
+    padding:9px 14px;min-height:40px;min-width:0;border:0;
+    border-radius:0;background:transparent!important;white-space:nowrap;
+    box-shadow:none;color:var(--rf-join-muted);
+  }
+  .join-project-page .join-request-filters>button:not(:first-child)::before {
+    content:'';position:absolute;inset-inline-start:0;top:10px;bottom:10px;
+    width:1px;background:var(--rf-join-divider);pointer-events:none;
+  }
+  .join-project-page .join-request-filters>button[aria-pressed=true] {
+    color:var(--rf-join-title);font-weight:650;
+  }
+  .join-project-page .join-request-filters>button[aria-pressed=true]::after {
+    content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);
+    width:22px;height:2px;border-radius:999px;
+    background:var(--rf-join-muted);pointer-events:none;
+  }
+  .join-project-page .join-request-filters>button .join-filter-count {
+    margin-inline-start:auto;min-width:20px;text-align:end;font-variant-numeric:tabular-nums;
+    color:var(--rf-join-title);font-weight:600;
+  }
+  .join-project-page .join-request-row {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center;background:var(--rf-join-inset);border:0;border-radius:22px;}
+  .join-project-page .join-request-person {display:flex;align-items:flex-start;gap:10px;min-width:0;}
+  .join-project-page .join-request-title {display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;}
+  .join-project-page .join-request-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;padding-top:9px;border-top:1px solid var(--rf-join-divider);}
+  .join-project-page .join-request-actions>.join-project-control {min-height:40px;padding-inline:14px;}
+  .join-project-page .join-request-actions>.join-open-action {background:#eaf6fd;}
+  .dark .join-project-page .join-request-actions>.join-open-action {background:#17323f;}
+  @container join-project (min-width:48rem) {
+    .join-project-page .join-request-row {grid-template-columns:minmax(0,1fr) auto;gap:14px;}
+    .join-project-page .join-request-actions {border:0;padding:0;}
+  }
+  .join-project-page .join-request-state {display:grid;gap:10px;padding:13px;}
+  .join-request-state-main {display:flex;align-items:flex-start;gap:10px;}
+  .join-request-state-icon {display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:50%;}
+  .join-request-state-title {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;}
+  .join-project-page .join-preview-actions {display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--rf-join-divider);}
+  .join-project-page .join-preview-actions>.join-project-control {flex:1 1 120px;min-height:36px;padding-inline:10px;}
+  .join-project-page .join-smooth-collapse {display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;pointer-events:none;transition:grid-template-rows .32s cubic-bezier(.22,.61,.36,1),opacity .24s ease,visibility 0s linear .32s;}
+  .join-project-page .join-smooth-collapse[data-open=true] {grid-template-rows:1fr;opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s;}
   .join-project-page .join-smooth-collapse>div {min-height:0;overflow:hidden;}
-  .join-project-page .join-recent-grid {align-items:start;gap:.75rem;}
-  .join-project-page .join-recent-card {border-radius:26px;min-inline-size:0;overflow-wrap:anywhere;}
-  .join-project-page .join-recent-head {display:flex;align-items:flex-start;gap:.7rem;min-width:0;}
-  .join-project-page .join-recent-title {flex:1;min-width:0;text-align:left;}
-  .join-project-page .join-recent-toggle {width:40px;height:40px;min-width:40px;padding:0!important;flex:none;}
-  .join-project-page .join-recent-toggle[aria-expanded="true"] {background:#e4e4e7;}
-  .dark .join-project-page .join-recent-toggle[aria-expanded="true"] {background:var(--rf-join-hover);}
-  .join-project-page .join-recent-details {margin-top:.75rem;padding:.65rem .8rem;border-radius:18px;background:#f7f7f8;}
-  .dark .join-project-page .join-recent-details {background:var(--rf-join-inset);}
-  .join-project-page .join-recent-detail-row {display:grid;grid-template-columns:minmax(0,6.5rem) minmax(0,1fr);gap:.6rem;align-items:baseline;padding:.55rem 0;border-bottom:1px solid rgba(161,161,170,.18);}
-  .join-project-page .join-recent-detail-row:last-child {border-bottom:0;}
-  .join-project-page .join-recent-detail-row dd {min-width:0;margin:0;overflow-wrap:anywhere;}
-  .join-project-page .join-recent-footer {display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;min-width:0;padding:.75rem 1rem;border-top:1px solid #f4f4f5;}
-  .dark .join-project-page .join-recent-footer {border-color:var(--rf-join-divider);}
-  .join-project-page .join-recent-footer > * {min-height:38px;}
-  .join-project-page .join-recent-pager {display:flex;flex-direction:column;align-items:center;gap:.6rem;padding:.75rem 1rem 1rem;}
-  .join-project-page .join-recent-pager > div {display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;}
-  @media(max-width:767px) {
-    .join-project-page .join-recent-grid {grid-template-columns:minmax(0,1fr);}
-    .join-project-page .join-recent-card {border-radius:24px;}
-  }
-  @media(prefers-reduced-motion:reduce) {.join-project-page .join-smooth-collapse {transition:none!important;}}
-
-  .join-project-page .join-recent-grid {align-items:stretch;gap:12px;}
-  .join-project-page .join-recent-grid[data-view="list"] {grid-template-columns:minmax(0,1fr);}
-  .join-project-page .join-recent-card {display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:24px;overflow:hidden;box-shadow:none;transform:none;}
-  .join-recent-name,.join-recent-description {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
-  .join-recent-meta {display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;}
-  .join-project-page .join-recent-footer {margin-top:auto;padding:12px 0 0;justify-content:space-between;}
-  .join-recent-grid[data-view="card"] .join-recent-head {min-height:84px;}
-  .join-recent-grid[data-view="card"] .join-recent-badges {min-height:42px;}
-  .join-recent-header-actions {margin-inline-start:auto;flex-wrap:nowrap;}
-  @media(max-width:639px) {.join-recent-header-actions {width:100%;justify-content:flex-end;gap:4px;} .join-recent-header-actions .join-view-switch button {padding:7px 8px;}}
-  .join-view-switch {display:flex;gap:3px;padding:3px;border:1px solid #e4e4e7;border-radius:999px;}
-  .join-view-switch button {display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:12px;color:#71717a;}
-  .join-view-switch button[aria-pressed="true"] {background:#f4f4f5;color:#18181b;font-weight:600;}
-  .dark .join-view-switch {border-color:var(--rf-join-border);}
-  .dark .join-view-switch button {color:var(--rf-join-muted);}
-  .dark .join-view-switch button[aria-pressed="true"] {background:var(--rf-join-icon);color:var(--rf-join-title);}
+  .join-project-page .join-recent-header-actions {display:flex;align-items:center;gap:6px;margin-inline-start:auto;flex-shrink:0;}
+  .join-project-page .join-view-switch {display:flex;gap:3px;padding:3px;background:var(--rf-join-inset);border-radius:999px;}
+  .join-project-page .join-view-switch button {display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:5px 10px;border:0;border-radius:999px;font-size:12px;white-space:nowrap;color:var(--rf-join-muted);}
+  .join-project-page .join-view-switch button[aria-pressed=true] {background:var(--rf-join-surface);color:var(--rf-join-title);font-weight:600;}
+  .join-project-page .join-recent-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 12px 12px;}
+  @container join-project (min-width:38rem) {.join-project-page .join-recent-grid[data-view=card] {grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @container join-project (min-width:64rem) {.join-project-page .join-recent-grid[data-view=card] {grid-template-columns:repeat(3,minmax(0,1fr));}}
+  .join-project-page :is(.join-reference-card,.join-reference-row) {background:var(--rf-join-inset);border:0;box-shadow:none;border-radius:24px;overflow:hidden;min-width:0;}
+  .join-project-page .join-reference-card {display:flex;flex-direction:column;}
+  .join-reference-head {display:flex;align-items:center;gap:10px;padding:14px;min-width:0;}
+  .join-reference-head h3 {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
+  .join-reference-meta {display:flex;flex-direction:column;gap:7px;}
+  .join-reference-meta>span {display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;}
+  .join-project-page .join-reference-card .join-card-description {min-height:40px;}
+  .join-reference-footer {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--rf-join-divider);margin-top:auto;}
+  .join-project-page .join-reference-footer .join-copy-action {background:var(--rf-join-surface);}
+  .join-reference-row {display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px;}
+  .join-reference-row-meta {display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;}
+  .join-reference-row .join-row-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-inline-start:auto;max-width:100%;}
+  .join-project-page .join-reference-row .join-copy-action {background:var(--rf-join-surface);}
+  .join-project-page .join-reference-row .join-row-title {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
+  .join-project-page .join-reference-card .join-reference-meta {margin-top:auto;padding-top:10px;}
+  .join-project-page .join-reference-card .join-card-description {margin-bottom:12px;}
+  .join-project-page .join-reference-footer .join-copy-action {flex:0 1 auto;}
+  .join-project-page .join-reference-row .join-row-actions .join-copy-action {min-width:0;max-width:100%;}
+  .join-project-page .join-reference-row .join-row-actions .join-open-action {flex-shrink:0;}
+  .join-project-page .join-header-actions .rf-rabbit-mascot,.join-project-page .join-request-rabbit .rf-rabbit-mascot {color:var(--rf-join-muted)!important;}
   @container join-project (min-width:64rem) {
-    .join-project-page .join-recent-grid[data-view="list"] .join-recent-card {display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:16px;}
-    .join-recent-grid[data-view="list"] .join-recent-name,.join-recent-grid[data-view="list"] .join-recent-description {-webkit-line-clamp:1;}
-    .join-project-page .join-recent-grid[data-view="list"] .join-recent-footer {border:0;padding:0;margin:0;flex-wrap:nowrap;}
-    .join-recent-grid[data-view="list"] .join-recent-meta {flex-direction:column;align-items:flex-start;}
+    .join-reference-row {grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;padding:12px 16px;}
+    .join-reference-row-meta {justify-content:flex-end;}
+  }
+  .join-project-page .join-recent-pager {display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;padding:10px 14px 16px;}
+  .join-project-page .join-recent-pager>div {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0;}
+  .join-project-page .join-recent-pager .join-project-control {min-width:120px;min-height:40px;justify-content:center;}
+  .join-project-page .join-recent-pager .rf-rabbit-mascot {color:var(--rf-join-muted)!important;}
+  .join-project-page .join-recent-pager .join-pager-icon {display:inline-flex;width:26px;height:20px;align-items:center;justify-content:center;flex-shrink:0;}
+  .join-project-page .join-recent-pager button[aria-busy=true] {opacity:1;cursor:wait;}
+  .join-project-page .join-recent-grid[data-view=card]>article:nth-child(n+7),
+  .join-project-page .join-recent-grid[data-view=list]>article:nth-child(n+7),
+  .join-project-page .join-request-list>article:nth-child(n+6) {animation:rfJoinPagerReveal .24s ease-out both;}
+  @keyframes rfJoinPagerReveal {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+  @media(prefers-reduced-motion:reduce) {
+    .join-project-page .join-recent-grid>article,.join-project-page .join-request-list>article {animation:none!important;}
   }
   @media(max-width:767px) {
-    .join-project-page .join-recent-card {padding:12px;gap:8px;border-radius:20px;}
-    .join-recent-grid[data-view="list"] .join-recent-description {-webkit-line-clamp:1;}
-    .join-project-page .join-recent-footer {padding-top:8px;}
+    .join-project-page {padding-top:10px;}
+    .join-project-page .join-project-card,.join-project-page .join-unified-section {border-radius:26px;}
+    .join-project-page .join-page-header {padding:13px;}
+    .join-project-page .join-header-actions > :is(button,a) {font-size:12px;padding-inline:10px;}
+    .join-project-page .join-search-actions > button {font-size:13px;gap:5px;}
+    .join-project-page .join-project-preview {scroll-margin-top:5rem;}
+    .join-project-page .join-reference-card,.join-project-page .join-reference-row {border-radius:22px;}
+    .join-project-page .join-recent-heading,.join-project-page .join-request-heading {padding:12px;}
+    .join-project-page .join-recent-heading > button:first-child {flex:1 1 150px;}
+    .join-project-page .join-recent-header-actions {margin-inline-start:auto;}
+    .join-project-page .join-request-filter-scroll {border-radius:23px;padding:2px 5px;}
+    .join-project-page .join-request-filters {grid-template-columns:repeat(2,minmax(0,1fr));}
+    .join-project-page .join-request-filters>button {font-size:12px;padding:8px 10px;gap:6px;}
+    .join-project-page .join-request-filters>button:nth-child(3)::before {display:none;}
+    .join-project-page .join-request-filters>button:nth-child(n+3) {border-top:1px solid var(--rf-join-divider);}
+    .join-project-page .join-request-filters>button .rf-join-glyph {width:14px!important;height:14px!important;}
+    .join-project-page .join-preview-meta > div {padding:12px 14px;}
+    .join-project-page .join-reference-row .join-row-actions {width:100%;justify-content:space-between;margin:0;padding-top:7px;border-top:1px solid var(--rf-join-divider);}
   }
 
-  .join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:minmax(0,1fr);gap:16px;}
-  @container join-project (min-width:38rem) {.join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:repeat(2,minmax(0,1fr));}}
-  @container join-project (min-width:64rem) {.join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:repeat(3,minmax(0,1fr));}}
-  .join-project-page .join-workspace-card {padding:0;gap:0;border-radius:28px;}
-  .join-workspace-head {display:flex;align-items:flex-start;gap:12px;padding:18px 20px;min-height:100px;border-bottom:1px solid #f4f4f5;}
-  .join-workspace-body {padding:16px 20px;display:flex;flex-direction:column;gap:12px;flex:1;}
-  .join-workspace-badges {min-height:28px;}
-  .join-workspace-description {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-height:72px;}
-  .join-workspace-meta {display:flex;flex-direction:column;gap:9px;border-top:1px solid #f4f4f5;padding-top:14px;margin-top:auto;}
-  .join-workspace-meta > span {display:flex;align-items:center;gap:10px;}
-  .join-project-page .join-workspace-card .join-recent-footer {padding:12px 20px;margin-top:auto;}
-  .dark .join-workspace-head,.dark .join-workspace-meta {border-color:var(--rf-join-divider);}
-  @media(max-width:767px) {.join-project-page .join-workspace-card {border-radius:24px;}.join-workspace-head,.join-workspace-body {padding:14px;}.join-project-page .join-workspace-card .join-recent-footer {padding:12px 14px;}}
-
-
-  .join-project-page .join-recent-grid[data-view="card"] {gap:16px;grid-template-columns:minmax(0,1fr);}
-  @container join-project (min-width:38rem) {.join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:repeat(2,minmax(0,1fr));}}
-  @container join-project (min-width:60rem) {.join-project-page .join-recent-grid[data-view="card"] {grid-template-columns:repeat(3,minmax(0,1fr));}}
-  .join-reference-card,.join-reference-row {background:white;border-radius:28px;min-width:0;box-shadow:none;overflow:hidden;}
-  .dark .join-reference-card,.dark .join-reference-row {background:var(--rf-join-surface);}
-  .join-reference-card {display:flex;flex-direction:column;}
-  .join-reference-head {display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #f4f4f5;min-height:88px;}
-  .join-reference-meta {display:flex;flex-direction:column;gap:9px;}
-  .join-reference-meta > span {display:flex;align-items:center;gap:10px;}
-  .join-reference-footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 20px;border-top:1px solid #f4f4f5;margin-top:auto;min-height:64px;}
-  .dark .join-reference-head,.dark .join-reference-footer {border-color:var(--rf-join-divider);}
-  .join-reference-row {display:flex;flex-direction:column;gap:12px;padding:16px;}
-  .join-reference-row-meta {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;}
-  @container join-project (min-width:60rem) {.join-reference-row {flex-direction:row;align-items:center;gap:16px;}.join-reference-row-meta {justify-content:flex-end;}}
-  @media(min-width:640px) {.join-reference-card,.join-reference-row {border-radius:34px;}}
-  @media(max-width:639px) {.join-reference-row {padding:12px;}.join-reference-row-meta {gap:8px;}.join-reference-head,.join-reference-footer {padding-inline:16px;}}
-  .join-project-page .join-reference-card .join-project-icon,.join-project-page .join-reference-row .join-project-icon {background:revert-layer;}
-
-  /* Consistent section surfaces and distinct project cards. */
-  .join-project-page .join-unified-section {background:#fff;border-color:#e4e4e7;}
-  .join-project-page .join-unified-heading {background:transparent;min-height:76px;}
-  .dark .join-project-page .join-unified-section {background:var(--rf-join-surface);border-color:var(--rf-join-border);}
-  .join-project-page .join-separated-grid {background:transparent;gap:16px;}
-  .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {background:#fff;border:1px solid #dedee3;box-shadow:none;transform:none;}
-  .dark .join-project-page .join-separated-grid {background:transparent;}
-  .dark .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {background:var(--rf-join-surface);border-color:#383838;}
-  .join-project-page .join-separated-grid[data-view="list"] {gap:10px;}
-  .join-project-page .join-smooth-collapse {transition:grid-template-rows 320ms cubic-bezier(.2,.75,.25,1),opacity 220ms ease,visibility 0s linear 320ms;}
-  .join-project-page .join-smooth-collapse[data-open="true"] {transition-delay:0s;}
-  .join-unified-heading button > .rf-join-glyph:last-child {transition:transform 320ms cubic-bezier(.2,.75,.25,1);}
-  .join-separated-grid :is(.join-reference-card,.join-reference-row) {animation:none;}
-  @keyframes rfJoinProjectAppear {from {opacity:0;transform:translateY(4px);} to {opacity:1;transform:none;}}
-  @media(prefers-reduced-motion:reduce) {.join-project-page .join-smooth-collapse,.join-unified-heading button > .rf-join-glyph:last-child {transition:none!important;}.join-separated-grid :is(.join-reference-card,.join-reference-row) {animation:none!important;}}
-  /* Match the Projects workspace surfaces without nested outlines. */
-  .join-project-page .join-recent-section {background:transparent;border:0;box-shadow:none;}
-  .dark .join-project-page .join-recent-section {background:transparent;border:0;}
-  .join-project-page .join-recent-section .join-unified-heading {background:#fff;border:1px solid #e4e4e7;border-radius:34px;}
-  .dark .join-project-page .join-recent-section .join-unified-heading {background:var(--rf-join-surface);border-color:var(--rf-join-border);}
-  .join-project-page .join-separated-grid {padding:12px 0 0;gap:16px;}
-  .join-project-page .join-separated-grid[data-view="list"] {gap:12px;}
-  .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {border:0;box-shadow:none;background:#fff;border-radius:34px;}
-  .dark .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {background:#18181b;border:0;}
-  .join-project-page .join-reference-row {padding:16px;min-height:76px;}
-  .join-project-page .join-reference-row-meta {flex-shrink:0;}
-  .join-project-page .join-reference-head {min-height:94px;}
-  .join-project-page .join-reference-head h3 {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
-  .join-project-page .join-reference-card .join-reference-meta {margin-top:auto;padding-top:14px;}
-  .join-project-page .join-reference-card .join-card-description {min-height:72px;margin-bottom:14px;}
+  /* Light-mode recent projects: white cards on a white parent.
+     Keep the existing dark palette and responsive grid independent. */
+  .join-project-page:not(.dark):not(.dark *) .join-recent-section {
+    background:#fff;
+    border:0;
+    box-shadow:none;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-recent-heading {
+    background:#fff;
+    border-bottom:1px solid #efeff0;
+    border-radius:29px 29px 0 0;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-recent-grid {
+    gap:16px;
+    padding:14px 16px 16px;
+    align-items:stretch;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-recent-grid[data-view="list"] {gap:10px;}
+  .join-project-page:not(.dark):not(.dark *) :is(.join-reference-card,.join-reference-row) {
+    background:#fff;
+    border:0;
+    box-shadow:none;
+    border-radius:30px;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-reference-head {
+    min-height:94px;
+    padding:17px 20px;
+    gap:12px;
+    border-bottom:1px solid #f1f1f2;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-reference-card .join-reference-head h3 {
+    font-size:16px;
+    line-height:1.45;
+    font-weight:600;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-reference-card .join-reference-head > span:first-child {
+    width:44px;height:44px;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-reference-card > div:not(.join-reference-head) {
+    padding:16px 20px 17px;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-reference-card .join-card-description {
+    margin-top:12px;
+    margin-bottom:16px;
+    min-height:72px;
+    font-size:14px;
+    line-height:24px;
+    color:#71717a;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-reference-card .join-reference-meta {
+    margin-top:auto;
+    border-color:#f0f0f1;
+    padding-top:13px;
+    gap:8px;
+    font-size:14px;
+    line-height:20px;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-reference-footer {
+    padding:12px 20px;
+    min-height:58px;
+    border-color:#f0f0f1;
+  }
+  .join-project-page:not(.dark):not(.dark *) :is(.join-reference-footer,.join-reference-row) .join-copy-action {
+    background:#f4f4f5;
+    min-height:30px;
+    padding:5px 10px;
+  }
+  .join-project-page:not(.dark):not(.dark *) :is(.join-reference-footer,.join-reference-row) .join-open-action {
+    background:#eff9fd;
+    color:#036991;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-recent-pager {
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:9px;
+    padding:0 16px 16px;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-recent-pager > div {
+    margin:0;
+    justify-content:center;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-recent-pager .join-project-control {
+    background:#fff;
+    border:1px solid #e5e5e7;
+    color:#3f3f46;
+    min-height:40px;
+  }
   @media(max-width:639px) {
-    .join-project-page .join-separated-grid :is(.join-reference-card,.join-reference-row) {border-radius:28px;}
-    .join-project-page .join-reference-row {padding:12px;}
-    .join-project-page .join-reference-row-meta {width:100%;}
+    .join-project-page:not(.dark):not(.dark *) .join-recent-section {
+      border-radius:26px;
+    }
+    .join-project-page:not(.dark):not(.dark *) .join-recent-heading {
+      border-radius:25px 25px 0 0;
+    }
+    .join-project-page:not(.dark):not(.dark *) .join-recent-grid {
+      padding:10px;
+      gap:10px;
+    }
+    .join-project-page:not(.dark):not(.dark *) :is(.join-reference-card,.join-reference-row) {
+      border-radius:24px;
+    }
+    .join-project-page:not(.dark):not(.dark *) .join-reference-head {
+      min-height:76px;
+      padding:13px 14px;
+    }
+    .join-project-page:not(.dark):not(.dark *) .join-reference-card > div:not(.join-reference-head) {
+      padding:12px 14px;
+    }
+    .join-project-page:not(.dark):not(.dark *) .join-reference-card .join-card-description {
+      min-height:0;
+      font-size:13px;
+      line-height:21px;
+      margin-bottom:12px;
+    }
+    .join-project-page:not(.dark):not(.dark *) .join-reference-footer {
+      min-height:52px;
+      padding:9px 14px;
+    }
   }
 
-  .join-project-page .join-recent-header-actions .join-recent-switch {order:3;margin-inline-start:auto;}
-  .join-project-page .join-recent-header-actions .join-recent-rabbit {order:1;background:transparent;border:0;box-shadow:none;}
-  .join-project-page .join-recent-header-actions > button:not(.join-recent-rabbit) {order:2;}
-  /* Compact responsive section headers; keep controls within the available width. */
-  .join-project-page :is(.join-request-heading,.join-recent-heading) > button:first-child {gap:10px;min-height:44px;}
-  .join-project-page .join-recent-header-actions {flex-shrink:0;}
+  /* One consistent white surface for all light-mode content cards.
+     Keep the neutral control tokens independent so inputs and buttons remain readable. */
+  .join-project-page:not(.dark):not(.dark *) :is(
+    .join-project-card,.join-unified-section,.join-project-panel,.join-project-option,
+    .join-member,.join-request-row,.join-request-state,.join-reference-card,.join-reference-row
+  ) {
+    background:#fff;
+  }
+  /* White-on-white cards need only a nearly invisible separator, no gray fill. */
+  .join-project-page:not(.dark):not(.dark *) :is(
+    .join-project-panel,.join-project-option,.join-member,
+    .join-request-state
+  ) {
+    box-shadow:inset 0 0 0 1px #f0f0f1;
+    border:0;
+  }
+  /* Borderless project rows and cards; the canvas alone separates white surfaces. */
+  .join-project-page :is(.join-reference-card,.join-reference-row) {
+    border:0!important;
+    box-shadow:none!important;
+  }
+  /* Match My join requests: identical rounded section shell and header.
+     Use the same surface throughout, without an inset gray background. */
+  .join-project-page .join-recent-section {
+    background:var(--rf-join-surface);
+    border:0;
+    box-shadow:none;
+    overflow:hidden;
+  }
+  .join-project-page .join-recent-section .join-recent-heading {
+    background:transparent;
+    border:0!important;
+    box-shadow:none;
+    min-height:64px;
+  }
+  .join-project-page .join-recent-section .join-recent-content {
+    margin:0;
+    padding:12px 20px 16px;
+    background:transparent;
+    border:0;
+    box-shadow:none;
+  }
+  .join-project-page .join-recent-section .join-recent-grid {
+    padding:0 0 12px;
+    gap:16px;
+    align-items:stretch;
+  }
+  .join-project-page .join-recent-section .join-recent-grid[data-view=list] {gap:12px;}
+  /* White-on-white nested cards: quiet elevation, never a gray tray or outline.
+     Dark mode uses a slightly lighter individual card, not a second gray container. */
+  .join-project-page .join-recent-section :is(.join-reference-card,.join-reference-row),
+  .join-project-page .join-request-list .join-request-row {
+    background:#fff;
+    border:0!important;
+    box-shadow:0 2px 12px rgba(24,24,27,.065),0 1px 3px rgba(24,24,27,.035)!important;
+  }
+  .dark .join-project-page .join-recent-section :is(.join-reference-card,.join-reference-row),
+  .dark .join-project-page .join-request-list .join-request-row {
+    background:#222225;
+    box-shadow:none!important;
+  }
+  .join-project-page .join-request-list {
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    padding:6px 4px 8px;
+  }
+  .join-project-page .join-request-list .join-request-row {
+    padding:12px 16px;
+    min-height:68px;
+  }
+  .join-project-page .join-request-list .join-request-person {
+    align-items:center;
+    gap:16px;
+  }
+  .join-project-page .join-request-list .join-request-title h3 {
+    font-weight:600;
+  }
+  @media(max-width:767px) {
+    .join-project-page .join-request-list {gap:10px;padding-inline:2px;}
+    .join-project-page .join-request-list .join-request-row {padding:12px;}
+    .join-project-page .join-request-list .join-request-person {gap:10px;}
+  }
+  .join-project-page .join-recent-section .join-reference-card .join-reference-head,
+  .join-project-page .join-recent-section .join-reference-card .join-reference-footer {
+    background:transparent;
+  }
+  .join-project-page .join-recent-section .join-reference-head {
+    min-height:72px;
+    padding:16px 20px;
+    border-bottom:1px solid var(--rf-join-divider);
+  }
+  .join-project-page .join-recent-section .join-reference-card .join-reference-head h3 {
+    font-size:16px;
+    font-weight:700;
+    line-height:1.45;
+  }
+  .join-project-page .join-recent-section .join-reference-card .join-card-description {
+    min-height:0;
+    margin:12px 0 16px;
+    line-height:1.7;
+  }
+  .join-project-page .join-recent-section .join-reference-card .join-reference-meta {
+    margin-top:0;
+    padding-top:13px;
+    gap:8px;
+  }
+  .join-project-page .join-recent-section .join-reference-footer {
+    min-height:58px;
+    padding:12px 20px;
+  }
+  .join-project-page .join-recent-section .join-recent-pager {
+    padding:4px 0 14px;
+  }
+  @media(max-width:767px) {
+    .join-project-page .join-recent-section .join-recent-content {margin:0;padding:6px 10px 10px;}
+    .join-project-page .join-recent-section .join-recent-grid {gap:10px;}
+    .join-project-page .join-recent-section :is(.join-reference-head,.join-reference-footer) {
+      padding:12px 14px;
+    }
+    .join-project-page .join-recent-section .join-reference-head {min-height:64px;}
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-request-filter-scroll {
+    background:#fff;
+    box-shadow:none;
+    border-color:#eeeeef;
+  }
+
+  /* Shared, generous card radii. Deliberately scoped after both palettes
+     so light and dark cards cannot fall back to the previous small corners. */
+  .join-project-page {
+    --rf-join-parent-radius:40px;
+    --rf-join-card-radius:36px;
+  }
+  .join-project-page :is(.join-project-card,.join-unified-section,.join-recent-section) {
+    border-radius:var(--rf-join-parent-radius)!important;
+  }
+  .join-project-page :is(
+    .join-project-panel,.join-project-option,.join-member,.join-request-row,
+    .join-request-state,.join-reference-card,.join-reference-row
+  ), .join-project-page .join-project-card.join-member {
+    border-radius:var(--rf-join-card-radius)!important;
+  }
+  .join-project-page .join-recent-heading {
+    border-radius:var(--rf-join-parent-radius) var(--rf-join-parent-radius) 0 0!important;
+  }
+  .join-project-page:not(.dark):not(.dark *) .join-preview-meta,
+  .join-project-page:not(.dark):not(.dark *) .join-preview-meta > div {
+    border-color:#f0f0f1;
+  }
+  .join-project-page .join-member-grid {gap:14px;}
+  @media(max-width:767px) {
+    .join-project-page {
+      --rf-join-parent-radius:34px;
+      --rf-join-card-radius:30px;
+    }
+    .join-project-page .join-member-grid {gap:12px;}
+  }
+
+  /* ProjectsPage action family: matching soft semantic pills, no layout shift. */
+  .join-project-page .join-project-control {
+    min-height:40px;
+    border:0;
+    border-radius:9999px!important;
+    box-shadow:none;
+    gap:7px;
+    padding-inline:14px;
+    font-weight:600;
+    line-height:1.25;
+    transition:background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+  }
+  .join-project-page .join-compact-action {min-height:40px;padding-inline:14px;font-size:13px;}
+  .join-project-page .join-neutral-action {background:#f4f4f5;color:#3f3f46;}
+  .dark .join-project-page .join-neutral-action {background:#27272a;color:#e4e4e7;}
+  .join-project-page .join-danger-action {background:#fff1f2;color:#be123c;}
+  .dark .join-project-page .join-danger-action {background:rgba(244,63,94,.10);color:#fda4af;}
+  .join-project-page .join-request-actions>.join-danger-action {background:#fff1f2;color:#be123c;}
+  .dark .join-project-page .join-request-actions>.join-danger-action {background:rgba(244,63,94,.10);color:#fda4af;}
+  .join-project-page .join-request-actions>.join-neutral-action {background:#f4f4f5;}
+  .dark .join-project-page .join-request-actions>.join-neutral-action {background:#27272a;}
+  .join-project-page .join-request-actions {align-items:center;}
+  .join-project-page .join-request-actions .join-project-control {white-space:nowrap;}
+  .join-project-page .join-copy-action {border:0;box-shadow:none;min-height:30px;line-height:1.2;}
+  .join-project-page .join-copy-action .rf-join-glyph {flex-shrink:0;}
+  .join-project-page .join-reference-footer .join-copy-action,.join-project-page .join-reference-row .join-copy-action {background:#f4f4f5;}
+  .dark .join-project-page .join-reference-footer .join-copy-action,.dark .join-project-page .join-reference-row .join-copy-action {background:#27272a;}
+  .join-project-page .join-project-control[aria-busy=true] {opacity:1!important;cursor:wait!important;}
+  @media (hover:hover) {
+    .join-project-page .join-neutral-action:hover:not(:disabled) {background:#e9e9ec;}
+    .dark .join-project-page .join-neutral-action:hover:not(:disabled) {background:#333338;}
+    .join-project-page .join-danger-action:hover:not(:disabled) {background:#ffe4e6;}
+    .dark .join-project-page .join-danger-action:hover:not(:disabled) {background:rgba(244,63,94,.16);}
+    .join-project-page .join-open-action:hover:not(:disabled) {background:#e0f2fe;}
+    .dark .join-project-page .join-open-action:hover:not(:disabled) {background:#203d4b;}
+  }
   @media(max-width:639px) {
-    .join-project-page :is(.join-request-heading,.join-recent-heading) {padding:12px;min-height:0;gap:8px;}
-    .join-project-page :is(.join-request-heading,.join-recent-heading) > button:first-child {gap:9px;}
-    .join-project-page :is(.join-request-heading,.join-recent-heading) .join-project-icon {width:36px;height:36px;}
-    .join-project-page :is(.join-request-heading,.join-recent-heading) > button:first-child .text-base {font-size:14px;line-height:1.3;}
-    .join-project-page .join-request-refresh {padding-inline:8px!important;min-height:40px;gap:4px;font-size:11px;}
-    .join-project-page .join-recent-heading > button:first-child {flex:1 0 100%;}
-    .join-project-page .join-recent-header-actions {width:100%;margin:0;justify-content:flex-start;gap:4px;flex-wrap:nowrap;}
-    .join-project-page .join-recent-header-actions .join-view-switch button {padding:6px 8px;gap:4px;}
-    .join-project-page .join-recent-header-actions > a {min-height:36px;padding-inline:9px!important;white-space:nowrap;}
-    .join-project-page .join-recent-header-actions > button {width:32px;height:36px;}
-    .join-project-page .join-search-actions > button {min-height:42px;gap:5px;}
+    .join-project-page .join-request-actions .join-compact-action {min-height:40px;padding-inline:12px;font-size:12px;}
+    .join-project-page .join-reference-footer .join-compact-action {min-height:38px;padding-inline:12px;font-size:12px;}
   }
-
-  .join-project-page .join-request-rabbit {background:transparent;border:0;box-shadow:none;padding:0;}
-  .join-project-page .join-recent-header-actions {justify-content:flex-end;gap:6px;margin-inline-start:auto;}
-  .join-project-page .join-recent-header-actions .join-recent-switch {order:0;margin:0;flex-shrink:0;}
-  .join-project-page .join-recent-header-actions > button {order:1;}
-  .join-project-page .join-recent-switch button {white-space:nowrap;justify-content:center;}
-  @media(max-width:639px) {
-    .join-project-page .join-recent-heading > button:first-child {flex:1 1 auto;}
-    .join-project-page .join-recent-header-actions {width:auto;flex:0 0 auto;margin-inline-start:auto;}
-    .join-project-page .join-recent-heading {column-gap:8px;row-gap:6px;}
-    .join-project-page .join-recent-heading > button:first-child {min-width:160px;}
-  }
-
+  @media(prefers-reduced-motion:reduce) {.join-project-page .join-smooth-collapse,.join-project-page .rf-running-rabbit-track * {transition:none!important;animation:none!important;}}
 `;
 
 const card =
@@ -439,17 +619,13 @@ const ICON = {
 };
 
 const buttonBase =
-  'join-project-control inline-flex min-h-11 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'join-project-control inline-flex min-h-10 max-w-full min-w-0 touch-manipulation items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:opacity-50';
 
-const primaryButton = cn(
-  buttonBase,
-  'border border-[#3D5875] bg-[#3D5875] text-white  dark:border-[#425c73] dark:bg-[#425c73]  ',
-);
-
-const secondaryButton = cn(
-  buttonBase,
-  'border border-zinc-200 bg-white text-zinc-700  dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-inset)] dark:text-[color:var(--rf-join-text)] ',
-);
+const primaryButton = cn(buttonBase, 'join-primary-action px-4');
+const secondaryButton = cn(buttonBase, 'join-neutral-action px-4');
+const dangerButton = cn(buttonBase, 'join-danger-action');
+const compactAction = 'join-compact-action whitespace-nowrap text-[13px]';
+const openButton = cn(buttonBase, 'join-open-action px-4');
 
 const fieldClass =
   'min-h-11 w-full min-w-0 rounded-full border border-zinc-200 bg-zinc-50 py-2.5 text-base text-zinc-950 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-500 focus:bg-white focus:ring-4 focus:ring-zinc-500/10 dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-inset)] dark:text-[color:var(--rf-join-title)] dark:placeholder:text-[color:var(--rf-join-muted)] dark:focus:border-[color:var(--rf-join-focus)] dark:focus:bg-[var(--rf-join-inset)] dark:focus:ring-white/10 dark:disabled:bg-[var(--rf-join-inset)] sm:text-sm pl-10 pr-4 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:opacity-60 aria-[invalid=true]:border-rose-400 aria-[invalid=true]:focus:ring-rose-400/15';
@@ -608,7 +784,7 @@ function projectOwnership(project) {
 }
 function ownershipTone(project) {
   const mode=projectOwnership(project);
-  return mode === 'solo' ? 'violet' : mode === 'team' ? 'yellow' : normalizeVisibility(project.visibility) === 'faculty' ? 'sky' : 'neutral';
+  return mode === 'solo' ? 'violet' : ['faculty','faculty_visible'].includes(normalizeVisibility(project.visibility)) ? 'sky' : mode === 'team' ? 'yellow' : 'neutral';
 }
 function OwnershipBadge({ project }) {
   const mode=projectOwnership(project);
@@ -723,7 +899,7 @@ function CopyProjectId({ code }) {
     try { await navigator.clipboard.writeText(String(code)); setCopied(true); if(copyTimer.current!==null)window.clearTimeout(copyTimer.current);copyTimer.current=window.setTimeout(()=>setCopied(false),1800);toast.success('Project ID copied'); }
     catch { toast.error('Could not copy Project ID'); }
   }
-  return <button type="button" onClick={copy} title="Copy Project ID" aria-label="Copy Project ID" className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1.5 font-mono text-xs font-medium text-zinc-700 dark:bg-[var(--rf-join-inset)] dark:text-[color:var(--rf-join-text)]">
+  return <button type="button" onClick={copy} title={`Copy Project ID: ${code}`} aria-label="Copy Project ID" className="join-copy-action inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1.5 font-mono text-xs font-medium text-zinc-700 dark:bg-[var(--rf-join-inset)] dark:text-[color:var(--rf-join-text)]">
     <Hash size={12} className={cn('shrink-0',ICON.violet)}/><span className="truncate">{code}</span>{copied ? <CheckCircle2 size={13} className={cn('shrink-0',ICON.emerald)}/> : <Copy size={13} className={cn('shrink-0',ICON.sky)}/>}
   </button>;
 }
@@ -771,6 +947,7 @@ function Avatar({ name, src, size = 'md' }) {
         <img
           src={src}
           alt={name || 'Team member'}
+          loading="lazy" decoding="async"
           className="h-full w-full object-cover"
           onError={(event) => {
             setFailedSrc(src);
@@ -917,7 +1094,7 @@ function ProjectPreviewCard({
         <PreviewFact icon={CalendarCheck} label="Deadline" tone="amber" value={displayDate(project.end_date)}/>
       </div>
 
-      <div className="space-y-4 p-3.5 sm:p-5">
+      <div className="space-y-3 p-3.5 sm:p-4">
         <div>
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-[color:var(--rf-join-title)]">{project.ownership_mode === 'solo' ? 'Project owner' : 'Project team'}</h3>
@@ -942,7 +1119,7 @@ function ProjectPreviewCard({
         {project.start_date && <div className="flex items-center justify-between gap-3 border-t border-zinc-100 pt-3 text-sm dark:border-[color:var(--rf-join-divider)]"><span className={cn('flex items-center gap-2',muted)}><CalendarDays size={15} className={ICON.sky}/>Start date</span><span className="font-semibold">{displayDate(project.start_date)}</span></div>}
 
         {isAlreadyMember ? (
-          <div className="join-project-option border border-emerald-100 bg-emerald-50/50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/5">
+          <div className="join-project-option p-3.5">
             <div className="flex items-start gap-3">
               <CheckCircle2
                 size={19}
@@ -958,7 +1135,7 @@ function ProjectPreviewCard({
                 <button
                   type="button"
                   onClick={onOpen}
-                  className={cn(primaryButton, 'mt-3 min-h-10 w-full sm:w-auto')}
+                  className={cn(openButton, 'mt-3 min-h-10 w-full sm:w-auto')}
                 >
                   <FolderOpen size={15} />
                   Go to Project
@@ -982,14 +1159,14 @@ function ProjectPreviewCard({
               </div>
             </div>
             <div className="join-preview-actions">
-              <Link to="/app/invitations" className={cn(secondaryButton,'!min-h-10 text-xs')}>View invitations <ArrowRight size={14}/></Link>
-              {rejectedRequest && !joinLocked && project.ownership_mode !== 'solo' && project.visibility !== 'private' && <button type="button" onClick={onJoin} disabled={joining} aria-busy={joining} className={cn(primaryButton,'!min-h-10 text-xs')}>{joining ? <JoinRabbit size={22}/> : <RotateCcw size={14}/>} {joining ? 'Sending…' : 'Request again'}</button>}
+              <Link to="/app/invitations" className={cn(secondaryButton,compactAction)}>View invitations <ArrowRight size={14}/></Link>
+              {rejectedRequest && !joinLocked && project.ownership_mode !== 'solo' && project.visibility !== 'private' && <button type="button" onClick={onJoin} disabled={joining} aria-busy={joining} className={cn(secondaryButton,compactAction)}>{joining ? <JoinRabbit size={22}/> : <RotateCcw size={14}/>} {joining ? 'Sending…' : 'Request again'}</button>}
             </div>
           </div>
         ) : (
           <div className="space-y-3 border-t border-zinc-100 pt-4 dark:border-[color:var(--rf-join-divider)]">
             {(project.ownership_mode === 'solo' || project.visibility === 'private') && <p className={cn('flex items-center gap-2 text-sm',muted)}><Lock size={15} className={ICON.violet}/>This project is private and cannot be joined.</p>}
-            {joinLocked ? <p className={cn('flex items-center gap-2 text-sm',muted)}><Lock size={15}/>This project is not accepting new join requests.</p> : <p className={cn('text-xs leading-5',muted)}>The project owner must approve your request before you can join.</p>}
+            {joinLocked ? <p className={cn('flex items-center gap-2 text-sm',muted)}><Lock size={15}/>This project is not accepting new join requests.</p> : project.ownership_mode !== 'solo' && project.visibility !== 'private' ? <p className={cn('text-xs leading-5',muted)}>The project owner must approve your request before you can join.</p> : null}
             <div className="flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
@@ -1035,8 +1212,80 @@ function JoinCollapse({open,id,children}) {
   return <div id={id} className="join-smooth-collapse" data-open={open?'true':'false'} aria-hidden={!open}><div ref={node=>{if(node)node.inert=!open;}}>{children}</div></div>;
 }
 function JoinRabbit({size=24,running=true}) {
-  return <span className={cn("join-busy-rabbit",!running&&"join-rabbit-idle")} style={{width:size,height:size}} aria-hidden="true"><SharedRunningRabbit size={size}/></span>;
+  return <span className={cn("join-busy-rabbit",!running&&"join-rabbit-idle")} style={{width:size,height:size*27/42}} aria-hidden="true"><SharedRunningRabbit size={size} running={running} eyeColor="#888888"/></span>;
 }
+// Page existing results locally; the rabbit gives short feedback without another network call.
+function useLocalPager(pageSize, resetKey, enabled) {
+  const [limit, setLimit] = useState(pageSize);
+  const [busy, setBusy] = useState(false);
+  const timer = useRef(null);
+  const footer = useRef(null);
+  const after = useRef(null);
+  const cancel = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+    after.current = null;
+  };
+  const reset = () => { cancel(); setBusy(false); setLimit(pageSize); };
+  useEffect(() => {
+    reset();
+    return cancel;
+  }, [pageSize, resetKey]);
+  useEffect(() => {
+    if (!enabled) { cancel(); setBusy(false); }
+  }, [enabled]);
+  useLayoutEffect(() => {
+    const action = after.current;
+    after.current = null;
+    const node = footer.current;
+    if (!action || !node) return;
+    (node.querySelector('[data-pager-more]') || node.querySelector('[data-pager-less]'))?.focus({preventScroll:true});
+    if (action === 'less') node.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }, [limit]);
+  const more = (total) => {
+    if (!enabled || busy || timer.current !== null || limit >= total) return;
+    const focused = footer.current?.querySelector('[data-pager-more]') === document.activeElement;
+    setBusy(true);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      if (focused) after.current = 'more';
+      setLimit(n => Math.min(n + pageSize, total));
+      setBusy(false);
+    }, 350);
+  };
+  const less = () => {
+    if (busy || timer.current !== null || limit <= pageSize) return;
+    after.current = 'less';
+    setLimit(pageSize);
+  };
+  return {limit,busy,footer,more,less,reset,pageSize};
+}
+
+function JoinPager({pager,total,label,showCount=true}) {
+  if (total <= pager.pageSize) return null;
+  return (
+    <div ref={pager.footer} className="join-recent-pager">
+      {showCount && <p className={cn('text-xs tabular-nums',muted)} aria-live="polite">
+        Showing {Math.min(pager.limit,total)} of {total} {label}
+      </p>}
+      <div>
+        {pager.limit < total && (
+          <button type="button" data-pager-more className={secondaryButton} disabled={pager.busy} aria-busy={pager.busy} onClick={() => pager.more(total)}>
+            <span className="join-pager-icon">{pager.busy ? <JoinRabbit size={26}/> : <ChevronDown size={15}/>}</span>
+            <span>View more</span>
+          </button>
+        )}
+        {pager.limit > pager.pageSize && (
+          <button type="button" data-pager-less className={secondaryButton} disabled={pager.busy} onClick={pager.less}>
+            <span className="join-pager-icon"><ChevronDown size={15} className="rotate-180"/></span>
+            <span>View less</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function JoinLoadingPanel({ label = 'Loading…', preview = false }) {
   return <div role="status" aria-live="polite" className={cn('join-loading-panel text-zinc-500 dark:text-[color:var(--rf-join-muted)]',preview && cn(card,'join-preview-loading'))}>
     <JoinRabbit size={38}/>
@@ -1048,25 +1297,25 @@ function RecentProjectRow({project, view}) {
   const id = project.id || project.project_id;
   const title = project.title || 'Untitled project';
   const status = getProjectStatus(project);
-  const tone = STATUS_CONFIG[status]?.tone || ownershipTone(project);
+  const tone = ownershipTone(project);
   const updated = displayDate(project.updated_at || project.created_at);
   const folder = <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full h-11 w-11', STATUS_TONES[tone] || STATUS_TONES.neutral)}><FolderOpen size={21} className={ICON[tone]}/></span>;
   const href = `/app/projects/${encodeURIComponent(id)}`;
-  const open = id && <Link to={href} className={cn(buttonBase,'!min-h-10 !px-4 text-xs bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300')}>Open <ArrowUpRight size={15}/></Link>;
+  const open = id && <Link to={href} className={cn(openButton,compactAction)}>Open <ArrowUpRight size={15}/></Link>;
   const actions = <><CopyProjectId key={project.code} code={project.code}/>{open}</>;
-  const badges = <div className="flex flex-wrap items-center gap-2"><StatusBadge status={status}/><OwnershipBadge project={project} status={status}/>{project.category?.name && <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs dark:bg-zinc-800">{project.category.name}</span>}</div>;
-  const identity = <>{folder}<div className="min-w-0 flex-1"><h3 className="truncate text-sm font-semibold text-zinc-950 dark:text-white">{title}</h3><p className={cn('mt-0.5 truncate text-xs',muted)}>{project.description || 'No description'}</p></div></>;
+  const badges = <div className="flex flex-wrap items-center gap-2"><ProjectBadges project={{...project,status}}/>{project.category?.name && <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs dark:bg-zinc-800">{project.category.name}</span>}</div>;
+  const identity = <>{folder}<div className="min-w-0 flex-1"><h3 className="join-row-title text-sm font-semibold text-zinc-950 dark:text-white">{title}</h3><p className={cn('mt-0.5 truncate text-xs',muted)}>{project.description || 'No description'}</p></div></>;
   if(view === 'list') return <article className="join-reference-row">
     {id ? <Link to={href} className="flex min-w-0 flex-1 items-center gap-4">{identity}</Link> : <div className="flex min-w-0 flex-1 items-center gap-4">{identity}</div>}
-    <div className="join-reference-row-meta">{badges}<span className={cn('inline-flex items-center gap-1.5 text-xs whitespace-nowrap',muted)}><CalendarDays size={13} className={ICON.sky}/>{updated}</span>{actions}</div>
+    <div className="join-reference-row-meta">{badges}<span className={cn('inline-flex items-center gap-1.5 text-xs whitespace-nowrap',muted)}><CalendarDays size={13} className={ICON.sky}/>{updated}</span><div className="join-row-actions">{actions}</div></div>
   </article>;
   const head = <>{folder}<div className="min-w-0 flex-1"><h3 className="break-words text-base font-semibold text-zinc-950 dark:text-white">{title}</h3><p className={cn('mt-0.5 truncate font-mono text-[11px]',muted)}>{project.code}</p></div><ArrowUpRight size={17} className="mt-1 shrink-0 text-zinc-400"/></>;
   return <article className="join-reference-card">
     {id ? <Link to={href} className="join-reference-head">{head}</Link> : <div className="join-reference-head">{head}</div>}
-    <div className="flex flex-1 flex-col px-4 py-4 sm:px-5">{badges}
-      <p className={cn('join-card-description mt-3 line-clamp-3 break-words text-sm leading-6',muted)}>{project.description || 'No description'}</p>
-      <div className={cn('join-reference-meta mt-3.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-700/60 text-sm',muted)}>
-        <span><ProjectType size={16}/>{project.project_type}</span>
+    <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-1 sm:px-4">{badges}
+      <p className={cn('join-card-description mt-2 line-clamp-3 break-words text-sm leading-5',muted)}>{project.description || 'No description'}</p>
+      <div className={cn('join-reference-meta border-t border-zinc-200 pt-2.5 dark:border-zinc-700/60 text-sm',muted)}>
+        <span className="capitalize"><ProjectType size={16}/>{project.project_type}</span>
         <span><Users size={16}/>{project.members_count ?? project.member_count ?? project.members?.length ?? 0} members</span>
         <span><CalendarDays size={16} className={ICON.sky}/>Updated {updated}</span>
       </div>
@@ -1081,13 +1330,13 @@ function EmptyProjectPreview({ error, onFocusInput }) {
       <span data-tone="violet" className={cn(iconBox,'h-11 w-11')}><FolderKanban size={20}/></span>
       <div className="min-w-0"><h2 className="text-base font-semibold text-zinc-950 dark:text-[color:var(--rf-join-title)]">Project preview</h2><p className={cn('mt-1 text-sm leading-5',muted)}>Review a project before requesting to join.</p></div>
     </div>
-    <div className="flex flex-1 min-w-0 flex-col items-center justify-center px-5 py-10 text-center sm:px-8 sm:py-12">
-      <span className={cn(iconBox,'h-16 w-16',error ? ICON.red : ICON.violet)}>{error ? <AlertCircle size={28}/> : <FileCode2 size={28}/>}</span>
+    <div className="join-empty-body">
+      <span className={cn(iconBox,'h-12 w-12',error ? ICON.red : ICON.neutral)}>{error ? <AlertCircle size={28}/> : <FileCode2 size={28}/>}</span>
       <h3 className="mt-5 text-lg font-semibold tracking-tight text-zinc-950 dark:text-[color:var(--rf-join-title)]">{error ? 'Project could not be loaded' : 'Find a project by ID'}</h3>
-      <p className={cn('mt-2 max-w-sm text-sm leading-6',muted)}>{error ? 'Check the Project ID and try the search again.' : 'Your project details will appear here after you enter a valid Project ID and search.'}</p>
+      <p className={cn('mt-2 max-w-sm text-sm leading-6',muted)}>{error ? 'Check the Project ID and try the search again.' : 'Enter a Project ID to view its details.'}</p>
       <button type="button" onClick={onFocusInput} className={cn(secondaryButton,'mt-6 min-h-10 px-4 text-xs font-medium')}>
         {error ? <AlertCircle size={14} className={ICON.red}/> : <CircleHelp size={14} className={ICON.neutral}/>}
-        {error ? 'Check Project ID' : 'Waiting for a Project ID'}
+        {error ? 'Check Project ID' : 'Enter Project ID'}
       </button>
     </div>
   </section>;
@@ -1107,7 +1356,7 @@ function MyJoinRequests({ onRetried, joiningProject = false }) {
   const [open, setOpen] = useState(false);
   const historyId=useId();
   const [status, setStatus] = useState('all');
-  const [limit, setLimit] = useState(5);
+  const requestPager = useLocalPager(5, status, open);
   const requestStatus = row => normalizeStatusKey(row.status) || 'unknown';
   const retryCode = row => row.project?.project_code || row.project?.code || row.project?.join_code;
   const canRetryRequest = row => requestStatus(row) === 'rejected'
@@ -1128,7 +1377,7 @@ function MyJoinRequests({ onRetried, joiningProject = false }) {
       } else if (next === 'pending') {
         onRetried?.(row, {already_member:false, join_request_status:'pending', join_request:result.request || null});
         setStatus('pending');
-        setLimit(5);
+        requestPager.reset();
         toast.success('Request sent. Awaiting approval.');
       } else {
         toast.error('Request was not renewed. Please refresh and try again.');
@@ -1157,32 +1406,32 @@ function MyJoinRequests({ onRetried, joiningProject = false }) {
           {pending > 0 && <span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{pending > 99 ? '99+' : pending}</span>}
           <ChevronDown size={16} className={cn(ICON.neutral, 'transition-transform', open && 'rotate-180')}/>
         </button>
-        <RabbitRefreshButton onClick={() => query.refetch()} disabled={query.isFetching} aria-label="Refresh join requests" busyLabel="Refreshing requests…" size={28} className="join-request-rabbit inline-flex h-11 w-11 shrink-0 items-center justify-center !gap-0 !border-0 !bg-transparent !p-0 !shadow-none text-zinc-500 dark:text-zinc-400" />
+        <RabbitRefreshButton onClick={() => query.refetch()} iconOnly refreshing={query.isFetching} eyeColor="#888888" aria-label="Refresh join requests" busyLabel="Refreshing requests…" size={28} className="join-request-rabbit inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400" />
       </div>
       <JoinCollapse open={open} id={historyId}><div className="space-y-2 border-t border-zinc-100 p-2.5 dark:border-[color:var(--rf-join-divider)] sm:px-4 sm:py-3">
-        <div className="join-request-filter-scroll rounded-full border border-zinc-200 dark:border-[color:var(--rf-join-border)]" aria-label="Join request filters">
+        <div className="join-request-filter-scroll" aria-label="Join request filters">
           <div className="join-request-filters" role="group" aria-label="Filter join requests">
             {options.map(({value,label,glyph: Glyph,tone}) => {
               const count = value === 'all' ? sent.length : sent.filter(r => requestStatus(r) === value).length;
-              return <button key={value} type="button" aria-pressed={status === value} onClick={() => {setStatus(value); setLimit(5);}} className="text-xs font-medium text-zinc-700 sm:text-sm dark:text-[color:var(--rf-join-text)]">
+              return <button key={value} type="button" aria-pressed={status === value} onClick={() => {setStatus(value); requestPager.reset();}} className="text-xs font-medium text-zinc-700 sm:text-sm dark:text-[color:var(--rf-join-text)]">
                 <Glyph size={16} className={ICON[count ? tone : 'neutral']}/>
                 <span>{value === 'all' ? 'Total' : label}</span>
-                <span className="ml-auto shrink-0 font-semibold tabular-nums text-zinc-950 dark:text-[color:var(--rf-join-title)]">{query.isLoading ? '—' : count}</span>
+                <span className="join-filter-count shrink-0">{query.isLoading ? '—' : count}</span>
               </button>;
             })}
           </div>
         </div>
-        {query.isError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">{query.error?.message || 'Unable to load requests.'}</p> : query.isLoading ? <JoinLoadingPanel label="Loading requests…"/> : rows.length === 0 ? <div className="flex items-center justify-center gap-2 py-2"><FolderKanban size={19} className={ICON.neutral}/><p className={cn('text-sm',muted)}>No requests to show.</p></div> : <div className="flex flex-col gap-2">
-          {rows.slice(0,limit).map(row => {
+        {query.isError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">{query.error?.message || 'Unable to load requests.'}</p> : query.isLoading ? <JoinLoadingPanel label="Loading requests…"/> : rows.length === 0 ? <div className="flex items-center justify-center gap-2 py-2"><FolderKanban size={19} className={ICON.neutral}/><p className={cn('text-sm',muted)}>No requests to show.</p></div> : <div className="join-request-list">
+          {rows.slice(0,requestPager.limit).map(row => {
             const currentStatus = requestStatus(row);
             const meta = options.find(o => o.value === currentStatus);
             const Glyph = meta?.glyph || Clock3;
             const tone = meta?.tone || 'neutral';
             const canRetry = canRetryRequest(row);
             const sending = retry.isPending && retry.variables?.id === row.id;
-            return <article key={row.id} className="join-request-row min-w-0 rounded-3xl border border-zinc-200 bg-white p-3 dark:border-[color:var(--rf-join-border)] dark:bg-[var(--rf-join-surface)] sm:p-4">
+            return <article key={row.id} className="join-request-row min-w-0 rounded-3xl">
               <div className="join-request-person">
-                <span className={cn(iconBox,'h-10 w-10 rounded-full',ICON[tone])}><FolderKanban size={19}/></span>
+                <span className={cn('inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full', STATUS_TONES[tone] || STATUS_TONES.neutral,ICON[tone])}><FolderKanban size={21}/></span>
                 <div className="min-w-0 flex-1">
                   <div className="join-request-title">
                     <h3 className={cn(heading,'min-w-0 break-words text-sm leading-5')}>{row.project?.title || 'Project'}</h3>
@@ -1196,13 +1445,13 @@ function MyJoinRequests({ onRetried, joiningProject = false }) {
                 </div>
               </div>
               <div className="join-request-actions">
-                {row.already_member ? <Link className={cn(secondaryButton,'!min-h-10 !rounded-full text-xs')} to={`/app/projects/${row.project_id}`}>Open project <ArrowUpRight size={13}/></Link> : canRetry ? <button type="button" aria-busy={sending} disabled={retry.isPending || remove.isPending || joiningProject || query.isError} onClick={() => retry.mutate(row)} className={cn(secondaryButton,'!min-h-10 !rounded-full text-xs')}>{sending ? <JoinRabbit size={22}/> : <RotateCcw size={14} className={ICON.sky}/>} {sending ? 'Sending…' : 'Request again'}</button> : null}
-                <button type="button" disabled={remove.isPending || retry.isPending || query.isError || joiningProject} aria-busy={remove.isPending && remove.variables?.id === row.id} onClick={() => remove.mutate({direction:'sent',id:row.id})} className={cn(secondaryButton,'!min-h-10 !rounded-full justify-center text-xs !text-rose-600 dark:!text-rose-300')}>{remove.isPending && remove.variables?.id === row.id ? <JoinRabbit size={22}/> : <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6l1 2h5v2H3V4h5Zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Zm4 2v8h2v-8Zm4 0v8h2v-8Z"/></svg>} {remove.isPending && remove.variables?.id === row.id ? 'Deleting…' : 'Delete'}</button>
+                {row.already_member ? <Link className={cn(openButton,compactAction)} to={`/app/projects/${row.project_id}`}>Open project <ArrowUpRight size={13}/></Link> : canRetry ? <button type="button" aria-busy={sending} disabled={retry.isPending || remove.isPending || joiningProject || query.isError} onClick={() => retry.mutate(row)} className={cn(secondaryButton,compactAction)}>{sending ? <JoinRabbit size={22}/> : <RotateCcw size={14} className={ICON.sky}/>} {sending ? 'Sending…' : 'Request again'}</button> : null}
+                <button type="button" disabled={remove.isPending || retry.isPending || query.isError || joiningProject} aria-busy={remove.isPending && remove.variables?.id === row.id} onClick={() => remove.mutate({direction:'sent',id:row.id})} className={cn(dangerButton,compactAction,'justify-center')}>{remove.isPending && remove.variables?.id === row.id ? <JoinRabbit size={22}/> : <TrashAction size={15} className={ICON.rose}/>} {remove.isPending && remove.variables?.id === row.id ? 'Deleting…' : 'Delete'}</button>
               </div>
             </article>;
           })}
         </div>}
-        {rows.length > limit && <div className="flex items-center justify-center gap-3"><span className={cn('text-xs',muted)}>{limit} of {rows.length}</span><button type="button" className={cn(secondaryButton,'min-h-9 px-4')} onClick={() => setLimit(n => n + 5)}>Show more <ChevronDown size={14}/></button></div>}
+        {!query.isError && !query.isLoading && <JoinPager pager={requestPager} total={rows.length} label="requests"/>}
       </div></JoinCollapse>
     </section>
   );
@@ -1287,16 +1536,9 @@ export default function JoinProjectPage() {
     sync(); media.addEventListener('change',sync);
     return ()=>media.removeEventListener('change',sync);
   },[]);
-  const [recentLimit,setRecentLimit]=useState(6);
-  const recentPageSize=recentView==='card'?3:6;
-  useEffect(()=>{setRecentLimit(recentPageSize);},[recentPageSize]);
-  const [recentBusy,setRecentBusy]=useState(false);
-  const recentTimer=useRef(null);
-  const recentFooter=useRef(null);
+  const recentPager=useLocalPager(6,recentView,recentOpen);
   const recentId=useId();
-  useEffect(()=>()=>{if(recentTimer.current!==null)window.clearTimeout(recentTimer.current);},[]);
-  const showMoreRecent=()=>{if(recentTimer.current!==null||recentLimit>=recentProjects.length)return;setRecentBusy(true);recentTimer.current=window.setTimeout(()=>{recentTimer.current=null;setRecentLimit(n=>n+recentPageSize);setRecentBusy(false);},300);};
-  const showLessRecent=()=>{if(recentTimer.current!==null)window.clearTimeout(recentTimer.current);recentTimer.current=null;setRecentBusy(false);setRecentLimit(recentPageSize);window.requestAnimationFrame(()=>{recentFooter.current?.querySelector('button')?.focus({preventScroll:true});recentFooter.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});};
+
 
   const isAlreadyMember = useMemo(() => {
     if (!preview) return false;
@@ -1488,7 +1730,7 @@ export default function JoinProjectPage() {
       </div>
 
       {/* Header — same layout as Notifications and Invitations. */}
-      <section className={cn(card, 'join-page-header min-h-[80px] px-4 py-3.5 sm:px-5')}>
+      <section className={cn(card, 'join-page-header px-4 py-3 sm:px-5')}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <span className={cn(iconBox, 'h-11 w-11')}>
@@ -1505,7 +1747,7 @@ export default function JoinProjectPage() {
           </div>
 
           <div className="join-header-actions grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
-            <RabbitRefreshButton onClick={refresh} disabled={refreshing || looking || loading} aria-label="Refresh projects" busyLabel="Refreshing projects…" size={28} className={cn(secondaryButton, 'min-h-11 w-full whitespace-nowrap px-2 text-xs sm:w-auto sm:min-w-[145px] sm:px-3 sm:text-sm')} />
+            <RabbitRefreshButton onClick={refresh} refreshing={refreshing} eyeColor="#888888" disabled={looking || loading} aria-label="Refresh projects" busyLabel="Refreshing projects…" size={28} className={cn(secondaryButton, 'w-full whitespace-nowrap px-3 text-xs sm:w-auto sm:text-sm')} />
 
             <Link to="/app/projects" className={cn(secondaryButton, 'min-h-10 w-full px-3.5 sm:w-auto')}>
               <FolderOpen size={16} className={ICON.sky} />
@@ -1532,8 +1774,8 @@ export default function JoinProjectPage() {
             />
           </div>
 
-          <div className="space-y-4 p-4 sm:p-5">
-            <form onSubmit={lookup} className="space-y-4">
+          <div className="space-y-3 p-3.5 sm:p-4">
+            <form onSubmit={lookup} className="space-y-3">
               <div>
                 <label
                   htmlFor="project-code"
@@ -1606,7 +1848,7 @@ export default function JoinProjectPage() {
               </div>
             </form>
 
-            <div className={cn('join-project-panel hidden border p-4 md:block sm:p-5', panelSurface)}>
+            <div className={cn('join-project-panel hidden p-3 md:block', panelSurface)}>
               <div className="flex items-start gap-3">
                 <span className={cn(iconBox, 'h-9 w-9', ICON.sky)}>
                   <Info size={16} />
@@ -1616,26 +1858,14 @@ export default function JoinProjectPage() {
                     Where can I find the Project ID?
                   </p>
                   <p className={cn('mt-1 text-sm leading-5', muted)}>
-                    Ask your project leader to share the Project ID with you.
-                    Enter it above to view the project before joining.
+                    Ask your project leader for the ID. You can review the team before sending a join request.
                   </p>
                 </div>
               </div>
             </div>
 
 
-            <div className="hidden space-y-4 md:block">
-              {[
-                {Icon:Eye,tone:'sky',title:'Review project details',description:'Check the title, status, and team before joining.'},
-                {Icon:ShieldCheck,tone:'emerald',title:'Verify the right project',description:'Confirm the project details before submitting your request.'},
-                {Icon:Users,tone:'violet',title:'Collaborate with your team',description:'Access the project workspace after the owner approves your request.'},
-              ].map(({Icon:GuideIcon,tone,title,description})=>(
-                <div key={title} className="flex min-w-0 items-start gap-3">
-                  <span className={cn(iconBox,'h-10 w-10',ICON[tone])}><GuideIcon size={17}/></span>
-                  <div className="min-w-0"><p className="text-sm font-semibold text-zinc-800 dark:text-[color:var(--rf-join-text)]">{title}</p><p className={cn('mt-1 text-xs leading-5',muted)}>{description}</p></div>
-                </div>
-              ))}
-            </div>
+
           </div>
         </section>
 
@@ -1673,14 +1903,14 @@ export default function JoinProjectPage() {
       <section className={cn(card,'join-unified-section join-recent-section min-w-0 overflow-hidden')}>
         <div className="join-unified-heading join-recent-heading flex flex-wrap items-center gap-2 p-3.5 sm:px-5 sm:py-4">
           <button type="button" onClick={()=>setRecentOpen(v=>!v)} aria-expanded={recentOpen} aria-controls={recentId} className="flex min-w-0 flex-1 items-center gap-3 text-left rounded-xl">
-            <span className={cn(iconBox,'h-11 w-11',ICON.amber)}><Clock3 size={19}/></span>
-            <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-zinc-950 dark:text-[color:var(--rf-join-title)]">Your recent projects</span><span className={cn('block text-xs',muted)}>{projectsQuery.isLoading?'Loading projects…':recentProjects.length+' '+(recentProjects.length===1?'project':'projects')}</span></span>
+            <span className={cn(iconBox,'h-11 w-11',STATUS_TONES.emerald)}><FolderKanban size={19}/></span>
+            <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-zinc-950 dark:text-[color:var(--rf-join-title)]">Your recent projects</span><span className={cn('block text-xs',muted)} aria-live="polite">{projectsQuery.isLoading?'Loading projects…':recentOpen?`Showing ${Math.min(recentPager.limit,recentProjects.length)} of ${recentProjects.length} projects`:recentProjects.length+' '+(recentProjects.length===1?'project':'projects')}</span></span>
           </button>
           <div className="join-recent-header-actions flex items-center gap-2">
             <div role="group" aria-label="Project view" className="join-view-switch join-recent-switch">
-              {['list','card'].map(view=><button key={view} type="button" aria-pressed={recentView===view} onClick={()=>{setRecentOpen(true);if(view===recentView)return;if(recentTimer.current!==null)window.clearTimeout(recentTimer.current);recentTimer.current=null;setRecentBusy(false);setRecentLimit(view==='card'?3:6);setRecentView(view);}}><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{view==='list'?<path d="M3 4h4v4H3zm6 0h12v4H9zM3 10h4v4H3zm6 0h12v4H9zM3 16h4v4H3zm6 0h12v4H9z"/>:<path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/>}</svg>{view==='list'?'List':'Cards'}</button>)}
+              {['list','card'].map(view=><button key={view} type="button" aria-pressed={recentView===view} onClick={()=>{setRecentOpen(true);if(view===recentView)return;recentPager.reset();setRecentView(view);}}><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{view==='list'?<path d="M3 4h4v4H3zm6 0h12v4H9zM3 10h4v4H3zm6 0h12v4H9zM3 16h4v4H3zm6 0h12v4H9z"/>:<path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/>}</svg>{view==='list'?'List':'Cards'}</button>)}
             </div>
-            <button type="button" aria-label={recentOpen ? "Collapse recent projects" : "Expand recent projects"} aria-expanded={recentOpen} aria-controls={recentId} onClick={()=>setRecentOpen(v=>!v)} className="inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-full"><ChevronDown size={16} className={cn("transition-transform duration-300",recentOpen&&"rotate-180")}/></button>
+            <button type="button" aria-label={recentOpen ? "Collapse recent projects" : "Expand recent projects"} aria-expanded={recentOpen} aria-controls={recentId} onClick={()=>setRecentOpen(v=>!v)} className="inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-full"><ChevronDown size={16} className={cn(ICON.neutral,"transition-transform duration-300",recentOpen&&"rotate-180")}/></button>
 
           </div>
         </div>
@@ -1690,8 +1920,8 @@ export default function JoinProjectPage() {
         ) : projectsQuery.isError && !recentProjects.length ? (
           <div role="alert" className="flex flex-col items-center gap-3 px-5 py-8 text-center"><span className={cn(iconBox,'h-12 w-12',ICON.red)}><AlertCircle size={22}/></span><p className={muted}>Could not load recent projects.</p><button type="button" onClick={()=>projectsQuery.refetch()} disabled={projectsQuery.isFetching} className={secondaryButton}><JoinRabbit size={24} running={projectsQuery.isFetching}/>Retry</button></div>
         ) : recentProjects.length > 0 ? (
-          <div><div className="join-recent-grid join-separated-grid" data-view={recentView}>
-            {recentProjects.slice(0,recentLimit).map((project) => (
+          <div className="join-recent-content"><div className="join-recent-grid join-separated-grid" data-view={recentView}>
+            {recentProjects.slice(0,recentPager.limit).map((project) => (
               <RecentProjectRow
                 key={project.id || project.project_id || project.code}
                 project={project}
@@ -1699,10 +1929,7 @@ export default function JoinProjectPage() {
               />
             ))}
           </div>
-          {recentProjects.length>recentPageSize&&<div ref={recentFooter} className="join-recent-pager"><p className={cn('text-xs tabular-nums',muted)} aria-live="polite">Showing {Math.min(recentLimit,recentProjects.length)} of {recentProjects.length} projects</p><div>
-            {recentLimit<recentProjects.length&&<button type="button" className={secondaryButton} onClick={showMoreRecent} disabled={recentBusy} aria-busy={recentBusy}>{recentBusy?<JoinRabbit size={24}/>:<ChevronDown size={15}/>} {recentBusy?'Showing more…':'View more'}</button>}
-            {recentLimit>recentPageSize&&<button type="button" className={secondaryButton} onClick={showLessRecent} disabled={recentBusy}><ChevronDown size={15} className="rotate-180"/>View less</button>}
-          </div></div>}
+          <JoinPager pager={recentPager} total={recentProjects.length} label="projects" showCount={false}/>
           </div>
         ) : (
           <div className="flex flex-col items-center px-5 py-10 text-center sm:px-6">
